@@ -37,13 +37,17 @@ class AuditFixTests(unittest.TestCase):
         server = (SCRIPTS / 'dashboard.py').read_text(encoding='utf-8')
         ui = (SKILL / 'dashboard' / 'dashboard.js').read_text(encoding='utf-8')
         self.assertIn("'interrupted'", server.split('CLEARABLE')[1].split('\n')[0])
-        self.assertIn("job.status === 'interrupted'", ui)
+        self.assertIn("'interrupted','waiting-agent','authoring'", ui)
 
-    def test_voice_preflight_runs_before_authoring(self):
+    def test_voice_preflight_runs_after_authoring_validation(self):
+        # Agent authors first; VoiceStudio is checked before production so a
+        # closed VoiceStudio blocks with a friendly message, not mid-render.
         source = (SCRIPTS / 'dashboard_production.py').read_text(encoding='utf-8')
         run_job = source.split('def run_job')[1]
+        self.assertLess(run_job.index('validate_authored_job(project,job)'),
+                        run_job.index('voice_preflight(project)'))
         self.assertLess(run_job.index('voice_preflight(project)'),
-                        run_job.index('draft(') if 'draft(' in run_job else len(run_job))
+                        run_job.index("'produce.py'"))
 
     def test_quality_warnings_are_advisory_not_failures(self):
         source = (SCRIPTS / 'quality_check.py').read_text(encoding='utf-8')

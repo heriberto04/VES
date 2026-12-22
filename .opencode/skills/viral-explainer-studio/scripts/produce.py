@@ -211,7 +211,7 @@ def main():
     parser.add_argument('--project',required=True)
     parser.add_argument('--format',required=True,choices=['long-form','short-form'])
     parser.add_argument('--quality',choices=['preview','production'],default='production')
-    parser.add_argument('--director',choices=['deterministic','auto'],default='deterministic')
+    parser.add_argument('--director',choices=['off','deterministic'],default='deterministic')
     parser.add_argument('--encoder',choices=['auto','libx264','h264_nvenc'],default='auto')
     parser.add_argument('--capture',choices=['pipe','png'],default='pipe')
     parser.add_argument('--profile',choices=['quality','balanced','fast'],default='balanced')
@@ -240,7 +240,7 @@ def main():
     tag='long' if args.format=='long-form' else 'short'
     storyboard=project/'direction'/f'storyboard.{tag}.json'
     if not storyboard.exists() and not (project/'direction'/'storyboard.json').exists():
-        run('storyboard_from_script.py','--project',project,'--format',args.format,'--director',args.director,
+        run('storyboard_from_script.py','--project',project,'--format',args.format,
             '--require-supported')
     manifest_path=project/'production'/'narration'/'narration-manifest.json'
     audio=project/'production'/'narration'/'narration-master.wav'

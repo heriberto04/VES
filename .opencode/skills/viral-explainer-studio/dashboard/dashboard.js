@@ -93,9 +93,9 @@ function renderOptions() {
     }));
     captionFont.value = options.captionFonts.some(item => item.id === chosen) ? chosen : 'auto';
   }
-  document.querySelector('#authoring').textContent = options.localAuthoring
-    ? 'A local authoring override is configured.'
-    : 'Scripts and scene direction use your selected OpenCode AI. Narration and rendering run here.';
+  document.querySelector('#authoring').textContent =
+    'Your AI agent authors the script and storyboard; narration and rendering run here. ' +
+    'New jobs wait for the agent — paste the instruction on the job card to your AI.';
   renderCards();
 }
 
@@ -208,8 +208,18 @@ function publishBlock(publish) {
 
 const statuses = {
   queued:'Queued',running:'Creating',done:'Complete',review:'Exported · review needed',
-  blocked:'Needs preparation',failed:'Failed',interrupted:'Interrupted'
+  blocked:'Needs preparation',failed:'Failed',interrupted:'Interrupted',
+  'waiting-agent':'Waiting for AI agent',authoring:'AI agent authoring'
 };
+
+function authoringBlock(authoring) {
+  const block = element('div',null,'publish');
+  const head = element('div',null,'publish-head');
+  head.append(element('small','Paste this to your AI agent'),
+              copyButton('Copy instruction',authoring.instruction));
+  block.append(head,element('p',authoring.instruction));
+  return block;
+}
 
 async function refreshJobs() {
   const request = ++jobsRequest;
@@ -221,7 +231,7 @@ async function refreshJobs() {
     const signature = JSON.stringify(jobs);
     if (signature === jobsSignature) return;
     jobsSignature = signature;
-    document.querySelector('#queue-count').textContent = jobs.filter(job => ['queued','running'].includes(job.status)).length;
+    document.querySelector('#queue-count').textContent = jobs.filter(job => ['queued','running','waiting-agent','authoring'].includes(job.status)).length;
     timers = [];
     queue.replaceChildren(...jobs.map(job => {
       const item = element('li',null,'job');
@@ -233,9 +243,10 @@ async function refreshJobs() {
       timers.push([timer,job]);
       meta.append(element('span',statuses[job.status] || job.status),timer);
       item.append(meta,element('p',job.stage));
+      if (job.authoring?.instruction) item.append(authoringBlock(job.authoring));
       if (job.publish?.title) item.append(publishBlock(job.publish));
-      if (job.status === 'blocked' || job.status === 'failed' || job.status === 'interrupted') {
-        const retry = element('button','Retry job');
+      if (['blocked','failed','interrupted','waiting-agent','authoring'].includes(job.status)) {
+        const retry = element('button',job.authoring ? 'Validate & resume' : 'Retry job');
         retry.type = 'button';
         retry.addEventListener('click',async () => {
           retry.disabled = true;
@@ -370,7 +381,7 @@ form.addEventListener('submit',async event => {
     form.reset();
     selectedTrend = null;
     trendEvidence.hidden = true;
-    message.textContent = 'Video added. You can queue another one now.';
+    message.textContent = 'Video added. If it is waiting for your AI agent, paste the instruction on its card.';
     refreshJobs();
     refreshOptions();
   } catch (error) {

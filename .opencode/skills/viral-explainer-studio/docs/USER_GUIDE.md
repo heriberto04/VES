@@ -52,10 +52,9 @@ with `--keep-frames`, in a new per-run directory.
 `--scene ID` writes a separate scene-named clip and report and offsets narration
 to that scene; it does not replace or automatically reassemble the full video.
 
-Director mode `auto` uses `VES_LOCAL_LLM_URL` and `VES_LOCAL_LLM_MODEL` if
-configured; only loopback URLs are accepted. An unavailable or invalid model
-response falls back to deterministic planning. No local model endpoint was
-verified in this audit.
+Director planning is deterministic (`--director deterministic|off`). Creative
+direction is authored by the AI agent running the skill, never by a model
+endpoint.
 
 Subtitles are separate SRT/VTT sidecars and, when present, are also embedded as
 a selectable MP4 subtitle track. Use `--burn-subtitles` to also draw them in

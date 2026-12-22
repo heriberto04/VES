@@ -14,7 +14,10 @@ from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 import webbrowser
 
-from dashboard_production import NeedsPreparation, author_config, run_job, supported_style
+from agent_authoring import WAITING_STAGE, instruction_text, write_brief
+from dashboard_production import (NeedsPreparation, WaitingForAgent, needs_authoring,
+                                  production_style, run_job, supported_style,
+                                  validate_authored_job)
 from publish_metadata import read_publish
 import caption_fonts
 import lemo_styles
@@ -80,13 +83,23 @@ class Queue:
         job_id=uuid4().hex
         slug=re.sub(r'[^a-z0-9]+','-',topic.lower()).strip('-')[:48].strip('-') or 'video'
         project=f'{slug}-{job_id[:10]}'
+        resolved=production_style(topic,fmt,style)
+        waiting=needs_authoring(topic,fmt,resolved,self.projects/project)
         with closing(self.connect()) as db, db:
             db.execute("""INSERT INTO jobs (id,topic,format,style,captions,project,status,stage,
                           created,started,finished,caption_font)
-                          VALUES(?,?,?,?,?,?,'queued','Waiting in queue',?,NULL,NULL,?)""",
-                       (job_id,topic,fmt,style,captions,project,time.time(),caption_font))
+                          VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,?)""",
+                       (job_id,topic,fmt,style,captions,project,
+                        'waiting-agent' if waiting else 'queued',
+                        WAITING_STAGE if waiting else 'Waiting in queue',
+                        time.time(),caption_font))
             if evidence:
                 db.execute('INSERT INTO job_research VALUES(?,?)',(job_id,json.dumps(evidence,ensure_ascii=False)))
+        if waiting:
+            folder=self.projects/project
+            folder.mkdir(parents=True,exist_ok=True)
+            write_brief(folder,{'id':job_id,'topic':topic,'format':fmt,'style':resolved,
+                                'captions':captions,'caption_font':caption_font})
         self.wake.set()
         return job_id
 
@@ -123,11 +136,21 @@ class Queue:
         job = self.get(job_id)
         if job is None:
             raise ValueError('Job not found.')
-        if job['status']!='blocked' and not (self.projects/job['project']/'writing'/'script.json').is_file():
-            raise ValueError('The prepared script is not saved yet.')
+        job=dict(job)
+        if job['status'] in ('queued','running','done','review'):
+            raise ValueError('This job is already queued, running, or exported.')
+        project=self.projects/job['project']
+        try:
+            validate_authored_job(project,job)
+        except NeedsPreparation as exc:
+            write_brief(project,{**job,'style':production_style(job['topic'],job['format'],job['style'])},
+                        errors=[str(exc)])
+            self.update(job_id,f'Authored files need fixes: {exc}','waiting-agent')
+            raise ValueError(f'Authored files need fixes: {exc}') from exc
         with closing(self.connect()) as db, db:
             resumed = db.execute("""UPDATE jobs SET status='queued',stage='Waiting in queue to retry',
-                                    started=NULL,finished=NULL WHERE id=? AND status IN ('blocked','failed','interrupted')""",
+                                    started=NULL,finished=NULL WHERE id=? AND status IN
+                                    ('waiting-agent','authoring','blocked','failed','interrupted')""",
                                  (job_id,)).rowcount
         if not resumed:
             raise ValueError('This job is already queued, running, or exported.')
@@ -144,6 +167,11 @@ class Queue:
             jobs=db.execute("""SELECT * FROM jobs ORDER BY (status!='running'), (status!='queued'),
                             CASE WHEN status='queued' THEN created ELSE -created END""").fetchall()
         return [dict(job, clearable=job['status'] in CLEARABLE,
+                     authoring=({'instruction':instruction_text(
+                         {**job,'style':production_style(job['topic'],job['format'],job['style'])},
+                         self.projects/job['project']),
+                         'brief':str(self.projects/job['project']/'authoring'/'AUTHORING.md')}
+                        if job['status'] in ('waiting-agent','authoring') else None),
                      publish=read_publish(self.projects/job['project'],job['topic'],job['format']),
                      files={key:f"/job/{job['id']}/{key}" for key,path in self.files(job).items()
                                 if path.is_file() and (key=='log' or job['status'] in ('done','review')) and
@@ -167,6 +195,8 @@ class Queue:
             try:
                 project.mkdir(exist_ok=True)
                 status,message=run_job(job,lambda stage:self.update(job['id'],stage),project)
+            except WaitingForAgent as exc:
+                status,message='waiting-agent',str(exc)
             except NeedsPreparation as exc:
                 status,message='blocked',str(exc)
             except Exception as exc:
@@ -303,7 +333,7 @@ class Handler(BaseHTTPRequestHandler):
                           'styles':[{'id':key,'label':value['label']} for key,value in STYLES.items()]+list(official.values()),
                           'captionFonts':[{'id':'auto','label':'Auto — match the visual style'}]+
                               [{'id':row['id'],'label':row['label']} for row in caption_fonts.fonts()],
-                          'localAuthoring':all(author_config())})
+                          })
 
     def job_file(self, job_id, key):
         queue=self.server.queue

@@ -68,7 +68,7 @@ class PublishMetadataTests(unittest.TestCase):
 
     def test_prepared_clouds_topic_has_seo_title(self):
         import dashboard_production
-        script = dashboard_production.draft(
+        script = dashboard_production.prepared_script(
             'Why Solar Panels Still Work on Cloudy Days', 'short-form', 'lemo:urban-sketch')
         self.assertEqual(script['publish']['title'],
                          'Why Solar Panels Still Work on Cloudy Days')

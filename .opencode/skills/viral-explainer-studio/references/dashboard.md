@@ -37,10 +37,15 @@ and caption mode. The Caption font picker controls burned-in captions: **Auto**
 a specific font (bold grotesque, condensed poster, serif editorial, typewriter,
 rounded friendly, stencil industrial, elegant script, pixel retro, handwritten
 marker, clean minimal) to override. The choice is stored on the job; jobs
-queued before caption fonts existed read back as Auto. The worker prepares the project, retrieves the selected
-style's reference when needed, and attempts scripting. When a matching renderer
-and script are available it continues through scene planning, VoiceStudio,
-captions, rendering and automated QA.
+queued before caption fonts existed read back as Auto. Prepared topics queue
+straight into production. Every other job parks in **Waiting for AI agent**:
+the dashboard writes an instruction package to
+`projects/<job>/authoring/AUTHORING.md` (plus `brief.json`) and the job card
+shows a copyable instruction to paste to the user's AI agent. The agent —
+the model running the skill in OpenCode, Claude Code, Codex, etc. — authors
+the script and storyboard itself; there is no authoring service or endpoint.
+After the agent validates and resumes the job, the worker continues through
+VoiceStudio, captions, rendering and automated QA, all locally.
 Jobs execute in submission order, one at a time, and each gets its own
 project folder. The sidebar measures wait time before a job starts and
 production time thereafter. The queue survives server restarts. Work that
@@ -53,33 +58,28 @@ production QA report still requires review.
 queue list. It leaves queued, running, interrupted and preparation-needed jobs
 in place. All project folders, exports and logs are kept on disk.
 
-Prepared ideas can reuse script packages. For open-ended ideas the dashboard
-automatically sends the brief to OpenCode V2, using the selected model when
-launched from an OpenCode session and the workspace default otherwise. It uses
-OpenCode's existing sign-in. VoiceStudio narration, artwork drawing and video
-encoding stay local. A separate local model is not required. To use a local
-authoring endpoint instead, set `VES_DASHBOARD_MODEL_URL` and
-`VES_DASHBOARD_MODEL`. Use `VES_OPENCODE_EXECUTABLE` only if the dashboard
-cannot discover the V2 CLI. If the workspace default model keeps returning
-errors (for example a saturated free model answering HTTP 503) even after
-switching models in the OpenCode UI, pin the authoring model explicitly with
-`VES_OPENCODE_MODEL=provider/model` before starting the dashboard; transient
-5xx responses are retried automatically and then fall back to the default.
-The author uses the [scriptwriting playbook](scriptwriting.md) and saves the
-viewer promise, opening, first useful information and payoff in the script's
-`retention` notes. The quoted beats must be present in the spoken draft;
-their editorial effectiveness remains a review judgment. The draft still
-needs to fit VES's supported scene coverage. When automatic preparation
-cannot finish, the queue saves what it prepared and reports the missing local
-capabilities. Use **Retry job** to retry a blocked or failed job in its original
-project with the same format, style and captions. For Brick Toy, the dashboard
-asks the AI to design a tabletop build for each spoken beat and validates
-the brick models before narration. Retrying a Brick Toy script saved without
-these models leaves the script unchanged and fills in the missing storyboard.
-Blueprint and Watercolor Brush also have style-specific scene authoring.
-Caption News prepares a job folder and waits for `assets/evidence.json` and
-credited media before drafting. See the [evidence workflow](lemo-opuscar.md#caption-news-evidence-workflow).
+Prepared ideas reuse script packages and skip authoring. For open-ended
+ideas the agent authors the job through `scripts/agent_authoring.py`:
+
+```
+python scripts/agent_authoring.py list                 # pending jobs
+python scripts/agent_authoring.py create --topic "..." --format long-form --style lemo:crayon-world --captions burned
+python scripts/agent_authoring.py claim <job-id>       # dashboard-first pickup
+python scripts/agent_authoring.py validate <job-id>    # authored files check
+python scripts/agent_authoring.py resume <job-id>      # queue narration/render/QA
+```
+
+The brief names the exact files to write (`writing/script.json` with
+retention notes and the SEO `publish` block, plus a storyboard file or a
+`styleScene` embedded in every section), the style's scene direction and
+example model, schemas, playbooks, and the validate/resume commands.
+Validation errors bounce the job back to **Waiting for AI agent** with the
+specifics on the card and in the brief; the queue never crashes on authored
+files. The scriptwriter follows the [scriptwriting playbook](scriptwriting.md);
+retention hook/first-value/payoff must quote the narration in order.
+Caption News waits for `assets/evidence.json` and credited media in the
+brief; see the [evidence workflow](lemo-opuscar.md#caption-news-evidence-workflow).
 Its editorial text is part of the selected visual style; the captions setting
 continues to control the separate narration subtitles.
-Text Flash Cuts, Manga Panels and Comic History Cartoon wait for local
-artwork and its `assets/artwork.json` inventory; see the [artwork workflow](lemo-opuscar.md#imported-character-and-panel-artwork).
+Text Flash Cuts, Manga Panels and Comic History Cartoon wait for the agent
+plus local artwork and its `assets/artwork.json` inventory; see the [artwork workflow](lemo-opuscar.md#imported-character-and-panel-artwork).

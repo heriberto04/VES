@@ -11,7 +11,6 @@ sys.path.insert(0, str(SKILL / 'scripts'))
 
 import install_bundled_voice as bundled  # noqa: E402
 import local_settings  # noqa: E402
-import opencode_author  # noqa: E402
 
 
 class VoiceUrlTests(unittest.TestCase):
@@ -80,78 +79,6 @@ class SkillPackageTests(unittest.TestCase):
         self.assertEqual(offenders, [])
 
 
-class ModelSwitchTests(unittest.TestCase):
-    """Changing the AI model must not break dashboard authoring."""
-
-    def test_parse_json_object_tolerates_wrapping(self):
-        cases = [
-            '{"a": 1}',
-            '```json\n{"a": 1}\n```',
-            'Here is the script you asked for:\n{"a": 1}\nHope that helps!',
-        ]
-        for text in cases:
-            self.assertEqual(opencode_author.parse_json_object(text), {'a': 1})
-        nested = opencode_author.parse_json_object(
-            '{"a": "brace } inside string", "b": {"c": 2}} trailing note')
-        self.assertEqual(nested['b'], {'c': 2})
-        with self.assertRaises(ValueError):
-            opencode_author.parse_json_object('no json here')
-
-    def test_normalize_model_shapes(self):
-        self.assertEqual(opencode_author.normalize_model('openai/gpt-5'), 'openai/gpt-5')
-        self.assertEqual(
-            opencode_author.normalize_model({'providerID': 'anthropic', 'modelID': 'claude-x'}),
-            {'providerID': 'anthropic', 'modelID': 'claude-x'})
-        self.assertEqual(opencode_author.normalize_model({'id': 'google/gemini-2.5-pro'}),
-                         'google/gemini-2.5-pro')
-        self.assertIsNone(opencode_author.normalize_model({'name': 'Mystery Model'}))
-        self.assertIsNone(opencode_author.normalize_model(None))
-
-    def test_rejected_model_falls_back_to_default(self):
-        calls = []
-
-        def fake_api(cli, method, path, cwd, payload=None, timeout=12):
-            calls.append((method, path, payload))
-            if path.startswith('/api/session/'):
-                return {'data': {'model': {'providerID': 'old', 'modelID': 'gone'}}}
-            if payload.get('model') is not None:
-                raise OSError('HTTP 404 model not found')
-            return {'text': 'Sure! {"title": "ok", "sections": []}'}
-
-        with mock.patch.object(opencode_author, 'executable', return_value='opencode'), \
-                mock.patch.object(opencode_author, 'api', side_effect=fake_api):
-            reply = opencode_author.request_json({'idea': 'x'}, 'system', Path('.'), 'ses_1')
-        self.assertEqual(reply['title'], 'ok')
-        generate_calls = [c for c in calls if 'generate' in c[1]]
-        self.assertEqual(len(generate_calls), 2)
-        self.assertNotIn('model', generate_calls[1][2])
-
-    def test_unusable_reply_gets_correction_retry(self):
-        replies = iter([{'text': 'I cannot do JSON today'},
-                        {'data': {'text': '```json\n{"title": "fixed"}\n```'}}])
-        with mock.patch.object(opencode_author, 'executable', return_value='opencode'), \
-                mock.patch.object(opencode_author, 'api',
-                                  side_effect=lambda *a, **k: next(replies)):
-            reply = opencode_author.request_json({'idea': 'x'}, 'system', Path('.'))
-        self.assertEqual(reply['title'], 'fixed')
-
-    def test_stale_session_does_not_block_authoring(self):
-        def fake_api(cli, method, path, cwd, payload=None, timeout=12):
-            if path.startswith('/api/session/'):
-                raise OSError('HTTP 404 session not found')
-            self.assertNotIn('model', payload)
-            return {'text': '{"title": "default model"}'}
-
-        with mock.patch.object(opencode_author, 'executable', return_value='opencode'), \
-                mock.patch.object(opencode_author, 'api', side_effect=fake_api):
-            reply = opencode_author.request_json({'idea': 'x'}, 'system', Path('.'), 'ses_old')
-        self.assertEqual(reply['title'], 'default model')
-
-
-if __name__ == '__main__':
-    unittest.main()
-
-
 class StyleContractTests(unittest.TestCase):
     """Every style-kit contract example must validate and be authorable."""
 
@@ -187,3 +114,7 @@ class StyleContractTests(unittest.TestCase):
                'elements': [{'kind': 'spaceship', 'at': [50, 50], 'size': 30, 'tone': 'main'}]}
         with self.assertRaises(ValueError):
             validate_model('lemo:risograph', bad)
+
+
+if __name__ == "__main__":
+    unittest.main()
