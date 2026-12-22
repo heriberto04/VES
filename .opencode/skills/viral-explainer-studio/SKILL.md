@@ -51,7 +51,7 @@ Use this skill when the user asks to create an explainer video, short/reel, vira
 
 ## Key paths
 - Schemas: `schemas/*.schema.json`
-- Templates/config: `templates/production-config.json`, `templates/project-template/`
+- Templates/config: `templates/production-config.json`, `templates/lemo-catalog.json`, `templates/caption-fonts.json`
 - Engine: `engine/src/` (`python scripts/render_video.py ...`)
 - General full-frame vector scene authoring: `references/vector-scenes.md`
 - VoiceStudio adapter: `integrations/voicestudio/adapter/voicestudio.mjs`

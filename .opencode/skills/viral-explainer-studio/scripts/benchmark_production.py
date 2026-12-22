@@ -33,7 +33,7 @@ def run_one(project, fmt, encoder, seconds):
             peak_rss = max(peak_rss, rss)
             cpu.append(psutil.cpu_percent(interval=None))
             result = subprocess.run(['nvidia-smi', '--query-gpu=utilization.gpu',
-                                     '--format=csv,noheader,nounits'], capture_output=True, text=True, timeout=5)
+                                     '--format=csv,noheader,nounits'], capture_output=True, text=True,encoding='utf-8',errors='replace', timeout=5)
             if result.returncode == 0:
                 gpu.append(float(result.stdout.splitlines()[0].strip()))
         except (psutil.NoSuchProcess, psutil.AccessDenied, subprocess.TimeoutExpired, OSError, ValueError):
@@ -72,7 +72,7 @@ def main():
         b = results[fmt]['h264_nvenc']['render']['silentVideo']
         comparison = subprocess.run(['ffmpeg', '-hide_banner', '-i', a, '-i', b,
                                      '-lavfi', 'ssim', '-f', 'null', '-'],
-                                    capture_output=True, text=True)
+                                    capture_output=True, text=True,encoding='utf-8',errors='replace')
         match = re.search(r'All:([0-9.]+)', comparison.stderr)
         results[fmt]['ssimBetweenEncoders'] = float(match.group(1)) if match else None
     report = {'secondsPerRun': args.seconds, 'results': results,

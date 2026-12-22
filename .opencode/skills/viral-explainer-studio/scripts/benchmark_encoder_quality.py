@@ -24,7 +24,7 @@ def encode(source, output, codec, value):
             peak = max(peak, tree.memory_info().rss)
             cpu.append(psutil.cpu_percent())
             result = subprocess.run(['nvidia-smi', '--query-gpu=utilization.gpu',
-                                     '--format=csv,noheader,nounits'], capture_output=True, text=True, timeout=5)
+                                     '--format=csv,noheader,nounits'], capture_output=True, text=True,encoding='utf-8',errors='replace', timeout=5)
             if result.returncode == 0:
                 gpu.append(float(result.stdout.splitlines()[0]))
         except (psutil.NoSuchProcess, psutil.AccessDenied, subprocess.TimeoutExpired, OSError, ValueError):
@@ -36,7 +36,7 @@ def encode(source, output, codec, value):
         raise RuntimeError(error[-3000:])
     compare = subprocess.run(['ffmpeg', '-hide_banner', '-f', 'mjpeg', '-framerate', '30',
                               '-i', str(source), '-i', str(output), '-lavfi', 'ssim', '-f', 'null', '-'],
-                             capture_output=True, text=True, check=True)
+                             capture_output=True, text=True,encoding='utf-8',errors='replace', check=True)
     match = re.search(r'All:([0-9.]+)', compare.stderr)
     if not match:
         raise RuntimeError('SSIM unavailable')

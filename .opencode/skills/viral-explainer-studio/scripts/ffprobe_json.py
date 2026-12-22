@@ -2,7 +2,7 @@ import json, os, argparse, subprocess, sys
 
 def probe(path):
     cmd=['ffprobe','-v','error','-print_format','json','-show_format','-show_streams', path]
-    r=subprocess.run(cmd,capture_output=True,text=True)
+    r=subprocess.run(cmd,capture_output=True,text=True,encoding='utf-8',errors='replace')
     if r.returncode!=0: raise SystemExit(r.stderr)
     return json.loads(r.stdout)
 

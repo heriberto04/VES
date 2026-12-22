@@ -37,7 +37,7 @@ def main():
             return
         if target.exists() or target.is_symlink():
             raise FileExistsError(f'Skill already exists at {target}; keep or move it before reinstalling.')
-        shutil.copytree(SOURCE,target,ignore=shutil.ignore_patterns('__pycache__','*.pyc','*.pyo','.venv','node_modules'))
+        shutil.copytree(SOURCE,target,ignore=shutil.ignore_patterns('__pycache__','*.pyc','*.pyo','.venv','node_modules','projects','.ves-dashboard','dashboard.log','.env','.env.*','*.sqlite3','*.sqlite3-*'))
     except (ValueError,OSError) as exc:
         parser.error(str(exc))
     print(f'Installed: {target}')

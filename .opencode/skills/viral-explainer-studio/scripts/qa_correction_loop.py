@@ -5,7 +5,7 @@ import json, os, argparse, subprocess, shutil, datetime, sys
 # Bounded attempts. No silent critical failures.
 
 def run(cmd):
-    r=subprocess.run(cmd,capture_output=True,text=True)
+    r=subprocess.run(cmd,capture_output=True,text=True,encoding='utf-8',errors='replace')
     return r.returncode, (r.stdout or '') + ('\n'+r.stderr if r.stderr else '')
 
 def load_json(path):

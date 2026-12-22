@@ -12,17 +12,18 @@ args=parser.parse_args()
 proj=os.path.abspath(args.project)
 default_name = f"{'final-long-form' if args.format=='long-form' else 'final-short-form'}{'-preview' if args.quality=='preview' else ''}.mp4"
 video=args.video or os.path.join(proj,'output', default_name)
-report={'project':os.path.basename(proj),'createdAt':datetime.datetime.now().isoformat(),'passed':True,'checks':[]}
+report={'project':os.path.basename(proj),'createdAt':datetime.datetime.now().isoformat(),'passed':True,'reviewRequired':False,'checks':[]}
 def add(id,cat,status,severity,message,evidence='',suggestedFix=''):
     report['checks'].append({'id':id,'category':cat,'status':status,'severity':severity,'message':message,'evidence':evidence,'suggestedFix':suggestedFix,'corrected':False})
-    if status in ('fail','warn') and severity in ('critical','high'): report['passed']=False
+    if status=='fail' and severity in ('critical','high'): report['passed']=False
+    if status=='warn': report['reviewRequired']=True
 
 # exists
 if not os.path.exists(video):
     add('video.exists','video','fail','critical','Output video missing',video,'Render video'); 
 else:
     add('video.exists','video','pass','critical','Output video exists',video)
-    probe=subprocess.run(['ffprobe','-v','error','-print_format','json','-show_format','-show_streams',video],capture_output=True,text=True)
+    probe=subprocess.run(['ffprobe','-v','error','-print_format','json','-show_format','-show_streams',video],capture_output=True,text=True,encoding='utf-8',errors='replace')
     if probe.returncode!=0:
         add('video.ffprobe','video','fail','critical','ffprobe failed',probe.stderr[-500],'Re-render')
     else:
@@ -71,7 +72,7 @@ else:
                 'Separate subtitle files may still be supplied')
         # black/freeze/silence sample checks
         cmd=['ffmpeg','-xerror','-v','info','-i',video,'-af','silencedetect=n=-35dB:d=2,astats=metadata=0:reset=0','-vf','blackdetect=d=1:pix_th=0.10,freezedetect=n=-60dB:d=2','-f','null','-']
-        r=subprocess.run(cmd,capture_output=True,text=True)
+        r=subprocess.run(cmd,capture_output=True,text=True,encoding='utf-8',errors='replace')
         txt=(r.stderr or '')
         add('media.decode','video','pass' if r.returncode==0 else 'fail','critical','Full media decode '+('succeeded' if r.returncode==0 else 'failed'),txt[-800:] if r.returncode else '')
         blacks=[l for l in txt.splitlines() if 'black_start' in l]

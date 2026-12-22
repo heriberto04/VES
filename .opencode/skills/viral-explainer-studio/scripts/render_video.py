@@ -61,7 +61,7 @@ if wants_nvenc and not os.environ.get('_VES_RENDER_CHILD') and not args.save_jpe
     child_env = os.environ.copy()
     child_env['_VES_RENDER_CHILD'] = '1'
     command = [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]]
-    attempt = subprocess.run(command, stderr=subprocess.PIPE, text=True, env=child_env)
+    attempt = subprocess.run(command, stderr=subprocess.PIPE, text=True,encoding='utf-8',errors='replace', env=child_env)
     if attempt.stderr:
         print(attempt.stderr, file=sys.stderr, end='')
     if should_retry_nvenc(attempt.returncode, attempt.stderr):
@@ -458,7 +458,7 @@ else:
     silent.parent.mkdir(parents=True, exist_ok=True)
     cmd=['ffmpeg','-y','-framerate',str(FPS),'-i',str(frames_dir/'frame_%06d.png'),'-vf',f'scale={RW}:{RH}:flags=lanczos','-c:v',vcodec,*vopts,'-pix_fmt','yuv420p','-movflags','+faststart',str(silent)]
     enc_t0=time.perf_counter()
-    r=subprocess.run(cmd,capture_output=True,text=True)
+    r=subprocess.run(cmd,capture_output=True,text=True,encoding='utf-8',errors='replace')
     encode_seconds = round(time.perf_counter()-enc_t0,3)
     if r.returncode!=0:
         print(r.stderr[-2000:], file=sys.stderr); sys.exit(r.returncode)
@@ -486,7 +486,7 @@ if embed_subtitles:
     cmd2+=['-map',f'{subtitle_input}:s:0','-c:s','mov_text','-metadata:s:s:0','language=eng']
 cmd2+=['-t',str(frame_index/FPS),'-movflags','+faststart',str(final)]
 assembly_start = time.perf_counter()
-r=subprocess.run(cmd2,capture_output=True,text=True)
+r=subprocess.run(cmd2,capture_output=True,text=True,encoding='utf-8',errors='replace')
 phase['assembly'] = time.perf_counter() - assembly_start
 if r.returncode!=0:
     print(r.stderr[-2000:], file=sys.stderr); sys.exit(r.returncode)

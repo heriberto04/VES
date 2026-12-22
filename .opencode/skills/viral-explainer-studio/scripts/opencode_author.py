@@ -169,6 +169,9 @@ def request_json(prompt, system, cwd, session_id=None):
         try:
             result = api(cli, 'post', '/api/experimental/generate/text', cwd,
                          payload, timeout=480)
+        except subprocess.TimeoutExpired:
+            raise ValueError('The AI model took too long to answer (over 8 minutes). '
+                             'Check the model in OpenCode, then retry the job.')
         except OSError as exc:
             # A model the endpoint rejects (renamed, removed, or a shape it
             # does not accept after switching models) must not kill the job:

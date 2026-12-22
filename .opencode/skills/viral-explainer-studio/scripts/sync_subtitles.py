@@ -161,7 +161,7 @@ def try_whisperx(audio_path, out_json):
         env=os.environ.copy()
         env['HF_HUB_OFFLINE']='1'
         env['TRANSFORMERS_OFFLINE']='1'
-        r=subprocess.run(cmd,capture_output=True,text=True,timeout=600,env=env)
+        r=subprocess.run(cmd,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600,env=env)
     except Exception as e:
         return None, f'whisperx invocation failed: {e}'
     if r.returncode!=0:
@@ -267,6 +267,15 @@ if __name__=='__main__':
             cues=from_manifest(manifest, max_words=args.max_words)
     else:
         cues=from_manifest(manifest, max_words=args.max_words)
+    if args.max_words<1:
+        raise SystemExit('--max-words must be at least 1')
+    cues=[c for c in (cues or []) if str(c.get('text') or '').strip()]
+    if not cues:
+        raise SystemExit('No subtitle cues could be built — narration segments are missing or failed. '
+                         'Re-run narration, then sync subtitles again.')
+    if any(c['endSec']<=c['startSec'] for c in cues) or any(
+            a['endSec']>b['startSec']+0.001 for a,b in zip(cues,cues[1:])):
+        raise SystemExit('Subtitle cue timing is invalid (overlap or non-positive duration).')
     os.makedirs(output_dir, exist_ok=True)
     srt=os.path.join(output_dir,f'subtitles.{args.format}.srt')
     vtt=os.path.join(output_dir,f'subtitles.{args.format}.vtt')

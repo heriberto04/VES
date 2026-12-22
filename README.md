@@ -40,6 +40,7 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
 - [⚠️ Limitations](#-limitations)
 - [🛣️ Roadmap and contributing](#-roadmap-and-contributing)
 - [📄 License](#-license)
+- [👥 Contributors](#-contributors)
 - [🙏 Acknowledgements](#-acknowledgements)
 - [⭐ Star history](#-star-history)
 
@@ -176,8 +177,10 @@ cd VES
 python -m pip install -r .opencode/skills/viral-explainer-studio/requirements.txt
 python -m playwright install chromium
 
-# 3. (Optional) install the bundled synthetic narrator into your local
-#    VoiceStudio backend — asks for confirmation, no-op if it already exists
+# 3. Install the bundled synthetic narrator into your local VoiceStudio
+#    backend (skip only if you already have an English profile and set
+#    VES_VOICE_NAME below — otherwise step 4 fails). Asks for confirmation,
+#    no-op if it already exists. Start VoiceStudio first.
 python .opencode/skills/viral-explainer-studio/scripts/install_bundled_voice.py
 
 # 4. Verify your environment, then start the dashboard
@@ -186,12 +189,18 @@ python .opencode/skills/viral-explainer-studio/scripts/dashboard.py
 ```
 
 Open **http://127.0.0.1:8768/**, enter an idea, pick a format, style and
-caption mode, and press **Start creating**. Your MP4 lands in
-`projects/<job>/output/`, alongside the editable script, storyboard, narration,
-captions and quality reports.
+caption mode, and press **Start creating**. Keep the dashboard terminal window
+open while jobs run. Narration and captions are generated in **English**,
+whatever language the idea is typed in. When the job shows **"Exported ·
+review needed"** it finished successfully — that state means automated checks
+ran and editorial review is yours. Your MP4 is
+`projects/<job>/output/final-short-form.mp4` (or `final-long-form.mp4`),
+alongside the editable script, storyboard, narration, captions and quality
+reports.
 
 > 💡 **No writing model handy?** Enter the prepared topic
-> **"Why Solar Panels Still Work on Cloudy Days"** with style **Auto** to try
+> **"Why Solar Panels Still Work on Cloudy Days"** (exact text) with style **Auto**
+> and format **Short** to try
 > the full pipeline without inference.
 
 Prefer your own voice? Set `VES_VOICE_NAME` to the exact name of your installed

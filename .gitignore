@@ -12,3 +12,16 @@ node_modules/
 *.sqlite3
 *.sqlite3-*
 SETUP_REPORT.json
+
+# Local production output, wherever the workspace lives
+**/projects/
+.ves-dashboard/
+dashboard.log
+*.log
+output/
+/previews/
+*.mp4
+*.srt
+.DS_Store
+Thumbs.db
+!.env.example
