@@ -47,7 +47,7 @@ parser.add_argument('--project', required=True)
 parser.add_argument('--format', choices=['long-form','short-form'], required=True)
 parser.add_argument('--script', default=None)
 parser.add_argument('--storyboard', default=None)
-parser.add_argument('--director', choices=['off','deterministic','auto','local-llm'], default='deterministic', help='Optional visual director planning. local-llm uses local endpoint only when configured; auto tries local-llm then deterministic.')
+parser.add_argument('--director', choices=['off','deterministic'], default='deterministic', help='Deterministic visual director planning for agent-authored scenes.')
 parser.add_argument('--alignment-json', default=None, help='Optional local word-timing estimate matching the storyboard narration')
 parser.add_argument('--max-scene-seconds', type=float, default=None, help='Split long aligned scenes into review-required visual fallbacks')
 parser.add_argument('--output', default=None, help='Optional timeline output path')
@@ -161,8 +161,7 @@ for i,sc in enumerate(scenes):
     explicit_type = ((sc2.get('visual') or {}).get('type') or sc2.get('type') or sc2.get('layout'))
     sc2['visual']=sc2.get('visual') or {}
     if vd and args.director != 'off':
-        allow_llm = args.director in ('auto','local-llm')
-        plan = vd.plan_scene(sc2, allow_llm=allow_llm)
+        plan = vd.plan_scene(sc2)
         plan.setdefault('continuity',{'previousSceneId':out_scenes[-1]['id'] if out_scenes else None,
                                       'nextSceneId':scenes[i+1].get('id') if i+1<len(scenes) else None,
                                       'palette':'project'})
@@ -186,7 +185,6 @@ for i,sc in enumerate(scenes):
         if not sc2.get('transition'):
             sc2['transition']=plan.get('transition') or default_transition(scene_type)
         director_meta['used']=plan.get('source','deterministic')
-        director_meta['llmFallbackReason']=plan.get('llmFallbackReason')
     else:
         cam=sc2.get('camera') or {}
         if not (cam.get('type') or cam.get('move')):

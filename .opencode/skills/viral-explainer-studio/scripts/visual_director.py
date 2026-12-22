@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-import argparse, json, os, urllib.request, urllib.parse, ipaddress, re
+import argparse, json, re
 from pathlib import Path
 from pacing import fallback_scene_type
 
-# Local-only optional LLM planning. Default: deterministic fallback.
+# Deterministic scene planning. Creative direction is authored by the
+# AI agent running the skill, never by a model endpoint.
 
 def deterministic_plan(scene):
     brief=scene.get('visualBrief') if isinstance(scene.get('visualBrief'),dict) else {}
@@ -92,64 +93,20 @@ def deterministic_plan(scene):
         }
     return result
 
-def local_llm_plan(scene, url, model, timeout=20):
-    parsed = urllib.parse.urlsplit(url)
-    try:
-        loopback = ipaddress.ip_address(parsed.hostname or '').is_loopback
-    except ValueError:
-        loopback = (parsed.hostname or '').lower() == 'localhost'
-    if parsed.scheme not in ('http', 'https') or not loopback or parsed.username or parsed.password:
-        raise ValueError('Local LLM URL must use a loopback host')
-    prompt = {'task':'Plan explainer scene visuals using the authored beat, setting, objects and motion. Describe the visible cause and result. Preserve illustration geometry and factual constraints. Return JSON only.','required_keys':['sceneType','mood','camera','transition','stylePreset','visualMetaphor'],'scene':{k: scene.get(k) for k in ['id','heading','purpose','narration','visualDescription','visualContext','visualBrief','visualElements','onScreenText','data','timeline','points','illustration'] if k in scene}}
-    body = json.dumps({'model': model, 'temperature': 0.2, 'messages': [{'role':'system','content':'You are a local visual director. Output strict JSON object only.'},{'role':'user','content':json.dumps(prompt, ensure_ascii=False)}]}).encode('utf-8')
-    req = urllib.request.Request(url, data=body, headers={'Content-Type':'application/json'})
-    class NoRedirect(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, req, fp, code, msg, headers, newurl):
-            return None
-    with urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect).open(req, timeout=timeout) as resp:
-        raw = resp.read().decode('utf-8', errors='ignore')
-    data = json.loads(raw)
-    content = data['choices'][0]['message']['content']
-    start = content.find('{'); end = content.rfind('}')
-    plan = json.loads(content[start:end+1])
-    if not isinstance(plan, dict) or plan.get('sceneType') not in {
-        'title','reveal','diagram','chart','timeline','comparison','quote',
-        'cause-effect','map','kinetic','character','scene','orbit','drag','solar-activity','reentry',
-        'space','tracking','reboost','editorial'
-    }:
-        raise ValueError('Local LLM returned an invalid scene type')
-    if not isinstance(plan.get('camera'), dict) or not isinstance(plan['camera'].get('type'), str):
-        raise ValueError('Local LLM returned an invalid camera')
-    if not all(isinstance(plan.get(k), str) for k in ('mood','transition','stylePreset','visualMetaphor')):
-        raise ValueError('Local LLM returned an incomplete plan')
-    plan['source'] = 'local-llm'
-    return plan
-
-def plan_scene(scene, allow_llm=True):
-    url = os.environ.get('VES_LOCAL_LLM_URL')
-    model = os.environ.get('VES_LOCAL_LLM_MODEL')
-    if allow_llm and url and model:
-        try:
-            deterministic=deterministic_plan(scene)
-            proposed=local_llm_plan(scene, url, model)
-            return {**deterministic, **proposed, 'direction':deterministic['direction']}
-        except Exception as e:
-            d = deterministic_plan(scene)
-            d['llmFallbackReason'] = str(e)[:300]
-            return d
+def plan_scene(scene):
+    """Deterministic director plan for an agent-authored scene."""
     return deterministic_plan(scene)
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--project', required=True)
     ap.add_argument('--format', choices=['long-form','short-form'], required=True)
-    ap.add_argument('--no-llm', action='store_true')
     args = ap.parse_args()
     proj = Path(args.project)
     timeline_path = proj / 'production' / ('timeline.long.json' if args.format=='long-form' else 'timeline.short.json')
     tl = json.load(open(timeline_path, 'r', encoding='utf-8-sig'))
     for sc in tl.get('scenes', []):
-        plan = plan_scene(sc, allow_llm=not args.no_llm)
+        plan = plan_scene(sc)
         sc['directorPlan'] = plan
         sc.setdefault('camera', {})
         sc['camera'].setdefault('type', ((plan.get('camera') or {}).get('type') or 'drift'))

@@ -67,12 +67,13 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
   encodes the MP4 (CPU works everywhere; optional NVENC is probed with CPU
   fallback). Output is 1080×1920 or 1920×1080 at 30 fps, with burned-in
   captions, a selectable subtitle track plus SRT sidecar, or no captions.
-- **🧠 Model-flexible authoring** — dashboard jobs use your existing OpenCode
-  model and sign-in to write the script, storyboard and scenes. Switching AI
-  models mid-flight no longer breaks the workflow: stale sessions and rejected
-  models fall back to the currently selected default, and model JSON is parsed
-  tolerantly. An optional loopback endpoint can override authoring with a local
-  model instead.
+- **🧠 Agent authoring, no authoring service** — the AI agent running the
+  skill (OpenCode, Claude Code, Codex, Hermes…) writes the script, storyboard
+  and scenes itself. The dashboard parks each new job in **Waiting for AI
+  agent** with an instruction package on disk and a copyable instruction on
+  the job card; the agent claims it, authors, validates and resumes, and
+  narration/render/QA run locally. No model endpoint to saturate, no 502/503
+  authoring failures, any model you already use works.
 - **✅ Review built in** — media checks sample timing, layout, geometry, motion
   and scene repetition before export. (An exported preview is not a substitute
   for editorial review and listening.)
@@ -189,8 +190,11 @@ python .opencode/skills/viral-explainer-studio/scripts/dashboard.py
 ```
 
 Open **http://127.0.0.1:8768/**, enter an idea, pick a format, style and
-caption mode, and press **Start creating**. Keep the dashboard terminal window
-open while jobs run. Narration and captions are generated in **English**,
+caption mode, and press **Start creating**. The job parks in **Waiting for
+AI agent**: copy the instruction on its card and paste it to your AI agent
+(the one running this skill), or just ask that agent to create the video and
+it will claim/author/resume the job itself. Keep the dashboard terminal
+window open while jobs run. Narration and captions are generated in **English**,
 whatever language the idea is typed in. When the job shows **"Exported ·
 review needed"** it finished successfully — that state means automated checks
 ran and editorial review is yours. Your MP4 is
@@ -198,13 +202,13 @@ ran and editorial review is yours. Your MP4 is
 alongside the editable script, storyboard, narration, captions and quality
 reports. Every finished video also gets an **SEO publish title** — keyword
 first, curiosity hook, honest, ≤60 characters — written by the same AI
-authoring step that drafts the script (no extra service). The job card shows
+agent in the same step that authors the script (no extra service). The job card shows
 the title, a short keyword description and tags, each with a copy button;
 they persist in `output/publish.json`, a copy of the MP4 named after the
 title (e.g. `why-solar-panels-still-work-on-cloudy-days.mp4`) sits beside
 the canonical file, and the dashboard download uses that name.
 
-> 💡 **No writing model handy?** Enter the prepared topic
+> 💡 **No agent handy?** Enter the prepared topic
 > **"Why Solar Panels Still Work on Cloudy Days"** (exact text) with style **Auto**
 > and format **Short** to try
 > the full pipeline without inference.
@@ -324,11 +328,10 @@ checkout — importing `SKILL.md` alone omits the renderer and dashboard. Use a
 **local, terminal-enabled** client so it can reach VoiceStudio, Chromium and
 FFmpeg; hosted or chat-only clients can use the script guidance but cannot run
 local production. Installing the skill does not change your agent's model
-provider: for open-ended dashboard jobs, **Start creating** uses OpenCode's
-existing model and sign-in for script and scene authoring (the selected
-provider receives the brief; VoiceStudio and rendering stay local). An optional
-loopback authoring endpoint can override OpenCode — no separate local model is
-needed unless you specifically want one.
+provider: for open-ended dashboard jobs, your agent itself authors the script
+and scenes from the brief the dashboard writes (the brief stays on disk;
+VoiceStudio and rendering stay local). There is no authoring endpoint and no
+separate local model to install.
 
 ## ⚙️ Configuration
 
@@ -345,8 +348,6 @@ workspace.
 | `VES_BROWSER_EXECUTABLE` | Auto-detected system Chromium/Chrome/Edge, then Playwright's Chromium. Set a full path to override. |
 | `VES_VOICESTUDIO_EXECUTABLE` | Optional override for the Windows launcher in the Node adapter. |
 | `VES_WHISPERX_EXECUTABLE` | Optional override; otherwise `whisperx` is looked up on `PATH`. |
-| `VES_DASHBOARD_MODEL_URL`, `VES_DASHBOARD_MODEL` | Optional loopback chat-completions endpoint and model ID for custom dashboard authoring. |
-| `VES_OPENCODE_EXECUTABLE` | Optional path to the OpenCode CLI if desktop/PATH detection is unavailable. |
 | `VES_TRENDS_REGION` | Two-letter country code for live trend research; defaults to `US`. |
 | `VES_YOUTUBE_API_KEY` | Optional YouTube Data API key. Without it, **Suggest an idea** uses Google Trending Now. |
 | `VES_USE_NVENC` | Set to `1` to let the auto encoder probe NVENC (with CPU fallback). |

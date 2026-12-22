@@ -32,7 +32,6 @@ Timeline scene objects (`production/timeline.<format>.json`) containing:
 - Browser runtime mirror: `engine/src/renderer/director.js` (used by template).
 
 ## Notes
-- Deterministic planning is the default. `--director auto` can use a configured
-  loopback-only `VES_LOCAL_LLM_URL` and `VES_LOCAL_LLM_MODEL`, with deterministic
-  fallback. A mock local HTTP endpoint has been tested; an actual model request
-  has not been verified. Automatic scenes still require editorial review.
+- Planning is deterministic (`--director deterministic|off`). Creative
+  direction is authored by the AI agent running the skill; there is no model
+  endpoint. Automatic scenes still require editorial review.

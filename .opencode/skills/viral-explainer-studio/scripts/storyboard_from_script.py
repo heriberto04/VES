@@ -23,7 +23,7 @@ def chunks(text, max_words):
         start = end
 
 
-def build(script, project_name, fmt, max_words, allow_llm, selection=None):
+def build(script, project_name, fmt, max_words, selection=None):
     if fmt == 'short-form' and script.get('format') != 'short-form':
         raise ValueError('Shorts require a separately adapted script explicitly marked short-form')
     if script.get('format') and script['format'] != fmt:
@@ -76,7 +76,7 @@ def build(script, project_name, fmt, max_words, allow_llm, selection=None):
                     apply_plate(scene,plate,label)
                 else:
                     apply_supported_energy(scene,label)
-            plan=plan_scene(scene,allow_llm=allow_llm)
+            plan=plan_scene(scene)
             scene.update({'type':plan['sceneType'],'directorPlan':plan,'mood':plan.get('mood'),
                           'stylePreset':plan.get('stylePreset'),'camera':plan.get('camera') or {'type':'drift'},
                           'transition':plan.get('transition') or 'fade'})
@@ -91,7 +91,6 @@ def main():
     parser.add_argument('--script',default=None)
     parser.add_argument('--output',default=None)
     parser.add_argument('--max-words',type=int,default=None)
-    parser.add_argument('--director',choices=['deterministic','auto'],default='deterministic')
     parser.add_argument('--require-supported',action='store_true',
                         help='Stop before writing if a narration beat has no supported automatic illustration')
     args=parser.parse_args()
@@ -101,7 +100,7 @@ def main():
     selection=load_selection(project)
     word_limit = 23 if (selection or {}).get('primary','').startswith('lemo:') else (30 if args.format=='short-form' else 45)
     try:
-        result=build(script,project.name,args.format,args.max_words or word_limit,args.director=='auto',selection)
+        result=build(script,project.name,args.format,args.max_words or word_limit,selection)
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
     if args.require_supported:

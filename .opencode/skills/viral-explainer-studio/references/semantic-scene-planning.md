@@ -23,14 +23,13 @@ not demonstrate planting depth: show a seed below the mix with a schematic
 depth indicator and no invented measurements.
 
 The AI agent should read the whole script and neighboring beats, then author
-or revise each brief and actual illustration. An optional local-model
-assistant is `scripts/propose_scene_briefs.py --project PROJECT --format
-short-form --output NEW_FILE`; it requires `VES_LOCAL_LLM_URL` and
-`VES_LOCAL_LLM_MODEL` for a loopback-only endpoint. It writes **proposals**,
-never replaces the storyboard, and does not generate executable artwork.
-The agent must validate and incorporate proposals manually, implement missing
-graphics locally, and verify the resulting render. Without a configured local
-model, author briefs directly rather than silently using a generic fallback.
+or revise each brief and actual illustration itself — there is no model
+endpoint. `scripts/propose_scene_briefs.py --project PROJECT --format
+short-form --output NEW_FILE` writes the per-scene authoring package
+(prompts + required fields) for the agent to fill in; it never replaces the
+storyboard and does not generate executable artwork. The agent validates and
+incorporates the briefs, implements missing graphics locally, and verifies
+the resulting render rather than silently using a generic fallback.
 
 `produce.py` refuses a missing context or brief, or a quote not contained in the scene.
 This structural check cannot judge whether the planned content or final
