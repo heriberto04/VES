@@ -316,6 +316,16 @@ def validate_authored_job(project, job):
             raise NeedsPreparation(str(exc)) from exc
     # Persist normalized script (publish block, joined narration) for produce.
     lemo_styles.store(script_path,json.dumps(script,ensure_ascii=False,indent=2).encode('utf-8'))
+    if job.get('mode')=='film':
+        # Film mode: bespoke scene code instead of a storyboard. Validation
+        # renders style frames + contact sheet and bounces exact errors.
+        import film_mode
+        try:
+            film_mode.check_job('film',style,fmt)
+            validation=film_mode.validate_scenes(project,script,style)
+        except film_mode.FilmModeError as exc:
+            raise NeedsPreparation(str(exc)) from exc
+        return script,{'film':validation}
     tag='short' if fmt=='short-form' else 'long'
     storyboard_path=project/'direction'/f'storyboard.{tag}.json'
     if not storyboard_path.is_file() and (project/'direction'/'storyboard.json').is_file():
@@ -409,6 +419,11 @@ def run_job(job, update, project):
     # Authoring is the agent's job: park until script + storyboard exist and
     # validate. The brief on disk tells the agent exactly what to write.
     from agent_authoring import WAITING_STAGE, write_brief
+    if job.get('mode')=='film' and not (project/'scenes'/'film.js').is_file():
+        write_brief(project,{**job,'style':style})
+        raise WaitingForAgent('Waiting for AI agent to author film-mode '
+                              'treatment, script and scene code. Paste the '
+                              'instruction on the job card to your AI agent.')
     if needs_authoring(topic,fmt,style,project):
         write_brief(project,{**job,'style':style})
         raise WaitingForAgent(WAITING_STAGE+'. Paste the instruction on the job card '
@@ -421,6 +436,16 @@ def run_job(job, update, project):
         with log_path.open('a',encoding='utf-8') as log:
             log.write(str(exc)+'\n')
         raise WaitingForAgent(f'Authored files need fixes: {exc}') from exc
+    if job.get('mode')=='film':
+        from publish_metadata import ensure_publish
+        ensure_publish(project,topic,fmt)
+        import film_mode
+        try:
+            return film_mode.produce_film(project,{**job,'style':style},script,update)
+        except NeedsPreparation:
+            raise
+        except film_mode.FilmModeError as exc:
+            raise WaitingForAgent(f'Film scene code needs fixes: {exc}') from exc
     tag='short' if fmt=='short-form' else 'long'
     storyboard_path=project/'direction'/f'storyboard.{tag}.json'
     if storyboard is not None and not storyboard_path.exists() and not (project/'direction'/'storyboard.json').exists():

@@ -78,3 +78,6 @@ a{color:var(--accent)}
 button:disabled{opacity:.6;cursor:wait}
 @media(max-width:850px){body{grid-template-columns:240px minmax(0,1fr)}main{padding-inline:22px}}
 @media(max-width:650px){body{display:flex;flex-direction:column}.sidebar{position:static;height:auto;padding:17px;gap:12px}.jobs{max-height:240px}.connection{margin-top:0}main{padding-top:23px}.captions,.previews{grid-template-columns:1fr}.preview img{max-height:126px}.actions{flex-wrap:wrap}}
+
+.film-phases{font-size:.78rem;opacity:.85;margin:.25rem 0}
+.style-frames{width:100%;border-radius:.5rem;margin:.35rem 0}

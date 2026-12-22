@@ -67,6 +67,12 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
   encodes the MP4 (CPU works everywhere; optional NVENC is probed with CPU
   fallback). Output is 1080×1920 or 1920×1080 at 30 fps, with burned-in
   captions, a selectable subtitle track plus SRT sidecar, or no captions.
+- **🎬 Film mode (Crayon World 3D)** — bespoke scene code per movie over
+  the ported MIT crayon engine, directed from the upstream guides in your
+  own local library copy, with style frames and a contact sheet on the job
+  card before the full render. This is the mode that matches the official
+  style gallery; fast mode (adapters, minutes) remains for all 99 styles.
+  Film mode costs roughly 30–60 minutes of agent work for a short film.
 - **🧠 Agent authoring, no authoring service** — the AI agent running the
   skill (OpenCode, Claude Code, Codex, Hermes…) writes the script, storyboard
   and scenes itself. The dashboard parks each new job in **Waiting for AI

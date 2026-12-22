@@ -20,6 +20,7 @@ from dashboard_production import (NeedsPreparation, WaitingForAgent, needs_autho
                                   validate_authored_job)
 from publish_metadata import final_video_path, read_publish
 import caption_fonts
+import film_mode
 import lemo_styles
 from trend_ideas import discover, evidence_from_form
 from visual_styles import STYLES, recommend, resolve_style
@@ -43,7 +44,11 @@ def brief(data):
         raise ValueError('Choose or type a visual style.')
     if fmt not in FORMATS or captions not in CAPTIONS:
         raise ValueError('Choose the format and caption mode.')
-    return topic.strip(),fmt,resolve_style(style),captions,caption_fonts.validate(data.get('captionFont'))
+    mode=film_mode.validate_mode(data.get('mode'))
+    resolved=resolve_style(style)
+    # Film jobs never wait on a prepared package: the agent authors them.
+    film_mode.check_job(mode, production_style(topic.strip(),fmt,resolved), fmt)
+    return topic.strip(),fmt,resolved,captions,caption_fonts.validate(data.get('captionFont')),mode
 
 
 class Queue:
@@ -58,13 +63,16 @@ class Queue:
                 id TEXT PRIMARY KEY, topic TEXT NOT NULL, format TEXT NOT NULL, style TEXT NOT NULL,
                 captions TEXT NOT NULL, project TEXT NOT NULL, status TEXT NOT NULL,
                 stage TEXT NOT NULL, created REAL NOT NULL, started REAL, finished REAL,
-                caption_font TEXT NOT NULL DEFAULT 'auto'
+                caption_font TEXT NOT NULL DEFAULT 'auto',
+                mode TEXT NOT NULL DEFAULT 'fast'
             )''')
             # Queues created before caption fonts keep their jobs; they read
             # back as 'auto' (font matched to the style at render time).
             columns={row[1] for row in db.execute('PRAGMA table_info(jobs)')}
             if 'caption_font' not in columns:
                 db.execute("ALTER TABLE jobs ADD COLUMN caption_font TEXT NOT NULL DEFAULT 'auto'")
+            if 'mode' not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN mode TEXT NOT NULL DEFAULT 'fast'")
             db.execute('''CREATE TABLE IF NOT EXISTS job_research (
                 job_id TEXT PRIMARY KEY, evidence TEXT NOT NULL,
                 FOREIGN KEY(job_id) REFERENCES jobs(id)
@@ -78,28 +86,28 @@ class Queue:
         return db
 
     def add(self, data):
-        topic,fmt,style,captions,caption_font=brief(data)
+        topic,fmt,style,captions,caption_font,mode=brief(data)
         evidence=evidence_from_form(data.get('trendEvidence'))
         job_id=uuid4().hex
         slug=re.sub(r'[^a-z0-9]+','-',topic.lower()).strip('-')[:48].strip('-') or 'video'
         project=f'{slug}-{job_id[:10]}'
         resolved=production_style(topic,fmt,style)
-        waiting=needs_authoring(topic,fmt,resolved,self.projects/project)
+        waiting=mode=='film' or needs_authoring(topic,fmt,resolved,self.projects/project)
         with closing(self.connect()) as db, db:
             db.execute("""INSERT INTO jobs (id,topic,format,style,captions,project,status,stage,
-                          created,started,finished,caption_font)
-                          VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,?)""",
+                          created,started,finished,caption_font,mode)
+                          VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,?,?)""",
                        (job_id,topic,fmt,style,captions,project,
                         'waiting-agent' if waiting else 'queued',
                         WAITING_STAGE if waiting else 'Waiting in queue',
-                        time.time(),caption_font))
+                        time.time(),caption_font,mode))
             if evidence:
                 db.execute('INSERT INTO job_research VALUES(?,?)',(job_id,json.dumps(evidence,ensure_ascii=False)))
         if waiting:
             folder=self.projects/project
             folder.mkdir(parents=True,exist_ok=True)
             write_brief(folder,{'id':job_id,'topic':topic,'format':fmt,'style':resolved,
-                                'captions':captions,'caption_font':caption_font})
+                                'captions':captions,'caption_font':caption_font,'mode':mode})
         self.wake.set()
         return job_id
 
@@ -173,6 +181,11 @@ class Queue:
                          'brief':str(self.projects/job['project']/'authoring'/'AUTHORING.md')}
                         if job['status'] in ('waiting-agent','authoring') else None),
                      publish=read_publish(self.projects/job['project'],job['topic'],job['format']),
+                     film=({'phase':film_mode.phase(self.projects/job['project'],job),
+                            'frames':[f"/job/{job['id']}/style-frame/{name}"
+                                      for name in film_mode.style_frames(self.projects/job['project'])],
+                            'cost':film_mode.COSTS['film']}
+                           if job['mode']=='film' else None),
                      files={key:f"/job/{job['id']}/{key}" for key,path in self.files(job).items()
                                 if path.is_file() and (key=='log' or job['status'] in ('done','review')) and
                                 (key!='subtitles' or job['captions']!='none')}) for job in jobs]
@@ -280,6 +293,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.respond(200,image,'image/jpeg')
             else:
                 self.respond(404,{'error':'Preview unavailable'})
+        elif match:=re.fullmatch(r'/job/([a-f0-9]{32})/style-frame/([A-Za-z0-9._-]+\.jpg)',path):
+            self.style_frame(*match.groups())
         elif match:=re.fullmatch(r'/job/([a-f0-9]{32})/(video|subtitles|log)',path):
             self.job_file(*match.groups())
         else:
@@ -318,6 +333,10 @@ class Handler(BaseHTTPRequestHandler):
                 'reason':row['description'],'demo':row.get('demo'),'demoUrl':row['preview'],
                 'limitation':row.get('limitation'),
                 'authoring':lemo_styles.DASHBOARD_AUTHORING.get(style),
+                'filmMode': bool(film_mode.film_style(style)),
+                'filmNote': ('Film mode verified (bespoke scene code, long-form)'
+                             if film_mode.film_style(style) else
+                             'Fast mode only; no ported film engine yet'),
                 'preview':(f'/preview/{style}' if self.preview(style) else None),
             }
         ranked=[row['id'] for row in picks if row['id'] in items and items[row['id']]['status'] in ('Ready','Limited')]
@@ -331,9 +350,22 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(200,{'cards':[official[key] for key in recommended],
                           'builtInCards':builtin[:3],
                           'styles':[{'id':key,'label':value['label']} for key,value in STYLES.items()]+list(official.values()),
+                          'modes':[{'id':'fast','label':'Fast','cost':film_mode.COSTS['fast']},
+                                   {'id':'film','label':'Film','cost':film_mode.COSTS['film']}],
                           'captionFonts':[{'id':'auto','label':'Auto — match the visual style'}]+
                               [{'id':row['id'],'label':row['label']} for row in caption_fonts.fonts()],
                           })
+
+    def style_frame(self, job_id, name):
+        queue=self.server.queue
+        job=queue.get(job_id)
+        if job:
+            folder=queue.projects/job['project']/'authoring'/'style-frames'
+            image=folder/name
+            if image.is_file() and image.resolve().is_relative_to(folder.resolve()):
+                self.respond(200,image,'image/jpeg')
+                return
+        self.respond(404,{'error':'Style frame unavailable'})
 
     def job_file(self, job_id, key):
         queue=self.server.queue

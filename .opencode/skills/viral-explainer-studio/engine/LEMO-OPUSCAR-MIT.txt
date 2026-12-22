@@ -2,6 +2,16 @@ The cubic Bezier easing solver in src/renderer/engine.js is adapted from
 https://github.com/lemomo-ai/lemo-opuscar/blob/main/styles/swiss-motion/demo/ease.js
 Copyright (c) 2026 Lemomo (LemoLab)
 
+The Crayon World 3D engine in lemo/crayon-world/vendor/ (npr.js, crayon.js,
+gl.js, and core/lib.js as lib.js) is copied from
+https://github.com/lemomo-ai/lemo-opuscar (styles/crayon-world/demo/engine/
+and core/lib.js), with the import path in crayon.js adapted to a relative
+path. Crayon World 3D by 2nd1st, in Lemo-Opuscar by Lemomo (LemoLab).
+Copyright (c) 2026 Lemomo (LemoLab) and 2nd1st.
+
+three.js in lemo/crayon-world/vendor/three/ is the unmodified three@0.170.0
+build; its own MIT licence is in vendor/three/LICENSE.
+
 MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
