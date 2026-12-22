@@ -197,16 +197,15 @@ it will claim/author/resume the job itself. Keep the dashboard terminal
 window open while jobs run. Narration and captions are generated in **English**,
 whatever language the idea is typed in. When the job shows **"Exported ·
 review needed"** it finished successfully — that state means automated checks
-ran and editorial review is yours. Your MP4 is
-`projects/<job>/output/final-short-form.mp4` (or `final-long-form.mp4`),
+ran and editorial review is yours. Your MP4 is the single production file in `projects/<job>/output/`,
 alongside the editable script, storyboard, narration, captions and quality
 reports. Every finished video also gets an **SEO publish title** — keyword
 first, curiosity hook, honest, ≤60 characters — written by the same AI
 agent in the same step that authors the script (no extra service). The job card shows
 the title, a short keyword description and tags, each with a copy button;
-they persist in `output/publish.json`, a copy of the MP4 named after the
-title (e.g. `why-solar-panels-still-work-on-cloudy-days.mp4`) sits beside
-the canonical file, and the dashboard download uses that name.
+they persist in `output/publish.json`, the MP4 itself is renamed after the
+title (e.g. `why-solar-panels-still-work-on-cloudy-days.mp4` — one file,
+no duplicate), and the dashboard download uses that name.
 
 > 💡 **No agent handy?** Enter the prepared topic
 > **"Why Solar Panels Still Work on Cloudy Days"** (exact text) with style **Auto**

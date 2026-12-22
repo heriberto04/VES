@@ -49,6 +49,13 @@ guard_report=proj/'reports'/f'render-{args.format}-{args.quality}{guard_suffix}.
 fallback=bool(os.environ.get('_VES_RENDER_CHILD') and os.environ.get('_VES_RENDER_FALLBACK'))
 if not args.overwrite:
     protected=[guard_final,guard_report]+([] if fallback else [guard_silent])
+    if args.quality=='production' and not safe_scene:
+        # A finished export renamed to its SEO slug is still the one
+        # production MP4; rendering again would leave a duplicate.
+        from publish_metadata import final_video_path
+        slug_final=final_video_path(proj,args.format)
+        if slug_final!=guard_final:
+            protected.append(slug_final)
     existing=next((path for path in protected if path.exists()),None)
     if existing:
         raise SystemExit(f'Refusing to overwrite existing render: {existing}; choose a new project or explicitly use --overwrite')

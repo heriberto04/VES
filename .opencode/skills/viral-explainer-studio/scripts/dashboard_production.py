@@ -275,10 +275,18 @@ def validate_authored_job(project, job):
     script.setdefault('sources',[])
     script.setdefault('estimatedDurationSec',len(narration.split())/2.5)
     words=len(narration.split())
-    lo,hi=(65,205) if fmt=='short-form' else (650,1350)
+    # Authored word counts match the authoring brief exactly. The old wider
+    # range let a 651-word long-form script through validation; it rendered
+    # 268 s and failed the 300-900 s production QA only after the render.
+    lo,hi=(95,130) if fmt=='short-form' else (900,1100)
     if prepared is None and not lo<=words<=hi:
+        delta=(f'add at least {lo-words} more words' if words<lo
+               else f'cut at least {words-hi} words')
         raise NeedsPreparation(
-            f'The authored script is {words} words; {fmt} requires {lo}-{hi} words.')
+            f'The authored script is {words} words; {fmt} requires {lo}-{hi} '
+            f'words, so {delta} in writing/script.json of THIS job/project '
+            'and resume the same job. Never create a -v2, a copy of the '
+            'project, or a new job to fix length.')
     if prepared is None or script.get('retention'):
         script['retention']=retention_notes(script,narration)
         script['hook']=script['retention']['hook']
@@ -423,7 +431,7 @@ def run_job(job, update, project):
             scene['needsEditorialReview']=True
         write(storyboard_path,{'projectName':project.name,'format':fmt,'style':{},'scenes':scenes})
     # SEO publish title/description/tags, visible on the job card while the
-    # video renders; the title-named MP4 copy lands after the export.
+    # video renders; after the export the single MP4 is renamed to the slug.
     from publish_metadata import ensure_publish
     ensure_publish(project,topic,fmt)
     update('Checking narration settings')
@@ -447,9 +455,11 @@ def run_job(job, update, project):
             elif line.startswith('VES_QUALITY_CHECK'):
                 update('Checking export')
         returncode=process.wait()
-    final=project/'output'/f'final-{fmt}.mp4'
+    from publish_metadata import final_video_path
+    final=final_video_path(project,fmt)
     if final.is_file():
-        ensure_publish(project,topic,fmt)  # title-named copy beside final-*.mp4
+        ensure_publish(project,topic,fmt)  # rename the one MP4 to its SEO slug
+        final=final_video_path(project,fmt)
     reports=sorted((project/'reports').glob(f'quality-report.{fmt}.production.*.json'))
     if final.is_file() and reports:
         try:

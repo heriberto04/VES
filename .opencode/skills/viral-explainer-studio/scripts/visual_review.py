@@ -40,7 +40,11 @@ def main():
     project = args.project
     timeline = json.loads((project / f'production/timeline.{tag}.json').read_text(encoding='utf8'))
     suffix = '-preview' if args.quality == 'preview' else ''
-    video = project / f'output/final-{args.format}{suffix}.mp4'
+    if suffix:
+        video = project / f'output/final-{args.format}{suffix}.mp4'
+    else:
+        from publish_metadata import final_video_path
+        video = final_video_path(project, args.format)
     report = json.loads((project / f'reports/render-{args.format}-{args.quality}.json').read_text(encoding='utf8'))
     digest=hashlib.sha256()
     with video.open('rb') as stream:
