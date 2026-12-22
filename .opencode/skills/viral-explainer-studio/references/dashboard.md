@@ -6,14 +6,16 @@ to start the server without opening a browser. Keep the server running while
 jobs are active; the browser tab can be closed and reopened.
 
 The dashboard replaces chat intake for an interactive run. **Suggest an idea**
-checks Google Trending Now's public RSS on each click and returns a new,
-format-specific explainer brief with its source and observed demand signal.
+checks Google Trending Now's public RSS on each click across the preferred
+market and the U.S., Canada, U.K. and Australia. It mixes these results with
+clearly labeled evergreen explainers backed by public references. The next
+suggestion favors categories shown less often in the current tab.
 If `VES_YOUTUBE_API_KEY` is set before launching the server, the button also
 checks the official YouTube Data API regional popular-video chart. Set
 `VES_TRENDS_REGION` to a two-letter country code (default `US`). The button
-does not replay previously shown topics in the same tab, change the selected
-style or captions, or fill the form with stale prepared scripts when a source
-is unavailable. A job submitted with an unedited suggestion keeps its signal
+does not replay previously shown topics in the same tab or change the selected
+style or captions. Evergreen topics remain available when live feeds return
+nothing. A job submitted with an unedited suggestion keeps its source reference
 in `research/trend-signal.json`.
 
 Google's feed reports recent search spikes and estimated volumes, not absolute

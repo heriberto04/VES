@@ -15,7 +15,7 @@ from dashboard import Dashboard, Handler, Queue
 from dashboard_production import ANGLE, CLOUDS, CELLS, GPS, SHADE, TREES, NeedsPreparation, draft, prepared_script, run_job
 from produce import validate_documents
 from storyboard_from_script import build
-from trend_ideas import google_signals, suggestion, youtube_signals
+from trend_ideas import EVERGREEN, TRENDS, discover, evidence_from_form, google_signals, suggestion, youtube_signals
 
 
 def item(topic=CELLS, captions='burned'):
@@ -61,6 +61,33 @@ class DashboardTests(unittest.TestCase):
         self.assertNotIn('test-key',url)
         self.assertEqual(headers,{'X-Goog-Api-Key':'test-key'})
         self.assertEqual(rows[0]['metric'],'298,123 total views')
+
+    def test_discovery_balances_sports_heavy_feeds_and_deduplicates_reversed_matchups(self):
+        def sports_feed(region, _now):
+            return [{'source':TRENDS,'title':title,'category':'Sports','region':region}
+                    for title in ('Bucks vs Spurs','Spurs vs Bucks','Suns vs Knicks','Celtics vs Heat')]
+
+        with patch.dict('os.environ',{'VES_TRENDS_REGION':'US','VES_YOUTUBE_API_KEY':''}), patch(
+            'trend_ideas.google_signals',side_effect=sports_feed
+        ) as source:
+            result=discover('long-form')
+        self.assertEqual({call.args[0] for call in source.call_args_list},{'US','CA','GB','AU'})
+        cards=result['ideas']
+        self.assertEqual(sum(card['category']=='Sports' for card in cards),3)
+        self.assertGreaterEqual(len({card['category'] for card in cards[:6]}),5)
+        self.assertTrue(any(card['evidence']['source']==EVERGREEN for card in cards[:6]))
+
+    def test_evergreen_fallback_keeps_the_public_reference_without_a_trend_claim(self):
+        with patch.dict('os.environ',{'VES_TRENDS_REGION':'US','VES_YOUTUBE_API_KEY':''}), patch(
+            'trend_ideas.google_signals',side_effect=OSError
+        ):
+            result=discover('short-form')
+        self.assertTrue(result['unavailable'])
+        self.assertGreater(len(result['ideas']),3)
+        evidence=evidence_from_form(result['ideas'][0]['evidence'])
+        self.assertEqual(evidence['source'],EVERGREEN)
+        self.assertNotIn('date',evidence)
+        self.assertEqual(evidence['metric'],'Sourced topic, not a trend')
 
     def test_queue_persists_and_recovers_pending_work(self):
         with tempfile.TemporaryDirectory() as path:

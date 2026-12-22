@@ -20,6 +20,8 @@ let timers = [];
 let selectedTrend = null;
 let suggestionRequest = 0;
 const seenTrends = new Set();
+const shownCategories = new Map();
+let lastCategory;
 const studyLabels = {
   'cinematic-documentary':'Orbital scene with dramatic lighting',
   'modern-motion':'Staged process diagram',
@@ -235,27 +237,37 @@ suggest.addEventListener('click',async () => {
   try {
     const results = await api(`/api/trend-ideas?${new URLSearchParams({format})}`);
     if (request !== suggestionRequest || choice('format') !== format || idea.value !== previous) return;
-    const next = results.ideas.find(item => !seenTrends.has(item.id));
+    const unseen = results.ideas.filter(item => !seenTrends.has(item.id));
+    const differentCategory = unseen.filter(item => item.category !== lastCategory);
+    let next;
+    for (const item of differentCategory.length ? differentCategory : unseen) {
+      if (!next || (shownCategories.get(item.category) ?? 0) < (shownCategories.get(next.category) ?? 0)) {
+        next = item;
+      }
+    }
     if (!next) {
       message.textContent = results.ideas.length
-        ? 'You’ve seen the current batch of live topics. Try again after the feeds update.'
-        : 'Live trend sources did not return current topics. No offline suggestions were substituted.';
+        ? 'You’ve seen the current batch. Try again after the trend feeds update.'
+        : 'No research suggestions are available right now.';
       return;
     }
     seenTrends.add(next.id);
+    lastCategory = next.category;
+    shownCategories.set(next.category,(shownCategories.get(next.category) ?? 0)+1);
     selectedTrend = next;
     idea.value = next.topic;
     const source = element('a',next.evidence.source);
     source.href = next.evidence.url;
     source.target = '_blank';
     source.rel = 'noopener noreferrer';
-    const date = new Date(next.evidence.date).toLocaleDateString();
+    const date = next.evidence.date ? new Date(next.evidence.date).toLocaleDateString() : '';
+    const details = [next.category,next.evidence.region,next.evidence.metric,date].filter(Boolean);
     trendEvidence.replaceChildren(source,document.createTextNode(
-      ` · ${next.evidence.region} · ${next.evidence.metric} · ${date}`));
+      ` · ${details.join(' · ')}`));
     trendEvidence.hidden = false;
-    message.textContent = results.unavailable.length
-      ? `Live suggestion found. Unavailable source: ${results.unavailable.join(', ')}.`
-      : 'Live suggestion found. You can edit the idea before creating.';
+    message.textContent = date
+      ? 'Live research suggestion. You can edit the idea before creating.'
+      : 'Evergreen suggestion from a public reference. You can edit the idea before creating.';
     refreshOptions();
   } catch (error) {
     if (request === suggestionRequest) message.textContent = error.message;

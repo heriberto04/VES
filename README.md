@@ -7,8 +7,9 @@ and export checks. It also runs directly from a terminal without an agent.
 
 ## What it does
 
-- **Dashboard:** enter an idea or use **Suggest an idea** to check live search
-  trends and, when configured, the regional YouTube popular-video chart. Select a
+- **Dashboard:** enter an idea or use **Suggest an idea** for a mix of live
+  search trends from several markets, sourced evergreen explainers, and the
+  regional YouTube popular-video chart when configured. Select a
   vertical Short or widescreen long-form video, choose a style and caption
   mode, and queue more videos while the current one runs. Keep the server
   running to process the queue; closing the tab does not stop it. Use
