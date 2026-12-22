@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "validatedModuleSha256": "83f3150d4a43fc0d7083358138c4200a39148c2c53593cb367b0cde6fade49c9",
+  "validation": {
+    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with typed ASCII glyph art and a long burned subtitle cue. Sampled text footprints and caption clearance passed."
+  },
+  "palette": ["#160e07", "#875222", "#ffc17b", "#ffe7bd"],
+  "limitation": "Authored ASCII artwork and typed logs on a monochrome CRT. No three-dimensional optical post pass, calibrated phosphor decay or score-synchronized sound."
+}

@@ -19,6 +19,31 @@ BRICK_COLORS = {'red','blue','yellow','green','white','charcoal'}
 BLUEPRINT_LAYERS = ('center', 'outline', 'detail', 'hatch', 'dimension')
 
 
+def validate_brick_assembly(pieces):
+    """Require support and ordered assembly for newly authored tabletop plans."""
+    def overlap(a,b,axis):
+        span=0 if axis==0 else 1
+        left=max(a['at'][axis]-a['studs'][span]/2,b['at'][axis]-b['studs'][span]/2)
+        right=min(a['at'][axis]+a['studs'][span]/2,b['at'][axis]+b['studs'][span]/2)
+        return right-left
+
+    for number,piece in enumerate(pieces,1):
+        base=piece['at'][1]
+        touches_table=base<=.025
+        supported=touches_table
+        for previous,other in enumerate(pieces,1):
+            if number==previous or min(overlap(piece,other,0),overlap(piece,other,2))<=.035:
+                continue
+            bottom=other['at'][1]
+            top=bottom+other['height']
+            if min(base+piece['height'],top)-max(base,bottom)>.025:
+                raise ValueError(f'Brick Toy pieces {number} and {previous} overlap inside the build')
+            if abs(base-top)<=.025 and other['delay']<piece['delay']:
+                supported=True
+        if not supported:
+            raise ValueError(f'Brick Toy piece {number} needs a brick underneath it that lands first')
+
+
 def validate_field(marks):
     if not isinstance(marks,list) or not 4 <= len(marks) <= 32:
         raise ValueError('Urban Sketch field plates require 4–32 ink or wash marks')
@@ -193,6 +218,99 @@ def validate_model(style, model):
                 raise ValueError('One-line Drawing needs one 0.7-unit ink path from [4,50] to [96,50]')
     elif style in ('lemo:swiss-motion','lemo:bauhaus-shapes','lemo:pictogram-motion'):
         validate_graphic_model(style,model)
+    elif style=='lemo:ascii-crt':
+        rows=model.get('rows')
+        if (model.get('phosphor') not in ('amber','green') or not isinstance(rows,list) or not 2<=len(rows)<=18
+                or any(not isinstance(row,str) or not re.fullmatch(r'[ -~]{0,52}',row) for row in rows)
+                or sum(bool(row.strip()) for row in rows)<2
+                or any(not isinstance(model.get(key),str) or not re.fullmatch(r'[!-~][ -~]{0,47}',model[key])
+                       for key in ('prompt','status'))):
+            raise ValueError('CRT ASCII Terminal needs 2–18 printable ASCII rows, a prompt and a log status')
+    elif style=='lemo:spreadsheet':
+        values,label=model.get('values'),model.get('label')
+        if (not isinstance(values,list) or not 2<=len(values)<=16
+                or any(type(value) not in (int,float) or not -1e9<=value<=1e9 for value in values)
+                or not isinstance(label,str) or not 1<=len(label.strip())<=65
+                or model.get('functionName') not in ('SUM','AVERAGE','MIN','MAX','COUNT')):
+            raise ValueError('Spreadsheet Film needs 2–16 finite numeric inputs, a supported operation, and a sheet label')
+    elif style=='lemo:ink-wash':
+        strokes=model.get('strokes')
+        if not isinstance(strokes,list) or not 4<=len(strokes)<=48:
+            raise ValueError('Ink Wash needs 4–48 ordered brushstrokes')
+        for stroke in strokes:
+            points=stroke.get('points') if isinstance(stroke,dict) else None
+            if (not isinstance(points,list) or len(points)!=3
+                    or any(not isinstance(p,list) or len(p)!=2
+                           or any(type(n) not in (int,float) or not 0<=n<=100 for n in p) for p in points)
+                    or not any(a!=b for a,b in zip(points,points[1:]))
+                    or type(stroke.get('width')) not in (int,float) or not .6<=stroke['width']<=32
+                    or type(stroke.get('tone')) is not int or not 0<=stroke['tone']<=4
+                    or stroke.get('medium') not in ('wet','dry')):
+                raise ValueError('Ink Wash uses three normalized [x,y] points, width, tone 0–4 and wet or dry ink')
+    elif style=='lemo:shadow-puppet':
+        pieces=model.get('pieces')
+        if not isinstance(pieces,list) or not 2<=len(pieces)<=24 or model.get('travel') not in ('left','right','hold'):
+            raise ValueError('Shadow Puppetry needs 2–24 carved pieces and a supported rod direction')
+        for piece in pieces:
+            points=piece.get('points') if isinstance(piece,dict) else None
+            if (not isinstance(points,list) or not 3<=len(points)<=32
+                    or not isinstance(piece.get('pivot'),list) or len(piece['pivot'])!=2
+                    or any(not isinstance(p,list) or len(p)!=2
+                           or any(type(n) not in (int,float) or not 0<=n<=100 for n in p) for p in [*points,piece['pivot']])
+                    or piece.get('dye') not in ('vermilion','ochre','jade','indigo','hide','ink')
+                    or type(piece.get('swing')) not in (int,float) or not -25<=piece['swing']<=25
+                    or type(piece.get('rod',False)) is not bool):
+                raise ValueError('Shadow puppet pieces need polygon points, a pivot, a dye and limited angular swing')
+            holes=piece.get('holes',[])
+            if (not isinstance(holes,list) or len(holes)>32
+                    or any(not isinstance(hole,list) or len(hole)!=3
+                           or any(type(n) not in (int,float) or not 0<=n<=100 for n in hole)
+                           or not .3<=hole[2]<=9 for hole in holes)):
+                raise ValueError('Shadow puppet perforations need normalized [x, y, radius] positions')
+    elif style=='lemo:oscilloscope-math':
+        bounds={'amplitude':(.05,12),'cycles':(.25,8),'phase':(-180,180),'damping':(0,5),'focus':(0,1)}
+        if model.get('wave') not in ('sine','cosine','damped') or any(
+            type(model.get(key)) not in (float,int) or not low<=model[key]<=high for key,(low,high) in bounds.items()
+        ) or (model['wave']!='damped' and model['damping']!=0):
+            raise ValueError('Oscilloscope Math requires a supported wave and in-range amplitude, cycles, phase, damping and focus')
+    elif style=='lemo:flow-field':
+        speed,radius=model.get('speed'),model.get('radius')
+        if (model.get('field') not in ('uniform','cylinder','vortex')
+                or type(speed) not in (int,float) or not .3<=speed<=4
+                or type(radius) not in (int,float) or not .25<=radius<=1.6):
+            raise ValueError('Flow-field Wind Lines requires uniform, cylinder or vortex flow with bounded speed and radius')
+    elif style=='lemo:instruction-manual':
+        parts,step=model.get('parts'),model.get('step')
+        if not isinstance(parts,list) or not 2<=len(parts)<=18 or type(step) is not int or not 1<=step<=99:
+            raise ValueError('Instruction Manual Art needs a valid step number and 2–18 solid parts')
+        for part in parts:
+            at=part.get('at') if isinstance(part,dict) else None
+            if (not isinstance(at,list) or len(at)!=3
+                    or any(type(n) not in (int,float) or not -3.5<=n<=3.5 for n in at)
+                    or not isinstance(part.get('size'),list) or len(part['size'])!=3
+                    or any(type(n) not in (int,float) or not .24<=n<=7 for n in part['size'])
+                    or type(part.get('added')) is not bool
+                    or (part['added'] and (type(part.get('travel')) not in (int,float) or not .4<=part['travel']<=3))):
+                raise ValueError('Manual parts need a position, dimensions, added flag and vertical travel for the new part')
+        if sum(p['added'] for p in parts)!=1:
+            raise ValueError('Each instruction-manual step needs exactly one added yellow part')
+        ground=min(p['at'][1] for p in parts)
+        for i,part in enumerate(parts):
+            bottom=part['at'][1]
+            supported=abs(bottom-ground)<.025
+            for j,other in enumerate(parts):
+                if i==j or any(
+                    abs(part['at'][axis]-other['at'][axis]) >= (part['size'][axis]+other['size'][axis])/2-.025
+                    for axis in (0,2)
+                ):
+                    continue
+                other_top=other['at'][1]+other['size'][1]
+                if min(bottom+part['size'][1],other_top)-max(bottom,other['at'][1])>.025:
+                    raise ValueError('Instruction-manual parts cannot overlap')
+                if abs(bottom-other_top)<.025 and not other['added']:
+                    supported=True
+            if not supported:
+                raise ValueError('Instruction-manual parts must rest on the ground or a fitted part')
     else:
         raise ValueError(f'No scene model validator is installed for {style}')
 
@@ -277,7 +395,9 @@ def validate_graphic_model(style, model):
 def compose(scene, unit, script, style):
     adapter(style)
     text = scene['narration']
-    title = str(unit.get('heading') or scene['heading'])
+    plan = unit.get('styleScene')
+    authored_title=plan.get('title') if isinstance(plan,dict) else None
+    title = authored_title.strip()[:54] if isinstance(authored_title,str) and authored_title.strip() else str(unit.get('heading') or scene['heading'])
     if len(title) > 70:
         title = ' '.join(title.split()[:7])
     if style == 'lemo:urban-sketch' and 'styleScene' not in unit:
@@ -288,11 +408,11 @@ def compose(scene, unit, script, style):
             raise ValueError('Sketch detail must be an integer from 0 to 9')
         background = 'Cold-press paper, layered sepia contours and transparent pigment.'
     elif style == 'lemo:dataviz':
-        data = chart_model(script.get('chart') or {}, unit)
+        reveal = plan['model'] if isinstance(plan,dict) else unit
+        data = chart_model(script.get('chart') or {}, reveal)
         setting, subject, action = 'graph paper', data['yLabel'], 'the pencil draws the measured or modeled relationship'
         background = 'Cream graph paper, stable axes and red-blue annotation.'
     else:
-        plan = unit.get('styleScene')
         fields = ('setting','subject','action','background')
         if (not isinstance(plan, dict) or not isinstance(plan.get('model'),dict)
                 or not all(isinstance(plan.get(key),str) and plan[key].strip() for key in fields)):

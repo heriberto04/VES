@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "validatedModuleSha256": "2d39dda71655807f9e03f9bafb5ba09772ba577e2dcfcb09179fbb5022a9f459",
+  "validation": {
+    "media": "Encoded and decoded 1080x1920 and 1920x1080 landscape studies with wet washes, dry bristle detail, adjacent paper regions and burned subtitle cues."
+  },
+  "palette": ["#f2ecde", "#221f1c", "#a63228"],
+  "limitation": "Five ink tones with authored wet and dry brush marks, rice paper and adjacent scroll reveals. No fluid ink simulation, articulated figures or style-specific sound."
+}

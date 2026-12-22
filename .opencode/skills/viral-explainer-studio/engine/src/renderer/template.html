@@ -52,6 +52,43 @@ html,body{margin:0;padding:0;overflow:hidden;background:#000}
     return {alpha,dx,dy,scale,flash,name};
   }
 
+  function measureAdapterText(ctx, width, height) {
+    const regions=[];
+    const fill=ctx.fillText, stroke=ctx.strokeText;
+    function capture(draw, outline) {
+      return function(text,x,y,maxWidth) {
+        if (ctx.globalAlpha > 0.02 && String(text).trim()) {
+          const metric=ctx.measureText(text);
+          const shrink=maxWidth>0 && metric.width>maxWidth ? maxWidth/metric.width : 1;
+          const pad=outline ? ctx.lineWidth/2 : 0;
+          const x1=x-metric.actualBoundingBoxLeft*shrink-pad;
+          const x2=x+metric.actualBoundingBoxRight*shrink+pad;
+          const y1=y-metric.actualBoundingBoxAscent-pad;
+          const y2=y+metric.actualBoundingBoxDescent+pad;
+          const matrix=ctx.getTransform();
+          const points=[[x1,y1],[x1,y2],[x2,y1],[x2,y2]]
+            .map(([a,b]) => [matrix.a*a+matrix.c*b+matrix.e,matrix.b*a+matrix.d*b+matrix.f]);
+          const left=Math.max(0,Math.min(...points.map(([a])=>a)));
+          const right=Math.min(width,Math.max(...points.map(([a])=>a)));
+          const top=Math.max(0,Math.min(...points.map(([,b])=>b)));
+          const bottom=Math.min(height,Math.max(...points.map(([,b])=>b)));
+          if(right>left && bottom>top) regions.push({x:left,y:top,w:right-left,h:bottom-top});
+        }
+        if (maxWidth===undefined) draw.call(this,text,x,y);
+        else draw.call(this,text,x,y,maxWidth);
+      };
+    }
+    ctx.fillText=capture(fill,false);
+    ctx.strokeText=capture(stroke,true);
+    return {
+      regions,
+      restore() {
+        ctx.fillText=fill;
+        ctx.strokeText=stroke;
+      },
+    };
+  }
+
   function renderScene(scene,timeSec,suppressTransition=false,textMode='normal',continueMotion=false){
     const {W,H}=getWH();
     scene=D.resolveScene(scene);
@@ -68,8 +105,21 @@ html,body{margin:0;padding:0;overflow:hidden;background:#000}
       ctx.setTransform(1,0,0,1,0,0);
       ctx.clearRect(0,0,W,H);
       window.__VES_LAYOUT_REPORT__=null;
+      const measurement=window.__VES_MEASURE_ADAPTER__ ? measureAdapterText(ctx,W,H) : null;
       ctx.save();
-      try { adapter.draw(ctx,W,H,scene,visualT,p); } finally { ctx.restore(); }
+      try {
+        adapter.draw(ctx,W,H,scene,visualT,p);
+        if (measurement) {
+          const report=window.__VES_LAYOUT_REPORT__ || {
+            engine:scene.visualStyle, valid:true, coverage:'sampled adapter text geometry', issues:[],
+          };
+          report.illustrationLabels=measurement.regions;
+          window.__VES_LAYOUT_REPORT__=report;
+        }
+      } finally {
+        measurement?.restore();
+        ctx.restore();
+      }
       return;
     }
     const cam=getCamera(scene,t,duration);

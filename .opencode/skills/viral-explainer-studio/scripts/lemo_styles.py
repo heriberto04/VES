@@ -15,11 +15,30 @@ INSTALL = ROOT/'engine'/'lemo'
 SHARED = INSTALL/'shared'
 CATALOG = ROOT/'templates'/'lemo-catalog.json'
 BLOCKED = {'text-flash-cuts', 'comic-history', 'manga-panels'}
+PRIORITY_STYLES = {
+    'Edit & Documentary': ('caption-news','news-package'),
+    'Painting & Illustration': ('urban-sketch','watercolor'),
+    'Sketch & Board': ('whiteboard','chalkboard'),
+    'Traditional Crafts': ('ink-wash','shadow-puppet'),
+    'Print & Printmaking': ('risograph','halftone-dossier'),
+    'Graphic & Type': ('swiss-motion','bauhaus-shapes'),
+    'Line Diagrams': ('blueprint','instruction-manual'),
+    'Cartoons': ('comic-history','manga-panels'),
+    'Games': ('pixel-rpg','game-show'),
+    'Film & Tape': ('ascii-crt','double-exposure'),
+    'Screens & Interfaces': ('dark-keynote','spreadsheet'),
+    'Light & Lines': ('flow-field','oscilloscope-math'),
+    '3D & Miniature': ('brick-toy','lowpoly-island'),
+    'Instruments & Evidence': ('briefing-board','archive-lighttable'),
+    'Data & Maps': ('dataviz','transit-map'),
+}
+# Already in progress as well as the two styles per category.
+STARTED_EXTRA = {'one-line','pictogram-motion','text-flash-cuts'}
 DASHBOARD_AUTHORING = {
     'lemo:urban-sketch': 'Authored pen-and-wash plates from OpenCode',
     'lemo:brick-toy': 'Authored tabletop brick models from OpenCode',
     'lemo:watercolor': 'Authored watercolor studies from OpenCode or prepared oak scenes',
-    'lemo:dataviz': 'Prepared solar-angle scenes or an authored dataset and storyboard',
+    'lemo:dataviz': 'Authored line-series story and reveals from a supplied dataset',
     'lemo:blueprint': 'Authored drafting paths from OpenCode',
     'lemo:caption-news': 'Authored evidence edits from OpenCode; requires credited local assets',
     'lemo:text-flash-cuts': 'Authored flash cuts from OpenCode; requires local character art',
@@ -31,12 +50,21 @@ DASHBOARD_AUTHORING = {
     'lemo:swiss-motion': 'Authored modular Swiss poster layouts from OpenCode',
     'lemo:bauhaus-shapes': 'Authored area-based geometric comparisons from OpenCode',
     'lemo:pictogram-motion': 'Authored pictograms and a card sequence from OpenCode',
+    'lemo:ascii-crt': 'Authored monospace artwork and terminal logs from OpenCode',
+    'lemo:spreadsheet': 'Authored numeric examples, evaluated by local spreadsheet operations',
+    'lemo:ink-wash': 'Authored monochrome wet and dry brushstrokes from OpenCode',
+    'lemo:shadow-puppet': 'Authored carved pieces and rod motion from OpenCode',
+    'lemo:oscilloscope-math': 'Authored signal demonstrations with locally computed traces and readouts',
+    'lemo:flow-field': 'Authored illustrative flow models with locally integrated streamlines',
+    'lemo:instruction-manual': 'Authored isometric assembly steps from OpenCode',
 }
 SCENE_AUTHORING_STYLES = {
-    'lemo:brick-toy','lemo:blueprint','lemo:caption-news','lemo:watercolor',
+    'lemo:brick-toy','lemo:blueprint','lemo:caption-news','lemo:watercolor','lemo:urban-sketch','lemo:dataviz',
     'lemo:text-flash-cuts','lemo:manga-panels','lemo:comic-history',
     'lemo:whiteboard','lemo:chalkboard','lemo:one-line',
-    'lemo:swiss-motion','lemo:bauhaus-shapes','lemo:pictogram-motion',
+    'lemo:swiss-motion','lemo:bauhaus-shapes','lemo:pictogram-motion','lemo:ascii-crt','lemo:spreadsheet','lemo:ink-wash',
+    'lemo:shadow-puppet',
+    'lemo:oscilloscope-math','lemo:flow-field','lemo:instruction-manual',
 }
 # Requirements come from the pinned STYLE.md specifications, not the gallery category.
 SCENE_REQUIREMENTS = {
@@ -145,13 +173,26 @@ def adapter(style):
     return row, source, fingerprint
 
 
-def coverage():
+def coverage(priority=False):
     """Show installed and verified coverage without counting catalog previews as render evidence."""
     styles = []
-    for row in records():
+    rows=list(records())
+    chosen={slug:category for category,slugs in PRIORITY_STYLES.items() for slug in slugs}
+    if priority:
+        categories={row['id'][5:]:row['category'] for row in rows}
+        if (set(categories.values())!=set(PRIORITY_STYLES)
+                or any(len(slugs)!=2 for slugs in PRIORITY_STYLES.values())
+                or any(categories.get(slug)!=category for slug,category in chosen.items())
+                or not STARTED_EXTRA<=categories.keys()-chosen.keys()):
+            raise ValueError('Priority coverage must target two valid styles in each catalog category plus the started extras')
+    for row in rows:
+        slug=row['id'].split(':',1)[1]
+        if priority and slug not in chosen and slug not in STARTED_EXTRA:
+            continue
         entry = {key:row.get(key) for key in ('id','label','category','status','context','limitation','specification')}
         entry['dashboardAuthoring'] = DASHBOARD_AUTHORING.get(row['id'])
-        slug=row['id'].split(':',1)[1]
+        if priority:
+            entry['priorityGroup']='two per category' if slug in chosen else 'started extra'
         entry['requirements']=[name for name,styles_for_requirement in SCENE_REQUIREMENTS.items()
                                if slug in styles_for_requirement]
         if row['status'] in ('Ready','Limited','Integrating'):
@@ -256,16 +297,18 @@ def main():
     parser.add_argument('--style')
     parser.add_argument('--source', action='append', default=[])
     parser.add_argument('--require-ready',action='store_true',
-                        help='Fail the coverage audit unless all catalog styles are validated as Ready')
+                        help='Fail the coverage audit unless every style in scope is validated as Ready')
+    parser.add_argument('--priority',action='store_true',
+                        help='Audit the two selected styles per category and already-started extras')
     args = parser.parse_args()
-    if args.require_ready and args.action != 'coverage':
-        parser.error('--require-ready applies only to coverage')
+    if (args.require_ready or args.priority) and args.action != 'coverage':
+        parser.error('--require-ready and --priority apply only to coverage')
     if args.action == 'refresh-catalog':
         store(CATALOG,(json.dumps(discover(fetch('styles/README.md').decode()),ensure_ascii=False,indent=2)+'\n').encode())
     elif args.action == 'catalog':
         print(json.dumps(list(records()), indent=2))
     elif args.action == 'coverage':
-        report=coverage()
+        report=coverage(priority=args.priority)
         print(json.dumps(report,indent=2))
         if args.require_ready and any(row['status']!='Ready' or not row['dashboardAuthoring']
                                       for row in report['styles']):

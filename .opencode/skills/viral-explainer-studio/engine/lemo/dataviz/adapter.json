@@ -9,7 +9,11 @@
     "project": "projects/ves-data-solar",
     "format": "1080x1920 at 30 fps",
     "media": "51.9 s full FFmpeg decode, offline render, inspected frame samples, continuous browser playback and audio correspondence",
-    "review": "Static chart holds flagged; caption review open (6 of 21 estimated cues flagged)."
+    "review": "Static chart holds flagged; caption review open (6 of 21 estimated cues flagged).",
+    "dashboardDataset": {
+      "project": "projects/ves-priority-dataviz-20261221-214527",
+      "media": "43-second independent cooling-model Short from the supplied chart through OpenCode writing and reveal direction, English VoiceStudio narration and burned captions. Audio correspondence passed. Editorial and caption review remain open."
+    }
   },
   "description": "Cream graph paper, data-space annotations and a two-colour pencil that traces the evidence.",
   "topics": ["data", "finance", "science"],

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "validatedModuleSha256": "fb6b4481318d5f82166f22a204733a2dc7aa453c39c1a47d9b3e74d0676304c0",
+  "validation": {
+    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures covering a cylinder and a named vortex model, with moving integrated ink traces and sampled burned subtitle clearance."
+  },
+  "palette": ["#ece0c4", "#262c38", "#705c3a", "#aa632c", "#bc3a28"],
+  "limitation": "Integrates illustrative uniform, cylinder-potential and Rankine-vortex fields. No observational weather or gridded ocean input, perspective cartography, or sound treatment."
+}

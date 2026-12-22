@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "validatedModuleSha256": "25d79a01d86cd37c38e5f5a6fdc3d7d08e9fe56ca95058ef3de06f3a6b3cc90c",
+  "validation": {
+    "media": "Encoded and decoded 1080x1920 and 1920x1080 assembly fixtures with true-isometric projection, supported parts, guide lines, step numbers and burned captions."
+  },
+  "palette": ["#f4f1ea", "#25231f", "#fffdfa", "#f8d96e"],
+  "limitation": "Fixed true-isometric diagrams of rectangular parts, dotted guides and a yellow active part. Hand rigs, fasteners, magnifiers and page-wide continuity are not implemented."
+}

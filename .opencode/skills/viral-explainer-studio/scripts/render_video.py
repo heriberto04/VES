@@ -164,10 +164,11 @@ for scene in scenes:
         validate_model(style,scene.get('lemo'))
     except ValueError as exc:
         raise SystemExit(f"Invalid style plan in scene {scene.get('id')}: {exc}") from exc
-from lemo_media import ART_STYLES, MEDIA_STYLES, artwork_ids, extract_frames, scene_artwork, scene_media
+from lemo_media import ART_STYLES, MEDIA_STYLES, artwork_ids, extract_frames, scene_artwork, scene_media, source_fingerprints
 try:
     evidence_assets = scene_media(proj, scenes)
     artwork_assets = scene_artwork(proj, scenes)
+    source_hashes.update(source_fingerprints(evidence_assets,artwork_assets))
 except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
     raise SystemExit(str(exc)) from exc
 if parts:
@@ -307,7 +308,7 @@ with sync_playwright() as p:
     previous_payload=None
     active_asset=None
     active_artwork=None
-    render_frame = """async ([t, caption, quality, evidence]) => {
+    render_frame = """async ([t, caption, quality, evidence, measure]) => {
       if (evidence) {
         const [bytes, mime, credit, moving] = evidence;
         const element = new Image();
@@ -317,6 +318,7 @@ with sync_playwright() as p:
       }
       const started = performance.now();
       window.__VES_CAPTION__ = caption;
+      window.__VES_MEASURE_ADAPTER__ = measure;
       window.__renderFrame(t);
       const drawn = performance.now();
       if (quality == null) return;
@@ -374,7 +376,8 @@ with sync_playwright() as p:
                 evidence = [base64.b64encode(asset['path'].read_bytes()).decode('ascii'),asset['mime'],asset['credit'],False]
                 active_asset = key
             quality = args.jpeg_quality / 100 if use_pipe and args.jpeg_source == 'canvas' else None
-            frame = [t, caption, quality, evidence]
+            sample_layout = fi in (frames//5, frames//2, 4*frames//5)
+            frame = [t, caption, quality, evidence, sample_layout]
             if use_pipe:
                 if args.jpeg_source == 'canvas':
                     encoded, draw_ms, jpeg_ms = page.evaluate(render_frame, frame)
@@ -395,7 +398,7 @@ with sync_playwright() as p:
                 out = frames_dir / f"frame_{frame_index:06d}.png"
                 page.screenshot(path=str(out), type='png')
                 phase['frameCaptureTransfer'] += time.perf_counter() - capture_start
-            if fi in (frames//5, frames//2, 4*frames//5):
+            if sample_layout:
                 layout_sample=page.evaluate("""() => ({
                     layout: window.__VES_LAYOUT_REPORT__ || null,
                     caption: window.__VES_SUBTITLE_BOUNDS__ || null

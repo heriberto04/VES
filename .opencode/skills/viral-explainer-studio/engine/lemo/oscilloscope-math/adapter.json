@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "validatedModuleSha256": "23259c22ea6b425ebe76e112970aa6001dd0ec0a126111c5b0b6822663bad73f",
+  "validation": {
+    "media": "Encoded and decoded 1080x1920 and 1920x1080 sine and damped-cosine fixtures with live computed measurements and sampled burned subtitle clearance."
+  },
+  "palette": ["#020603", "#102617", "#4dff88", "#ffb547"],
+  "limitation": "Analytic sine, cosine and damped-cosine traces with computed cursor values and timebase. No arbitrary expressions, vector text morph or signal audio."
+}

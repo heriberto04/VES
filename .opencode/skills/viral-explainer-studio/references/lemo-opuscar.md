@@ -14,6 +14,9 @@ backend. Add `--require-ready` to make the full-coverage audit fail when even
 one catalog style is missing or partial. Render evidence belongs to each
 adapter's manifest. Limited adapters render only the documented subset of a
 style. The Brick Toy adapter is the first WebGL 2 integration.
+`coverage --priority --require-ready` checks the requested two styles in
+each of the 15 categories plus the three already-started styles outside
+that set. It uses the same readiness rules as the full catalog.
 
 The audit covers all 99 pinned specifications and records renderer and dashboard
 authoring coverage separately. A style can have a working renderer and still
@@ -89,6 +92,19 @@ local media offline; OpenCode receives only the inventory descriptions,
 source URLs and clip durations for scene direction. Asset selection never
 fetches URLs or replaces missing evidence with fabricated imagery.
 
+### Data Storytelling
+
+Put a source-backed series or explicitly labeled model in
+`research/chart.json`. Provide `points` (2–100 ordered numeric `[x, y]`
+pairs), `range` (`[minY, maxY]`), `xLabel`, `yLabel` and `source`.
+The dashboard supplies the chart to the script writer and separately asks
+the director for reveal indices. The renderer always uses the supplied
+points. The prepared solar-angle Short carries its own chart.
+
+Validated dashboard direction batches are saved under
+`direction/authored-scenes.<format>.json`. Retrying after a failed batch
+reuses earlier valid plans if the script and scene contract still match.
+
 ### Imported character and panel artwork
 
 Text Flash Cuts, Manga Panels, and Comic History Cartoon use original or
@@ -123,6 +139,14 @@ Swiss Motion Graphics validates authored rectangles on a fixed modular grid.
 Bauhaus Shapes sizes its discs, squares and triangles by numerical area.
 Pictogram Motion assembles an authored icon from discs and capsules above a
 moving cell grid. Each adapter has its own input contract.
+CRT ASCII Terminal types authored glyphs in a monochrome grid. Spreadsheet
+Film evaluates its displayed operation locally from the supplied numbers.
+Chinese Ink Wash layers wet and dry monochrome strokes; Shadow Puppetry
+composites articulated dyed-hide pieces and carved holes on lit cloth.
+Oscilloscope Math calculates its wave, formula and live cursor reading from
+one set of analytic parameters. Flow-field Wind Lines integrates streamlines
+for idealized fields and labels them as models; it does not substitute those
+models for observational weather data.
 
 `adapter.json` records status, backend, dependencies, version, validation and
 known limitations. Mark only a fully validated adapter Ready; use Limited

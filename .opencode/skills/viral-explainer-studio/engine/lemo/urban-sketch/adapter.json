@@ -11,6 +11,15 @@
       "review": "Editorial and listening review remain separate."
     },
     "priorSolarModuleSha256": "8469f77b2b15512e802a249e421a38b38a1e7889036b45b86f1b8ef21672c98d",
+    "narratedLandscapeFixture": {
+      "project": "projects/ves-priority-urban-sketch-20261221-214527",
+      "media": "Four original OpenCode-authored street studies, English VoiceStudio narration and burned captions at 1920x1080. A 30-second test fixture, below the full landscape production duration."
+    },
+    "fullLengthDashboardExport": {
+      "project": "projects/ves-priority-urban-sketch-rain-garden-20261221-215202",
+      "media": "372.37-second sourced rain-garden explainer, with OpenCode-authored script and plates, English VoiceStudio narration and burned subtitles at 1920x1080. No hard export checks failed.",
+      "review": "Editorial pacing, static holds and narration-caption listening review stay open."
+    },
     "project": "projects/ves-urban-solar-short",
     "format": "1080x1920 at 30 fps",
     "media": "46.0 s full FFmpeg decode, offline render, inspected frame samples, continuous browser playback and audio correspondence",

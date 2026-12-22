@@ -1,4 +1,5 @@
 """Resolve credited evidence assets inside a project for offline rendering."""
+from hashlib import sha256
 import json
 import math
 from pathlib import Path
@@ -129,6 +130,23 @@ def scene_artwork(project, scenes):
                         if image.convert('RGBA').getchannel('A').getextrema()[0]==255:
                             raise ValueError(f'{key} needs transparent or green-screen puppet artwork')
     return assets
+
+
+def source_fingerprints(evidence, artwork):
+    """Hash the selected files and only the inventory records used in the cut."""
+    from lemo_styles import sha
+    groups={}
+    for name,assets in (('evidenceAssets',evidence),('artworkAssets',artwork)):
+        if not assets:
+            continue
+        records={}
+        for key,asset in assets.items():
+            record={field:asset[field] for field in ('file','credit','source','rights','description')}
+            record['chromaKey']=asset.get('chromaKey',False)
+            record['bytesSha256']=sha(asset['path'])
+            records[key]=record
+        groups[name]=sha256(json.dumps(records,sort_keys=True,ensure_ascii=False).encode('utf-8')).hexdigest()
+    return groups
 
 
 def extract_frames(asset, model, duration, fps, directory):

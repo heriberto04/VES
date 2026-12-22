@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "validatedModuleSha256": "2454545b655c052023868aece984f9556564383ff934624413b189aebe4b14ad",
+  "validation": {
+    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with carved puppet apertures, transmitted dye, rod articulation and burned subtitle cues."
+  },
+  "palette": ["#ffe4ac", "#be3824", "#438557", "#385a77", "#513319"],
+  "limitation": "Authored transparent dyed-hide pieces, perforations, pivot swings, visible rods and lamp flicker. No joint IK, cloth optics, or style-specific music and foley."
+}

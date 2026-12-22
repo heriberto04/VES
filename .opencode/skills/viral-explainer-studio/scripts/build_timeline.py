@@ -75,7 +75,8 @@ else:
     # fallback proportional
     script=json.load(open(script_path,'r',encoding='utf-8-sig')) if os.path.exists(script_path) else {'sections':[]}
     sec_map={s['id']:s for s in script.get('sections',[]) if isinstance(s,dict)}
-    total_words=sum(len((sec_map.get(sc.get('sectionId',sc.get('id')),{}) or {}).get('narration','').split()) for sc in scenes) or 1
+    total_words=sum(len((sc.get('narration') or (sec_map.get(sc.get('sectionId',sc.get('id')),{}) or {})
+                         .get('narration','')).split()) for sc in scenes) or 1
     # rough 150 wpm = 2.5 wps
     total_audio=max(20.0, total_words/2.5)
     seg_durs=[]

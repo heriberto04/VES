@@ -9,7 +9,11 @@
     "project": "projects/ves-brick-toy-validation",
     "formats": ["1920x1080 at 30 fps", "1080x1920 at 30 fps"],
     "media": "Six-second offline WebGL 2 renders, NVENC encode and full FFmpeg decode in both orientations.",
-    "review": "Encoded samples show separately framed tabletop cameras, coherent stepped placement, a moving perspective orbit and depth occlusion. These silent fixtures do not validate caption synchronization or narration."
+    "review": "Encoded samples show separately framed tabletop cameras, coherent stepped placement, a moving perspective orbit and depth occlusion.",
+    "narratedLandscapeFixture": {
+      "project": "projects/ves-priority-brick-toy-20261221-214527",
+      "media": "New OpenCode-directed brick builds, English VoiceStudio narration, and burned captions at 1920x1080. A 28-second test fixture, below the full landscape production duration."
+    }
   },
   "description": "Studded plastic constructions on a wood desk, with pose-stepped placement and smooth perspective cameras.",
   "topics": ["engineering", "education"],

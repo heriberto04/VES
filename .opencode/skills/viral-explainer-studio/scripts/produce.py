@@ -169,7 +169,7 @@ def file_sha256(path):
     return digest.hexdigest()
 
 
-def validate_existing_render(final, report_path, mode, fmt, quality, timeline, audio, subtitles):
+def validate_existing_render(final, report_path, mode, fmt, quality, timeline, audio, subtitles, asset_fingerprints=None):
     if not report_path.exists():
         raise ValueError('Existing video lacks a verified render report')
     prior=load(report_path)
@@ -177,6 +177,8 @@ def validate_existing_render(final, report_path, mode, fmt, quality, timeline, a
     if mode!='none':
         expected['subtitles']=file_sha256(subtitles)
     actual=prior.get('sourceSha256') or {}
+    if asset_fingerprints and any(actual.get(name)!=value for name,value in asset_fingerprints.items()):
+        raise ValueError('Existing video uses different or unverified evidence or artwork sources')
     probe=subprocess.run(['ffprobe','-v','error','-show_entries','stream=codec_type',
                           '-of','json',str(final)],capture_output=True,text=True)
     try:
@@ -251,9 +253,9 @@ def main():
         selection=load_selection(project)
         for scene in story['scenes']:
             apply_selection(scene,selection)
-        from lemo_media import scene_artwork, scene_media
-        scene_media(project,story['scenes'])
-        scene_artwork(project,story['scenes'])
+        from lemo_media import scene_artwork, scene_media, source_fingerprints
+        evidence_assets=scene_media(project,story['scenes'])
+        artwork_assets=scene_artwork(project,story['scenes'])
     except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
         raise SystemExit(str(exc)+'; refusing to generate or render')
     stages['preflight']=time.perf_counter()-started
@@ -357,7 +359,8 @@ def main():
         render_report=project/'reports'/f'render-{args.format}-{args.quality}.json'
         mode=args.subtitle_mode or ('burned' if args.burn_subtitles else 'selectable')
         try:
-            validate_existing_render(final,render_report,mode,args.format,args.quality,timeline,audio,srt)
+            validate_existing_render(final,render_report,mode,args.format,args.quality,timeline,audio,srt,
+                                     source_fingerprints(evidence_assets,artwork_assets))
             if load(render_report).get('performanceProfile','balanced') != args.profile:
                 raise ValueError('Existing video was rendered with a different performance profile')
         except (ValueError,OSError) as exc:

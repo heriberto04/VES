@@ -1,4 +1,5 @@
 ﻿import json, os, sys, subprocess, argparse, datetime, re, hashlib
+from pathlib import Path
 
 parser=argparse.ArgumentParser()
 parser.add_argument('--project', required=True)
@@ -140,12 +141,15 @@ if os.path.exists(sub):
             add('subtitles.alignment_disagreement','story','warn','high',
                 f'{len(flagged)} words flagged by local timing comparison',comparison_path)
     if args.subtitle_mode!='none':
-        add('subtitles.safe_area','story','warn','high','Subtitle display and safe areas require visual review','SRT sidecar positioning depends on the player')
+        positioning=('Inspect the text composited into the captured frames' if args.subtitle_mode=='burned'
+                     else 'Selectable subtitle positioning depends on the player')
+        add('subtitles.safe_area','story','warn','high','Subtitle display and safe areas require visual review',positioning)
 
 if 'dur' in locals() and os.path.exists(man_path):
     master=float((man.get('master') or {}).get('durationSec') or 0)
     add('audio.duration_sync','audio','pass' if master and abs(dur-master)<=0.1 else 'fail','critical',f'Video {dur:.3f}s; narration {master:.3f}s', 'Duration comparison does not establish semantic alignment')
 timeline_path=os.path.join(proj,'production',f"timeline.{'long' if args.format=='long-form' else 'short'}.json")
+scenes=[]
 if os.path.exists(timeline_path):
     timeline=json.load(open(timeline_path,encoding='utf-8-sig'))
     scenes=timeline.get('scenes') or []
@@ -158,7 +162,7 @@ if os.path.exists(timeline_path):
             'Recognition-derived timing and matching total duration do not prove alignment with speech')
     editorial=[s.get('id') for s in scenes if s.get('needsEditorialReview')]
     if editorial:
-        add('scene.editorial','story','warn','high',f'{len(editorial)} automatically split scenes require visual direction',
+        add('scene.editorial','story','warn','high',f'{len(editorial)} scenes require editorial review of the rendered visuals',
             ', '.join(editorial))
 else:
     add('scene.timeline','story','warn','high','Timeline missing; scene continuity cannot be checked')
@@ -181,7 +185,7 @@ if layout_report is None:
 else:
     layouts=layout_report.get('scenes') or []
     bad=[s for s in layouts if (s.get('layout') or {}).get('valid') is not True]
-    expected_ids=[s.get('id') for s in scenes] if 'scenes' in locals() else []
+    expected_ids=[s.get('id') for s in scenes]
     if not layouts or [s.get('id') for s in layouts]!=expected_ids:
         add('visual.layout','video','warn','high','Layout diagnostics do not cover the complete timeline',render_report_path)
     elif bad:
@@ -246,6 +250,21 @@ if layout_report is not None:
         add('render.inputs','video','pass' if matching else 'fail','high',
             'Render inputs match recorded sources' if matching else 'Render inputs changed since this video was rendered',
             'Compares timeline, narration, and included subtitle sources')
+        from lemo_media import ART_STYLES, MEDIA_STYLES, scene_artwork, scene_media, source_fingerprints
+        asset_scenes=[s for s in scenes if (s.get('lemo') or {}).get('style') in ART_STYLES|MEDIA_STYLES]
+        if asset_scenes:
+            try:
+                project=Path(proj)
+                expected=source_fingerprints(scene_media(project,asset_scenes),scene_artwork(project,asset_scenes))
+            except (ValueError,OSError,KeyError,TypeError,subprocess.TimeoutExpired) as exc:
+                add('render.assets','video','fail','high','A rendered evidence or artwork source is unavailable',str(exc))
+            else:
+                if not all(name in recorded for name in expected):
+                    add('render.assets','video','warn','high','This export predates evidence and artwork verification')
+                else:
+                    same=all(recorded[name]==value for name,value in expected.items())
+                    add('render.assets','video','pass' if same else 'fail','high',
+                        'Local asset inputs match the export' if same else 'Evidence or artwork has changed since export')
 if args.subtitle_mode:
     if layout_report is None:
         add('subtitles.mode','story','warn','high','Caption mode lacks matching render evidence',render_report_path)
