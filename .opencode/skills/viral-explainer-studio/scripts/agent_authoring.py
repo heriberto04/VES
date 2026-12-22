@@ -17,6 +17,7 @@ import sys
 import time
 from uuid import uuid4
 
+import film_mode
 import lemo_styles
 from publish_metadata import TITLE_GUIDANCE
 
@@ -376,6 +377,55 @@ def storyboard_requirements(fmt, style, project=None, script=None):
     return base
 
 
+def film_requirements(style):
+    """Film-mode brief: guides by path, treatment, scene-code contract."""
+    status = film_mode.library_status(style)
+    entry = film_mode.film_style(style) or {}
+    return {
+        'style': style,
+        'credit': entry.get('credit'),
+        'library': status,
+        'guides': status['guides'],
+        'treatment': 'authoring/TREATMENT.md',
+        'sceneFile': 'scenes/film.js',
+        'contract': [
+            'scenes/film.js is an ES module exporting DUR (total seconds), '
+            'SCENES [{beatId, start, end}] covering every script beat in '
+            'order, optional async init(), and frame(t) (or render(t)) '
+            'deterministic in t: no Date.now, no unseeded Math.random, no '
+            'state carried between frames.',
+            'Import the vendored engine by absolute path: '
+            "import * as THREE from 'three'; "
+            "import { makeComp } from '/vendor/gl.js'; "
+            "import * as C from '/vendor/crayon.js'; "
+            "import { makeNPR, snap, shapes, silhouette, region, mesh, REG, REGM, RW, RH } "
+            "from '/vendor/npr.js'; "
+            "import { clamp, lerp, seg, eio, hash } from '/vendor/lib.js'; "
+            'The canvas is #gl at 1920x1080. A worked example of the form '
+            '(not content to copy) is engine/lemo/crayon-world/film-pilot/tides.js.',
+            'Each scene shows what the narration says in its beat window: '
+            'staging, camera and action follow the spoken line. Reserve '
+            'the bottom strip for burned captions; no label plates.',
+            'No network at render time: validation blocks and reports any '
+            'external request. Everything local.',
+            'Style frames first: validate renders two frames per scene '
+            'plus a contact sheet in authoring/style-frames/. Look at '
+            'them, correct the scenes, and re-validate before resuming.',
+        ],
+        'rules': [
+            'Read DIRECTOR.md, TECHNIQUE.md and the style STYLE.md from '
+            'the local library paths above before writing anything. '
+            'Never copy those guides into VES or this project.',
+            'Write authoring/TREATMENT.md first: chosen structure, shot '
+            'list per beat, camera grammar, and how each beat visualizes '
+            'its narration line.',
+            film_mode.COSTS['film'],
+            'One job = one project: fix scenes in this project and '
+            'resume this same job; never create a -v2 or copied project.',
+        ],
+    }
+
+
 def cli_command(*args):
     return 'python "{}" {}'.format(SCRIPTS / 'agent_authoring.py', ' '.join(args))
 
@@ -383,6 +433,20 @@ def cli_command(*args):
 def instruction_text(job, project):
     """Copyable instruction the user can paste to their AI agent."""
     fmt = 'Short 9:16' if job['format'] == 'short-form' else 'Long-form 16:9'
+    if job.get('mode') == 'film':
+        return (
+            f'Use the viral-explainer-studio skill in FILM MODE to author dashboard job {job["id"]} '
+            f'("{job["topic"]}", {fmt}, style {job["style"]}, captions {job["captions"]}). '
+            f'Read {project / "authoring" / "AUTHORING.md"} first: it points to the '
+            'DIRECTOR.md, TECHNIQUE.md and STYLE.md guides in the local Lemo-Opuscar '
+            'library on this machine (never copy them into VES). Write the treatment, '
+            'script and bespoke scene code (scenes/film.js) yourself, render style '
+            f'frames by validating with `{cli_command("validate", job["id"])}`, look at '
+            'the contact sheet, correct the scenes, then resume with '
+            f'`{cli_command("resume", job["id"])}` and monitor the dashboard job until '
+            'it says Exported. Report the publish title and the MP4 path. '
+            'One job = one project: never create a -v2 or copied project.'
+        )
     return (
         f'Use the viral-explainer-studio skill to author dashboard job {job["id"]} '
         f'("{job["topic"]}", {fmt}, style {job["style"]}, captions {job["captions"]}). '
@@ -415,6 +479,7 @@ def write_brief(project, job, errors=None):
         'style': style,
         'captions': job['captions'],
         'captionFont': job.get('caption_font') or 'auto',
+        'mode': job.get('mode') or 'fast',
         'project': str(project),
         'instruction': instruction_text(job, project),
         'script': script_requirements(job['topic'], job['format'], style),
@@ -433,6 +498,7 @@ def write_brief(project, job, errors=None):
             'validate': cli_command('validate', job['id']),
             'resume': cli_command('resume', job['id']),
         },
+        'film': film_requirements(style) if job.get('mode') == 'film' else None,
         'errors': list(errors or []),
         'notes': [
             'One job = one project. If validation or QA fails (including script length/duration), fix the files inside that same project and resume the same job. Never create a -v2 project, copy the project, start a replacement job, or bypass the dashboard by running produce.py directly on a dashboard job.',
@@ -487,6 +553,20 @@ def render_brief_md(brief):
             lines += ['Context:', '', '```json',
                       json.dumps(board['context'], ensure_ascii=False, indent=2), '```', '']
     lines += [f'- {rule}' for rule in board.get('rules', [])]
+    if brief.get('film'):
+        film = brief['film']
+        lines += ['', '## Film mode — bespoke scene code', '',
+                  f"- Mode: **film** · {film_mode.COSTS['film']}",
+                  f"- Local library: `{film['library']['root']}` "
+                  f"({'ready' if film['library']['ready'] else 'NOT READY: missing ' + ', '.join(film['library']['missing'])})",
+                  '- Read these guides first (local copy only, never copy into VES):']
+        lines += [f"  - `{path}`" for path in film['guides'].values()]
+        lines += [f"- Treatment: `{film['treatment']}`",
+                  f"- Scene code: `{film['sceneFile']}`", '']
+        lines += [f'- {rule}' for rule in film['rules']]
+        lines += ['', 'Scene-code contract:', '']
+        lines += [f'- {line}' for line in film['contract']]
+        lines.append('')
     lines += [
         '',
         '## 3. Validate and resume',
@@ -522,6 +602,14 @@ def connect(projects):
     db_path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(db_path, timeout=15)
     db.row_factory = sqlite3.Row
+    db.execute('''CREATE TABLE IF NOT EXISTS jobs (
+        id TEXT PRIMARY KEY, topic TEXT NOT NULL, format TEXT NOT NULL,
+        style TEXT NOT NULL, captions TEXT NOT NULL, project TEXT NOT NULL,
+        status TEXT NOT NULL, stage TEXT NOT NULL, created REAL NOT NULL,
+        started REAL, finished REAL,
+        caption_font TEXT NOT NULL DEFAULT 'auto',
+        mode TEXT NOT NULL DEFAULT 'fast')''')
+    db.commit()
     return db
 
 
@@ -550,7 +638,7 @@ def pending_jobs(projects):
     return [dict(row) for row in rows]
 
 
-def create_job(projects, topic, fmt, style, captions, caption_font='auto'):
+def create_job(projects, topic, fmt, style, captions, caption_font='auto', mode='fast'):
     """Agent-first job creation: same row + brief the dashboard would make."""
     from dashboard_production import needs_authoring, production_style
     from visual_styles import resolve_style
@@ -562,21 +650,28 @@ def create_job(projects, topic, fmt, style, captions, caption_font='auto'):
         raise SystemExit('Choose format short-form/long-form and captions burned/none/selectable.')
     style = resolve_style(style)
     caption_font = caption_fonts.validate(caption_font)
+    mode = film_mode.validate_mode(mode)
+    film_mode.check_job(mode, production_style(topic, fmt, style), fmt)
     job_id = uuid4().hex
     slug = re.sub(r'[^a-z0-9]+', '-', topic.lower()).strip('-')[:48].strip('-') or 'video'
     project_name = f'{slug}-{job_id[:10]}'
     resolved = production_style(topic, fmt, style)
-    waiting = needs_authoring(topic, fmt, resolved, Path(projects) / project_name)
+    waiting = mode == 'film' or needs_authoring(topic, fmt, resolved, Path(projects) / project_name)
     job = {'id': job_id, 'topic': topic, 'format': fmt, 'style': style,
-           'captions': captions, 'project': project_name, 'caption_font': caption_font}
+           'captions': captions, 'project': project_name, 'caption_font': caption_font, 'mode': mode}
     with connect(projects) as db, db:
+        columns = {row[1] for row in db.execute('PRAGMA table_info(jobs)')}
+        if columns and 'mode' not in columns:
+            db.execute("ALTER TABLE jobs ADD COLUMN mode TEXT NOT NULL DEFAULT 'fast'")
+        if columns and 'caption_font' not in columns:
+            db.execute("ALTER TABLE jobs ADD COLUMN caption_font TEXT NOT NULL DEFAULT 'auto'")
         db.execute("""INSERT INTO jobs (id,topic,format,style,captions,project,status,stage,
-                      created,started,finished,caption_font)
-                      VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,?)""",
+                      created,started,finished,caption_font,mode)
+                      VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,?,?)""",
                    (job_id, topic, fmt, style, captions, project_name,
                     'waiting-agent' if waiting else 'queued',
                     WAITING_STAGE if waiting else 'Waiting in queue',
-                    time.time(), caption_font))
+                    time.time(), caption_font, mode))
     project = Path(projects) / project_name
     project.mkdir(parents=True, exist_ok=True)
     if waiting:
@@ -640,6 +735,7 @@ def main(argv=None):
     create.add_argument('--style', default='auto')
     create.add_argument('--captions', default='burned', choices=['burned', 'none', 'selectable'])
     create.add_argument('--caption-font', default='auto')
+    create.add_argument('--mode', default='fast', choices=['fast', 'film'])
     for name, help_text in [('claim', 'Claim a waiting job and refresh its brief'),
                             ('brief', 'Regenerate and show the authoring brief path'),
                             ('validate', 'Validate authored script/storyboard'),
@@ -658,7 +754,7 @@ def main(argv=None):
         } for job in jobs], ensure_ascii=False, indent=2))
     elif args.command == 'create':
         job, waiting = create_job(projects, args.topic, args.format, args.style,
-                                  args.captions, args.caption_font)
+                                  args.captions, args.caption_font, args.mode)
         project = projects / job['project']
         print(json.dumps({'id': job['id'], 'project': str(project),
                           'status': 'waiting-agent' if waiting else 'queued',

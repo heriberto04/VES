@@ -60,7 +60,15 @@
         </div>
       </section>
       <fieldset>
-        <legend><span>04</span> Captions</legend>
+        <legend><span>04</span> Production mode</legend>
+        <div class="options formats">
+          <label><input type="radio" name="mode" value="fast" checked><span><strong>Fast</strong><small>Style adapters · render in minutes</small></span></label>
+          <label><input type="radio" name="mode" value="film"><span><strong>Film</strong><small>Bespoke scene code · 30–60 min of agent work (short)</small></span></label>
+        </div>
+        <p class="hint" id="mode-help">Film mode matches the official style gallery. Verified today only for Crayon World 3D, long-form; other styles stay fast mode until their engine is ported.</p>
+      </fieldset>
+      <fieldset>
+        <legend><span>05</span> Captions</legend>
         <div class="options captions">
           <label><input type="radio" name="captions" value="burned" checked><span><strong>Burned in</strong><small>Always visible</small></span></label>
           <label><input type="radio" name="captions" value="none"><span><strong>No captions</strong><small>Clean export</small></span></label>

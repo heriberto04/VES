@@ -1,0 +1,195 @@
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / '.opencode/skills/viral-explainer-studio/scripts'
+sys.path.insert(0, str(SCRIPTS))
+
+import film_mode  # noqa: E402
+
+
+def script_fixture():
+    return {'sections': [
+        {'id': 'beat-1', 'heading': 'One', 'narration': 'The sea climbs.'},
+        {'id': 'beat-2', 'heading': 'Two', 'narration': 'The Moon pulls.'},
+        {'id': 'beat-3', 'heading': 'Three', 'narration': 'The harbour fills.'},
+    ]}
+
+
+class FakeRenderer:
+    """Stand-in for film_render.mjs: writes frame files, reports JSON."""
+
+    def __init__(self, scenes=None, blocked=None, nondeterministic=False):
+        self.scenes = scenes or [
+            {'beatId': 'beat-1', 'start': 0, 'end': 4},
+            {'beatId': 'beat-2', 'start': 4, 'end': 8},
+            {'beatId': 'beat-3', 'start': 8, 'end': 12},
+        ]
+        self.blocked = blocked or []
+        self.nondeterministic = nondeterministic
+        self.calls = 0
+
+    def __call__(self, command, **kwargs):
+        self.calls += 1
+        out = Path(command[command.index('--out') + 1])
+        out.mkdir(parents=True, exist_ok=True)
+        times = [float(t) for t in
+                 command[command.index('--times') + 1].split(',')]
+        frames = []
+        for i, t in enumerate(times):
+            name = f'frame-{i:03d}.jpg'
+            # Tiny valid JPEG via PIL so the contact sheet can open it.
+            from PIL import Image
+            Image.new('RGB', (64, 36), (30 + i * 20, 80, 140)).save(out / name)
+            digest = f'hash-{t}'
+            if self.nondeterministic and i == len(times) - 1 and len(times) > 1:
+                digest = 'different'
+            frames.append({'t': t, 'file': name, 'sha256': digest, 'ms': 1})
+        report = {'dur': 12, 'scenes': self.scenes, 'frames': frames,
+                  'blocked': self.blocked}
+        return subprocess.CompletedProcess(
+            command, 4 if self.blocked else 0,
+            stdout=json.dumps(report), stderr='')
+
+
+class FilmModeTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.library = self.root / 'lemo-opuscar'
+        (self.library / 'styles/crayon-world').mkdir(parents=True)
+        for name in ('DIRECTOR.md', 'TECHNIQUE.md'):
+            (self.library / name).write_text('guide', encoding='utf-8')
+        (self.library / 'styles/crayon-world/STYLE.md').write_text(
+            'style guide', encoding='utf-8')
+        self.env = patch.dict(os.environ,
+                              {'VES_LEMO_LIBRARY': str(self.library)})
+        self.env.start()
+        self.project = self.root / 'project'
+        (self.project / 'authoring').mkdir(parents=True)
+        (self.project / 'scenes').mkdir(parents=True)
+        (self.project / 'authoring/TREATMENT.md').write_text(
+            '# Treatment', encoding='utf-8')
+        (self.project / 'scenes/film.js').write_text(
+            'export const DUR = 12;', encoding='utf-8')
+
+    def tearDown(self):
+        self.env.stop()
+        self.tmp.cleanup()
+
+    def test_mode_validation_and_honest_catalog(self):
+        self.assertEqual(film_mode.validate_mode(None), 'fast')
+        self.assertEqual(
+            film_mode.check_job('film', 'lemo:crayon-world', 'long-form'),
+            'film')
+        with self.assertRaises(film_mode.FilmModeError):
+            film_mode.check_job('film', 'lemo:brick-toy', 'long-form')
+        with self.assertRaises(film_mode.FilmModeError):
+            film_mode.check_job('film', 'lemo:crayon-world', 'short-form')
+        with self.assertRaises(film_mode.FilmModeError):
+            film_mode.validate_mode('turbo')
+
+    def test_library_setup_is_explicit(self):
+        missing = self.root / 'elsewhere'
+        with patch.dict(os.environ, {'VES_LEMO_LIBRARY': str(missing)}):
+            self.assertFalse(film_mode.library_status('lemo:crayon-world')['ready'])
+            with self.assertRaises(film_mode.FilmModeError):
+                film_mode.setup_library(allow_download=False)
+            calls = []
+
+            def fake_runner(command, **kwargs):
+                calls.append(command)
+                missing.mkdir(parents=True)
+                (missing / 'DIRECTOR.md').write_text('g', encoding='utf-8')
+                return subprocess.CompletedProcess(command, 0, '', '')
+
+            result = film_mode.setup_library(True, runner=fake_runner)
+            self.assertEqual(result['action'], 'downloaded')
+            self.assertIn('clone', calls[0])
+
+    def test_validate_scenes_frames_determinism_and_sheet(self):
+        result = film_mode.validate_scenes(
+            self.project, script_fixture(), 'lemo:crayon-world',
+            runner=FakeRenderer())
+        self.assertTrue(result['deterministic'])
+        self.assertEqual(len(result['frames']), 6)
+        frames = self.project / 'authoring/style-frames'
+        self.assertTrue((frames / 'contact-sheet.jpg').is_file())
+        self.assertTrue((frames / 'beat-1-a.jpg').is_file())
+        self.assertEqual(film_mode.phase(self.project)['name'], 'correction')
+
+    def test_validate_scenes_rejects_nondeterminism_and_network(self):
+        with self.assertRaisesRegex(film_mode.FilmModeError, 'not deterministic'):
+            film_mode.validate_scenes(
+                self.project, script_fixture(), 'lemo:crayon-world',
+                runner=FakeRenderer(nondeterministic=True))
+        with self.assertRaisesRegex(film_mode.FilmModeError, 'network'):
+            film_mode.validate_scenes(
+                self.project, script_fixture(), 'lemo:crayon-world',
+                runner=FakeRenderer(blocked=['https://example.com/x.js']))
+
+    def test_validate_scenes_beat_mismatch_and_missing_treatment(self):
+        bad = FakeRenderer(scenes=[{'beatId': 'beat-9', 'start': 0, 'end': 4}])
+        with self.assertRaisesRegex(film_mode.FilmModeError, 'must match'):
+            film_mode.validate_scenes(
+                self.project, script_fixture(), 'lemo:crayon-world',
+                runner=bad)
+        (self.project / 'authoring/TREATMENT.md').unlink()
+        with self.assertRaisesRegex(film_mode.FilmModeError, 'TREATMENT'):
+            film_mode.validate_scenes(
+                self.project, script_fixture(), 'lemo:crayon-world',
+                runner=FakeRenderer())
+
+    def test_film_brief_points_at_local_guides_without_embedding(self):
+        import agent_authoring
+        job = {'id': 'a' * 32, 'topic': 'Tides', 'format': 'long-form',
+               'style': 'lemo:crayon-world', 'captions': 'burned',
+               'caption_font': 'auto', 'mode': 'film'}
+        brief = agent_authoring.write_brief(self.project, job)
+        self.assertEqual(brief['mode'], 'film')
+        self.assertTrue(brief['film']['library']['ready'])
+        self.assertIn(str(self.library), brief['film']['guides']['style'])
+        text = (self.project / 'authoring/AUTHORING.md').read_text(
+            encoding='utf-8')
+        self.assertIn('Film mode', text)
+        self.assertIn('scenes/film.js', text)
+        self.assertNotIn('style guide', text)  # guide content not embedded
+        self.assertIn('FILM MODE', agent_authoring.instruction_text(
+            job, self.project))
+
+    def test_dashboard_queue_mode_migration_and_film_job(self):
+        import dashboard
+        projects = self.root / 'projects'
+        queue = dashboard.Queue(projects)
+        # Simulate a pre-film-mode queue: drop mode, reopen, it migrates.
+        with sqlite3.connect(queue.db) as db:
+            db.execute('ALTER TABLE jobs DROP COLUMN mode')
+        queue = dashboard.Queue(projects)
+        job_id = queue.add({
+            'topic': 'Why coasts get two high tides', 'format': 'long-form',
+            'style': 'lemo:crayon-world', 'captions': 'burned',
+            'mode': 'film'})
+        job = dict(queue.get(job_id))
+        self.assertEqual(job['mode'], 'film')
+        self.assertEqual(job['status'], 'waiting-agent')
+        listing = queue.listing()
+        self.assertEqual(listing[0]['film']['phase']['name'], 'treatment')
+        with self.assertRaises(ValueError):
+            queue.add({'topic': 'Bricks', 'format': 'long-form',
+                       'style': 'lemo:brick-toy', 'captions': 'burned',
+                       'mode': 'film'})
+        fast_id = queue.add({'topic': 'Solar panels on cloudy days',
+                             'format': 'short-form', 'style': 'auto',
+                             'captions': 'burned'})
+        self.assertEqual(dict(queue.get(fast_id))['mode'], 'fast')
+
+
+if __name__ == '__main__':
+    unittest.main()

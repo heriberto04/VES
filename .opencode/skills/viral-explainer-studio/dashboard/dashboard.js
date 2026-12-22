@@ -73,6 +73,12 @@ function highlightStyle() {
   } else {
     help.textContent = 'Choose a preview, type another style name, or leave “auto” for the recommended look.';
   }
+  const modeHelp = document.querySelector('#mode-help');
+  if (modeHelp && selected) {
+    modeHelp.textContent = selected.filmMode
+      ? 'Film mode verified for this style (long-form): bespoke scene code, 30–60 min of agent work for a short film. Fast mode renders in minutes.'
+      : 'Film mode is not verified for this style yet (no ported engine); it stays fast mode. Film mode today: Crayon World 3D, long-form.';
+  }
 }
 
 function renderOptions() {
@@ -243,6 +249,22 @@ async function refreshJobs() {
       timers.push([timer,job]);
       meta.append(element('span',statuses[job.status] || job.status),timer);
       item.append(meta,element('p',job.stage));
+      if (job.mode === 'film') item.append(element('small','Film mode · bespoke scene code'));
+      if (job.film?.phase) {
+        const phases = element('p',null,'film-phases');
+        phases.textContent = job.film.phase.phases.map((name,i) =>
+          (i === job.film.phase.index ? '● ' : '○ ') + name).join(' → ');
+        item.append(phases);
+      }
+      if (job.film?.frames?.length) {
+        const sheet = job.film.frames.find(f => f.endsWith('contact-sheet.jpg'));
+        if (sheet) {
+          const img = document.createElement('img');
+          img.src = sheet; img.alt = 'Film style frames contact sheet';
+          img.className = 'style-frames';
+          item.append(img);
+        }
+      }
       if (job.authoring?.instruction) item.append(authoringBlock(job.authoring));
       if (job.publish?.title) item.append(publishBlock(job.publish));
       if (['blocked','failed','interrupted','waiting-agent','authoring'].includes(job.status)) {
@@ -375,7 +397,7 @@ form.addEventListener('submit',async event => {
   message.textContent = 'Adding to the queue…';
   try {
     await api('/api/jobs',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({topic:idea.value,format:choice('format'),style:style.value,captions:choice('captions'),
+      body:JSON.stringify({topic:idea.value,format:choice('format'),style:style.value,captions:choice('captions'),mode:choice('mode'),
         captionFont:captionFont.value || 'auto',
         trendEvidence:selectedTrend?.topic === idea.value ? selectedTrend.evidence : null})});
     form.reset();
