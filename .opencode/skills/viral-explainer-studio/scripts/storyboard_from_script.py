@@ -59,6 +59,17 @@ def build(script, project_name, fmt, max_words, allow_llm, selection=None):
             if style.startswith('lemo:'):
                 from lemo_direction import compose
                 compose(scene,unit,script,style)
+            elif style and 'artwork' in unit:
+                visual=unit.get('visualBrief')
+                from scene_briefs import validate_brief
+                brief=validate_brief(visual)
+                scene.update(title=label,graphic='vector-scene',artwork=unit['artwork'],
+                             purpose=brief['beat'],visualDescription=brief['action'],
+                             visualElements=[brief['foreground']],onScreenText=[label],visualBrief=brief,
+                             visualContext={'scriptEvidence':text,'setting':brief['setting'],
+                                            'subject':brief['foreground'],'action':brief['action'],
+                                            'background':brief['background']})
+                scene['composition'].update(engine='editorial-v1',visualMode='full-bleed')
             else:
                 plate=select_plate(text)
                 if plate:

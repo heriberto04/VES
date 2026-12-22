@@ -16,6 +16,7 @@ from dashboard_production import ANGLE, CLOUDS, CELLS, GPS, SHADE, TREES, NeedsP
 from produce import validate_documents
 from storyboard_from_script import build
 from trend_ideas import EVERGREEN, TRENDS, discover, evidence_from_form, google_signals, suggestion, youtube_signals
+from opencode_author import request_json as ask_opencode
 
 
 def item(topic=CELLS, captions='burned'):
@@ -28,6 +29,18 @@ class DashboardTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 with Dashboard(server.server_address,Handler):
                     pass
+
+    def test_authoring_uses_the_model_selected_in_the_open_session(self):
+        model={'providerID':'example','id':'selected','variant':'medium'}
+        with patch('opencode_author.executable',return_value='opencode-v2'), patch(
+            'opencode_author.api',side_effect=[{'data':{'model':model}},{'data':{'text':'{"ok":true}'}}]
+        ) as call:
+            self.assertEqual(ask_opencode({'format':'short-form'},'Write a Short.',Path.cwd(),'ses_example'),
+                             {'ok':True})
+        generation=call.call_args
+        self.assertEqual(generation.args[2],'/api/experimental/generate/text')
+        self.assertEqual(generation.args[4]['model'],model)
+        self.assertIn('short-form',generation.args[4]['prompt'])
 
     def test_search_signals_are_fresh_ranked_and_saved_with_original_settings(self):
         feed=b'''<rss xmlns:ht="https://trends.google.com/trending/rss"><channel>
@@ -184,11 +197,13 @@ class DashboardTests(unittest.TestCase):
             job={**item('Why volcanoes erupt'),'style':'lemo:tilt-shift'}
             with patch('dashboard_production.lemo_styles.prepare') as spec, patch(
                 'dashboard_production.author_config',return_value=(None,None)
+            ), patch(
+                'dashboard_production.request_opencode_json',side_effect=OSError('test service unavailable')
             ):
-                with self.assertRaisesRegex(NeedsPreparation,'none is configured'):
+                with self.assertRaisesRegex(NeedsPreparation,'test service unavailable'):
                     run_job(job,stages.append,project)
             spec.assert_called_once_with(project,'lemo:tilt-shift','spec')
-            self.assertEqual(stages,['Preparing Tilt-Shift Miniature references','Writing script'])
+            self.assertEqual(stages,['Preparing Tilt-Shift Miniature references','Writing script with AI'])
             self.assertIn('Saved the pinned Tilt-Shift Miniature style specification',
                           (project/'dashboard.log').read_text(encoding='utf-8'))
             config=json.loads((project/'direction'/'style-config.json').read_text(encoding='utf-8'))
@@ -199,7 +214,7 @@ class DashboardTests(unittest.TestCase):
             queue=Queue(Path(path))
             job_id=queue.add(item(TREES,'selectable'))
             first=queue.claim()
-            queue.update(job_id,'Missing script','blocked')
+            queue.update(job_id,'Missing script','failed')
             with self.assertRaisesRegex(ValueError,'not saved'):
                 queue.resume_prepared(job_id)
             script=Path(path)/first['project']/'writing'/'script.json'
@@ -211,6 +226,17 @@ class DashboardTests(unittest.TestCase):
             self.assertEqual(second['captions'],'selectable')
             with self.assertRaisesRegex(ValueError,'already queued'):
                 queue.resume_prepared(job_id)
+
+    def test_blocked_job_can_retry_authoring_without_a_saved_script(self):
+        with tempfile.TemporaryDirectory() as path:
+            queue=Queue(Path(path))
+            job_id=queue.add(item('A new brief','selectable'))
+            first=queue.claim()
+            queue.update(job_id,'Authoring unavailable','blocked')
+            queue.resume_prepared(job_id)
+            second=queue.claim()
+            self.assertEqual((second['id'],second['project'],second['captions']),
+                             (first['id'],first['project'],'selectable'))
 
     def test_clear_finished_preserves_pending_jobs_and_project_files(self):
         with tempfile.TemporaryDirectory() as path, Dashboard(('127.0.0.1',0),Handler) as server:

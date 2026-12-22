@@ -10,7 +10,7 @@ compatibility: Requires local terminal access, Python 3.10+, FFmpeg, FFprobe, Pl
 Use this skill when the user asks to create an explainer video, short/reel, viral video concept, research-backed script, storyboard, VoiceStudio narration, local render, or video QA/re-render.
 
 ## Non-negotiable rules
-- **Local AI only** for inference/content generation. Never use cloud AI APIs or send project content to them. Public web research is allowed when requested/available; label it as web research, not AI inference.
+- **Use the AI model running this skill** for research synthesis, scripting and scene direction. On **Start creating**, the dashboard automatically uses the current OpenCode model and its existing sign-in; it does not require a separately installed local model. The selected model receives the brief for authoring. VoiceStudio narration, code-generated graphics and video rendering run locally.
 - **VoiceStudio is required for narration.** Use the installed local VoiceStudio backend/app with an **English** voice profile. Use the exact profile configured through `VES_VOICE_NAME`; the default is `El Narrador - Ingles` if present. Resolve the profile ID from the local app and verify voice and language before generation. Never substitute voices or services silently.
 - **No external AI video/image generation services.** No Sora/Veo/Runway/Kling/Pika. Visuals must be code-generated (Canvas/SVG/CSS/WebGL/Three.js/FFmpeg). Optional user assets are allowed but not required.
 - Support **16:9 (1920x1080 default, 30fps)** and **9:16 (1080x1920 default, 30fps)**. Shorts must be adapted (hook/pacing/composition/captions), not just cropped.

@@ -211,11 +211,18 @@
   }
 
   VES.registerStyle('lemo:urban-sketch',{draw(ctx,W,H,scene,t,p){
-    const portrait=H>W, {view,detail}=scene.lemo;
-    const key=`${view}/${detail}/${portrait}`;
+    const portrait=H>W, {view,detail=1}=scene.lemo;
+    const key=view==='field'?`${scene.id}/${portrait}`:`${view}/${detail}/${portrait}`;
     let byContext=pages.get(ctx);
     if(!byContext){byContext=new Map();pages.set(ctx,byContext);}
-    if(!byContext.has(key)) byContext.set(key,plate(view,detail,portrait));
+    if(!byContext.has(key)){
+      const marks=view==='field'?scene.lemo.marks.map(({points,wash})=>{
+        const path=points.map(([x,y])=>[24+x*7.5,54+y*(portrait?3.9:3.4)]);
+        const filled=wash && path.length>=3;
+        return {p:filled?[...path,path[0]]:path,c:filled?wash:null,w:filled?1.8:1.35};
+      }):plate(view,detail,portrait);
+      byContext.set(key,marks);
+    }
     const marks=byContext.get(key);
     ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
     const s=Math.min(W/(portrait?900:1240),H/650);

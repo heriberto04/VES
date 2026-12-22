@@ -48,15 +48,19 @@ production QA report still requires review.
 queue list. It leaves queued, running, interrupted and preparation-needed jobs
 in place. All project folders, exports and logs are kept on disk.
 
-Prepared ideas use local script packages and the existing `produce.py`
-pipeline. Open-ended ideas can use an optional local OpenAI-compatible
-chat model: set `VES_DASHBOARD_MODEL_URL` to its **loopback** chat completions
-URL and `VES_DASHBOARD_MODEL` to its model ID before starting the server.
-The model uses the [scriptwriting playbook](scriptwriting.md) and saves the
+Prepared ideas can reuse script packages. For open-ended ideas the dashboard
+automatically sends the brief to OpenCode V2, using the selected model when
+launched from an OpenCode session and the workspace default otherwise. It uses
+OpenCode's existing sign-in. VoiceStudio narration, artwork drawing and video
+encoding stay local. A separate local model is not required. To use a local
+authoring endpoint instead, set `VES_DASHBOARD_MODEL_URL` and
+`VES_DASHBOARD_MODEL`. Use `VES_OPENCODE_EXECUTABLE` only if the dashboard
+cannot discover the V2 CLI.
+The author uses the [scriptwriting playbook](scriptwriting.md) and saves the
 viewer promise, opening, first useful information and payoff in the script's
 `retention` notes. The quoted beats must be present in the spoken draft;
 their editorial effectiveness remains a review judgment. The draft still
 needs to fit VES's supported scene coverage. When automatic preparation
 cannot finish, the queue saves what it prepared and reports the missing local
-capabilities. Such jobs can resume in place after their project has an
-authored `writing/script.json` and the chosen renderer is installed.
+capabilities. Use **Retry preparation** to retry a blocked job in its original
+project with the same format, style and captions.

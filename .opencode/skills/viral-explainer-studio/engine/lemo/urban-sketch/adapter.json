@@ -1,11 +1,16 @@
 {
-  "version": 1,
+  "version": 2,
   "module": "renderer.js",
   "context": "canvas2d",
   "dependencies": [],
   "status": "Limited",
-  "validatedModuleSha256": "8469f77b2b15512e802a249e421a38b38a1e7889036b45b86f1b8ef21672c98d",
+  "validatedModuleSha256": "6e205fbd2f0ee6a3d7146d5cfafba7f7ab709ec1269988a2854902f359209bc6",
   "validation": {
+    "fieldPlates": {
+      "media": "1080x1920 Short with six OpenCode-authored pen-and-wash plates and burned-in captions; inspected encoded frames. A 1280x720 fixture rendered and decoded with FFmpeg.",
+      "review": "Editorial and listening review remain separate."
+    },
+    "priorSolarModuleSha256": "8469f77b2b15512e802a249e421a38b38a1e7889036b45b86f1b8ef21672c98d",
     "project": "projects/ves-urban-solar-short",
     "format": "1080x1920 at 30 fps",
     "media": "46.0 s full FFmpeg decode, offline render, inspected frame samples, continuous browser playback and audio correspondence",
@@ -20,5 +25,5 @@
   "description": "On-location sepia pen marks, off-register glazes, soft paper grain and moving pages.",
   "topics": ["science", "documentary", "education"],
   "palette": ["#f5eddb", "#e8dcc4", "#9b633d", "#466b77", "#342820"],
-  "limitation": "Procedural 2D solar environments; no general-purpose topic coverage, upstream WebGL compositor, full character rig, or sound treatment."
+  "limitation": "Procedural 2D solar environments plus authored pen-and-wash field plates. Field plates are scene-specific; editorial accuracy and motion still need review. No upstream WebGL compositor, full character rig, or sound treatment."
 }

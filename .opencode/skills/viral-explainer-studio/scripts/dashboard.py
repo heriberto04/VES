@@ -113,10 +113,10 @@ class Queue:
         job = self.get(job_id)
         if job is None:
             raise ValueError('Job not found.')
-        if not (self.projects/job['project']/'writing'/'script.json').is_file():
+        if job['status']!='blocked' and not (self.projects/job['project']/'writing'/'script.json').is_file():
             raise ValueError('The prepared script is not saved yet.')
         with closing(self.connect()) as db, db:
-            resumed = db.execute("""UPDATE jobs SET status='queued',stage='Preparation saved; waiting in queue',
+            resumed = db.execute("""UPDATE jobs SET status='queued',stage='Waiting in queue to retry',
                                     started=NULL,finished=NULL WHERE id=? AND status IN ('blocked','failed','interrupted')""",
                                  (job_id,)).rowcount
         if not resumed:

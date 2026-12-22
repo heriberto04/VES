@@ -53,9 +53,12 @@ full checkout; importing `SKILL.md` alone omits the renderer and dashboard.
 Use a **local terminal-enabled** client so it can reach VoiceStudio, Chromium and
 FFmpeg on the machine running VES. Hosted or chat-only clients that cannot
 reach those tools can use the script guidance, but cannot run local production.
-For private project content and local script inference, configure a local
-model in a supporting agent, or use the dashboard's loopback model settings.
-Installing the skill does not change the agent's model provider.
+For open-ended dashboard jobs, **Start creating** uses OpenCode V2's existing
+model and sign-in for script and scene authoring. The selected provider receives
+the brief; VoiceStudio and video rendering stay local. Install no separate local
+model unless you specifically want to use one. An optional loopback authoring
+endpoint can override OpenCode. Installing the skill does not change the
+agent's model provider.
 
 ## Get started
 
@@ -117,6 +120,7 @@ or require the original author's drive, account, browser cache, or profile ID.
 | `VES_VOICESTUDIO_EXECUTABLE` | Optional override for the Windows launcher in the Node adapter. |
 | `VES_WHISPERX_EXECUTABLE` | Optional override; otherwise look for `whisperx` on `PATH`. |
 | `VES_DASHBOARD_MODEL_URL`, `VES_DASHBOARD_MODEL` | Optional loopback chat-completions endpoint and model ID for custom dashboard scripts. |
+| `VES_OPENCODE_EXECUTABLE` | Optional path to the OpenCode V2 CLI if desktop/PATH detection is unavailable. |
 | `VES_TRENDS_REGION` | Two-letter country code for live trend research; defaults to `US`. |
 | `VES_YOUTUBE_API_KEY` | Optional YouTube Data API key. Without it, **Suggest an idea** uses Google Trending Now. |
 
@@ -126,9 +130,9 @@ another local service or workspace already uses port 8768.
 
 ## Coverage
 
-Prepared ideas work without a separate authoring model. Other dashboard
-ideas need a compatible local model and scene coverage, or a script and
-storyboard authored through the skill. The 99 Lemo-Opuscar entries are
+Prepared ideas can run without inference. For other ideas, the dashboard uses
+OpenCode to author the script and scenes; the chosen style still needs a
+compatible renderer. The 99 Lemo-Opuscar entries are
 discoverable. Urban Sketch, Data Storytelling, Watercolor Brush and WebGL 2
 Brick Toy have limited local adapters; no Lemo adapter is marked Ready.
 Run `python .opencode/skills/viral-explainer-studio/scripts/lemo_styles.py coverage`

@@ -18,6 +18,21 @@ WATERCOLOR_PLATES = {'oak', 'roots', 'leaf', 'buds', 'rings', 'recap'}
 BRICK_COLORS = {'red','blue','yellow','green','white','charcoal'}
 
 
+def validate_field(marks):
+    if not isinstance(marks,list) or not 4 <= len(marks) <= 32:
+        raise ValueError('Urban Sketch field plates require 4–32 ink or wash marks')
+    for mark in marks:
+        points=mark.get('points') if isinstance(mark,dict) else None
+        if (not isinstance(points,list) or not 2 <= len(points) <= 24
+                or any(not isinstance(point,list) or len(point)!=2
+                       or any(type(n) not in (int,float) or not 0 <= n <= 100 for n in point)
+                       for point in points)):
+            raise ValueError('Urban Sketch field coordinates must be point pairs between 0 and 100')
+        wash=mark.get('wash')
+        if wash is not None and (not isinstance(wash,str) or not re.fullmatch(r'#[0-9a-fA-F]{6}',wash)):
+            raise ValueError('Urban Sketch pigments must use six-digit hex colors')
+
+
 def solar_shot(text, unit):
     requested = unit.get('sketch')
     if requested:
@@ -66,6 +81,9 @@ def validate_model(style, model):
     if not isinstance(model,dict) or model.get('style')!=style:
         raise ValueError(f'Missing model for {style}')
     if style=='lemo:urban-sketch':
+        if model.get('view')=='field':
+            validate_field(model.get('marks'))
+            return
         if (not isinstance(model.get('view'),str) or model['view'] not in URBAN or type(model.get('detail')) is not int
                 or not 0<=model['detail']<=9):
             raise ValueError('Urban Sketch requires a known environment and detail index from 0 to 9')
@@ -103,7 +121,7 @@ def compose(scene, unit, script, style):
     title = str(unit.get('heading') or scene['heading'])
     if len(title) > 70:
         title = ' '.join(title.split()[:7])
-    if style == 'lemo:urban-sketch':
+    if style == 'lemo:urban-sketch' and 'styleScene' not in unit:
         mode = solar_shot(text, unit)
         setting, subject, action = URBAN[mode]
         data = {'view': mode, 'detail': unit.get('detail', 0)}

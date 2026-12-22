@@ -80,8 +80,8 @@ function renderOptions() {
     return entry;
   }));
   document.querySelector('#authoring').textContent = options.localAuthoring
-    ? 'A local authoring model is configured.'
-    : 'Live ideas are available without a local writing model. Turning a new topic into a video may require one.';
+    ? 'A local authoring override is configured.'
+    : 'Scripts and scene direction use your selected OpenCode AI. Narration and rendering run here.';
   renderCards();
 }
 
@@ -180,6 +180,21 @@ async function refreshJobs() {
       timers.push([timer,job]);
       meta.append(element('span',statuses[job.status] || job.status),timer);
       item.append(meta,element('p',job.stage));
+      if (job.status === 'blocked') {
+        const retry = element('button','Retry preparation');
+        retry.type = 'button';
+        retry.addEventListener('click',async () => {
+          retry.disabled = true;
+          try {
+            await api(`/api/jobs/${job.id}/resume`,{method:'POST'});
+            await refreshJobs();
+          } catch (error) {
+            clearStatus.textContent = error.message;
+            retry.disabled = false;
+          }
+        });
+        item.append(retry);
+      }
       for (const [key,label] of [['video','Download video'],['subtitles','SRT'],['log','View log']]) {
         if (!job.files[key]) continue;
         const link = element('a',label);
