@@ -442,6 +442,43 @@ for font licenses. This repository does not include VoiceStudio, model
 weights, project exports or upstream demo films; the one bundled voice
 reference is a synthetic narrator created for this project.
 
+## 👥 Contributors
+
+VES is built by Heriberto with AI collaborators. Official accounts:
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <a href="https://github.com/heriberto04">
+        <img src="https://github.com/heriberto04.png" width="80" alt="Heriberto Pérez" /><br />
+        <sub><b>Heriberto Pérez</b></sub>
+      </a><br />
+      <sub>Creator & maintainer</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/meta-models">
+        <img src="https://github.com/meta-models.png" width="80" alt="Meta" /><br />
+        <sub><b>Lucas — Muse by Meta</b></sub>
+      </a><br />
+      <sub>Style adapters, polish, dashboard & docs</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/anomalyco">
+        <img src="https://github.com/anomalyco.png" width="80" alt="OpenCode" /><br />
+        <sub><b>OpenCode</b></sub>
+      </a><br />
+      <sub>Agent runtime for authoring</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/openai">
+        <img src="https://github.com/openai.png" width="80" alt="OpenAI" /><br />
+        <sub><b>ChatGPT / OpenAI</b></sub>
+      </a><br />
+      <sub>AI model collaboration</sub>
+    </td>
+  </tr>
+</table>
+
 ## 🙏 Acknowledgements
 
 - **Lemo-Opuscar by Lemomo (LemoLab)** — the 99-style catalog and style
