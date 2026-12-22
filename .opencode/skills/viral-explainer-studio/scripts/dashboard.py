@@ -15,6 +15,7 @@ from uuid import uuid4
 import webbrowser
 
 from dashboard_production import NeedsPreparation, author_config, run_job, supported_style
+from publish_metadata import read_publish
 import caption_fonts
 import lemo_styles
 from trend_ideas import discover, evidence_from_form
@@ -143,6 +144,7 @@ class Queue:
             jobs=db.execute("""SELECT * FROM jobs ORDER BY (status!='running'), (status!='queued'),
                             CASE WHEN status='queued' THEN created ELSE -created END""").fetchall()
         return [dict(job, clearable=job['status'] in CLEARABLE,
+                     publish=read_publish(self.projects/job['project'],job['topic'],job['format']),
                      files={key:f"/job/{job['id']}/{key}" for key,path in self.files(job).items()
                                 if path.is_file() and (key=='log' or job['status'] in ('done','review')) and
                                 (key!='subtitles' or job['captions']!='none')}) for job in jobs]
@@ -200,7 +202,8 @@ class Handler(BaseHTTPRequestHandler):
             remaining=content.stat().st_size
             self.send_header('Content-Length',str(remaining))
             if attachment:
-                self.send_header('Content-Disposition',f'attachment; filename="{content.name}"')
+                name=attachment if isinstance(attachment,str) else content.name
+                self.send_header('Content-Disposition',f'attachment; filename="{name}"')
             self.end_headers()
             with content.open('rb') as stream:
                 while remaining and (chunk:=stream.read(min(remaining,256*1024))):
@@ -308,8 +311,14 @@ class Handler(BaseHTTPRequestHandler):
         if job and (key=='log' or job['status'] in ('done','review')) and (key!='subtitles' or job['captions']!='none'):
             file=queue.files(job)[key]
             if file.is_file() and file.resolve().is_relative_to(queue.projects/job['project']):
+                attachment=key!='log'
+                if key=='video':
+                    # Download carries the SEO title as its filename.
+                    publish=read_publish(queue.projects/job['project'],job['topic'],job['format'])
+                    if publish:
+                        attachment=publish['filename']
                 self.respond(200,file,'text/plain; charset=utf-8' if key=='log' else 'application/octet-stream',
-                             attachment=key!='log')
+                             attachment=attachment)
                 return
         self.respond(404,{'error':'File unavailable'})
 

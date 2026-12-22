@@ -385,7 +385,13 @@ def main():
     report.with_name(report.name.replace('quality-report','production-timing')).write_text(
         json.dumps({'totalSeconds':round(time.perf_counter()-started,3),
                     'phaseSeconds':{k:round(v,3) for k,v in stages.items()}},indent=2),encoding='utf8')
-    print(json.dumps({'final':str(final),'qualityReport':str(report),'passed':result.returncode==0}))
+    publish=None
+    if args.quality=='production' and final.is_file():
+        from publish_metadata import ensure_publish
+        publish=ensure_publish(project,script.get('title',''),args.format,script)
+    print(json.dumps({'final':str(final),'qualityReport':str(report),'passed':result.returncode==0,
+                      'publishTitle':publish['title'] if publish else None,
+                      'publishFile':str(project/'output'/publish['filename']) if publish else None}))
     return result.returncode
 
 

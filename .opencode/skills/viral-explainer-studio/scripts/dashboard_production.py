@@ -9,6 +9,7 @@ import sys
 from urllib.parse import urlsplit
 
 import lemo_styles
+from publish_metadata import TITLE_GUIDANCE, normalize_publish
 from opencode_author import request_json as request_opencode_json
 from scene_briefs import request_local_json
 from solar_showcase import BEATS, build_scene, write
@@ -122,6 +123,7 @@ def retention_notes(result, narration):
 def draft(topic, fmt, style, evidence=None, workspace=None, sources=None, media=None, chart=None):
     prepared=prepared_script(topic,fmt,style)
     if prepared is not None:
+        prepared['publish']=normalize_publish(prepared.get('publish'),topic,prepared)
         return prepared
     url, model=author_config()
     if (url or model) and (not url or not model or urlsplit(url).scheme not in ('http','https')):
@@ -152,8 +154,12 @@ def draft(topic, fmt, style, evidence=None, workspace=None, sources=None, media=
             'playbook':playbook,'formatPriority':pacing,
              'requirements':f'Write and revise privately, then return a title and {count} short spoken beats. '
                             f'Aim for {"95–130 words total" if fmt=="short-form" else "900–1100 words total"}. '
-                            f'Do not invent facts, statistics, citations, quotes, or sources. {direction}',
+                            f'Do not invent facts, statistics, citations, quotes, or sources. {direction} '
+                            f'{TITLE_GUIDANCE}',
              'output':{'title':'string','sections':[output_beat],
+                      'publish':{'title':'SEO publish title, at most 60 characters',
+                                 'description':'1-2 sentence publish description with keywords',
+                                 'tags':['search keyword or phrase']},
                       'retention':{'promise':'what the viewer gets',
                                    'hook':'exact opening sentence from the narration',
                                    'firstValue':'exact useful fact or demonstration line after the hook',
@@ -203,6 +209,9 @@ def draft(topic, fmt, style, evidence=None, workspace=None, sources=None, media=
         raise NeedsPreparation(f'The local draft was {words} words; {fmt} requires a draft of {lo}–{hi} words.')
     script['retention']=retention_notes(result,script['narration'])
     script['hook']=script['retention']['hook']
+    # Publish title rides the same authoring call; a missing or malformed
+    # block falls back to a deterministic title instead of failing the job.
+    script['publish']=normalize_publish(result.get('publish'),topic,script)
     if chart:
         script['chart']=chart
     if not url and style in STYLES:
@@ -672,6 +681,10 @@ def run_job(job, update, project):
         with log_path.open('a',encoding='utf-8') as log:
             log.write('\n'.join(blockers)+'\n')
         raise NeedsPreparation(' '.join(b if b.endswith(('.', '!', '?')) else b + '.' for b in blockers))
+    # SEO publish title/description/tags, visible on the job card while the
+    # video renders; the title-named MP4 copy lands after the export.
+    from publish_metadata import ensure_publish
+    ensure_publish(project,topic,fmt)
     tag='short' if fmt=='short-form' else 'long'
     storyboard_path=project/'direction'/f'storyboard.{tag}.json'
     if style in lemo_styles.SCENE_AUTHORING_STYLES and not storyboard_path.exists() and not (project/'direction'/'storyboard.json').exists():
@@ -713,6 +726,8 @@ def run_job(job, update, project):
                 update('Checking export')
         returncode=process.wait()
     final=project/'output'/f'final-{fmt}.mp4'
+    if final.is_file():
+        ensure_publish(project,topic,fmt)  # title-named copy beside final-*.mp4
     reports=sorted((project/'reports').glob(f'quality-report.{fmt}.production.*.json'))
     if final.is_file() and reports:
         try:
