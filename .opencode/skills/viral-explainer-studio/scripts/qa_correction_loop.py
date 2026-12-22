@@ -1,4 +1,4 @@
-﻿import json, os, argparse, subprocess, shutil, datetime, sys
+import json, os, argparse, subprocess, shutil, datetime, sys
 
 # Controlled QA correction + rerender orchestrator.
 # Fix classes: missing/invalid narration manifest (regenerate narration), missing timeline/subtitles (rebuild), render/qa mismatch (rerender).

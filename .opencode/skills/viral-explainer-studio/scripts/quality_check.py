@@ -1,4 +1,4 @@
-﻿import json, os, sys, subprocess, argparse, datetime, re, hashlib
+import json, os, sys, subprocess, argparse, datetime, re, hashlib
 from pathlib import Path
 
 parser=argparse.ArgumentParser()

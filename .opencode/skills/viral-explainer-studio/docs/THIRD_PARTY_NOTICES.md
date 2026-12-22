@@ -1,4 +1,4 @@
-﻿# Third Party Notices
+# Third Party Notices
 This project uses system/local tools. Record actual versions used in a project.
 
 | Component | Version (detected) | License | Source | Purpose |

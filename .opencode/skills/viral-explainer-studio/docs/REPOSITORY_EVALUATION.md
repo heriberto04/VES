@@ -1,4 +1,4 @@
-﻿# Repository Evaluation
+# Repository Evaluation
 
 This is an early evaluation, kept for historical context. For the files and
 attributions in this release, see [Third Party Notices](THIRD_PARTY_NOTICES.md).

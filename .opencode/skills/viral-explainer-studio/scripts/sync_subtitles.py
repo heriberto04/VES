@@ -1,4 +1,4 @@
-﻿import json, os, argparse, re, math, datetime, shutil, subprocess, wave
+import json, os, argparse, re, math, datetime, shutil, subprocess, wave
 
 # Sentence/segment-level subtitle sync using actual narration manifest durations.
 # Preserves exact narration text. Word-level mode is supported via whisperx if installed,

@@ -1,4 +1,4 @@
-﻿# Visual Direction / Style
+# Visual Direction / Style
 Choose style by subject, tone, audience, complexity, emotion, pacing, format.
 Presets: Cinematic Motion Graphics, 2D Illustrated Explainer, Procedural 3D Educational, Editorial Collage, Cinematic Data Visualization, Minimalist Geometric, Character-Driven Storytelling, Technical Diagram Animation, Documentary-Inspired Graphics, Hybrid Cinematic Explainer.
 Each scene maps narration meaning to: concept, visual metaphor, objects, motion, camera, composition, text, transition, audio cue. No random unrelated visuals. Keep style consistent; change only with narrative reason.

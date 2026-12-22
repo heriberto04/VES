@@ -1,4 +1,4 @@
-﻿import argparse, json, os, subprocess, sys, math, shutil, tempfile, base64, time, re, hashlib
+import argparse, json, os, subprocess, sys, math, shutil, tempfile, base64, time, re, hashlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from encoder import apply_profile, select_encoder, should_retry_nvenc

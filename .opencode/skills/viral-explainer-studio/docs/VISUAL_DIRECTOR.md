@@ -1,4 +1,4 @@
-﻿# Visual Director
+# Visual Director
 
 ## Purpose
 Convert script/story intent into executable, deterministic scene instructions for the renderer.

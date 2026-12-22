@@ -1,8 +1,8 @@
-﻿# VoiceStudio Integration
+# VoiceStudio Integration
 
 ## Local setup
 - Start VoiceStudio and choose an English profile installed on your machine.
-- Set `VES_VOICE_NAME` to its exact name. If unset, the default name is `El Narrador - Ingles`; the profile is not bundled.
+- Set `VES_VOICE_NAME` to its exact name. If unset, the default name is `El Narrador - Ingles`: a synthetic narrator voice bundled under `assets/voices/` that `scripts/install_bundled_voice.py` can optionally install into the local backend (with confirmation; idempotent).
 - The default backend is `http://127.0.0.1:3900`; `VES_VOICESTUDIO_URL` can select another loopback origin.
 - For the optional Windows app launcher in the Node adapter, set `VES_VOICESTUDIO_EXECUTABLE` if VoiceStudio is outside its standard install locations.
 

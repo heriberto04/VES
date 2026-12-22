@@ -1,5 +1,5 @@
-﻿---
-name: Viral Explainer Studio
+---
+name: viral-explainer-studio
 description: Local AI video production studio for researched, scripted, storyboarded, narrated (VoiceStudio), animated, captioned, QA-checked explainer videos in 16:9 and 9:16.
 license: MIT
 compatibility: Requires local terminal access, Python 3.10+, FFmpeg, FFprobe, Playwright Chromium or a supported local browser, and VoiceStudio with an English profile for narration.
@@ -11,7 +11,7 @@ Use this skill when the user asks to create an explainer video, short/reel, vira
 
 ## Non-negotiable rules
 - **Use the AI model running this skill** for research synthesis, scripting and scene direction. On **Start creating**, the dashboard automatically uses the current OpenCode model and its existing sign-in; it does not require a separately installed local model. The selected model receives the brief for authoring. VoiceStudio narration, code-generated graphics and video rendering run locally.
-- **VoiceStudio is required for narration.** Use the installed local VoiceStudio backend/app with an **English** voice profile. Use the exact profile configured through `VES_VOICE_NAME`; the default is `El Narrador - Ingles` if present. Resolve the profile ID from the local app and verify voice and language before generation. Never substitute voices or services silently.
+- **VoiceStudio is required for narration.** Use the installed local VoiceStudio backend/app with an **English** voice profile. Use the exact profile configured through `VES_VOICE_NAME`; the default is `El Narrador - Ingles` if present. Resolve the profile ID from the local app and verify voice and language before generation. If the default profile is missing, offer `scripts/install_bundled_voice.py` to install the bundled synthetic narrator into the local backend; run it only with the user's go-ahead. Never substitute voices or services silently.
 - **No external AI video/image generation services.** No Sora/Veo/Runway/Kling/Pika. Visuals must be code-generated (Canvas/SVG/CSS/WebGL/Three.js/FFmpeg). Optional user assets are allowed but not required.
 - Support **16:9 (1920x1080 default, 30fps)** and **9:16 (1080x1920 default, 30fps)**. Shorts must be adapted (hook/pacing/composition/captions), not just cropped.
 - Choose the backend for the scene, independent of the style's gallery category. Use Canvas 2D or SVG for flat graphics and WebGL 2 when real depth, occlusion, perspective, lighting, or a moving 3D camera is part of the shot. Do not replace a required 3D shot with a flat illustration if the WebGL probe fails. Composite WebGL into the normal capture canvas so titles, captions, timing and export still use the same pipeline.

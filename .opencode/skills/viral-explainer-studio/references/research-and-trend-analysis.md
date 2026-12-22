@@ -1,4 +1,4 @@
-﻿# Research & Trend Analysis
+# Research & Trend Analysis
 - Collect public evidence (official docs, reputable journalism, primary data, YouTube public pages when accessible).
 - Keep a source ledger: title, URL, publisher, date, claim, confidence.
 - For YouTube comparisons use channel-relative baseline (median views of recent sample) when available; otherwise mark low confidence.

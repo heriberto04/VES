@@ -1,4 +1,4 @@
-﻿# Quality Control
+# Quality Control
 Automated checks: ffprobe metadata (resolution/fps/duration/codec), black/freeze/silence detection, subtitle coverage/timing, narration manifest voice/language, scene/timeline schema, file existence. Produce quality-report.json with pass/fail/warn, severity, evidence, fix. Bounded correction loop (max passes from config). Never declare complete on critical fails.
 
 Use `scripts/visual_review.py --project <path> --format <format>` after the

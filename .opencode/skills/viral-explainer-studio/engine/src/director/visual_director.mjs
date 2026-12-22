@@ -1,4 +1,4 @@
-﻿const TYPE_ALIASES = {
+const TYPE_ALIASES = {
   title:'drawTitle',hook:'drawTitle',intro:'drawTitle',outro:'drawTitle',cta:'drawTitle',
   diagram:'drawDiagram',explainer:'drawDiagram',process:'drawCauseEffect','cause-effect':'drawCauseEffect',flow:'drawCauseEffect',
   chart:'drawChart',data:'drawChart',stats:'drawChart',graph:'drawChart',

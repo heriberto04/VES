@@ -1,4 +1,4 @@
-﻿BASELINE 2026-12-19T22:16:11.9689705-04:00
+BASELINE 2026-12-19T22:16:11.9689705-04:00
 env-check: PASS (see command run)
 project.json exists=True
 production/narration/narration-manifest.json exists=True

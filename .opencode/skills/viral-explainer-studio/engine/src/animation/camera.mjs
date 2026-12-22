@@ -1,4 +1,4 @@
-﻿export const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+export const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 export const lerp=(a,b,t)=>a+(b-a)*t;
 export const easeInOut=(t)=>{t=clamp(t); return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
 export function getCameraPlan({type='slow-push', duration=5, width=1920, height=1080, strength=1}){

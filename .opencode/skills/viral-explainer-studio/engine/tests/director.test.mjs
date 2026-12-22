@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inferSceneType, resolveScene, planScenesFromScript } from '../src/director/visual_director.mjs';
 import { getCameraPlan } from '../src/animation/camera.mjs';

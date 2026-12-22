@@ -1,4 +1,4 @@
-﻿import json, os, argparse, re, math, datetime
+import json, os, argparse, re, math, datetime
 from pathlib import Path
 from illustration_similarity import plate_signature
 from visual_styles import apply_selection, load_selection

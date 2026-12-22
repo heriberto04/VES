@@ -1,4 +1,4 @@
-﻿import json, os, sys, math, argparse, subprocess, datetime, re, uuid, urllib.request, shutil, tempfile
+import json, os, sys, math, argparse, subprocess, datetime, re, uuid, urllib.request, shutil, tempfile
 from narration_text import split_text, split_lines
 from local_settings import voice_name, voice_url
 
@@ -71,7 +71,7 @@ health=get_json(BASE+'/health')
 if health.get('status')!='ok': raise SystemExit('VoiceStudio health not ok: '+str(health))
 profiles=get_json(BASE+'/profiles')
 voice=next((p for p in profiles if p.get('name')==VOICE_NAME and p.get('language')==LANG), None)
-if not voice: raise SystemExit(f'English VoiceStudio profile {VOICE_NAME!r} not found. Set VES_VOICE_NAME to an installed English profile.')
+if not voice: raise SystemExit(f'English VoiceStudio profile {VOICE_NAME!r} not found. Set VES_VOICE_NAME to an installed English profile, or run scripts/install_bundled_voice.py to install the bundled narrator voice.')
 voice_id=voice['id']
 manifest={'project':os.path.basename(proj),'voiceName':VOICE_NAME,'voiceId':voice_id,'language':LANG,'provider':'voicestudio-local-backend-http','generatedAt':datetime.datetime.now().isoformat(),'segments':[],'master':None}
 seg_files=[]

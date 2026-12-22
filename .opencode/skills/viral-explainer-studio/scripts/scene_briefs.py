@@ -4,6 +4,8 @@ import urllib.request
 import urllib.parse
 import ipaddress
 
+from opencode_author import parse_json_object
+
 BRIEF_FIELDS=('beat','setting','foreground','midground','background','action',
               'motion','portrait','landscape','continuity','assumptions')
 
@@ -53,21 +55,33 @@ def request_local_json(prompt,url,model,*,system,timeout=120):
         loopback=(parsed.hostname or '').lower()=='localhost'
     if parsed.scheme not in ('http','https') or not loopback or parsed.username or parsed.password:
         raise ValueError('Local LLM URL must use a loopback host')
-    body=json.dumps({'model':model,'temperature':.35,'messages':[
-        {'role':'system','content':system+' Return a strict JSON object, without markdown.'},
-        {'role':'user','content':json.dumps(prompt,ensure_ascii=False)}]}).encode('utf8')
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self,req,fp,code,msg,headers,newurl): return None
-    req=urllib.request.Request(url,data=body,headers={'Content-Type':'application/json'})
-    with urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect).open(req,timeout=timeout) as response:
-        data=json.loads(response.read().decode('utf8'))
-    content=data['choices'][0]['message']['content']
-    if not isinstance(content,str):
-        raise ValueError('Local model did not return text')
-    try:
-        result=json.loads(content)
-    except json.JSONDecodeError as exc:
-        raise ValueError('Local model did not return strict JSON') from exc
-    if not isinstance(result,dict):
-        raise ValueError('Local model did not return a JSON object')
-    return result
+    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect)
+    correction=None
+    # Different local models wrap JSON differently; parse tolerantly and give
+    # the model one correction retry instead of failing the dashboard job.
+    for _attempt in range(2):
+        user=json.dumps(prompt,ensure_ascii=False)
+        if correction:
+            user+=('\nYour previous reply could not be used ('+str(correction)+
+                   '). Reply with only the JSON object, no prose, no Markdown fences.')
+        body=json.dumps({'model':model,'temperature':.35,'messages':[
+            {'role':'system','content':system+' Return a strict JSON object, without markdown.'},
+            {'role':'user','content':user}]}).encode('utf8')
+        req=urllib.request.Request(url,data=body,headers={'Content-Type':'application/json'})
+        with opener.open(req,timeout=timeout) as response:
+            data=json.loads(response.read().decode('utf8'))
+        try:
+            content=data['choices'][0]['message']['content']
+        except (KeyError,IndexError,TypeError) as exc:
+            raise ValueError('Local model response had no message content') from exc
+        if isinstance(content,list):  # content parts from some providers
+            content=''.join(part.get('text','') for part in content
+                            if isinstance(part,dict) and isinstance(part.get('text'),str))
+        try:
+            return parse_json_object(content)
+        except ValueError as exc:
+            if correction:
+                raise ValueError('Local model did not return usable JSON after a correction retry') from exc
+            correction=exc

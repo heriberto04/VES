@@ -1,4 +1,4 @@
-﻿import argparse, subprocess, sys, os
+import argparse, subprocess, sys, os
 # wrapper for consistent CLI
 p=argparse.ArgumentParser()
 p.add_argument('--project', required=True)

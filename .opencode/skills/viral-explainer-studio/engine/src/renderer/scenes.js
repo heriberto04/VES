@@ -1,4 +1,4 @@
-﻿(function(){
+(function(){
   const VES=window.VES=window.VES||{}; const M=VES.math; const R=VES.render;
   const {clamp,lerp,smooth,easeOut,easeInOut,spring,noise1,hash,roundRect,wrapLines,rgba,pick}=M;
 

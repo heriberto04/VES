@@ -1,0 +1,2 @@
+# Optional: only for scripts/benchmark_*.py. Not needed for ordinary rendering.
+psutil>=5.9,<8

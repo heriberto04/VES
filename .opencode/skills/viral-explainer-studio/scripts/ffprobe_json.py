@@ -1,4 +1,4 @@
-﻿import json, os, argparse, subprocess, sys
+import json, os, argparse, subprocess, sys
 
 def probe(path):
     cmd=['ffprobe','-v','error','-print_format','json','-show_format','-show_streams', path]

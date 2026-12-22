@@ -1,4 +1,4 @@
-﻿import { readJson } from '../core/utils.js';
+import { readJson } from '../core/utils.js';
 
 const PRESETS = {
   'cinematic-motion-graphics': { palette:['#0b1020','#13233d','#f4b860','#7dd3fc','#f8fafc'], mood:'polished', camera:'push-pan', text:'bold-kinetic' },
