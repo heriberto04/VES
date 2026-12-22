@@ -14,8 +14,9 @@ from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 import webbrowser
 
-from dashboard_production import IDEAS, NeedsPreparation, author_config, run_job, supported_style
+from dashboard_production import NeedsPreparation, author_config, run_job, supported_style
 import lemo_styles
+from trend_ideas import discover, evidence_from_form
 from visual_styles import STYLES, recommend, resolve_style
 from local_settings import workspace_root
 
@@ -52,6 +53,10 @@ class Queue:
                 captions TEXT NOT NULL, project TEXT NOT NULL, status TEXT NOT NULL,
                 stage TEXT NOT NULL, created REAL NOT NULL, started REAL, finished REAL
             )''')
+            db.execute('''CREATE TABLE IF NOT EXISTS job_research (
+                job_id TEXT PRIMARY KEY, evidence TEXT NOT NULL,
+                FOREIGN KEY(job_id) REFERENCES jobs(id)
+            )''')
             db.execute("""UPDATE jobs SET status='interrupted',stage='Dashboard stopped during production.',
                         finished=? WHERE status='running'""",(time.time(),))
 
@@ -62,12 +67,15 @@ class Queue:
 
     def add(self, data):
         topic,fmt,style,captions=brief(data)
+        evidence=evidence_from_form(data.get('trendEvidence'))
         job_id=uuid4().hex
         slug=re.sub(r'[^a-z0-9]+','-',topic.lower()).strip('-')[:48].strip('-') or 'video'
         project=f'{slug}-{job_id[:10]}'
         with closing(self.connect()) as db, db:
             db.execute("INSERT INTO jobs VALUES(?,?,?,?,?,?,'queued','Waiting in queue',?,NULL,NULL)",
                        (job_id,topic,fmt,style,captions,project,time.time()))
+            if evidence:
+                db.execute('INSERT INTO job_research VALUES(?,?)',(job_id,json.dumps(evidence,ensure_ascii=False)))
         self.wake.set()
         return job_id
 
@@ -79,7 +87,8 @@ class Queue:
                 return None
             db.execute("UPDATE jobs SET status='running',stage='Starting',started=? WHERE id=?",
                        (time.time(),job['id']))
-            return dict(job)
+            research=db.execute('SELECT evidence FROM job_research WHERE job_id=?',(job['id'],)).fetchone()
+            return dict(job,trend_evidence=json.loads(research['evidence']) if research else None)
 
     def update(self, job_id, stage, status=None):
         with closing(self.connect()) as db, db:
@@ -99,6 +108,20 @@ class Queue:
         with closing(self.connect()) as db:
             return db.execute('SELECT * FROM jobs WHERE id=?',(job_id,)).fetchone()
 
+    def resume_prepared(self, job_id):
+        job = self.get(job_id)
+        if job is None:
+            raise ValueError('Job not found.')
+        if not (self.projects/job['project']/'writing'/'script.json').is_file():
+            raise ValueError('The prepared script is not saved yet.')
+        with closing(self.connect()) as db, db:
+            resumed = db.execute("""UPDATE jobs SET status='queued',stage='Preparation saved; waiting in queue',
+                                    started=NULL,finished=NULL WHERE id=? AND status IN ('blocked','failed','interrupted')""",
+                                 (job_id,)).rowcount
+        if not resumed:
+            raise ValueError('This job is already queued, running, or exported.')
+        self.wake.set()
+
     def listing(self):
         with closing(self.connect()) as db:
             jobs=db.execute("""SELECT * FROM jobs ORDER BY (status!='running'), (status!='queued'),
@@ -117,7 +140,7 @@ class Queue:
                 continue
             project=self.projects/job['project']
             try:
-                project.mkdir()
+                project.mkdir(exist_ok=True)
                 status,message=run_job(job,lambda stage:self.update(job['id'],stage),project)
             except NeedsPreparation as exc:
                 status,message='blocked',str(exc)
@@ -183,6 +206,15 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(200,{'projects':str(self.server.queue.projects)})
         elif path=='/api/options':
             self.options(parse_qs(url.query))
+        elif path=='/api/trend-ideas':
+            fmt=parse_qs(url.query).get('format',['short-form'])[0]
+            if fmt not in FORMATS:
+                self.respond(400,{'error':'Choose a supported video format.'})
+            else:
+                try:
+                    self.respond(200,discover(fmt))
+                except ValueError as exc:
+                    self.respond(503,{'error':str(exc)})
         elif path.startswith('/preview/'):
             image=self.preview(path.removeprefix('/preview/'))
             if image:
@@ -201,7 +233,7 @@ class Handler(BaseHTTPRequestHandler):
                 return image
 
     def options(self, query):
-        topic=query.get('topic',[''])[0][:500]
+        topic=query.get('topic',[''])[0][:500].strip()
         fmt=query.get('format',['short-form'])[0]
         catalog=list(lemo_styles.records())
         items={row['id']:row for row in catalog}
@@ -232,8 +264,7 @@ class Handler(BaseHTTPRequestHandler):
         if not topic:
             ranked=list(starters)
         recommended=list(dict.fromkeys([*ranked,*starters]))[:3]
-        self.respond(200,{'ideas':[idea for idea in IDEAS if fmt in idea['formats']],
-                          'cards':[official[key] for key in recommended],
+        self.respond(200,{'cards':[official[key] for key in recommended],
                           'builtInCards':builtin[:3],
                           'styles':[{'id':key,'label':value['label']} for key,value in STYLES.items()]+list(official.values()),
                           'localAuthoring':all(author_config())})
@@ -252,6 +283,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.allowed(post=True):
             self.respond(403,{'error':'Requests must come from this dashboard.'})
+            return
+        if match := re.fullmatch(r'/api/jobs/([a-f0-9]{32})/resume',self.path):
+            try:
+                self.server.queue.resume_prepared(match[1])
+            except ValueError as exc:
+                self.respond(409,{'error':str(exc)})
+            else:
+                self.respond(200,{'id':match[1]})
             return
         if self.path!='/api/jobs':
             self.respond(404,{'error':'Not found'})

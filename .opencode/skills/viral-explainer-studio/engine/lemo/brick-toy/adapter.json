@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "module": "renderer.js",
+  "context": "webgl2",
+  "dependencies": ["shared/webgl-stage.js"],
+  "status": "Limited",
+  "validatedModuleSha256": "f268f8a7392744563221c015cfea21d58d5566543cd8e1c940d60126e14c1134",
+  "validation": {
+    "project": "projects/ves-brick-toy-validation",
+    "formats": ["1920x1080 at 30 fps", "1080x1920 at 30 fps"],
+    "media": "Six-second offline WebGL 2 renders, NVENC encode and full FFmpeg decode in both orientations.",
+    "review": "Encoded samples show separately framed tabletop cameras, coherent stepped placement, a moving perspective orbit and depth occlusion. These silent fixtures do not validate caption synchronization or narration."
+  },
+  "description": "Studded plastic constructions on a wood desk, with pose-stepped placement and smooth perspective cameras.",
+  "topics": ["engineering", "education"],
+  "palette": ["#e03632", "#206cb3", "#f2cd37", "#e7dfd4", "#202836"],
+  "limitation": "Authored tabletop builds with rectangular studded bricks. Uses procedural lighting and contact shadows; no character rig, rigid-body simulation, HDRI, physical depth of field or GTAO."
+}

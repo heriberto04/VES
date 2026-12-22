@@ -10,7 +10,7 @@ SCRIPTS = Path(__file__).resolve().parents[1]/'scripts'
 sys.path.insert(0, str(SCRIPTS))
 
 import lemo_styles
-from lemo_direction import chart_model
+from lemo_direction import chart_model, validate_model
 from alignment_validation import audio_digest, verify_alignment_audio
 from produce import validate_documents
 from storyboard_from_script import build
@@ -22,6 +22,10 @@ class LemoStylesTest(unittest.TestCase):
         with patch.object(lemo_styles, 'fetch', side_effect=AssertionError('network called')):
             rows = list(lemo_styles.records())
             self.assertEqual(len({row['id'] for row in rows}), 99)
+            coverage=lemo_styles.coverage()
+            self.assertEqual(sum(coverage['counts'].values()),99)
+            self.assertEqual({entry['id']:entry['context'] for entry in coverage['styles']}['lemo:brick-toy'],
+                             'webgl2')
             self.assertTrue(all(row['preview'].startswith('https://') for row in rows))
             self.assertEqual({row['id'] for row in rows if row['status']=='Blocked'},
                              {'lemo:text-flash-cuts','lemo:comic-history','lemo:manga-panels'})
@@ -50,13 +54,27 @@ class LemoStylesTest(unittest.TestCase):
                 lemo_styles.prepare(project,style,'demo')
 
     def test_uninstalled_and_failed_compatibility_do_not_fall_back(self):
-        for style in ('lemo:watercolor','lemo:manga-panels'):
+        for style in ('lemo:tilt-shift','lemo:manga-panels'):
             with self.assertRaises(ValueError):
                 lemo_styles.adapter(style)
         entry = dict(lemo_styles.get('lemo:urban-sketch'),dependencies=['missing package'])
         with patch.object(lemo_styles,'get',return_value=entry):
             with self.assertRaisesRegex(ValueError,'missing package'):
                 lemo_styles.adapter('lemo:urban-sketch')
+
+    def test_brick_scene_and_shared_backend_are_validated(self):
+        row, source, fingerprint=lemo_styles.adapter('lemo:brick-toy')
+        self.assertEqual(row['context'],'webgl2')
+        self.assertEqual(lemo_styles.local_dependencies(source.parent,row['dependencies']),
+                         [lemo_styles.SHARED/'webgl-stage.js'])
+        self.assertEqual(fingerprint,row['validatedModuleSha256'])
+        scene={'style':'lemo:brick-toy','shot':'low','pieces':[
+            {'at':[0,0,0],'studs':[2,1],'height':1.2,'color':'blue','delay':0}
+        ]}
+        validate_model('lemo:brick-toy',scene)
+        scene['pieces'][0]['studs']=[100,100]
+        with self.assertRaisesRegex(ValueError,'Invalid Brick Toy piece'):
+            validate_model('lemo:brick-toy',scene)
 
     def test_selection_plans_a_portrait_and_landscape_cut(self):
         style = 'lemo:urban-sketch'

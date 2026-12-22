@@ -14,6 +14,8 @@ URBAN = {
     'night': ('neighborhood at dusk', 'roof after sunset', 'indigo wash settles in and the light marks stop'),
     'shade': ('street edge beside a tree', 'local shadow on one roof', 'moving branches shade one part of the array'),
 }
+WATERCOLOR_PLATES = {'oak', 'roots', 'leaf', 'buds', 'rings', 'recap'}
+BRICK_COLORS = {'red','blue','yellow','green','white','charcoal'}
 
 
 def solar_shot(text, unit):
@@ -71,6 +73,28 @@ def validate_model(style, model):
         if 'from' not in model or 'through' not in model:
             raise ValueError('Data Storytelling requires explicit reveal bounds')
         chart_model(model,model)
+    elif style=='lemo:watercolor':
+        if (not isinstance(model.get('view'), str) or model['view'] not in WATERCOLOR_PLATES
+                or not isinstance(model.get('note'), str) or not 1 <= len(model['note'].strip()) <= 75):
+            raise ValueError('Watercolor Brush needs an authored oak plate and a short field note')
+    elif style=='lemo:brick-toy':
+        pieces=model.get('pieces')
+        if (model.get('shot') not in ('low','overhead','orbit') or not isinstance(pieces,list)
+                or not 1<=len(pieces)<=32):
+            raise ValueError('Brick Toy needs a low, overhead, or orbit shot with 1–32 authored bricks')
+        for piece in pieces:
+            if not isinstance(piece,dict):
+                raise ValueError('Each Brick Toy piece must be an object')
+            at,studs=piece.get('at'),piece.get('studs')
+            height,delay,color=piece.get('height'),piece.get('delay'),piece.get('color')
+            if (not isinstance(at,list) or len(at)!=3
+                    or not all(type(n) in (int,float) and math.isfinite(n) for n in at)
+                    or not (-5<=at[0]<=5 and 0<=at[1]<=5 and -4<=at[2]<=4)
+                    or not isinstance(studs,list) or len(studs)!=2
+                    or not all(type(n) is int and 1<=n<=8 for n in studs)
+                    or height not in (.4,1.2) or not isinstance(color,str) or color not in BRICK_COLORS
+                    or type(delay) not in (int,float) or not 0<=delay<=.6):
+                raise ValueError('Invalid Brick Toy piece position, studs, height, color, or placement delay')
 
 
 def compose(scene, unit, script, style):
@@ -98,12 +122,17 @@ def compose(scene, unit, script, style):
             raise ValueError(f'{style} requires an authored styleScene with a model and visual direction')
         data = plan['model']
         setting,subject,action,background = (plan[key] for key in fields)
-    scene.update(title=title, graphic='lemo', lemo={**data, 'style':style},
+    model = {**data, 'style':style}
+    validate_model(style, model)
+    scene.update(title=title, graphic='lemo', lemo=model,
                  purpose=subject, visualDescription=action, visualElements=[subject], onScreenText=[title],
                  visualContext={'scriptEvidence':text, 'setting':setting, 'subject':subject,
                                 'action':action, 'background':background},
                  visualBrief={'beat':subject,'action':action,'assumptions':'Illustrative framing; not a scale drawing.',
                               'setting':setting,'foreground':subject,'midground':setting,'background':background,
                               'motion':action,'continuity':'Use the same medium and caption baseline throughout.',
-                              'portrait':'Place the subject below the heading and above the caption margin.',
-                              'landscape':'Compose the subject across the wide page with open margins.'})
+                               'portrait':'Place the subject below the heading and above the caption margin.',
+                               'landscape':'Compose the subject across the wide page with open margins.'})
+    if isinstance(unit.get('visualBrief'), dict):
+        from scene_briefs import validate_brief
+        scene['visualBrief'] = validate_brief(unit['visualBrief'])

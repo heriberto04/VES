@@ -1,0 +1,210 @@
+{
+  "title": "Where a Tree Gets Its Wood",
+  "format": "short-form",
+  "language": "English",
+  "targetAudience": "Curious general audience",
+  "hook": "A tree this big looks like it must be made from soil.",
+  "narration": "A tree this big looks like it must be made from soil. But the carbon in its wood came from the air. Roots take up water and minerals. That water travels up through the wood to the leaves. Leaves take in carbon dioxide. Using energy from sunlight and water from the roots, the tree makes sugars. Those sugars help supply the tree's growth. To get taller, the tree extends its shoots from growing tips inside buds. To get wider, a thin layer under the bark makes new wood on its inner side. Seasonal changes leave growth rings. So look at that trunk again. Carbon that once floated past as a gas is now part of the wood.",
+  "sections": [
+    {
+      "id": "beat-1",
+      "heading": "Where does wood come from?",
+      "narration": "A tree this big looks like it must be made from soil. But the carbon in its wood came from the air.",
+      "objective": "Carbon in wood",
+      "styleScene": {
+        "model": {
+          "view": "oak",
+          "note": "Carbon in wood"
+        },
+        "setting": "Open meadow above a shallow soil cutaway",
+        "subject": "mature oak",
+        "action": "The complete oak is visible from the first frame; foliage sways above the exposed trunk and roots.",
+        "background": "Green turf and a warm earth wash suggest an outdoor botanical plate."
+      },
+      "visualBrief": {
+        "beat": "Carbon in wood",
+        "setting": "Open meadow above a shallow soil cutaway",
+        "foreground": "mature oak",
+        "midground": "Supporting marks on the same paper plane show the relation between the subject and its setting.",
+        "background": "Green turf and a warm earth wash suggest an outdoor botanical plate.",
+        "action": "The complete oak is visible from the first frame; foliage sways above the exposed trunk and roots.",
+        "motion": "The complete oak is visible from the first frame; foliage sways above the exposed trunk and roots.",
+        "portrait": "Stack headline, specimen, and field note vertically. Reserve the bottom for burned captions.",
+        "landscape": "Place the field note on the left and the main specimen on the right, clear of the captions.",
+        "continuity": "Use the same oak, fibrous paper and moss, ochre and water-blue pigments across plates.",
+        "assumptions": "Illustrated temperate oak; the cutaway, particles and growth speed are schematic, not to scale."
+      }
+    },
+    {
+      "id": "beat-2",
+      "heading": "Roots bring up water",
+      "narration": "Roots take up water and minerals. That water travels up through the wood to the leaves.",
+      "objective": "Water and minerals",
+      "styleScene": {
+        "model": {
+          "view": "roots",
+          "note": "Water and minerals"
+        },
+        "setting": "Below the meadow, beside exposed oak roots",
+        "subject": "branching roots and trunk base",
+        "action": "Blue moisture moves through the soil toward fine roots, then rises in a band just inside the trunk.",
+        "background": "Ochre soil with a narrow grassy horizon; fine flecks read as soil particles."
+      },
+      "visualBrief": {
+        "beat": "Water and minerals",
+        "setting": "Below the meadow, beside exposed oak roots",
+        "foreground": "branching roots and trunk base",
+        "midground": "Supporting marks on the same paper plane show the relation between the subject and its setting.",
+        "background": "Ochre soil with a narrow grassy horizon; fine flecks read as soil particles.",
+        "action": "Blue moisture moves through the soil toward fine roots, then rises in a band just inside the trunk.",
+        "motion": "Blue moisture moves through the soil toward fine roots, then rises in a band just inside the trunk.",
+        "portrait": "Stack headline, specimen, and field note vertically. Reserve the bottom for burned captions.",
+        "landscape": "Place the field note on the left and the main specimen on the right, clear of the captions.",
+        "continuity": "Use the same oak, fibrous paper and moss, ochre and water-blue pigments across plates.",
+        "assumptions": "Illustrated temperate oak; the cutaway, particles and growth speed are schematic, not to scale."
+      }
+    },
+    {
+      "id": "beat-3",
+      "heading": "Leaves take in carbon",
+      "narration": "Leaves take in carbon dioxide. Using energy from sunlight and water from the roots, the tree makes sugars.",
+      "objective": "Carbon dioxide enters the leaf",
+      "styleScene": {
+        "model": {
+          "view": "leaf",
+          "note": "Carbon dioxide enters the leaf"
+        },
+        "setting": "Close view of a sunlit oak leaf",
+        "subject": "leaf blade and veins",
+        "action": "Green lobes paint out from the midrib while blue particles move from the open air toward the blade.",
+        "background": "Unpainted paper stands for the air around the leaf."
+      },
+      "visualBrief": {
+        "beat": "Carbon dioxide enters the leaf",
+        "setting": "Close view of a sunlit oak leaf",
+        "foreground": "leaf blade and veins",
+        "midground": "Supporting marks on the same paper plane show the relation between the subject and its setting.",
+        "background": "Unpainted paper stands for the air around the leaf.",
+        "action": "Green lobes paint out from the midrib while blue particles move from the open air toward the blade.",
+        "motion": "Green lobes paint out from the midrib while blue particles move from the open air toward the blade.",
+        "portrait": "Stack headline, specimen, and field note vertically. Reserve the bottom for burned captions.",
+        "landscape": "Place the field note on the left and the main specimen on the right, clear of the captions.",
+        "continuity": "Use the same oak, fibrous paper and moss, ochre and water-blue pigments across plates.",
+        "assumptions": "Illustrated temperate oak; the cutaway, particles and growth speed are schematic, not to scale."
+      }
+    },
+    {
+      "id": "beat-4",
+      "heading": "Shoots grow at their tips",
+      "narration": "Those sugars help supply the tree's growth. To get taller, the tree extends its shoots from growing tips inside buds.",
+      "objective": "New length at the tips",
+      "styleScene": {
+        "model": {
+          "view": "buds",
+          "note": "New length at the tips"
+        },
+        "setting": "Close view of an oak twig above the ground",
+        "subject": "a growing terminal shoot",
+        "action": "The twig remains fixed while the terminal shoot and its attached leaves extend from the bud.",
+        "background": "Pale paper isolates the shoot as a journal specimen."
+      },
+      "visualBrief": {
+        "beat": "New length at the tips",
+        "setting": "Close view of an oak twig above the ground",
+        "foreground": "a growing terminal shoot",
+        "midground": "Supporting marks on the same paper plane show the relation between the subject and its setting.",
+        "background": "Pale paper isolates the shoot as a journal specimen.",
+        "action": "The twig remains fixed while the terminal shoot and its attached leaves extend from the bud.",
+        "motion": "The twig remains fixed while the terminal shoot and its attached leaves extend from the bud.",
+        "portrait": "Stack headline, specimen, and field note vertically. Reserve the bottom for burned captions.",
+        "landscape": "Place the field note on the left and the main specimen on the right, clear of the captions.",
+        "continuity": "Use the same oak, fibrous paper and moss, ochre and water-blue pigments across plates.",
+        "assumptions": "Illustrated temperate oak; the cutaway, particles and growth speed are schematic, not to scale."
+      }
+    },
+    {
+      "id": "beat-5",
+      "heading": "New wood underneath",
+      "narration": "To get wider, a thin layer under the bark makes new wood on its inner side. Seasonal changes leave growth rings.",
+      "objective": "New wood forms inside the growing layer",
+      "styleScene": {
+        "model": {
+          "view": "rings",
+          "note": "New wood forms inside the growing layer"
+        },
+        "setting": "Botanical cutaway across an oak trunk",
+        "subject": "bark, growing layer and growth rings",
+        "action": "The outer edge expands and a green arc identifies the growing layer outside the wood rings.",
+        "background": "Pale paper behind a warm ochre end-grain wash."
+      },
+      "visualBrief": {
+        "beat": "New wood forms inside the growing layer",
+        "setting": "Botanical cutaway across an oak trunk",
+        "foreground": "bark, growing layer and growth rings",
+        "midground": "Supporting marks on the same paper plane show the relation between the subject and its setting.",
+        "background": "Pale paper behind a warm ochre end-grain wash.",
+        "action": "The outer edge expands and a green arc identifies the growing layer outside the wood rings.",
+        "motion": "The outer edge expands and a green arc identifies the growing layer outside the wood rings.",
+        "portrait": "Stack headline, specimen, and field note vertically. Reserve the bottom for burned captions.",
+        "landscape": "Place the field note on the left and the main specimen on the right, clear of the captions.",
+        "continuity": "Use the same oak, fibrous paper and moss, ochre and water-blue pigments across plates.",
+        "assumptions": "Illustrated temperate oak; the cutaway, particles and growth speed are schematic, not to scale."
+      }
+    },
+    {
+      "id": "beat-6",
+      "heading": "Air becomes part of the tree",
+      "narration": "So look at that trunk again. Carbon that once floated past as a gas is now part of the wood.",
+      "objective": "Carbon from air, stored in wood",
+      "styleScene": {
+        "model": {
+          "view": "recap",
+          "note": "Carbon from air, stored in wood"
+        },
+        "setting": "Same open meadow as the first plate",
+        "subject": "mature oak trunk and crown",
+        "action": "Return to the whole oak. A blue accent leads the eye from the air toward the foliage, with the trunk in view beneath it.",
+        "background": "Repeat the opening turf and ochre soil wash."
+      },
+      "visualBrief": {
+        "beat": "Carbon from air, stored in wood",
+        "setting": "Same open meadow as the first plate",
+        "foreground": "mature oak trunk and crown",
+        "midground": "Supporting marks on the same paper plane show the relation between the subject and its setting.",
+        "background": "Repeat the opening turf and ochre soil wash.",
+        "action": "Return to the whole oak. A blue accent leads the eye from the air toward the foliage, with the trunk in view beneath it.",
+        "motion": "Return to the whole oak. A blue accent leads the eye from the air toward the foliage, with the trunk in view beneath it.",
+        "portrait": "Stack headline, specimen, and field note vertically. Reserve the bottom for burned captions.",
+        "landscape": "Place the field note on the left and the main specimen on the right, clear of the captions.",
+        "continuity": "Use the same oak, fibrous paper and moss, ochre and water-blue pigments across plates.",
+        "assumptions": "Illustrated temperate oak; the cutaway, particles and growth speed are schematic, not to scale."
+      }
+    }
+  ],
+  "sources": [
+    {
+      "sourceTitle": "OpenStax Biology 2e — Overview of Photosynthesis",
+      "sourceUrl": "https://openstax.org/books/biology-2e/pages/8-1-overview-of-photosynthesis",
+      "claim": "Photosynthesis uses light energy, carbon dioxide and water to make carbohydrates."
+    },
+    {
+      "sourceTitle": "OpenStax Biology 2e — Stems",
+      "sourceUrl": "https://openstax.org/books/biology-2e/pages/30-2-stems",
+      "claim": "Growing shoots extend at their tips; vascular cambium produces new wood to the inside; seasonal differences produce growth rings."
+    },
+    {
+      "sourceTitle": "OpenStax Biology 2e — Roots",
+      "sourceUrl": "https://openstax.org/books/biology-2e/pages/30-3-roots",
+      "claim": "Roots take up water and minerals, while vascular tissues transport water and sugars."
+    }
+  ],
+  "estimatedDurationSec": 46.8,
+  "retention": {
+    "promise": "Follow carbon into the tree and see where new growth happens.",
+    "hook": "A tree this big looks like it must be made from soil.",
+    "firstValue": "But the carbon in its wood came from the air.",
+    "payoff": "So look at that trunk again. Carbon that once floated past as a gas is now part of the wood.",
+    "firstValueWord": 13,
+    "payoffWord": 98
+  }
+}

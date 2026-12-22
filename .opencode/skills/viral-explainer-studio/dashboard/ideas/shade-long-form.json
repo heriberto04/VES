@@ -1,0 +1,241 @@
+{
+  "title": "Why One Shadow Can Beat a Sky Full of Clouds",
+  "format": "long-form",
+  "language": "English",
+  "targetAudience": "Curious general audience",
+  "hook": "One tree can hurt a solar roof more than a sky full of clouds.",
+  "narration": "One tree can hurt a solar roof more than a sky full of clouds. Here's why that makes sense once you look at where the light lands. A bright cloud layer dims the direct beam, but the sky still spreads light across the roof. The panels can use that scattered light. On a sunny afternoon, a branch can cast a much darker stripe across some cells while the cells next to them remain brightly lit. Picture two copies of this roof. In one sketch, the whole sky is glowing. In the other, a branch is blocking one part of the roof. Direct light comes from the direction of the sun. Diffuse light comes from other parts of the sky after sunlight is scattered. Cloud droplets scatter sunlight, and some of that light still reaches the roof. You can see the effect when an outdoor shadow gets soft and fuzzy. Thick clouds can make the whole roof much dimmer. The fact that panels work on diffuse light doesn't tell you how much power they'll make. Look inside a conventional panel. Beneath the glass are many solar cells. Each cell converts some of the energy in the light it absorbs into electricity. A single cell supplies relatively little voltage. Connecting cells in series lets their voltages add, giving the rest of the system a more useful output. In a series connection, the same current passes through each cell in that path. A poorly lit cell can make the group harder to drive. Imagine the shadow moving across a bright module. Most of the cells still have good light. A few suddenly have a much weaker supply. The output depends on more than the area of the shadow. Which cells it hits matters, because some of those cells share the same electrical path. Many panels include bypass diodes. Under some conditions a diode lets the current go around a poorly performing group of cells. That can keep the other groups contributing, but the bypassed group no longer contributes its usual voltage. It's a way to limit the loss. Turn the shadow sideways in your mind. It could now cross several cell groups instead of one. Its area can stay similar while its effect changes. Different modules divide their cells into groups differently. And the same patch of shade can have a different impact depending on how modules are connected. That's why a neighbor's output is a rough comparison at best. Even on the same street, a chimney, roof direction, or tree can change the pattern. Instead, on an overcast day, look for the absence of sharp shadows. That tells you something about where the light is coming from, not its exact strength. On a clear day, watch whether a tree's shadow reaches the array at the same time a dip repeats. That gives you a more specific clue. A number on an app is often a snapshot of power. A quick dip and a long period of lower output are different contributions to the day's energy. One shaded minute needn't matter much to the day's total. A recurring shadow that sits on the array through the afternoon can matter more. If you have monitoring, compare similar days and look at the whole curve. This is a way to ask better questions before concluding something has failed. At night the useful sunlight is gone. That is different again from a bright cloud layer or a narrow daytime shadow. So when the output changes, ask two questions. How much light reached the roof, and where did it land? A bright white sky can feed the whole array. A dark stripe can change one electrical path. That's how one tree can sometimes beat a whole sky.",
+  "sections": [
+    {
+      "id": "beat-01",
+      "heading": "The roof and the tree",
+      "objective": "The roof and the tree",
+      "narration": "One tree can hurt a solar roof more than a sky full of clouds. Here's why that makes sense once you look at where the light lands.",
+      "sketch": "shade",
+      "detail": 1
+    },
+    {
+      "id": "beat-02",
+      "heading": "A bright overcast roof",
+      "objective": "A bright overcast roof",
+      "narration": "A bright cloud layer dims the direct beam, but the sky still spreads light across the roof. The panels can use that scattered light.",
+      "sketch": "scatter",
+      "detail": 2
+    },
+    {
+      "id": "beat-03",
+      "heading": "A dark stripe",
+      "objective": "A dark stripe",
+      "narration": "On a sunny afternoon, a branch can cast a much darker stripe across some cells while the cells next to them remain brightly lit.",
+      "sketch": "shade",
+      "detail": 3
+    },
+    {
+      "id": "beat-04",
+      "heading": "Two kinds of dimming",
+      "objective": "Two kinds of dimming",
+      "narration": "Picture two copies of this roof. In one sketch, the whole sky is glowing. In the other, a branch is blocking one part of the roof.",
+      "sketch": "compare",
+      "detail": 4
+    },
+    {
+      "id": "beat-05",
+      "heading": "Beam and sky",
+      "objective": "Beam and sky",
+      "narration": "Direct light comes from the direction of the sun. Diffuse light comes from other parts of the sky after sunlight is scattered.",
+      "sketch": "compare",
+      "detail": 5
+    },
+    {
+      "id": "beat-06",
+      "heading": "Where the beam went",
+      "objective": "Where the beam went",
+      "narration": "Cloud droplets scatter sunlight, and some of that light still reaches the roof. You can see the effect when an outdoor shadow gets soft and fuzzy.",
+      "sketch": "scatter",
+      "detail": 6
+    },
+    {
+      "id": "beat-07",
+      "heading": "Less light is still light",
+      "objective": "Less light is still light",
+      "narration": "Thick clouds can make the whole roof much dimmer. The fact that panels work on diffuse light doesn't tell you how much power they'll make.",
+      "sketch": "roof",
+      "detail": 7
+    },
+    {
+      "id": "beat-08",
+      "heading": "Inside the glass",
+      "objective": "Inside the glass",
+      "narration": "Look inside a conventional panel. Beneath the glass are many solar cells. Each cell converts some of the energy in the light it absorbs into electricity.",
+      "sketch": "cell",
+      "detail": 8
+    },
+    {
+      "id": "beat-09",
+      "heading": "Why connect the cells?",
+      "objective": "Why connect the cells?",
+      "narration": "A single cell supplies relatively little voltage. Connecting cells in series lets their voltages add, giving the rest of the system a more useful output.",
+      "sketch": "cell",
+      "detail": 9
+    },
+    {
+      "id": "beat-10",
+      "heading": "One path",
+      "objective": "One path",
+      "narration": "In a series connection, the same current passes through each cell in that path. A poorly lit cell can make the group harder to drive.",
+      "sketch": "circuit",
+      "detail": 0
+    },
+    {
+      "id": "beat-11",
+      "heading": "The uneven roof",
+      "objective": "The uneven roof",
+      "narration": "Imagine the shadow moving across a bright module. Most of the cells still have good light. A few suddenly have a much weaker supply.",
+      "sketch": "shade",
+      "detail": 1
+    },
+    {
+      "id": "beat-12",
+      "heading": "A system effect",
+      "objective": "A system effect",
+      "narration": "The output depends on more than the area of the shadow. Which cells it hits matters, because some of those cells share the same electrical path.",
+      "sketch": "circuit",
+      "detail": 2
+    },
+    {
+      "id": "beat-13",
+      "heading": "A route around",
+      "objective": "A route around",
+      "narration": "Many panels include bypass diodes. Under some conditions a diode lets the current go around a poorly performing group of cells.",
+      "sketch": "cell",
+      "detail": 3
+    },
+    {
+      "id": "beat-14",
+      "heading": "The trade-off",
+      "objective": "The trade-off",
+      "narration": "That can keep the other groups contributing, but the bypassed group no longer contributes its usual voltage. It's a way to limit the loss.",
+      "sketch": "circuit",
+      "detail": 4
+    },
+    {
+      "id": "beat-15",
+      "heading": "Rotate the shadow",
+      "objective": "Rotate the shadow",
+      "narration": "Turn the shadow sideways in your mind. It could now cross several cell groups instead of one. Its area can stay similar while its effect changes.",
+      "sketch": "shade",
+      "detail": 5
+    },
+    {
+      "id": "beat-16",
+      "heading": "The wiring matters",
+      "objective": "The wiring matters",
+      "narration": "Different modules divide their cells into groups differently. And the same patch of shade can have a different impact depending on how modules are connected.",
+      "sketch": "roof",
+      "detail": 6
+    },
+    {
+      "id": "beat-17",
+      "heading": "Across the street",
+      "objective": "Across the street",
+      "narration": "That's why a neighbor's output is a rough comparison at best. Even on the same street, a chimney, roof direction, or tree can change the pattern.",
+      "sketch": "street",
+      "detail": 7
+    },
+    {
+      "id": "beat-18",
+      "heading": "A different clue",
+      "objective": "A different clue",
+      "narration": "Instead, on an overcast day, look for the absence of sharp shadows. That tells you something about where the light is coming from, not its exact strength.",
+      "sketch": "scatter",
+      "detail": 8
+    },
+    {
+      "id": "beat-19",
+      "heading": "Watch the edge move",
+      "objective": "Watch the edge move",
+      "narration": "On a clear day, watch whether a tree's shadow reaches the array at the same time a dip repeats. That gives you a more specific clue.",
+      "sketch": "shade",
+      "detail": 9
+    },
+    {
+      "id": "beat-20",
+      "heading": "Instant power",
+      "objective": "Instant power",
+      "narration": "A number on an app is often a snapshot of power. A quick dip and a long period of lower output are different contributions to the day's energy.",
+      "sketch": "roof",
+      "detail": 0
+    },
+    {
+      "id": "beat-21",
+      "heading": "Follow the day",
+      "objective": "Follow the day",
+      "narration": "One shaded minute needn't matter much to the day's total. A recurring shadow that sits on the array through the afternoon can matter more.",
+      "sketch": "street",
+      "detail": 1
+    },
+    {
+      "id": "beat-22",
+      "heading": "Compare like with like",
+      "objective": "Compare like with like",
+      "narration": "If you have monitoring, compare similar days and look at the whole curve. This is a way to ask better questions before concluding something has failed.",
+      "sketch": "compare",
+      "detail": 2
+    },
+    {
+      "id": "beat-23",
+      "heading": "Sunset is different",
+      "objective": "Sunset is different",
+      "narration": "At night the useful sunlight is gone. That is different again from a bright cloud layer or a narrow daytime shadow.",
+      "sketch": "night",
+      "detail": 3
+    },
+    {
+      "id": "beat-24",
+      "heading": "What the roof actually sees",
+      "objective": "What the roof actually sees",
+      "narration": "So when the output changes, ask two questions. How much light reached the roof, and where did it land?",
+      "sketch": "roof",
+      "detail": 4
+    },
+    {
+      "id": "beat-25",
+      "heading": "Back to the tree",
+      "objective": "Back to the tree",
+      "narration": "A bright white sky can feed the whole array. A dark stripe can change one electrical path. That's how one tree can sometimes beat a whole sky.",
+      "sketch": "shade",
+      "detail": 5
+    }
+  ],
+  "sources": [
+    {
+      "sourceTitle": "Sandia PV Performance Modeling Collaborative — Plane of Array Irradiance",
+      "sourceUrl": "https://pvpmc.sandia.gov/modeling-guide/1-weather-design-inputs/plane-of-array-poa-irradiance/",
+      "claim": "Light incident on a solar module includes beam, diffuse sky and ground-reflected components."
+    },
+    {
+      "sourceTitle": "Sandia PV Performance Modeling Collaborative — DC Array IV",
+      "sourceUrl": "https://pvpmc.sandia.gov/modeling-guide/3-dc-array-iv/",
+      "claim": "The electrical behavior of modules depends on the cells and terms governing their current and voltage."
+    },
+    {
+      "sourceTitle": "U.S. Department of Energy — Solar Photovoltaic Cell Basics",
+      "sourceUrl": "https://www.energy.gov/cmei/systems/solar-photovoltaic-cell-basics",
+      "claim": "A photovoltaic cell converts energy from absorbed light to electrical energy."
+    },
+    {
+      "sourceTitle": "U.S. Department of Energy — Solar and Resilience Basics",
+      "sourceUrl": "https://www.energy.gov/cmei/systems/solar-and-resilience-basics",
+      "claim": "An inverter turns the direct-current output from solar panels into alternating current."
+    }
+  ],
+  "estimatedDurationSec": 248.0,
+  "retention": {
+    "promise": "Explain why uneven local shade can affect output differently than bright overcast light.",
+    "hook": "One tree can hurt a solar roof more than a sky full of clouds.",
+    "firstValue": "A bright cloud layer dims the direct beam, but the sky still spreads light across the roof. The panels can use that scattered light.",
+    "payoff": "A bright white sky can feed the whole array. A dark stripe can change one electrical path. That's how one tree can sometimes beat a whole sky.",
+    "firstValueWord": 28,
+    "payoffWord": 594
+  }
+}

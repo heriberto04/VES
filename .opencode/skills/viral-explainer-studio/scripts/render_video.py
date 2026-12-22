@@ -359,6 +359,8 @@ with sync_playwright() as p:
                               'layoutSampleSec':round((scene_first_frame+frames//2)/FPS,3)})
         if page_errors:
             raise SystemExit('Renderer page error: '+page_errors[0])
+        if os.environ.get('VES_DASHBOARD_PROGRESS') == '1':
+            print(f'VES_RENDER_SCENE {si+1}/{len(scenes)}',flush=True)
         previous_payload=scene_payload
     illustration_cache=page.evaluate('() => window.VES.illustrationPlates?.stats() || null')
     sample_resources()
@@ -431,6 +433,7 @@ if final_hash is None:
 report={'project':str(proj),'format':args.format,'quality':args.quality,'width':W,'height':H,'renderWidth':RW,'renderHeight':RH,'fps':FPS,'frames':frame_index,'scenes':scene_reports,'silentVideo':str(silent),'finalVideo':str(final),'finalSha256':final_hash,'sourceSha256':source_hashes,'completeTimeline':not args.scene and not args.max_seconds,'narrationUsed':narr.exists(),'subtitleMode':subtitle_mode,'subtitlesEmbedded':bool(embed_subtitles),'subtitlesBurned':args.burn_subtitles,'transitionMode':args.transition_mode,'transitionVersion':'crossfade-separated-labels-v1' if args.transition_mode=='crossfade' else None,'transitionSeconds':.5 if args.transition_mode=='crossfade' else None,'encoder':used_encoder,'requestedEncoder':os.environ.get('_VES_ORIGINAL_ENCODER',args.encoder),'encoderFallbackReason':os.environ.get('_VES_ENCODER_FALLBACK_REASON') or encoder_fallback_reason,'capture':args.capture,'jpegQuality':(int(args.jpeg_quality) if args.capture=='pipe' else None),'renderSeconds':round(render_seconds,3),'renderFps': round((frame_index/max(0.001,render_seconds)),3), 'avgFrameMs': round((render_seconds*1000/max(1,frame_index)),3), 'encodeSeconds':encode_seconds if not pipe_proc else None, 'encoderDrainSeconds':encode_seconds if pipe_proc else None, 'totalSeconds':round(time.perf_counter()-render_t0,3), 'finalSizeBytes': (final.stat().st_size if final.exists() else None), 'tempFramesBytes': temp_frames_bytes, 'framesKept': bool(args.keep_frames and frames_dir.exists()), 'framesPath':str(frames_dir) if args.keep_frames else None}
 if loaded_adapters:
     report['styleAdapters'] = loaded_adapters
+    report['styleBackends'] = adapter_contexts
     report['rendererNetwork'] = 'offline context; page requests blocked'
 rep_path=proj/'reports'/f'render-{args.format}-{args.quality}{scene_suffix}.json'
 report.update(performanceProfile=args.profile, jpegSource=args.jpeg_source if pipe_proc else None,

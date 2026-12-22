@@ -4,6 +4,7 @@ const style = document.querySelector('#style');
 const message = document.querySelector('#form-message');
 const start = document.querySelector('#start');
 const suggest = document.querySelector('#suggest');
+const trendEvidence = document.querySelector('#trend-evidence');
 const previews = document.querySelector('#recommendations');
 const connection = document.querySelector('#connection');
 const queue = document.querySelector('#jobs');
@@ -12,6 +13,9 @@ let optionsRequest = 0;
 let recommendationTimer;
 let jobsSignature = '';
 let timers = [];
+let selectedTrend = null;
+let suggestionRequest = 0;
+const seenTrends = new Set();
 const studyLabels = {
   'cinematic-documentary':'Orbital scene with dramatic lighting',
   'modern-motion':'Staged process diagram',
@@ -51,7 +55,7 @@ function highlightStyle() {
   const selected = options?.styles.find(item => [item.id,item.label].some(name => name.toLowerCase() === value));
   const help = document.querySelector('#style-help');
   if (selected?.status === 'Available' || selected?.status === 'Integrating') {
-    help.textContent = 'This style needs a local adapter before it can render unattended.';
+    help.textContent = 'The production queue will prepare the reference for this style.';
   } else if (selected?.status === 'Blocked') {
     help.textContent = 'This style is blocked by an unavailable local dependency.';
   } else if (selected?.status === 'Limited') {
@@ -71,8 +75,7 @@ function renderOptions() {
   }));
   document.querySelector('#authoring').textContent = options.localAuthoring
     ? 'A local authoring model is configured.'
-    : 'Prepared suggestions work offline. Other ideas may need a local authoring model.';
-  suggest.disabled = options.ideas.length === 0;
+    : 'Live ideas are available without a local writing model. Turning a new topic into a video may require one.';
   renderCards();
 }
 
@@ -188,6 +191,8 @@ async function refreshJobs() {
 }
 
 idea.addEventListener('input',() => {
+  selectedTrend = null;
+  trendEvidence.hidden = true;
   clearTimeout(recommendationTimer);
   recommendationTimer = setTimeout(refreshOptions,220);
 });
@@ -199,18 +204,47 @@ style.addEventListener('input',highlightStyle);
 style.addEventListener('change',renderCards);
 suggest.addEventListener('click',async () => {
   const format = choice('format');
-  if (!options || options.format !== format) await refreshOptions();
-  const ideas = options?.ideas || [];
-  const index = ideas.findIndex(item => item.topic === idea.value);
-  const next = ideas[(index+1)%ideas.length];
-  if (!next) return;
-  idea.value = next.topic;
-  style.value = next.style;
-  message.textContent = 'Prepared topic selected. You can edit it or choose a different look.';
-  refreshOptions();
+  const previous = idea.value;
+  const request = ++suggestionRequest;
+  suggest.disabled = true;
+  message.textContent = 'Checking live search and video trends…';
+  try {
+    const results = await api(`/api/trend-ideas?${new URLSearchParams({format})}`);
+    if (request !== suggestionRequest || choice('format') !== format || idea.value !== previous) return;
+    const next = results.ideas.find(item => !seenTrends.has(item.id));
+    if (!next) {
+      message.textContent = results.ideas.length
+        ? 'You’ve seen the current batch of live topics. Try again after the feeds update.'
+        : 'Live trend sources did not return current topics. No offline suggestions were substituted.';
+      return;
+    }
+    seenTrends.add(next.id);
+    selectedTrend = next;
+    idea.value = next.topic;
+    const source = element('a',next.evidence.source);
+    source.href = next.evidence.url;
+    source.target = '_blank';
+    source.rel = 'noopener noreferrer';
+    const date = new Date(next.evidence.date).toLocaleDateString();
+    trendEvidence.replaceChildren(source,document.createTextNode(
+      ` · ${next.evidence.region} · ${next.evidence.metric} · ${date}`));
+    trendEvidence.hidden = false;
+    message.textContent = results.unavailable.length
+      ? `Live suggestion found. Unavailable source: ${results.unavailable.join(', ')}.`
+      : 'Live suggestion found. You can edit the idea before creating.';
+    refreshOptions();
+  } catch (error) {
+    if (request === suggestionRequest) message.textContent = error.message;
+  } finally {
+    suggest.disabled = false;
+    if (message.textContent === 'Checking live search and video trends…') message.textContent = '';
+  }
 });
 
 document.querySelector('#new-video').addEventListener('click',() => {
+  suggestionRequest++;
+  selectedTrend = null;
+  trendEvidence.hidden = true;
   form.reset();
   message.textContent = '';
   document.querySelector('main').scrollIntoView({block:'start',behavior:'smooth'});
@@ -220,12 +254,16 @@ document.querySelector('#new-video').addEventListener('click',() => {
 
 form.addEventListener('submit',async event => {
   event.preventDefault();
+  suggestionRequest++;
   start.disabled = true;
   message.textContent = 'Adding to the queue…';
   try {
     await api('/api/jobs',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({topic:idea.value,format:choice('format'),style:style.value,captions:choice('captions')})});
+      body:JSON.stringify({topic:idea.value,format:choice('format'),style:style.value,captions:choice('captions'),
+        trendEvidence:selectedTrend?.topic === idea.value ? selectedTrend.evidence : null})});
     form.reset();
+    selectedTrend = null;
+    trendEvidence.hidden = true;
     message.textContent = 'Video added. You can queue another one now.';
     refreshJobs();
     refreshOptions();

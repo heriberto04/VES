@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [],
+  "status": "Limited",
+  "validatedModuleSha256": "3bfee8470548da5df2146987c7f1bb3b2f1cfc1f73d987a080ee49d937d496ce",
+  "validation": {
+    "format": "720x1280 preview at 30 fps",
+    "media": "12-second local encode and full decode of all six botanical plates, including brush-wipe cuts.",
+    "review": "Inspected encoded scene and transition samples. Full-resolution narration and caption review remains separate."
+  },
+  "description": "Translucent brush ribbons, warm paper grain and a botanical field-journal layout.",
+  "topics": ["science", "nature", "education"],
+  "palette": ["#f3ead9", "#8c8149", "#46704f", "#97684c", "#4c7995"],
+  "limitation": "Authored botanical plates for a temperate oak: whole tree, roots, leaf, shoot tips and trunk cross section. Other subjects require their own plates."
+}

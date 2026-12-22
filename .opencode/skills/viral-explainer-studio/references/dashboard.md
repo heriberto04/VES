@@ -6,8 +6,22 @@ to start the server without opening a browser. Keep the server running while
 jobs are active; the browser tab can be closed and reopened.
 
 The dashboard replaces chat intake for an interactive run. **Suggest an idea**
-cycles through prepared ideas for the current format and selects their
-compatible style. The default cards show original posters from the pinned
+checks Google Trending Now's public RSS on each click and returns a new,
+format-specific explainer brief with its source and observed demand signal.
+If `VES_YOUTUBE_API_KEY` is set before launching the server, the button also
+checks the official YouTube Data API regional popular-video chart. Set
+`VES_TRENDS_REGION` to a two-letter country code (default `US`). The button
+does not replay previously shown topics in the same tab, change the selected
+style or captions, or fill the form with stale prepared scripts when a source
+is unavailable. A job submitted with an unedited suggestion keeps its signal
+in `research/trend-signal.json`.
+
+Google's feed reports recent search spikes and estimated volumes, not absolute
+search rankings across the internet. YouTube's chart is a regional sample;
+reported video counts are cumulative views, not current velocity or a
+forecast. Research requests use the configured region, not the user's draft.
+
+The default cards show original posters from the pinned
 Lemo-Opuscar repository and link directly to each style’s published demo.
 Poster images require internet access; the dashboard, queue, and VES renders
 remain local. The VES built-ins tab shows offline, locally rendered examples.
@@ -15,7 +29,11 @@ The style field accepts a built-in name, an upstream Lemo-Opuscar name, or its
 `lemo:<slug>` ID. An official preview does not mean VES can yet render that
 style unattended; check the status on the card.
 
-**Start creating** persists the brief and frees the form for another video.
+**Start creating** adds the brief to the queue with the selected format, style
+and caption mode. The worker prepares the project, retrieves the selected
+style's reference when needed, and attempts scripting. When a matching renderer
+and script are available it continues through scene planning, VoiceStudio,
+captions, rendering and automated QA.
 Jobs execute in submission order, one at a time, and each gets its own
 project folder. The sidebar measures wait time before a job starts and
 production time thereafter. The queue survives server restarts. Work that
@@ -32,7 +50,7 @@ The model uses the [scriptwriting playbook](scriptwriting.md) and saves the
 viewer promise, opening, first useful information and payoff in the script's
 `retention` notes. The quoted beats must be present in the spoken draft;
 their editorial effectiveness remains a review judgment. The draft still
-needs to fit VES's supported scene coverage. Styles without
-a compatible adapter or topics that cannot be drafted locally appear as
-**Needs preparation**; the queue continues. Use the skill's normal authoring
-and integration workflow for these jobs.
+needs to fit VES's supported scene coverage. When automatic preparation
+cannot finish, the queue saves what it prepared and reports the missing local
+capabilities. Such jobs can resume in place after their project has an
+authored `writing/script.json` and the chosen renderer is installed.

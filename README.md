@@ -7,14 +7,16 @@ and export checks. It also runs directly from a terminal without an agent.
 
 ## What it does
 
-- **Dashboard:** enter an idea or choose a prepared suggestion, select a
+- **Dashboard:** enter an idea or use **Suggest an idea** to check live search
+  trends and, when configured, the regional YouTube popular-video chart. Select a
   vertical Short or widescreen long-form video, choose a style and caption
   mode, and queue more videos while the current one runs. Keep the server
   running to process the queue; closing the tab does not stop it.
 - **Script and direction:** develop a viewer promise, hook, early evidence
   and payoff; plan narration-led scenes for the selected orientation.
 - **Production:** synthesize English narration in local VoiceStudio, time the
-  edit to the measured audio, and render through Chromium and FFmpeg. Frames
+  edit to the measured audio, and render through Chromium and FFmpeg. Styles
+  that require real 3D use WebGL 2 and share the normal captions and export pipeline. Frames
   stream over a JPEG pipe by default. CPU encoding works without an NVIDIA
   GPU; optional NVENC is probed and can fall back to CPU. Supports
   1080×1920 and 1920×1080 at 30 fps, burned-in captions, selectable subtitles
@@ -90,8 +92,9 @@ Invoke the skill in your agent, or open the dashboard directly with the
 command above. It listens on `http://127.0.0.1:8768/` by default.
 Generated files and the queue are stored under `projects/` in the workspace.
 Each job has its own project folder with editable script and storyboard files,
-narration, captions, quality reports and the MP4 under `output/`. Start with a
-prepared idea to try the complete pipeline. See the
+narration, captions, quality reports and the MP4 under `output/`. To try the
+pipeline without a local writing model, enter the prepared topic **Why Solar
+Panels Still Work on Cloudy Days** with style **Auto**. See the
 [user guide](.opencode/skills/viral-explainer-studio/docs/USER_GUIDE.md)
 for direct production commands and
 [troubleshooting](.opencode/skills/viral-explainer-studio/docs/TROUBLESHOOTING.md)
@@ -111,6 +114,8 @@ or require the original author's drive, account, browser cache, or profile ID.
 | `VES_VOICESTUDIO_EXECUTABLE` | Optional override for the Windows launcher in the Node adapter. |
 | `VES_WHISPERX_EXECUTABLE` | Optional override; otherwise look for `whisperx` on `PATH`. |
 | `VES_DASHBOARD_MODEL_URL`, `VES_DASHBOARD_MODEL` | Optional loopback chat-completions endpoint and model ID for custom dashboard scripts. |
+| `VES_TRENDS_REGION` | Two-letter country code for live trend research; defaults to `US`. |
+| `VES_YOUTUBE_API_KEY` | Optional YouTube Data API key. Without it, **Suggest an idea** uses Google Trending Now. |
 
 Optional faster-whisper alignment takes an explicit path to a locally installed
 model with `produce.py --align-model`. The dashboard accepts `--port` if
@@ -121,8 +126,10 @@ another local service or workspace already uses port 8768.
 Prepared ideas work without a separate authoring model. Other dashboard
 ideas need a compatible local model and scene coverage, or a script and
 storyboard authored through the skill. The 99 Lemo-Opuscar entries are
-discoverable. Urban Sketch and Data Storytelling have limited local adapters;
-no Lemo adapter is marked Ready. Official poster previews require internet
+discoverable. Urban Sketch, Data Storytelling, Watercolor Brush and WebGL 2
+Brick Toy have limited local adapters; no Lemo adapter is marked Ready.
+Run `python .opencode/skills/viral-explainer-studio/scripts/lemo_styles.py coverage`
+to check local status. Official poster previews require internet
 access; locally rendered built-in previews are available offline.
 
 Windows is the tested production platform. Other platforms need compatible

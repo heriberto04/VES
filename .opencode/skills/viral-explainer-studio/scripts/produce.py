@@ -365,6 +365,8 @@ def main():
              '--format',args.format,'--quality',args.quality,'--report',str(report)]
     if args.subtitle_mode:
         qa_args+=['--subtitle-mode',args.subtitle_mode]
+    if os.environ.get('VES_DASHBOARD_PROGRESS') == '1':
+        print('VES_QUALITY_CHECK',flush=True)
     result=subprocess.run(qa_args)
     stages['qualityAssurance']=time.perf_counter()-stage_start
     report.with_name(report.name.replace('quality-report','production-timing')).write_text(

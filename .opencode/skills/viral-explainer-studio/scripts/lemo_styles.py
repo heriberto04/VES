@@ -12,6 +12,7 @@ REVISION = '439b98af08b04400f8fd8a8dd19cd773c0c96532'
 REPO = 'https://github.com/lemomo-ai/lemo-opuscar'
 RAW = f'https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/{REVISION}'
 INSTALL = ROOT/'engine'/'lemo'
+SHARED = INSTALL/'shared'
 CATALOG = ROOT/'templates'/'lemo-catalog.json'
 BLOCKED = {'text-flash-cuts', 'comic-history', 'manga-panels'}
 MEDIUM = {
@@ -93,16 +94,39 @@ def adapter(style):
     dependencies = local_dependencies(source.parent, row.get('dependencies', []))
     files = [*dependencies,source]
     fingerprint = sha(source) if not dependencies else hashlib.sha256(
-        '\n'.join(f'{path.relative_to(source.parent).as_posix()}:{sha(path)}' for path in files).encode()
+        '\n'.join(f'{name}:{sha(path)}' for name,path in
+                  zip([*row.get('dependencies', []),row['module']],files)).encode()
     ).hexdigest()
     if row['status'] in ('Ready', 'Limited') and row.get('validatedModuleSha256') != fingerprint:
         raise ValueError(f'{style} has changed since validation; revalidate its renderer')
     return row, source, fingerprint
 
 
+def coverage():
+    """Show installed and verified coverage without counting catalog previews as render evidence."""
+    styles = []
+    for row in records():
+        entry = {key:row.get(key) for key in ('id','label','category','status','context','limitation')}
+        if row['status'] in ('Ready','Limited','Integrating'):
+            try:
+                adapter(row['id'])
+            except ValueError as exc:
+                entry.update(status='Needs validation',limitation=str(exc))
+        styles.append(entry)
+    counts = {status:sum(entry['status']==status for entry in styles)
+              for status in sorted({entry['status'] for entry in styles})}
+    return {'total':len(styles),'counts':counts,'styles':styles}
+
+
 def local_dependencies(root, names):
     paths = []
     for name in names:
+        if name == 'shared/webgl-stage.js':
+            path = SHARED/'webgl-stage.js'
+            if path.resolve().parent != SHARED.resolve() or not path.is_file():
+                raise ValueError(f'Missing local dependency: {name}')
+            paths.append(path)
+            continue
         if not isinstance(name,str) or not re.fullmatch(r'vendor/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\.js',name):
             raise ValueError(f'Unknown local dependency: {name}')
         path = (root/name).resolve()
@@ -175,15 +199,24 @@ def prepare(project, style, stage, source_files=()):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['catalog', 'refresh-catalog', 'spec', 'demo'])
+    parser.add_argument('action', choices=['catalog', 'coverage', 'refresh-catalog', 'spec', 'demo'])
     parser.add_argument('--project', type=Path)
     parser.add_argument('--style')
     parser.add_argument('--source', action='append', default=[])
+    parser.add_argument('--require-ready',action='store_true',
+                        help='Fail the coverage audit unless all catalog styles are validated as Ready')
     args = parser.parse_args()
+    if args.require_ready and args.action != 'coverage':
+        parser.error('--require-ready applies only to coverage')
     if args.action == 'refresh-catalog':
         store(CATALOG,(json.dumps(discover(fetch('styles/README.md').decode()),ensure_ascii=False,indent=2)+'\n').encode())
     elif args.action == 'catalog':
         print(json.dumps(list(records()), indent=2))
+    elif args.action == 'coverage':
+        report=coverage()
+        print(json.dumps(report,indent=2))
+        if args.require_ready and report['counts'].get('Ready',0)!=report['total']:
+            raise SystemExit(1)
     else:
         if not args.project or not args.project.is_dir() or not args.style:
             parser.error('Specify an existing --project and --style lemo:<slug>')

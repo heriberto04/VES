@@ -9,13 +9,14 @@ includes the pinned 99-style index and upstream preview links. `lemo_styles.py
 catalog` reads the same index offline. A selection is a request, not proof
 there is an installed renderer.
 
-The December 21 validation found two Limited adapters: Urban Sketch · Pen &
-Wash for solar scenes and Data Storytelling for sourced or explicitly modeled
-line series. Neither is Ready. Three styles are Blocked because the upstream
-visual grammar requires generated imagery and no compatible local workflow
-is configured. The other 94 are Available for selection and individual
-assessment. Consult the registry for current status rather than assuming
-these counts are permanent. See `docs/DEVELOPMENT_LOG.md` for render evidence.
+Run `python scripts/lemo_styles.py coverage` for all styles, verified status and
+backend. Add `--require-ready` to make the full-coverage audit fail when even
+one catalog style is missing or partial. Render evidence belongs to each
+adapter's manifest. Urban Sketch,
+Data Storytelling and Watercolor Brush have limited subject and scene coverage.
+The Brick Toy adapter is the first WebGL 2 integration. Three upstream styles
+require generated imagery; they need a permitted local production workflow
+before they can be marked renderable.
 
 For a selected new style, run `lemo_styles.py spec --project <project> --style
 lemo:<slug>`. This explicitly retrieves text references for that single style,
@@ -34,9 +35,15 @@ sections authored `styleScene` data (`model`, `setting`, `subject`, `action`,
 The renderer loads only the
 adapter selected by the timeline, with browser requests blocked. An adapter
 must draw into VES's capture canvas; a WebGL adapter can render into a separate
-local canvas and composite it into the capture canvas. SVG or WebGL adapters
-must bring their own tested local implementation. An adapter can declare
-ordered, locally provisioned browser scripts under its `vendor/` directory.
+local canvas and composite it into the capture canvas. Use `context: "webgl2"`
+for a real spatial scene; choose Canvas 2D or SVG for flat compositions. WebGL
+availability is checked in the offline capture browser. A WebGL failure stops
+the selected style instead of sending it through a 2D approximation.
+WebGL adapters can declare `shared/webgl-stage.js` for shared perspective,
+depth testing, procedural meshes, simple materials and capture compositing.
+Brick Toy adds its own camera, studs, materials and stop-motion placement
+over that stage. Other adapters can declare ordered local scripts under
+their `vendor/` directory.
 No packages or assets are installed by selection. The narration, subtitle and encoding paths remain the
 ordinary `produce.py` paths.
 
@@ -48,6 +55,10 @@ those files change rather than carrying forward the old evidence.
 `Integrating` is for development renders. Existing productions reject a
 timeline whose adapter revision or scene model differs. Uninstalled styles
 stop with their status and do not render with a substitute.
+For each new adapter, render and decode fixtures in both orientations.
+Inspect the actual encoded shots against the style specification, including
+motion and transitions. For 3D, check perspective, occlusion, lighting and
+the captured composite; list any missing style grammar in `limitation`.
 Consult the upstream LICENSE and REUSE.toml for each file before adapting it:
 code is generally MIT, Markdown is CC-BY-NC-4.0, and films, assets, and
 third-party materials can have different restrictions. Do not assume one

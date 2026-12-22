@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -11,9 +12,10 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from dashboard import Dashboard, Handler, Queue
-from dashboard_production import ANGLE, CLOUDS, CELLS, GPS, NeedsPreparation, draft, prepared_script
+from dashboard_production import ANGLE, CLOUDS, CELLS, GPS, SHADE, TREES, NeedsPreparation, draft, prepared_script, run_job
 from produce import validate_documents
 from storyboard_from_script import build
+from trend_ideas import google_signals, suggestion, youtube_signals
 
 
 def item(topic=CELLS, captions='burned'):
@@ -26,6 +28,39 @@ class DashboardTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 with Dashboard(server.server_address,Handler):
                     pass
+
+    def test_search_signals_are_fresh_ranked_and_saved_with_original_settings(self):
+        feed=b'''<rss xmlns:ht="https://trends.google.com/trending/rss"><channel>
+            <item><title>Silent aircraft</title><pubDate>Mon, 21 Dec 2026 19:00:00 GMT</pubDate><ht:approx_traffic>2,000+</ht:approx_traffic></item>
+            <item><title>Old story</title><pubDate>Thu, 10 Dec 2026 19:00:00 GMT</pubDate><ht:approx_traffic>50,000+</ht:approx_traffic></item>
+            <item><title>Evening stars</title><pubDate>Mon, 21 Dec 2026 18:00:00 GMT</pubDate><ht:approx_traffic>10,000+</ht:approx_traffic></item>
+            </channel></rss>'''
+        now=datetime(2026,12,21,20,tzinfo=timezone.utc)
+        with patch('trend_ideas.fetch',return_value=feed):
+            signals=google_signals('US',now)
+        self.assertEqual([signal['title'] for signal in signals],['Evening stars','Silent aircraft'])
+        proposal=suggestion(signals[0],'short-form')
+        self.assertIn('single Short',proposal['topic'])
+        with tempfile.TemporaryDirectory() as path:
+            queue=Queue(Path(path))
+            payload={**item(proposal['topic'],'selectable'),'trendEvidence':proposal['evidence']}
+            queue.add(payload)
+            claimed=queue.claim()
+            self.assertEqual(claimed['trend_evidence'],signals[0])
+            self.assertEqual(claimed['captions'],'selectable')
+            self.assertEqual(claimed['style'],'detailed-3d-inspired')
+
+    def test_youtube_uses_official_chart_and_labels_total_views(self):
+        entry={'id':'a-b_cdefghi','snippet':{'title':'A clear title','publishedAt':'2026-12-20T18:00:00Z'},
+               'statistics':{'viewCount':'298123'}}
+        with patch('trend_ideas.fetch',return_value=json.dumps({'items':[entry]}).encode()) as fetch:
+            rows=youtube_signals('GB',datetime(2026,12,21,20,tzinfo=timezone.utc),'test-key')
+        url,headers=fetch.call_args.args
+        self.assertIn('chart=mostPopular',url)
+        self.assertIn('regionCode=GB',url)
+        self.assertNotIn('test-key',url)
+        self.assertEqual(headers,{'X-Goog-Api-Key':'test-key'})
+        self.assertEqual(rows[0]['metric'],'298,123 total views')
 
     def test_queue_persists_and_recovers_pending_work(self):
         with tempfile.TemporaryDirectory() as path:
@@ -105,9 +140,50 @@ class DashboardTests(unittest.TestCase):
                 with urlopen(req,timeout=5) as response:
                     job=json.load(response)
                 self.assertEqual(server.queue.get(job['id'])['status'],'queued')
+                open_ended=Request(base+'/api/jobs',json.dumps(item('A new topic')).encode(),
+                                 headers={'Content-Type':'application/json','Origin':base})
+                with patch('dashboard_production.author_config',return_value=(None,None)):
+                    with urlopen(open_ended,timeout=5) as response:
+                        job=json.load(response)
+                self.assertEqual(server.queue.get(job['id'])['status'],'queued')
             finally:
                 server.shutdown()
                 thread.join(timeout=5)
+
+    def test_open_ended_job_prepares_reference_and_attempts_script(self):
+        with tempfile.TemporaryDirectory() as path:
+            project=Path(path)
+            stages=[]
+            job={**item('Why volcanoes erupt'),'style':'lemo:tilt-shift'}
+            with patch('dashboard_production.lemo_styles.prepare') as spec, patch(
+                'dashboard_production.author_config',return_value=(None,None)
+            ):
+                with self.assertRaisesRegex(NeedsPreparation,'none is configured'):
+                    run_job(job,stages.append,project)
+            spec.assert_called_once_with(project,'lemo:tilt-shift','spec')
+            self.assertEqual(stages,['Preparing Tilt-Shift Miniature references','Writing script'])
+            self.assertIn('Saved the pinned Tilt-Shift Miniature style specification',
+                          (project/'dashboard.log').read_text(encoding='utf-8'))
+            config=json.loads((project/'direction'/'style-config.json').read_text(encoding='utf-8'))
+            self.assertEqual(config['visualStyle']['primary'],'lemo:tilt-shift')
+
+    def test_prepared_job_resumes_in_its_original_project(self):
+        with tempfile.TemporaryDirectory() as path:
+            queue=Queue(Path(path))
+            job_id=queue.add(item(TREES,'selectable'))
+            first=queue.claim()
+            queue.update(job_id,'Missing script','blocked')
+            with self.assertRaisesRegex(ValueError,'not saved'):
+                queue.resume_prepared(job_id)
+            script=Path(path)/first['project']/'writing'/'script.json'
+            script.parent.mkdir(parents=True)
+            script.write_text('{}',encoding='utf-8')
+            queue.resume_prepared(job_id)
+            second=queue.claim()
+            self.assertEqual(second['project'],first['project'])
+            self.assertEqual(second['captions'],'selectable')
+            with self.assertRaisesRegex(ValueError,'already queued'):
+                queue.resume_prepared(job_id)
 
     def test_prepared_short_and_long_are_distinct(self):
         short,long=(prepared_script(CLOUDS,fmt,'lemo:urban-sketch') for fmt in ('short-form','long-form'))
@@ -117,6 +193,8 @@ class DashboardTests(unittest.TestCase):
 
     def test_prepared_topic_plans_pass_production_preflight(self):
         for topic,fmt,style in ((CLOUDS,'long-form','lemo:urban-sketch'),
+                                (SHADE,'long-form','lemo:urban-sketch'),
+                                (TREES,'short-form','lemo:watercolor'),
                                 (ANGLE,'short-form','lemo:dataviz'),(GPS,'short-form','cinematic-documentary')):
             with self.subTest(topic=topic):
                 script=prepared_script(topic,fmt,style)
