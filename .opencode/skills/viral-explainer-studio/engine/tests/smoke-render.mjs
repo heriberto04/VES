@@ -1,4 +1,4 @@
-﻿import { inferSceneType, resolveScene } from '../src/director/visual_director.mjs';
+import { inferSceneType, resolveScene } from '../src/director/visual_director.mjs';
 
 const scenes=[
   {id:'t', type:'title', title:'Hello', narration:'n'},

@@ -1,4 +1,4 @@
-﻿# Audience retention: evidence and review
+# Audience retention: evidence and review
 
 ## Sources behind the script workflow
 

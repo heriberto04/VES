@@ -1,4 +1,4 @@
-﻿# Animation System
+# Animation System
 
 ## Implemented systems (real, used by renderer)
 

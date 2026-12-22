@@ -1,4 +1,4 @@
-﻿import { clamp, hash } from './math.mjs';
+import { clamp, hash } from './math.mjs';
 
 export function particleSamples({count=40, t=0, width=1920, height=1080, speed=10, seed=0}){
   const out=[];

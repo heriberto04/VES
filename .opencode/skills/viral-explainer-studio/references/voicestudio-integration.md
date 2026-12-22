@@ -1,9 +1,9 @@
-﻿# VoiceStudio Integration (Viral Explainer Studio)
+# VoiceStudio Integration (Viral Explainer Studio)
 
 ## Selected method (verified, primary)
 **Local VoiceStudio HTTP backend** (real local app backend, no cloud TTS).
 - Start your local VoiceStudio installation. The default backend is `http://127.0.0.1:3900`; set `VES_VOICESTUDIO_URL` for another loopback origin.
-- Query `/health` and `/profiles` on that backend. Select an installed English profile with `VES_VOICE_NAME`, or use the default name `El Narrador - Ingles` if it exists locally.
+- Query `/health` and `/profiles` on that backend. Select an installed English profile with `VES_VOICE_NAME`, or use the default name `El Narrador - Ingles` if it exists locally. If it does not, offer `scripts/install_bundled_voice.py`, which installs the bundled synthetic narrator from `assets/voices/` into the local backend after user confirmation; never install it silently.
 - Generation endpoint (verified): `POST http://127.0.0.1:3900/generate` as `multipart/form-data` with fields: `text`, `profile_id`, `language`, `instruct`, `speed`, `steps`, `format`, `trim_engine_silence`; returns WAV bytes (`audio/wav`).
 - Also available: local OpenCode MCP tools `tools.voicestudio.*` (used successfully for smoke generation). Adapter/scripts should prefer local backend endpoint for deterministic file export; MCP is an acceptable local fallback.
 

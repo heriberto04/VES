@@ -1,4 +1,4 @@
-﻿import json, os, sys, shutil, argparse, datetime
+import json, os, sys, shutil, argparse, datetime
 from local_settings import voice_name, workspace_root
 
 def slugify(s):

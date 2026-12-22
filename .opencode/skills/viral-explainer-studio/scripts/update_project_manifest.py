@@ -1,4 +1,4 @@
-﻿import json, os, argparse, datetime
+import json, os, argparse, datetime
 from local_settings import voice_name
 
 p=argparse.ArgumentParser()

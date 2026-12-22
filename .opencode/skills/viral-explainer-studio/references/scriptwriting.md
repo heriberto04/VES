@@ -1,4 +1,4 @@
-﻿# Scriptwriting
+# Scriptwriting
 
 1. **Define the promise and answer first.** In one sentence each, state why
    this viewer would care and what they should understand, see, or be able to

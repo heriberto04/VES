@@ -43,7 +43,7 @@ def main():
             profiles=json.load(response)
         name=voice_name()
         if not any(profile.get('name')==name and profile.get('language')=='English' for profile in profiles):
-            raise ValueError(f'English profile {name!r} not found; set VES_VOICE_NAME to a local English profile')
+            raise ValueError(f'English profile {name!r} not found; set VES_VOICE_NAME to a local English profile, or run scripts/install_bundled_voice.py to install the bundled narrator voice')
         print(f'VoiceStudio: {base} · English profile {name!r}')
     except (OSError,ValueError) as exc:
         print(f'VoiceStudio check failed: {exc}')

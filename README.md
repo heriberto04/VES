@@ -78,10 +78,19 @@ agent's model provider.
    python -m playwright install chromium
    ```
 
-4. Set `VES_VOICE_NAME` to the exact name of your own **English** VoiceStudio
-   profile. The default name is `El Narrador - Ingles`; that profile and its
-   recordings are not included. The software looks up the ID on your local
-   backend. For example, in PowerShell:
+4. Choose an **English** VoiceStudio profile. The skill ships an optional
+   synthetic narrator voice (`El Narrador - Ingles`, the default name); with
+   VoiceStudio running, install it into your local backend only if you want
+   to use it:
+
+   ```sh
+   python .opencode/skills/viral-explainer-studio/scripts/install_bundled_voice.py
+   ```
+
+   It asks for confirmation first and does nothing if the profile already
+   exists. Prefer your own voice? Set `VES_VOICE_NAME` to the exact name of
+   your installed English profile instead. The software looks up the ID on
+   your local backend. For example, in PowerShell:
 
    ```powershell
    $env:VES_VOICE_NAME = "My English profile"

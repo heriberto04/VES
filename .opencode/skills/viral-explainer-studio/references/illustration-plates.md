@@ -50,6 +50,7 @@ is derived from traveled distance and radius. Person/engineer gestures rotate
 about a shared shoulder point inside both the torso and sleeve silhouettes.
 These checks do not constitute a physics solver for arbitrary uploaded art.
 
-The updated [illustration style gallery](../../../../projects/ves-illustration-showcase/style-plates/index.html)
+The generated illustration style gallery
+(`projects/ves-illustration-showcase/style-plates/index.html` in the workspace)
 uses the same three scenes for comparison. Examples do not replace authoring
 the user's actual subject.

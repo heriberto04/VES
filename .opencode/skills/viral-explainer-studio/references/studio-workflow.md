@@ -1,4 +1,4 @@
-﻿# Studio Workflow
+# Studio Workflow
 1. Environment audit / dependency check.
 2. Research + source ledger (public web only when available/requested).
 3. Script (retention-aware, spoken-natural, factual).

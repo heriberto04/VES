@@ -1,4 +1,4 @@
-﻿(function(){
+(function(){
   const VES=window.VES=window.VES||{};
   const TYPE_ALIASES={
     'title':'drawTitle','hook':'drawTitle','intro':'drawTitle','outro':'drawTitle','cta':'drawTitle','reveal':'drawReveal','conclusion':'drawReveal',

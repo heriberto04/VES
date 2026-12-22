@@ -1,4 +1,4 @@
-﻿export function clamp(v,a=0,b=1){ return Math.max(a,Math.min(b,v)); }
+export function clamp(v,a=0,b=1){ return Math.max(a,Math.min(b,v)); }
 export function easeInOut(t){ t=clamp(t); return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2; }
 export function computeTransition({name='fade', t=0, duration=1, width=1920, height=1080}){
   const inDur=Math.min(0.7,duration*0.22); const outDur=Math.min(0.7,duration*0.18);

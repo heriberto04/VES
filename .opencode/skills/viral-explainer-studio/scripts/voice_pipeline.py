@@ -1,4 +1,4 @@
-﻿import argparse, subprocess, sys, os
+import argparse, subprocess, sys, os
 p=argparse.ArgumentParser()
 p.add_argument('--project', required=True)
 p.add_argument('--text-file', default=None)

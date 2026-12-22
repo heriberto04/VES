@@ -1,4 +1,4 @@
-﻿# Channel/Profile
+# Channel/Profile
 - Channel: (set per project)
 - Audience: curious general audience
 - Tone: clear, cinematic, credible, engaging

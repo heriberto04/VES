@@ -1,4 +1,4 @@
-﻿# Viral Explainer Studio
+# Viral Explainer Studio
 
 ## What it is
 A local OpenCode skill + rendering engine for producing researched, scripted, storyboarded, narrated, animated, captioned, QA-checked explainer videos.

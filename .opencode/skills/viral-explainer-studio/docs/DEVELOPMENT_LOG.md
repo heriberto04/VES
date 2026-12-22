@@ -1,4 +1,4 @@
-﻿# Development Log
+# Development Log
 
 ## 2026-12-21 — Dynamic style integration
 

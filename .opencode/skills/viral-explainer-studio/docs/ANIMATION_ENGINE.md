@@ -1,4 +1,4 @@
-﻿# Animation Engine Architecture
+# Animation Engine Architecture
 
 ## Overview
 The engine renders explainer scenes deterministically from a timeline JSON. Python (`scripts/render_video.py`) drives Playwright headlessly, captures one PNG frame per timestep, then assembles audio/video with FFmpeg.

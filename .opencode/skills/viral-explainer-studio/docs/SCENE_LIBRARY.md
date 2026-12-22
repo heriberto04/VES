@@ -1,4 +1,4 @@
-﻿# Scene Library
+# Scene Library
 
 Reusable scene components live in `engine/src/renderer/scenes.js` and are selected by `engine/src/renderer/director.js` / `engine/src/director/visual_director.mjs`.
 
