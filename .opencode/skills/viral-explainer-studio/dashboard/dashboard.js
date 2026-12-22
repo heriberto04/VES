@@ -194,7 +194,7 @@ async function refreshJobs() {
       timers.push([timer,job]);
       meta.append(element('span',statuses[job.status] || job.status),timer);
       item.append(meta,element('p',job.stage));
-      if (job.status === 'blocked' || job.status === 'failed') {
+      if (job.status === 'blocked' || job.status === 'failed' || job.status === 'interrupted') {
         const retry = element('button','Retry job');
         retry.type = 'button';
         retry.addEventListener('click',async () => {

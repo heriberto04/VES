@@ -12,11 +12,11 @@ args=parser.parse_args()
 proj=os.path.abspath(args.project)
 text=args.text
 if args.text_file:
-    text=open(args.text_file,'r',encoding='utf-8').read()
+    text=open(args.text_file,'r',encoding='utf-8-sig').read()
 if not text:
     sj=os.path.join(proj,'writing','script.json')
     if os.path.exists(sj):
-        data=json.load(open(sj,'r',encoding='utf-8'))
+        data=json.load(open(sj,'r',encoding='utf-8-sig'))
         text=data.get('narration','')
         if not text:
             units=data.get('scenes') or data.get('sections') or []
@@ -24,7 +24,10 @@ if not text:
 if not text or not text.strip():
     print('ERROR: no narration text provided/found', file=sys.stderr); sys.exit(2)
 
-BASE=voice_url()
+try:
+    BASE=voice_url()
+except ValueError as exc:
+    raise SystemExit(f'Narration settings need fixing: {exc}')
 VOICE_NAME=voice_name()
 LANG='English'
 INSTRUCT='elderly'
@@ -67,7 +70,10 @@ protected += [os.path.join(seg_dir,f'narration-seg-{i:02d}.wav') for i in range(
 existing=[path for path in protected if os.path.exists(path)]
 if existing:
     raise SystemExit('Refusing to overwrite existing narration: '+existing[0])
-health=get_json(BASE+'/health')
+try:
+    health=get_json(BASE+'/health')
+except Exception:
+    raise SystemExit(f'VoiceStudio is not reachable at {BASE}. Start VoiceStudio, then run this again. Narration runs locally; nothing was uploaded.')
 if health.get('status')!='ok': raise SystemExit('VoiceStudio health not ok: '+str(health))
 profiles=get_json(BASE+'/profiles')
 voice=next((p for p in profiles if p.get('name')==VOICE_NAME and p.get('language')==LANG), None)
@@ -86,7 +92,7 @@ for i,chunk in enumerate(chunks, start=1):
     try:
         audio_bytes, ct = post_generate(chunk, voice['id'])
         open(seg_path,'wb').write(audio_bytes)
-        probe=subprocess.run(['ffprobe','-v','error','-print_format','json','-show_format','-show_streams',seg_path], capture_output=True,text=True)
+        probe=subprocess.run(['ffprobe','-v','error','-print_format','json','-show_format','-show_streams',seg_path], capture_output=True,text=True,encoding='utf-8',errors='replace')
         if probe.returncode!=0: raise RuntimeError('ffprobe failed: '+probe.stderr)
         info=json.loads(probe.stdout); fmt=info.get('format',{}); stream=next((s for s in info.get('streams',[]) if s.get('codec_type')=='audio'),{})
         dur=float(fmt.get('duration') or stream.get('duration') or 0)
@@ -112,7 +118,9 @@ else:
                 f.write("file '"+seg.replace("'","'\\''") + "'\n")
                 if i<len(seg_files)-1: f.write("file '"+silence.replace("'","'\\''") + "'\n")
         subprocess.check_call(['ffmpeg','-y','-f','concat','-safe','0','-i',listf,'-c:a','pcm_s16le',master], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-probe=subprocess.run(['ffprobe','-v','error','-print_format','json','-show_format','-show_streams',master], capture_output=True,text=True)
+probe=subprocess.run(['ffprobe','-v','error','-print_format','json','-show_format','-show_streams',master], capture_output=True,text=True,encoding='utf-8',errors='replace')
+if probe.returncode!=0 or not probe.stdout.strip():
+    raise SystemExit('Could not probe the narration master: '+(probe.stderr or 'ffprobe failed').strip()[-300:])
 info=json.loads(probe.stdout); fmt=info.get('format',{}); stream=next((s for s in info.get('streams',[]) if s.get('codec_type')=='audio'),{})
 manifest['segmentGapSec'] = 0.22 if len(seg_files)>1 else 0.0
 manifest['master']={'file':master,'durationSec':float(fmt.get('duration') or 0),'format':'wav','sampleRate':int(float(stream.get('sample_rate') or 0)),'channels':int(stream.get('channels') or 0)}

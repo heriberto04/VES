@@ -58,7 +58,7 @@ def load_media(project, required=None, *, artwork=False):
             result = subprocess.run(
                 ['ffprobe','-v','error','-f','matroska','-select_streams','v:0',
                  '-show_entries','stream=codec_name:format=duration','-of','json',str(path)],
-                capture_output=True,text=True,timeout=20,check=False,
+                capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=20,check=False,
             )
             try:
                 probe = json.loads(result.stdout)
@@ -158,7 +158,7 @@ def extract_frames(asset, model, duration, fps, directory):
         '-map','0:v:0','-an','-t',str(span),'-vf',f'fps={fps},scale=1920:1920:force_original_aspect_ratio=decrease',
         '-q:v','3','-threads','1',str(directory/'%08d.jpg'),
     ]
-    result = subprocess.run(command,capture_output=True,text=True,timeout=max(30,span*8),check=False)
+    result = subprocess.run(command,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=max(30,span*8),check=False)
     frames = sorted(directory.glob('*.jpg'))
     if result.returncode or not frames:
         raise ValueError(f"Cannot decode evidence excerpt {model['asset']}: {result.stderr.strip()}")

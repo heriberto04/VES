@@ -12,7 +12,7 @@ This project uses system/local tools. Record actual versions used in a project.
 | VoiceStudio | 0.6.1 (local app) | proprietary/local app | local install | narration generation (required) |
 | Natural Earth geographic data | adapted low-resolution outlines | public domain | https://www.naturalearthdata.com/about/terms-of-use/ | country outlines |
 
-No cloud AI APIs used. No external media generation services used.
+The AI model (via OpenCode or an optional loopback local model) is the only external dependency and receives the brief for authoring. No external media generation services are used; rendering and narration run locally.
 
 ## Attribution and scope
 

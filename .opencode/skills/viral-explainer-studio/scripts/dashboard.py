@@ -25,7 +25,7 @@ ASSETS = Path(__file__).resolve().parents[1]/'dashboard'
 PORT = 8768
 FORMATS = ('short-form','long-form')
 CAPTIONS = ('burned','none','selectable')
-CLEARABLE = ('done','review','failed')
+CLEARABLE = ('done','review','failed','interrupted')
 
 
 def brief(data):
@@ -134,7 +134,7 @@ class Queue:
 
     def clear_finished(self):
         with closing(self.connect()) as db, db:
-            eligible = 'SELECT id FROM jobs WHERE status IN (?,?,?)'
+            eligible = 'SELECT id FROM jobs WHERE status IN (%s)' % ','.join('?'*len(CLEARABLE))
             db.execute(f'DELETE FROM job_research WHERE job_id IN ({eligible})',CLEARABLE)
             return db.execute(f'DELETE FROM jobs WHERE id IN ({eligible})',CLEARABLE).rowcount
 
@@ -150,7 +150,13 @@ class Queue:
     def work(self):
         while not self.stop.is_set():
             self.wake.clear()
-            job=self.claim()
+            try:
+                job=self.claim()
+            except Exception:
+                # A corrupt row or locked DB must not kill the only worker;
+                # back off briefly and keep the queue alive.
+                self.wake.wait(2)
+                continue
             if job is None:
                 if not self.stop.is_set():
                     self.wake.wait()
@@ -163,7 +169,10 @@ class Queue:
                 status,message='blocked',str(exc)
             except Exception as exc:
                 status,message='failed',str(exc)
-            self.update(job['id'],message,status)
+            try:
+                self.update(job['id'],message,status)
+            except Exception:
+                self.wake.wait(2)
 
 
 class Dashboard(ThreadingHTTPServer):
@@ -185,7 +194,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header('Content-Type',media)
         self.send_header('X-Content-Type-Options','nosniff')
-        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' https://raw.githubusercontent.com; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'")
         self.send_header('Cache-Control','no-store')
         if isinstance(content,Path):
             remaining=content.stat().st_size
@@ -253,6 +262,8 @@ class Handler(BaseHTTPRequestHandler):
     def options(self, query):
         topic=query.get('topic',[''])[0][:500].strip()
         fmt=query.get('format',['short-form'])[0]
+        if fmt not in FORMATS:
+            return self.respond(400,{'error':'Choose the format.'})
         catalog=list(lemo_styles.records())
         items={row['id']:row for row in catalog}
         picks=recommend(topic)
@@ -274,7 +285,7 @@ class Handler(BaseHTTPRequestHandler):
                 'reason':row['description'],'demo':row.get('demo'),'demoUrl':row['preview'],
                 'limitation':row.get('limitation'),
                 'authoring':lemo_styles.DASHBOARD_AUTHORING.get(style),
-                'preview':(f'/preview/{style}' if self.preview(style) else f'{lemo_styles.RAW}/docs/readme/cards/{slug}-poster.webp'),
+                'preview':(f'/preview/{style}' if self.preview(style) else None),
             }
         ranked=[row['id'] for row in picks if row['id'] in items and items[row['id']]['status'] in ('Ready','Limited')]
         if suggested in items:
@@ -360,6 +371,8 @@ def main():
         worker=Thread(target=server.queue.work,name='ves-production',daemon=True)
         worker.start()
         print(url,flush=True)
+        print(f'Projects: {projects}',flush=True)
+        print('Keep this window open while jobs run. Ctrl+C stops the dashboard.',flush=True)
         if not args.no_open:
             webbrowser.open(url)
         try:

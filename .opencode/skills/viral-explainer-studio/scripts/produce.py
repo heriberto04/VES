@@ -79,7 +79,7 @@ def validate_narration(manifest, audio, text):
     if ' '.join(str(s.get('text') or '') for s in segments).split()!=text.split():
         raise ValueError('Existing narration wording differs from the script')
     result=subprocess.run(['ffprobe','-v','error','-show_entries','format=duration:stream=codec_type',
-                           '-of','json',str(audio)],capture_output=True,text=True)
+                           '-of','json',str(audio)],capture_output=True,text=True,encoding='utf-8',errors='replace')
     if result.returncode:
         raise ValueError('Existing narration cannot be decoded by ffprobe')
     info=json.loads(result.stdout)
@@ -181,7 +181,7 @@ def validate_existing_render(final, report_path, mode, fmt, quality, timeline, a
     if asset_fingerprints and any(actual.get(name)!=value for name,value in asset_fingerprints.items()):
         raise ValueError('Existing video uses different or unverified evidence or artwork sources')
     probe=subprocess.run(['ffprobe','-v','error','-show_entries','stream=codec_type',
-                          '-of','json',str(final)],capture_output=True,text=True)
+                          '-of','json',str(final)],capture_output=True,text=True,encoding='utf-8',errors='replace')
     try:
         streams=json.loads(probe.stdout).get('streams',[]) if probe.returncode==0 else []
     except (ValueError,TypeError):

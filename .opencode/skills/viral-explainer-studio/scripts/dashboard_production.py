@@ -582,7 +582,10 @@ def voice_preflight(project):
         return
     import urllib.request
     from local_settings import voice_name, voice_url
-    base, name = voice_url(), voice_name()
+    try:
+        base, name = voice_url(), voice_name()
+    except ValueError as exc:
+        raise NeedsPreparation(f'Narration settings need fixing: {exc}')
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
         with opener.open(base+'/health', timeout=5) as response:
@@ -595,8 +598,9 @@ def voice_preflight(project):
         raise NeedsPreparation(
             f'VoiceStudio is not reachable at {base}. Start VoiceStudio, then retry this job. '
             'Narration runs locally; nothing was uploaded.')
-    if not any(isinstance(p, dict) and p.get('name') == name and p.get('language') == 'English'
-               for p in profiles):
+    if not isinstance(profiles, list) or not any(
+            isinstance(p, dict) and p.get('name') == name and p.get('language') == 'English'
+            for p in profiles):
         raise NeedsPreparation(
             f'VoiceStudio has no English profile named "{name}". Install the bundled narrator with '
             'scripts/install_bundled_voice.py, or set VES_VOICE_NAME to your own English profile, '
@@ -615,21 +619,16 @@ def run_job(job, update, project):
     if not selection_path.is_file():
         write(selection_path,{'visualStyle':{'primary':style,'styles':[style]}})
     log_path=project/'dashboard.log'
+    # Fail fast: check narration before spending AI authoring time.
+    update('Checking narration settings')
+    voice_preflight(project)
     blockers=[]
     if style.startswith('lemo:'):
         try:
             lemo_styles.adapter(style)
         except ValueError as exc:
-            row=lemo_styles.get(style)
-            if row['status']=='Available':
-                update(f"Preparing {row['label']} references")
-                try:
-                    lemo_styles.prepare(project,style,'spec')
-                except (ValueError,OSError) as error:
-                    blockers.append(f'Style reference retrieval failed: {error}')
-                else:
-                    with log_path.open('a',encoding='utf-8') as log:
-                        log.write(f"Saved the pinned {row['label']} style specification and authoring guides.\n")
+            # Never fetch upstream content during a job: only the AI model
+            # is external. A missing adapter blocks with instructions.
             blockers.append(str(exc))
     script_path = project/'writing'/'script.json'
     authored = script_path.is_file()
@@ -704,11 +703,11 @@ def run_job(job, update, project):
         for line in process.stdout:
             log.write(line)
             log.flush()
-            if line.startswith('OK seg-'):
+            if line.startswith('OK seg-') and len(line.split())>1:
                 update(f"Narrating: {line.split()[1].replace('seg-','segment ')} recorded")
             elif line.strip().endswith(('timeline.short.json','timeline.long.json')):
                 update('Rendering video')
-            elif line.startswith('VES_RENDER_SCENE '):
+            elif line.startswith('VES_RENDER_SCENE ') and len(line.split())>1:
                 update(f"Rendering video: scene {line.split()[1]}")
             elif line.startswith('VES_QUALITY_CHECK'):
                 update('Checking export')
@@ -716,11 +715,14 @@ def run_job(job, update, project):
     final=project/'output'/f'final-{fmt}.mp4'
     reports=sorted((project/'reports').glob(f'quality-report.{fmt}.production.*.json'))
     if final.is_file() and reports:
-        checks=json.loads(reports[-1].read_text(encoding='utf-8'))['checks']
-        if not any(check['status']=='fail' for check in checks):
+        try:
+            checks=json.loads(reports[-1].read_text(encoding='utf-8')).get('checks',[])
+        except (ValueError,OSError):
+            checks=[{'status':'fail'}]
+        if not any(isinstance(check,dict) and check.get('status')=='fail' for check in checks):
             # Use a fresh evidence directory so retrying never replaces an earlier review.
             review=reports[-1].with_name(reports[-1].stem+'-evidence')
-            review.mkdir()
+            review.mkdir(exist_ok=True)
             review_steps=[
                 ('Sampling encoded scenes','visual_review.py','--project',project,'--format',fmt,
                  '--out',review/'visual'),

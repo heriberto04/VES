@@ -11,7 +11,7 @@ def probe_nvenc():
             ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi',
              '-i', 'color=size=256x256:rate=30', '-frames:v', '1',
              '-c:v', 'h264_nvenc', '-f', 'null', '-'],
-            capture_output=True, text=True, timeout=30)
+            capture_output=True, text=True,encoding='utf-8',errors='replace', timeout=30)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return False, str(exc)
     return result.returncode == 0, result.stderr.strip()[-500:]
