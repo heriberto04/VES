@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import time
 
 
 def executable():
@@ -113,10 +114,17 @@ def api(cli, method, path, cwd, payload=None, timeout=12):
     result = subprocess.run(command, cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True,
                             encoding='utf-8', errors='replace', timeout=timeout)
     if result.returncode:
-        status = re.search(r'HTTP \d{3}[^\r\n]*', result.stderr or '')
-        detail = (result.stderr or '').strip().splitlines()
-        message = status.group() if status else (
-            detail[-1][:300] if detail else f'OpenCode command exited with code {result.returncode}.')
+        stderr = (result.stderr or '').strip()
+        status = re.search(r'HTTP \d{3}[^\r\n]*', stderr)
+        if status:
+            # Keep the provider's own explanation after the status line;
+            # a bare "HTTP 503" tells the user nothing about what to do.
+            rest = ' '.join(stderr[status.end():].split())[:300]
+            message = status.group() + (f' — {rest}' if rest else '')
+        else:
+            detail = stderr.splitlines()
+            message = detail[-1][:300] if detail else \
+                f'OpenCode command exited with code {result.returncode}.'
         raise OSError(message)
     stdout = (result.stdout or '').strip()
     try:
@@ -124,6 +132,63 @@ def api(cli, method, path, cwd, payload=None, timeout=12):
     except json.JSONDecodeError:
         # Some CLI builds print a log line before the JSON body.
         return parse_json_object(stdout)
+
+
+TRANSIENT_STATUSES = {429, 502, 503, 504}
+TRANSIENT_TEXT = ('service unavailable', 'temporarily unavailable', 'overloaded',
+                  'rate limit', 'too many requests', 'connection refused',
+                  'connection reset', 'econnrefused', 'econnreset',
+                  'fetch failed', 'network error', 'socket hang up',
+                  'bad gateway', 'gateway timeout')
+# Bounded patience: three tries per model choice, short backoff between.
+RETRY_DELAYS = (5, 15)
+
+
+def http_status(message):
+    match = re.search(r'HTTP (\d{3})', str(message))
+    return int(match.group(1)) if match else None
+
+
+def is_transient(exc):
+    """True for failures that commonly clear on their own within a minute."""
+    if http_status(exc) in TRANSIENT_STATUSES:
+        return True
+    text = str(exc).lower()
+    return any(marker in text for marker in TRANSIENT_TEXT)
+
+
+def model_label(model):
+    if model is None:
+        return "OpenCode's current default model"
+    if isinstance(model, dict):
+        return f"{model.get('providerID')}/{model.get('modelID')}"
+    return str(model)
+
+
+def unavailable_message(exc, model, attempts):
+    """Plain-language failure: what happened, likely cause, exact next step."""
+    status = http_status(exc)
+    tried = f' (tried {attempts} times)' if attempts > 1 else ''
+    where = (f'OpenCode authoring endpoint /api/experimental/generate/text '
+             f'using {model_label(model)}')
+    if status in TRANSIENT_STATUSES or is_transient(exc):
+        return (f'The AI model service is temporarily unavailable{tried}: {exc}. '
+                f'Endpoint: {where}. This is usually provider overload and '
+                'clears on its own — wait a minute and press Retry job. If it '
+                'keeps failing, open OpenCode, switch to a different model, '
+                'send it one short message to confirm it answers, then retry.')
+    if status in (401, 403):
+        return (f'The AI model service refused the request{tried}: {exc}. '
+                f'Endpoint: {where}. Open OpenCode and check that the model '
+                'provider is signed in and has quota, then retry the job.')
+    if status in (400, 404, 422):
+        return (f'The AI model service rejected the request{tried}: {exc}. '
+                f'Endpoint: {where}. The selected model may have been renamed '
+                'or removed — pick a current model in OpenCode, confirm it '
+                'answers a short message, then retry the job.')
+    return (f'AI authoring could not reach the model service{tried}: {exc}. '
+            f'Endpoint: {where}. Make sure OpenCode is open and its model '
+            'answers a short message, then retry the job.')
 
 
 def response_text(result):
@@ -145,19 +210,26 @@ def response_text(result):
     return None
 
 
-def request_json(prompt, system, cwd, session_id=None):
+def request_json(prompt, system, cwd, session_id=None, progress=None, sleep=time.sleep):
     cli = executable()
     if not cli:
-        raise OSError('OpenCode V2 could not be found on this machine.')
-    model = session_model(cli, cwd, session_id) if session_id else None
+        raise OSError('OpenCode V2 could not be found on this machine. '
+                      'Install or open OpenCode, then retry the job.')
+    # Explicit override wins: the dashboard launched standalone has no session,
+    # so changing the model in the OpenCode UI may not change the service
+    # default this endpoint uses. VES_OPENCODE_MODEL=provider/model pins it.
+    model = normalize_model(os.environ.get('VES_OPENCODE_MODEL'))
+    if model is None and session_id:
+        model = session_model(cli, cwd, session_id)
     base_prompt = (system + '\nReturn exactly one JSON object, without Markdown.\n' +
                    json.dumps(prompt, ensure_ascii=False))
-    last_error = None
     correction = None
-    # Up to three calls: the first try, one fallback to OpenCode's current
-    # default model if the explicit model is rejected, and one correction
-    # retry if the reply is not usable JSON.
-    for _attempt in range(3):
+    attempts = 0
+    transient_tries = 0
+    # Bounded loop: transient 5xx/connection failures retry with backoff,
+    # an explicit session model that errors falls back to OpenCode's current
+    # default model, and an unusable reply gets one correction retry.
+    for _round in range(8):
         payload = {'prompt': base_prompt}
         if correction:
             payload['prompt'] += (
@@ -166,6 +238,7 @@ def request_json(prompt, system, cwd, session_id=None):
                 'no Markdown fences.')
         if model is not None:
             payload['model'] = model
+        attempts += 1
         try:
             result = api(cli, 'post', '/api/experimental/generate/text', cwd,
                          payload, timeout=480)
@@ -173,14 +246,27 @@ def request_json(prompt, system, cwd, session_id=None):
             raise ValueError('The AI model took too long to answer (over 8 minutes). '
                              'Check the model in OpenCode, then retry the job.')
         except OSError as exc:
-            # A model the endpoint rejects (renamed, removed, or a shape it
-            # does not accept after switching models) must not kill the job:
-            # retry with OpenCode's current default model.
-            if model is not None:
-                model = None
-                last_error = exc
+            if is_transient(exc) and transient_tries < len(RETRY_DELAYS):
+                delay = RETRY_DELAYS[transient_tries]
+                transient_tries += 1
+                if progress:
+                    progress(f'AI model service busy ({exc}); '
+                             f'retrying in {delay} seconds '
+                             f'(attempt {transient_tries + 1} of '
+                             f'{len(RETRY_DELAYS) + 1})')
+                sleep(delay)
                 continue
-            raise
+            if model is not None:
+                # Explicit/session model keeps failing (rejected, renamed,
+                # or its provider is down): fall back to OpenCode's current
+                # default model with a fresh set of transient retries.
+                if progress:
+                    progress(f'{model_label(model)} is not answering; '
+                             "trying OpenCode's current default model")
+                model = None
+                transient_tries = 0
+                continue
+            raise OSError(unavailable_message(exc, model, attempts)) from exc
         try:
             return parse_json_object(response_text(result))
         except ValueError as exc:
@@ -188,5 +274,6 @@ def request_json(prompt, system, cwd, session_id=None):
                 raise ValueError(
                     f'OpenCode authoring failed after a correction retry: {exc}') from exc
             correction = exc
-            last_error = exc
-    raise ValueError(f'OpenCode authoring failed: {last_error}')
+    raise ValueError('OpenCode authoring failed after repeated retries. '
+                     'Wait a minute, confirm the model answers in OpenCode, '
+                     'then retry the job.')

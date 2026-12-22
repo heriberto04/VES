@@ -3,8 +3,10 @@ import json
 import urllib.request
 import urllib.parse
 import ipaddress
+import time
+import urllib.error
 
-from opencode_author import parse_json_object
+from opencode_author import is_transient, parse_json_object
 
 BRIEF_FIELDS=('beat','setting','foreground','midground','background','action',
               'motion','portrait','landscape','continuity','assumptions')
@@ -47,7 +49,7 @@ def request_brief(prompt,url,model,timeout=120):
         prompt,url,model,system='You are a local explainer storyboard artist.',timeout=timeout))
 
 
-def request_local_json(prompt,url,model,*,system,timeout=120):
+def request_local_json(prompt,url,model,*,system,timeout=120,progress=None,sleep=time.sleep):
     parsed=urllib.parse.urlsplit(url)
     try:
         loopback=ipaddress.ip_address(parsed.hostname or '').is_loopback
@@ -59,9 +61,11 @@ def request_local_json(prompt,url,model,*,system,timeout=120):
         def redirect_request(self,req,fp,code,msg,headers,newurl): return None
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect)
     correction=None
+    transient_tries=0
     # Different local models wrap JSON differently; parse tolerantly and give
     # the model one correction retry instead of failing the dashboard job.
-    for _attempt in range(2):
+    # Transient 5xx/connection failures retry with backoff first.
+    for _attempt in range(5):
         user=json.dumps(prompt,ensure_ascii=False)
         if correction:
             user+=('\nYour previous reply could not be used ('+str(correction)+
@@ -70,8 +74,21 @@ def request_local_json(prompt,url,model,*,system,timeout=120):
             {'role':'system','content':system+' Return a strict JSON object, without markdown.'},
             {'role':'user','content':user}]}).encode('utf8')
         req=urllib.request.Request(url,data=body,headers={'Content-Type':'application/json'})
-        with opener.open(req,timeout=timeout) as response:
-            data=json.loads(response.read().decode('utf8'))
+        try:
+            with opener.open(req,timeout=timeout) as response:
+                data=json.loads(response.read().decode('utf8'))
+        except (urllib.error.URLError,OSError) as exc:
+            status=getattr(exc,'code',None)
+            detail=f'HTTP {status} {getattr(exc,"reason","")}'.strip() if status else str(exc)
+            if is_transient(detail) and transient_tries<2:
+                delay=(5,15)[transient_tries]; transient_tries+=1
+                if progress:
+                    progress(f'Local AI model busy ({detail}); retrying in {delay} seconds')
+                sleep(delay); continue
+            raise ValueError(
+                f'The local AI model at {url} (model {model}) is unavailable: {detail}. '
+                'This is usually temporary overload or the local model server not '
+                'running — start it, wait a minute, then press Retry job.') from exc
         try:
             content=data['choices'][0]['message']['content']
         except (KeyError,IndexError,TypeError) as exc:
