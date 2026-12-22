@@ -14,7 +14,12 @@
       <div><strong>Explainer Studio</strong><small>PRODUCTION DESK</small></div>
     </header>
     <button type="button" id="new-video" class="new">＋ Create a new video</button>
-    <div class="queue-title"><h2>Production queue</h2><output id="queue-count">0</output></div>
+    <div class="queue-heading">
+      <div class="queue-title"><h2>Production queue</h2><output id="queue-count">0</output></div>
+      <button type="button" id="clear-finished" aria-describedby="clear-hint" disabled>Clear finished jobs</button>
+      <p id="clear-hint">Removes failed and exported jobs from this list. Project files are kept.</p>
+      <p id="clear-status" role="status"></p>
+    </div>
     <ul id="jobs" class="jobs"></ul>
     <p id="connection" class="connection">● Local workspace</p>
   </aside>

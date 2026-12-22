@@ -42,6 +42,10 @@ remain available, and submissions that were still queued continue. An
 **Exported · review needed** state means there is a playable file and the
 production QA report still requires review.
 
+**Clear finished jobs** removes failed, complete and exported jobs from the
+queue list. It leaves queued, running, interrupted and preparation-needed jobs
+in place. All project folders, exports and logs are kept on disk.
+
 Prepared ideas use local script packages and the existing `produce.py`
 pipeline. Open-ended ideas can use an optional local OpenAI-compatible
 chat model: set `VES_DASHBOARD_MODEL_URL` to its **loopback** chat completions

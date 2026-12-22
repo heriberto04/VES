@@ -11,7 +11,9 @@ and export checks. It also runs directly from a terminal without an agent.
   trends and, when configured, the regional YouTube popular-video chart. Select a
   vertical Short or widescreen long-form video, choose a style and caption
   mode, and queue more videos while the current one runs. Keep the server
-  running to process the queue; closing the tab does not stop it.
+  running to process the queue; closing the tab does not stop it. Use
+  **Clear finished jobs** to remove failed and exported entries from the list
+  while keeping their project files.
 - **Script and direction:** develop a viewer promise, hook, early evidence
   and payoff; plan narration-led scenes for the selected orientation.
 - **Production:** synthesize English narration in local VoiceStudio, time the

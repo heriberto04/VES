@@ -8,10 +8,14 @@ const trendEvidence = document.querySelector('#trend-evidence');
 const previews = document.querySelector('#recommendations');
 const connection = document.querySelector('#connection');
 const queue = document.querySelector('#jobs');
+const clearFinished = document.querySelector('#clear-finished');
+const clearStatus = document.querySelector('#clear-status');
 let options;
 let optionsRequest = 0;
 let recommendationTimer;
 let jobsSignature = '';
+let jobsRequest = 0;
+let clearing = false;
 let timers = [];
 let selectedTrend = null;
 let suggestionRequest = 0;
@@ -153,9 +157,12 @@ const statuses = {
 };
 
 async function refreshJobs() {
+  const request = ++jobsRequest;
   try {
     const jobs = await api('/api/jobs');
+    if (request !== jobsRequest) return;
     connection.textContent = '● Local workspace';
+    clearFinished.disabled = clearing || !jobs.some(job => job.clearable);
     const signature = JSON.stringify(jobs);
     if (signature === jobsSignature) return;
     jobsSignature = signature;
@@ -186,9 +193,26 @@ async function refreshJobs() {
     if (jobs.length === 0) queue.append(element('li','Your videos will appear here after you start creating.','empty'));
     refreshTimers();
   } catch {
+    if (request !== jobsRequest) return;
     connection.textContent = '○ Dashboard disconnected';
+    clearFinished.disabled = true;
   }
 }
+
+clearFinished.addEventListener('click',async () => {
+  clearing = true;
+  clearFinished.disabled = true;
+  clearStatus.textContent = 'Clearing finished jobs…';
+  try {
+    const {removed} = await api('/api/jobs/clear-finished',{method:'POST'});
+    clearStatus.textContent = removed === 1 ? 'Cleared 1 job.' : `Cleared ${removed} jobs.`;
+  } catch (error) {
+    clearStatus.textContent = error.message;
+  } finally {
+    clearing = false;
+    await refreshJobs();
+  }
+});
 
 idea.addEventListener('input',() => {
   selectedTrend = null;

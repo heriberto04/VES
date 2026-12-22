@@ -185,6 +185,36 @@ class DashboardTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'already queued'):
                 queue.resume_prepared(job_id)
 
+    def test_clear_finished_preserves_pending_jobs_and_project_files(self):
+        with tempfile.TemporaryDirectory() as path, Dashboard(('127.0.0.1',0),Handler) as server:
+            server.queue=Queue(Path(path))
+            queue=server.queue
+            jobs={}
+            for status in ('failed','done','review','blocked','interrupted','running','queued'):
+                jobs[status]=queue.add(item())
+                queue.update(jobs[status],status,status)
+            output=queue.files(queue.get(jobs['done']))['video']
+            output.parent.mkdir(parents=True)
+            output.write_bytes(b'kept on disk')
+            thread=Thread(target=server.serve_forever,daemon=True)
+            thread.start()
+            base=f'http://127.0.0.1:{server.server_port}'
+            request=Request(base+'/api/jobs/clear-finished',method='POST')
+            try:
+                with self.assertRaises(HTTPError) as error:
+                    urlopen(request,timeout=5)
+                self.assertEqual(error.exception.code,403)
+                request.add_header('Origin',base)
+                with urlopen(request,timeout=5) as response:
+                    self.assertEqual(json.load(response),{'removed':3})
+                self.assertEqual({entry['status'] for entry in queue.listing()},
+                                 {'blocked','interrupted','running','queued'})
+                self.assertEqual(output.read_bytes(),b'kept on disk')
+                self.assertEqual(queue.clear_finished(),0)
+            finally:
+                server.shutdown()
+                thread.join(timeout=5)
+
     def test_prepared_short_and_long_are_distinct(self):
         short,long=(prepared_script(CLOUDS,fmt,'lemo:urban-sketch') for fmt in ('short-form','long-form'))
         self.assertEqual(short['format'],'short-form')

@@ -24,6 +24,7 @@ ASSETS = Path(__file__).resolve().parents[1]/'dashboard'
 PORT = 8768
 FORMATS = ('short-form','long-form')
 CAPTIONS = ('burned','none','selectable')
+CLEARABLE = ('done','review','failed')
 
 
 def brief(data):
@@ -122,11 +123,18 @@ class Queue:
             raise ValueError('This job is already queued, running, or exported.')
         self.wake.set()
 
+    def clear_finished(self):
+        with closing(self.connect()) as db, db:
+            eligible = 'SELECT id FROM jobs WHERE status IN (?,?,?)'
+            db.execute(f'DELETE FROM job_research WHERE job_id IN ({eligible})',CLEARABLE)
+            return db.execute(f'DELETE FROM jobs WHERE id IN ({eligible})',CLEARABLE).rowcount
+
     def listing(self):
         with closing(self.connect()) as db:
             jobs=db.execute("""SELECT * FROM jobs ORDER BY (status!='running'), (status!='queued'),
                             CASE WHEN status='queued' THEN created ELSE -created END""").fetchall()
-        return [dict(job, files={key:f"/job/{job['id']}/{key}" for key,path in self.files(job).items()
+        return [dict(job, clearable=job['status'] in CLEARABLE,
+                     files={key:f"/job/{job['id']}/{key}" for key,path in self.files(job).items()
                                 if path.is_file() and (key=='log' or job['status'] in ('done','review')) and
                                 (key!='subtitles' or job['captions']!='none')}) for job in jobs]
 
@@ -283,6 +291,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.allowed(post=True):
             self.respond(403,{'error':'Requests must come from this dashboard.'})
+            return
+        if self.path=='/api/jobs/clear-finished':
+            self.respond(200,{'removed':self.server.queue.clear_finished()})
             return
         if match := re.fullmatch(r'/api/jobs/([a-f0-9]{32})/resume',self.path):
             try:
