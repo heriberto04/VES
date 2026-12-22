@@ -167,6 +167,45 @@ function refreshTimers() {
   }
 }
 
+function copyButton(label, text) {
+  const button = element('button',label,'copy');
+  button.type = 'button';
+  button.addEventListener('click',async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      document.body.append(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    button.textContent = 'Copied';
+    setTimeout(() => { button.textContent = label; },1600);
+  });
+  return button;
+}
+
+function publishBlock(publish) {
+  const block = element('div',null,'publish');
+  const head = element('div',null,'publish-head');
+  head.append(element('small','Publish title — SEO'),copyButton('Copy title',publish.title));
+  block.append(head,element('strong',publish.title));
+  if (publish.description) {
+    const row = element('div',null,'publish-row');
+    row.append(element('p',publish.description),copyButton('Copy description',publish.description));
+    block.append(row);
+  }
+  if (publish.tags?.length) {
+    const tags = publish.tags.join(', ');
+    const row = element('div',null,'publish-row');
+    row.append(element('small',tags),copyButton('Copy tags',tags));
+    block.append(row);
+  }
+  return block;
+}
+
 const statuses = {
   queued:'Queued',running:'Creating',done:'Complete',review:'Exported · review needed',
   blocked:'Needs preparation',failed:'Failed',interrupted:'Interrupted'
@@ -194,6 +233,7 @@ async function refreshJobs() {
       timers.push([timer,job]);
       meta.append(element('span',statuses[job.status] || job.status),timer);
       item.append(meta,element('p',job.stage));
+      if (job.publish?.title) item.append(publishBlock(job.publish));
       if (job.status === 'blocked' || job.status === 'failed' || job.status === 'interrupted') {
         const retry = element('button','Retry job');
         retry.type = 'button';

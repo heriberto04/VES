@@ -196,7 +196,13 @@ review needed"** it finished successfully — that state means automated checks
 ran and editorial review is yours. Your MP4 is
 `projects/<job>/output/final-short-form.mp4` (or `final-long-form.mp4`),
 alongside the editable script, storyboard, narration, captions and quality
-reports.
+reports. Every finished video also gets an **SEO publish title** — keyword
+first, curiosity hook, honest, ≤60 characters — written by the same AI
+authoring step that drafts the script (no extra service). The job card shows
+the title, a short keyword description and tags, each with a copy button;
+they persist in `output/publish.json`, a copy of the MP4 named after the
+title (e.g. `why-solar-panels-still-work-on-cloudy-days.mp4`) sits beside
+the canonical file, and the dashboard download uses that name.
 
 > 💡 **No writing model handy?** Enter the prepared topic
 > **"Why Solar Panels Still Work on Cloudy Days"** (exact text) with style **Auto**
