@@ -60,7 +60,11 @@ OpenCode's existing sign-in. VoiceStudio narration, artwork drawing and video
 encoding stay local. A separate local model is not required. To use a local
 authoring endpoint instead, set `VES_DASHBOARD_MODEL_URL` and
 `VES_DASHBOARD_MODEL`. Use `VES_OPENCODE_EXECUTABLE` only if the dashboard
-cannot discover the V2 CLI.
+cannot discover the V2 CLI. If the workspace default model keeps returning
+errors (for example a saturated free model answering HTTP 503) even after
+switching models in the OpenCode UI, pin the authoring model explicitly with
+`VES_OPENCODE_MODEL=provider/model` before starting the dashboard; transient
+5xx responses are retried automatically and then fall back to the default.
 The author uses the [scriptwriting playbook](scriptwriting.md) and saves the
 viewer promise, opening, first useful information and payoff in the script's
 `retention` notes. The quoted beats must be present in the spoken draft;

@@ -120,7 +120,7 @@ def retention_notes(result, narration):
     return notes
 
 
-def draft(topic, fmt, style, evidence=None, workspace=None, sources=None, media=None, chart=None):
+def draft(topic, fmt, style, evidence=None, workspace=None, sources=None, media=None, chart=None, progress=None):
     prepared=prepared_script(topic,fmt,style)
     if prepared is not None:
         prepared['publish']=normalize_publish(prepared.get('publish'),topic,prepared)
@@ -183,12 +183,18 @@ def draft(topic, fmt, style, evidence=None, workspace=None, sources=None, media=
             request['vectorInstructions']=(SCRIPTS.parent/'references'/'vector-scenes.md').read_text(encoding='utf-8')
             request['styleDirection']=STYLES[style]
         if url:
-            result=request_local_json(request,url,model,system=system,timeout=240)
+            result=request_local_json(request,url,model,system=system,timeout=240,progress=progress)
         else:
             result=request_opencode_json(request,system,workspace or Path.cwd(),
-                                         os.environ.get('VES_OPENCODE_SESSION') or os.environ.get('OPENCODE_SESSION_ID'))
+                                         os.environ.get('VES_OPENCODE_SESSION') or os.environ.get('OPENCODE_SESSION_ID'),
+                                         progress=progress)
     except (OSError,ValueError,KeyError,TypeError,subprocess.TimeoutExpired) as exc:
-        raise NeedsPreparation(f'AI authoring could not draft this idea: {exc}') from exc
+        # Authoring errors already explain cause + next step in plain
+        # language; don't bury them behind a generic prefix.
+        message=str(exc)
+        if not message.startswith(('The AI model','The local AI model','OpenCode')):
+            message=f'AI authoring could not draft this idea: {message}'
+        raise NeedsPreparation(message) from exc
     beats=result.get('sections') if isinstance(result,dict) else None
     if not isinstance(beats,list) or not 1<=len(beats)<=80:
         raise NeedsPreparation('The local model did not return a usable section list.')
@@ -226,7 +232,7 @@ def draft(topic, fmt, style, evidence=None, workspace=None, sources=None, media=
     return script
 
 
-def authored_style_storyboard(script, project, fmt, selection):
+def authored_style_storyboard(script, project, fmt, selection, progress=None):
     """Fill a renderer's scene contract without rewriting saved narration."""
     from lemo_contracts import STYLE_CONTRACTS
     from lemo_direction import BLUEPRINT_LAYERS, BRICK_COLORS, chart_model, validate_brick_assembly, validate_model
@@ -557,8 +563,8 @@ def authored_style_storyboard(script, project, fmt, selection):
         }
         for attempt in range(2):
             try:
-                reply=(request_local_json(request,url,model,system=system,timeout=240) if url and model
-                       else request_opencode_json(request,system,workspace,session))
+                reply=(request_local_json(request,url,model,system=system,timeout=240,progress=progress) if url and model
+                       else request_opencode_json(request,system,workspace,session,progress=progress))
                 scenes=reply['scenes']
                 if not isinstance(scenes,list) or len(scenes)!=len(batch):
                     raise ValueError(str(reply.get('error') or 'Return one scene for each requested beat')[:300])
@@ -672,7 +678,7 @@ def run_job(job, update, project):
         try:
             source_path=project/'research'/'sources.json'
             sources=lemo_styles.read_json(source_path) if source_path.is_file() else None
-            script = draft(topic,fmt,style,evidence,project.parent.parent,sources,media,chart)
+            script = draft(topic,fmt,style,evidence,project.parent.parent,sources,media,chart,progress=update)
         except NeedsPreparation as exc:
             blockers.append(str(exc))
         else:
@@ -693,7 +699,7 @@ def run_job(job, update, project):
             script=lemo_styles.read_json(script_path)
             if chart is not None:
                 script['chart']=chart
-            storyboard=authored_style_storyboard(script,project,fmt,{'primary':style,'styles':[style]})
+            storyboard=authored_style_storyboard(script,project,fmt,{'primary':style,'styles':[style]},progress=update)
             lemo_styles.store(storyboard_path,json.dumps(storyboard,ensure_ascii=False,indent=2).encode('utf-8'))
         except (NeedsPreparation,OSError,ValueError,TypeError,KeyError,subprocess.TimeoutExpired) as exc:
             with log_path.open('a',encoding='utf-8') as log:
