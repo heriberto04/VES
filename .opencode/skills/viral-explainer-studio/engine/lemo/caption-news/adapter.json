@@ -3,11 +3,15 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "palette": ["#17202a", "#ffffff", "#ffe052"],
-  "validatedModuleSha256": "4c0387a35769debf28681d9df1b681b91b62210e71f1d4475d999ae179b172ce",
+  "palette": [
+    "#17202a",
+    "#ffffff",
+    "#ffe052"
+  ],
+  "validatedModuleSha256": "cc330df32fc82c22fe7b5b93667c8c798634f3be8f1d3aa21b5f18d7a959872e",
   "validation": {
     "project": "projects/ves-caption-news-validation",
-    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with a credited NASA still, an animated crop encoded as WebM, an evidence highlight and burned subtitle cues. Inspected encoded text and credit."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
   },
   "limitation": "Requires credited local evidence. Supports photos, silent WebM excerpts and highlighted document images; beat-scored editing and animated figures are not implemented."
 }

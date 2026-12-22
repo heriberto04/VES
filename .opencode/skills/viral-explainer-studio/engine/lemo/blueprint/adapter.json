@@ -3,11 +3,15 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "palette": ["#173b70", "#e7f0f9", "#94b8df"],
-  "validatedModuleSha256": "8b6bf3982a163d16c5864d5e3f6772a34e115517a5fc972a64bdf87ff48caf64",
+  "palette": [
+    "#173b70",
+    "#e7f0f9",
+    "#94b8df"
+  ],
+  "validatedModuleSha256": "383d607e6c6e083e910681b570b2bbac96ad69492c9f7c77bb36449f26c478a0",
   "validation": {
     "project": "projects/ves-blueprint-validation",
-    "media": "Encoded and decoded a two-figure pulley fixture at 1080x1920 and 1920x1080 with burned subtitle cues and reviewed encoded samples."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
   },
   "limitation": "Authored schematic plates with layered drafting marks. Style-specific audio, animated mechanisms and a continuous sheet across figures are not implemented."
 }

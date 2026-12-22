@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#4f7cff",
+    "accent": "#ff8a3d",
+    "soft": "#2fbf71"
+  },
+  "limitation": "Illustrative minimal app window (sidebar, serif headline, prompt bar with typed note) where a cursor travels between element UI cards, clicking with ripple and check badges. Generic invented UI only; never fakes a real product screen.",
+  "validatedModuleSha256": "143e5b78a69872c51ebf595730eb423e97167e3e6ae1b304b4478e49a4cb744d",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

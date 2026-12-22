@@ -20,7 +20,7 @@
       const dx=((b[0]-a[0])*v+(c[0]-b[0])*t)*w;
       const dy=((b[1]-a[1])*v+(c[1]-b[1])*t)*h;
       const length=Math.hypot(dx,dy)||1;
-      const radius=stroke.width*unit*(.12+.42*Math.sin(Math.PI*t)**.73)
+      const radius=stroke.width*unit*(.04+.5*Math.sin(Math.PI*t)**1.15)
         *(.86+.28*hash(seed+i));
       return {x,y,rx:-dy/length*radius,ry:dx/length*radius};
     });
@@ -68,18 +68,32 @@
     edge.addColorStop(0,'#fff0');edge.addColorStop(1,'#9e825d29');
     ctx.fillStyle=edge;ctx.fillRect(0,0,w,h);
     ctx.fillStyle=ctx.createPattern(grain,'repeat');ctx.fillRect(0,0,w,h);
-    const width=w*.87,height=h*(vertical?.49:.53),top=h*.13;
+    /* authored 0-100 coordinates are square: keep the sheet near-square
+       (capped ratio) so a unified painting is not squashed flat in
+       landscape, and scale it up to fill the stage height */
+    const height=h*(vertical?.66:.7);
+    const width=Math.min(w*.9,height*(vertical?.94:1.14));
+    const top=h*(vertical?.09:.07);
     function sheet(item,x,phase){
-      ctx.save();ctx.translate(x+w*.062,top);
+      ctx.save();ctx.translate(x+(w-width)/2,top);
       ctx.globalCompositeOperation='multiply';
       for(const [i,stroke] of item.lemo.strokes.entries()){
         brush(ctx,stroke,width,height,smooth((phase-i/item.lemo.strokes.length*.47)/.28),523*i+43);
       }
       ctx.globalCompositeOperation='source-over';
-      ctx.fillStyle=ink;ctx.font=`italic ${u*.039}px Georgia, serif`;
+      ctx.fillStyle=ink;ctx.font=`italic 600 ${u*.044}px Georgia, serif`;
       if(phase>.57){
-        ctx.fillText(item.title,0,h*(vertical?.51:.545),w*.65);
-        ctx.fillStyle='#a63228';ctx.fillRect(0,h*(vertical?.53:.565),u*.021,u*.023);
+        /* title + seal registered together at the sheet's lower edge */
+        ctx.fillText(item.title,0,height+u*.08,w*.72);
+        const tw=Math.min(ctx.measureText(item.title).width,w*.72);
+        ctx.fillStyle='#a63228';
+        ctx.fillRect(tw+u*.025,height+u*.045,u*.03,u*.036);
+        ctx.strokeStyle='rgba(242,236,222,.9)';ctx.lineWidth=Math.max(1,u*.003);ctx.lineCap='round';
+        const sx=tw+u*.025,sy=height+u*.045;
+        ctx.beginPath();
+        ctx.moveTo(sx+u*.007,sy+u*.012);ctx.lineTo(sx+u*.023,sy+u*.012);
+        ctx.moveTo(sx+u*.015,sy+u*.006);ctx.lineTo(sx+u*.015,sy+u*.03);
+        ctx.stroke();
       }
       ctx.restore();
     }

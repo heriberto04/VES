@@ -26,11 +26,11 @@
     else{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
   }
 
-  function lead(ctx,x,y,scale,lift,emphasis,side){
-    ctx.save();ctx.translate(x,y);ctx.scale(side,1);ctx.rotate(-.34);
+  function lead(ctx,x,y,scale,lift,emphasis,bodyAngle){
+    ctx.save();ctx.translate(x,y);ctx.rotate(bodyAngle);
     ctx.scale(scale,scale);
     ctx.fillStyle=`rgba(72,48,32,${.18-lift*.09})`;
-    ctx.beginPath();ctx.ellipse(88,14+lift*21,91,10+lift*7,0,0,2*Math.PI);ctx.fill();
+    ctx.beginPath();ctx.ellipse(88,10+lift*16,84,8+lift*6,0,0,2*Math.PI);ctx.fill();
     ctx.translate(0,-lift*25);
     const c=emphasis?red:blue;
     const body=ctx.createLinearGradient(0,-18,0,20);
@@ -46,7 +46,7 @@
     const m=scene.lemo,V=H>W,s=Math.min(W/(V?850:1400),H/670);
     ctx.fillStyle=graphPaper(ctx);ctx.fillRect(0,0,W,H);
     const left=W*(V?.15:.135),right=W*(V?.86:.87);
-    const top=H*(V?.32:.31),bottom=H*(V?.614:.716);
+    const top=H*(V?.30:.30),bottom=H*(V?.76:.76);
     const width=right-left,height=bottom-top;
     const minX=m.points[0][0],maxX=m.points.at(-1)[0], [minY,maxY]=m.range;
     const locate=([x,y])=>[left+(x-minX)/(maxX-minX)*width,bottom-(y-minY)/(maxY-minY)*height];
@@ -55,16 +55,32 @@
     ctx.fillStyle=ink;ctx.font=`bold ${Math.round((V?57:58)*s)}px Georgia`;
     wrapLines(ctx,scene.title,W*.82,2).forEach((line,i)=>ctx.fillText(line,W*.09,H*.159+i*59*s));
     ctx.font=`${Math.round(23*s)}px Consolas`;
-    for(let i=0;i<=4;i++){
-      const y=top+i*height/4;
-      path(ctx,[[left,y],[right,y]],i===4?'#695850':'#c9bdab',i===4?2*s:s);
+    /* nice-number ticks: gridlines land on readable values, and bar
+       categories are labelled under their own bars */
+    const niceStep=(span,allow25=true)=>{const raw=span/4,mag=Math.pow(10,Math.floor(Math.log10(raw)));
+      return (allow25?[1,2,2.5,5,10]:[1,2,5,10]).map(k=>k*mag).find(k=>k>=raw)||10*mag;};
+    const fmt=v=>String(Math.round(v*100)/100);
+    const yStep=niceStep(maxY-minY);
+    for(let v=Math.ceil(minY/yStep)*yStep;v<=maxY+1e-9;v+=yStep){
+      const y=bottom-(v-minY)/(maxY-minY)*height;
+      path(ctx,[[left,y],[right,y]],Math.abs(v)<1e-9?'#695850':'#c9bdab',Math.abs(v)<1e-9?2*s:s);
       ctx.textAlign='right';ctx.fillStyle=ink;
-      const value=maxY-i*(maxY-minY)/4;
-      ctx.fillText(Number(value.toPrecision(4)),left-10*s,y+7*s);
-      const x=left+i*width/4;
-      path(ctx,[[x,bottom],[x,bottom+6*s]],ink,1.4*s);
-      ctx.textAlign='center';
-      ctx.fillText(Number((minX+i*(maxX-minX)/4).toPrecision(4)),x,bottom+31*s);
+      ctx.fillText(fmt(v),left-10*s,y+7*s);
+    }
+    path(ctx,[[left,bottom],[right,bottom]],'#695850',2*s);
+    if(m.chartType==='bars'){
+      const slot=width/Math.max(1,m.points.length);
+      ctx.textAlign='center';ctx.fillStyle=ink;
+      m.points.forEach((pt,i)=>ctx.fillText(fmt(pt[0]),left+slot*(i+.5),bottom+31*s));
+    }else{
+      const xStep=niceStep(maxX-minX,!(Number.isInteger(minX)&&maxX-minX>=5));
+      ctx.fillStyle=ink;
+      for(let v=Math.ceil(minX/xStep)*xStep;v<=maxX+1e-9;v+=xStep){
+        const x=left+(v-minX)/(maxX-minX)*width;
+        path(ctx,[[x,bottom],[x,bottom+6*s]],ink,1.4*s);
+        ctx.textAlign=v<=minX+xStep/2?'left':v>=maxX-xStep/2?'right':'center';
+        ctx.fillText(fmt(v),x,bottom+31*s);
+      }
     }
     path(ctx,[[left,top],[left,bottom]],ink,2*s);
     ctx.textAlign='left';
@@ -79,29 +95,52 @@
       points.push([lerp(x,nx,position-current),lerp(y,ny,position-current)]);
     }
     ctx.lineJoin='round';ctx.lineCap='round';
-    path(ctx,points,blue,3.15*s);
+    if(m.chartType==='bars'){
+      const zeroY=bottom-(Math.max(minY,Math.min(0,maxY))-minY)/(maxY-minY)*height;
+      const slot=width/Math.max(1,m.points.length);
+      for(let i=0;i<=current;i++){
+        const [,y]=locate(m.points[i]);
+        const x=left+slot*(i+.5);
+        const grow=i===current&&current<m.through?(position-current):1;
+        const topY=zeroY+(y-zeroY)*Math.max(.04,grow);
+        ctx.fillStyle=i===m.through?red:blue;
+        ctx.fillRect(x-slot*.32,Math.min(topY,zeroY),slot*.64,Math.abs(zeroY-topY));
+        ctx.strokeStyle=ink;ctx.lineWidth=1.2*s;
+        ctx.strokeRect(x-slot*.32,Math.min(topY,zeroY),slot*.64,Math.abs(zeroY-topY));
+      }
+    } else {
+      path(ctx,points,blue,3.15*s);
+    }
     for(let i=0;i<=current;i++){
-      const [x,y]=points[i];
+      const [px2,y]=points[i];
+      const x=m.chartType==='bars'?left+(width/Math.max(1,m.points.length))*(i+.5):px2;
       const emphasis=i===m.through;
       const radius=(emphasis?8:5.4)*s;
       ctx.beginPath();ctx.arc(x,y,radius,0,2*Math.PI);
       ctx.fillStyle=emphasis?red:'#dee7e8';ctx.fill();
       ctx.strokeStyle=ink;ctx.lineWidth=1.35*s;ctx.stroke();
     }
-    const [x,y]=points.at(-1);
-    if(p<.83 && (m.from!==m.through||m.through===0)) lead(ctx,x,y,s*(V?.71:.87),Math.sin(Math.PI*((position-current)||p))*.65,
-      current>=m.through,x>(left+right)/2?-1:1);
+    const [pxEnd,y]=points.at(-1);
+    const x=m.chartType==='bars'?left+(width/Math.max(1,m.points.length))*(current+.5):pxEnd;
+    if(p<.83 && (m.from!==m.through||m.through===0)){
+      /* body held above the tip, leaning away from the nearest edge */
+      const bodyAngle=x>(left+right)/2?Math.PI+.65:-.65;
+      lead(ctx,x,y,s*(V?.5:.62),Math.sin(Math.PI*((position-current)||p))*.5,
+        current>=m.through,bodyAngle);
+    }
     if(current===m.through){
       const align=x>left+width*.53?-1:1;
       const above=y>top+54*s;
-      const noteY=y+(above?-43:45)*s;
+      const noteY=y+(above?-60:45)*s;
       path(ctx,[[x+align*10*s,y],[x+align*24*s,noteY+7*s],[x+align*56*s,noteY+7*s]],red,1.3*s);
       ctx.fillStyle=red;ctx.font=`italic ${Math.round(29*s)}px Georgia`;
       ctx.textAlign=align<0?'right':'left';
-      ctx.fillText(`${m.points[current][0]} → ${m.points[current][1]}`,x+align*58*s,noteY,width*.45);
+      ctx.lineWidth=4*s;ctx.strokeStyle='rgba(246,241,230,.92)';ctx.lineJoin='round';
+      ctx.strokeText(`${m.points[current][0]} → ${m.points[current][1]}`,x+align*58*s,noteY);
+      ctx.fillText(`${m.points[current][0]} → ${m.points[current][1]}`,x+align*58*s,noteY);
     }
     ctx.textAlign='left';ctx.fillStyle='#68533d';ctx.font=`italic ${Math.round(22*s)}px Georgia`;
-    const sourceY=H*(V?.875:.96);
+    const sourceY=H*(V?.905:.945);
     path(ctx,[[W*.09,sourceY-31*s],[W*.91,sourceY-31*s]],'#bbab96',s);
     wrapLines(ctx,m.source,W*.82,2).forEach((line,i)=>ctx.fillText(line,W*.09,sourceY+i*24*s));
     const labels=[{x:W*.09,y:H*.074,w:W*.82,h:H*.19},

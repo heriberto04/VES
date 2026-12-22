@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#4dd8ff",
+    "accent": "#ff5d8f",
+    "soft": "#ffe14d"
+  },
+  "limitation": "Hollow glowing tube outlines on a sign panel over brick, second tube flickers, wet-ground reflections and puddle streaks. Tubes follow filled-silhouette rims rather than true single-stroke bent tubing, so thin shapes read thicker than real neon.",
+  "validatedModuleSha256": "b256a55d6e8e8d50c5b5dc63472666760287a1ea2b19c0c942b9553772ca0690",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

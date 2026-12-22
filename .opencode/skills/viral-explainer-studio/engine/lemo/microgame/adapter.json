@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#2ec4b6",
+    "accent": "#ff3860",
+    "soft": "#ffd23f"
+  },
+  "limitation": "Purple stage with framed game screen, huge instruction marquee, draining segmented timer bar, lives icons, confetti and OK! stamp. Game pieces are procedural pictograms; no actual playable microgame logic.",
+  "validatedModuleSha256": "ae5a34170cc91c82f79af4f1523d87261e72cac478255837ee1172adc51d0f0f",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

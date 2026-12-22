@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": [
+    "#f3ead8",
+    "#1d1a16",
+    "#c1272d",
+    "#1f4e79",
+    "#e8b64c"
+  ],
+  "limitation": "Case-file exhibit frame with Ben-Day halftone shading, misregistered headline and rubber stamp. Photographic exhibits and mugshot height-chart staging are not implemented.",
+  "validatedModuleSha256": "d0119f90de4f4eb834cf9e6d3673bf4cea6c0de2a4f307641192b369abaa1e4c",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

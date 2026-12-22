@@ -67,12 +67,15 @@
   function bloom(ctx, x, y, rx, ry, pigment, seed, alpha) {
     ctx.save();
     ctx.fillStyle = pigment;
-    for (let layer = 0; layer < 3; layer++) {
-      ctx.globalAlpha = alpha / 3;
+    /* wet edge first: a larger, fainter halo so blooms pool into the
+       paper instead of ending in a hard disc edge */
+    for (let layer = 0; layer < 4; layer++) {
+      const grow = [1.22, 1.08, .97, .86][layer];
+      ctx.globalAlpha = alpha * [.16, .3, .34, .3][layer];
       ctx.beginPath();
       for (let i = 0; i <= 36; i++) {
         const angle = i / 36 * 2 * Math.PI;
-        const ripple = .9 + .15 * hash(seed + i % 36 * 3 + layer);
+        const ripple = (.88 + .2 * hash(seed + i % 36 * 3 + layer)) * grow;
         ctx.lineTo(x + Math.cos(angle) * rx * ripple, y + Math.sin(angle) * ry * ripple);
       }
       ctx.fill();
@@ -94,7 +97,7 @@
   }
 
   function oak(ctx, t, reveal, closing) {
-    bloom(ctx, 0, 157, 315, 38, moss, 22, .45);
+    bloom(ctx, 0, 157, 330, 34, moss, 22, .3);
     roots(ctx, 0, 155, 225, reveal);
     brush(ctx, [0, 163], [-24, -9], [7, -131], 70, bark, reveal, 37, .92);
     brush(ctx, [-8, 153], [-24, 11], [-5, -104], 16, clay, reveal, 411);
@@ -122,13 +125,14 @@
   }
 
   function rootPlate(ctx, t, reveal) {
-    bloom(ctx, 0, 55, 370, 215, clay, 78, .36);
-    brush(ctx, [-308, -95], [0, -118], [308, -102], 44, moss, reveal, 22, .48);
-    brush(ctx, [14, -25], [-18, -114], [8, -234], 85, bark, reveal, 37, .85);
-    roots(ctx, 10, -57, 313, reveal);
+    bloom(ctx, 0, 62, 302, 172, clay, 78, .36);
+    /* ground surface band meets the trunk base instead of floating past it */
+    brush(ctx, [-262, -52], [0, -66], [262, -56], 40, moss, reveal, 22, .5);
+    brush(ctx, [10, -38], [-16, -128], [6, -238], 92, bark, reveal, 37, .85);
+    roots(ctx, 8, -48, 272, reveal);
     for (let i = 0; i < 18; i++) {
-      const x = (hash(i + 100) - .5) * 596;
-      const y = 44 + hash(i + 151) * 175;
+      const x = (hash(i + 100) - .5) * 500;
+      const y = 30 + hash(i + 151) * 150;
       bloom(ctx, x, y, 5, 3, bark, i, reveal * .36);
     }
     for (let i = 0; i < 8; i++) {
@@ -168,16 +172,16 @@
   }
 
   function buds(ctx, t, reveal) {
-    const extension = smooth((t - 1.1) / 2.9);
+    const extension = Math.max(smooth((t - 1.1) / 2.9), smooth((reveal - .55) / .45) * .8);
     const tip = [-38 + 44 * extension, -117 - 100 * extension];
     const stem = smooth(reveal / .68);
     const branch = smooth((reveal - .46) / .54);
     const bud = smooth((stem - .84) / .16);
-    brush(ctx, [-177, 207], [-111, -25], [-38, -117], 59, bark, stem, 31, .91);
-    brush(ctx, [-121, 43], [10, 27], [162, -64], 35, bark, branch, 76, .82);
-    brush(ctx, [-38, -117], [-28, -156], tip, 17, moss, bud, 18, .86);
-    bloom(ctx, tip[0], tip[1], 15, 24, '#a4984a', 22, bud * .92);
-    bloom(ctx, 160, -66, 21, 16, '#a4984a', 44, smooth((branch - .85) / .15) * .88);
+    brush(ctx, [-177, 207], [-111, -25], [-38, -117], 64, bark, stem, 31, .91);
+    brush(ctx, [-121, 43], [10, 27], [162, -64], 42, bark, branch, 76, .82);
+    brush(ctx, [-38, -117], [-28, -156], tip, 20, moss, bud, 18, .86);
+    bloom(ctx, tip[0], tip[1], 21, 32, '#a4984a', 22, bud * .92);
+    bloom(ctx, 162, -64, 28, 21, '#a4984a', 44, smooth((branch - .85) / .15) * .88);
     brush(ctx, tip, [tip[0] - 64, tip[1] + 77], [tip[0] - 100, tip[1] + 18],
       44, moss, extension, 133, .66);
     brush(ctx, tip, [tip[0] + 46, tip[1] + 64], [tip[0] + 102, tip[1] + 12],
@@ -186,7 +190,7 @@
 
   function rings(ctx, t, reveal) {
     const growth = smooth((t - 1.2) / 2.5);
-    const edge = 198 + growth * 21;
+    const edge = 224 + growth * 22;
     bloom(ctx, 0, 8, edge + 16, (edge + 16) * .89, bark, 139, reveal * .95);
     bloom(ctx, 0, 1, edge + 3, (edge + 3) * .89, '#d1a173', 139, reveal);
     for (let i = 8; i > 0; i--) {
@@ -216,7 +220,7 @@
     const portrait = height > width;
     const {view, note} = scene.lemo;
     const painted = view === 'painted';
-    const size = Math.min(width * .00115, height * .00128);
+    const size = Math.min(width * .00132, height * .0014);
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, width, height);
     const edge = ctx.createRadialGradient(width / 2, height / 2, width * .19, width / 2, height / 2, height * .72);
@@ -228,7 +232,7 @@
     ctx.fillRect(0, 0, width, height);
 
     const centerX = width * (portrait ? .50 : .65);
-    const centerY = height * (portrait ? .48 : .52);
+    const centerY = height * (portrait ? (painted ? .44 : .48) : .52);
     ctx.save();
     ctx.translate(centerX, centerY);
     const camera = Math.min(size, painted && !portrait ? width * .00077 : size) * (1 + progress * .032);
@@ -239,7 +243,7 @@
       const strokes = scene.lemo.strokes;
       for (const [i, stroke] of strokes.entries()) {
         const visible = smooth((progress - i / strokes.length * .48) / .34);
-        const [a, control, b] = stroke.points.map(([x, y]) => [(x - 50) * 6.2, (y - 50) * 4.6]);
+        const [a, control, b] = stroke.points.map(([x, y]) => [(x - 50) * 5.3, (y - 50) * 5.3]);
         brush(ctx, a, control, b, stroke.width * 4, stroke.pigment, visible, 53 * i, .76);
       }
     } else {

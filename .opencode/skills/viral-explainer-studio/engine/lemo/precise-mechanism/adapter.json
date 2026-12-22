@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#e8a812",
+    "accent": "#1d8a7a",
+    "soft": "#2b4acb",
+    "deep": "#5a5148"
+  },
+  "limitation": "Color-coded toothed gears with spokes and index marks rotating at radius-true ratios in alternating directions on a screwed mounting plate, with ratio readout. Tooth profiles are trapezoidal approximations and meshing phase is approximate, not involute-accurate.",
+  "validatedModuleSha256": "2a6369b2864bbee80618581559dacd61d4b5641474dc679ab85dee1c535ede60",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

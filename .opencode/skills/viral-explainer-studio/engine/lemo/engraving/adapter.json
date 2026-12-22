@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#2e2620",
+    "accent": "#6b543a",
+    "soft": "#9a8468"
+  },
+  "limitation": "Ivory plate with plate mark, cross-hatch tone fields, circular detail insets and caption line (extras.caption); hatching is a uniform procedural field, not burin linework following form, and subjects are pictograms, not engraved illustration.",
+  "validatedModuleSha256": "6eb2508aa12bd562a497a2571d5643c91c50c1f2168c9fd2ed630c45a92875dd",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

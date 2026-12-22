@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#160a14",
+    "accent": "#2b0f22",
+    "soft": "#160a14"
+  },
+  "limitation": "Sunset gradient with sinking sun, bird silhouettes, black elements bouncing on a beat with horizon reflections and contact shadows. Choreographed pose-to-pose dance animation is approximated by bounce and tilt of static silhouettes.",
+  "validatedModuleSha256": "9737431b3399e4bd1189c9969b02bb9e15f54a6d3a836f1cc7a1bdb28ee740fb",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

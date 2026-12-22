@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": [
+    "#f7f9fb",
+    "#15171a",
+    "#ff5a1f",
+    "#2e4a62"
+  ],
+  "limitation": "Backlit slide/negative frames with catalogue numbers and a descending loupe that enlarges the middle object. Real archive photography and negative-to-positive inversion are not implemented.",
+  "validatedModuleSha256": "0c74a80fec0ced6050afa3d6750d3d1bfcffb6c34e69f0b2e303384aefe1c88e",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

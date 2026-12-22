@@ -60,6 +60,13 @@ verified in this audit.
 Subtitles are separate SRT/VTT sidecars and, when present, are also embedded as
 a selectable MP4 subtitle track. Use `--burn-subtitles` to also draw them in
 conservative screen-safe margins; player positioning of selectable text varies.
+Burned captions use a bundled local font matched to the video style (serif for
+documentary looks, pixel for retro games, marker for sketch styles, and so
+on). `--caption-font auto` (the default in `produce.py` and `render_video.py`,
+and the dashboard's Caption font picker) follows each scene's style; pass a
+font id such as `typewriter` or `elegant-script` to override. The catalog and
+per-style mapping live in `templates/caption-fonts.json`; fonts and licenses
+are under `assets/fonts/` (see `FONTS.md` there). No web font is ever loaded.
 Default timing is an estimate within each measured narration segment, not
 word alignment. Use `sync_subtitles.py --output-dir PATH` to avoid overwriting
 existing sidecars. The render timeline may also use word-proportional estimated

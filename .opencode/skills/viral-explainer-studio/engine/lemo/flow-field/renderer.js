@@ -18,7 +18,7 @@
     const cached=paths.get(model);
     if(cached?.aspect===aspect)return cached.traces;
     const width=aspect*2.65, boundY=2.65, step=.064;
-    const spacing=.22, rows=Math.ceil(boundY/spacing),columns=Math.ceil(width/spacing);
+    const spacing=aspect>1.4?.44:.34, rows=Math.ceil(boundY/spacing),columns=Math.ceil(width/spacing);
     const traces=[];
     function advance(x,y,direction){
       const [u,v]=velocity(model,x,y),speed=Math.hypot(u,v);
@@ -52,7 +52,7 @@
   }
   VES.registerStyle('lemo:flow-field',{draw(ctx,w,h,scene,t,progress){
     const m=scene.lemo,u=Math.min(w,h),vertical=h>w;
-    const y=h*.24,plotH=h*(vertical?.40:.46),x=w*.073,plotW=w*.854;
+    const y=h*(vertical?.21:.225),plotH=h*(vertical?.545:.53),x=w*.073,plotW=w*.854;
     const scale=plotH/5.3*(1+progress*.10);
     const map=([a,b])=>[w/2+a*scale,y+plotH/2-b*scale];
     const traces=integrate(m,plotW/plotH);
@@ -65,33 +65,76 @@
     for(const trace of traces){
       const {points,flight,phase,band}=trace;
       ctx.strokeStyle=ramp[band];
-      ctx.globalAlpha=.20;
-      ctx.lineWidth=u*.0008;
+      ctx.globalAlpha=.5;
+      ctx.lineWidth=u*.0017;
       ctx.beginPath();
       for(const point of points)ctx.lineTo(...map(point));
       ctx.stroke();
       const span=flight.at(-1);
       const until=(t*.52/span+phase)%1*span;
       const since=until-.16;
-      ctx.globalAlpha=.78;
-      ctx.lineWidth=u*.0016;
-      ctx.beginPath();
-      let started=false;
-      for(let i=0;i<points.length;i++){
-        if(flight[i]>=since && flight[i]<=until){
-          const point=map(points[i]);
-          if(!started)ctx.moveTo(...point);
-          else ctx.lineTo(...point);
-          started=true;
+      ctx.globalAlpha=.95;
+      ctx.lineWidth=u*.0034;
+      const atFlight=f=>{
+        if(f<=flight[0])return map(points[0]);
+        for(let i=1;i<points.length;i++)if(flight[i]>=f){
+          const k=(f-flight[i-1])/Math.max(1e-9,flight[i]-flight[i-1]);
+          return map([points[i-1][0]+(points[i][0]-points[i-1][0])*k,
+                      points[i-1][1]+(points[i][1]-points[i-1][1])*k]);
         }
+        return map(points.at(-1));
+      };
+      ctx.beginPath();
+      ctx.moveTo(...atFlight(Math.max(since,flight[0])));
+      for(let i=0;i<points.length;i++)
+        if(flight[i]>since && flight[i]<until)ctx.lineTo(...map(points[i]));
+      const head=atFlight(Math.min(until,flight.at(-1)));
+      ctx.lineTo(...head);
+      ctx.stroke();
+      if(trace.phase<.22){
+        const tail=atFlight(Math.max(flight[0],Math.min(until,flight.at(-1))-.045));
+        const ang=Math.atan2(head[1]-tail[1],head[0]-tail[0]);
+        const ah=u*.009;
+        ctx.beginPath();
+        ctx.moveTo(head[0]+Math.cos(ang)*ah,head[1]+Math.sin(ang)*ah);
+        ctx.lineTo(head[0]+Math.cos(ang+2.65)*ah,head[1]+Math.sin(ang+2.65)*ah);
+        ctx.lineTo(head[0]+Math.cos(ang-2.65)*ah,head[1]+Math.sin(ang-2.65)*ah);
+        ctx.closePath();ctx.fillStyle=ramp[band];ctx.fill();
       }
-      if(started)ctx.stroke();
     }
     ctx.globalAlpha=1;
     if(m.field==='cylinder'){
-      ctx.beginPath();ctx.arc(...map([0,0]),m.radius*scale,0,Math.PI*2);
-      ctx.fillStyle='#cfba96';ctx.fill();
-      ctx.strokeStyle='#695439';ctx.lineWidth=u*.002;ctx.stroke();
+      const [cx,cy]=map([0,0]),cr=m.radius*scale;
+      ctx.beginPath();ctx.arc(cx,cy,cr,0,Math.PI*2);
+      ctx.fillStyle='#d8c49e';ctx.fill();
+      ctx.strokeStyle='#57452c';ctx.lineWidth=u*.0032;ctx.stroke();
+      ctx.beginPath();ctx.arc(cx,cy,cr*.86,0,Math.PI*2);
+      ctx.strokeStyle='rgba(87,69,44,.45)';ctx.lineWidth=u*.0016;ctx.stroke();
+      /* hatch shading on the lower-right limb */
+      ctx.save();ctx.beginPath();ctx.arc(cx,cy,cr,0,Math.PI*2);ctx.clip();
+      ctx.strokeStyle='rgba(87,69,44,.35)';
+      for(let i=-4;i<7;i++){
+        ctx.beginPath();
+        ctx.moveTo(cx-cr+i*cr*.22,cy+cr);
+        ctx.lineTo(cx+i*cr*.22,cy+cr*.15);ctx.stroke();
+      }
+      ctx.restore();
+      /* stagnation points where the flow splits and rejoins */
+      ctx.fillStyle='#bc3a28';
+      for(const dir of [-1,1]){
+        ctx.beginPath();ctx.arc(cx+dir*cr,cy,u*.007,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle=paper;ctx.lineWidth=u*.002;ctx.stroke();
+      }
+      ctx.fillStyle=ink;ctx.font=`italic 600 ${u*.027}px Georgia, serif`;ctx.textAlign='center';
+      ctx.fillText('cylinder',cx,cy+u*.01);
+      ctx.textAlign='left';
+    }
+    if(m.field==='vortex'){
+      const [cx,cy]=map([0,0]);
+      ctx.strokeStyle='#57452c';ctx.lineWidth=u*.0024;
+      ctx.beginPath();ctx.arc(cx,cy,m.radius*scale,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle=ink;ctx.font=`italic 600 ${u*.027}px Georgia, serif`;ctx.textAlign='center';
+      ctx.fillText('core',cx,cy+u*.01);ctx.textAlign='left';
     }
     ctx.restore();
     ctx.fillStyle=ink;ctx.font=`700 ${u*.048}px Georgia, serif`;
@@ -99,7 +142,27 @@
     ctx.font=`italic ${u*.030}px Georgia, serif`;
     ctx.fillText(m.field==='cylinder'?'Ideal potential flow around a cylinder':
       m.field==='vortex'?'Ideal Rankine vortex':'Ideal uniform flow',x,h*.19,plotW);
-    ctx.font=`600 ${u*.024}px monospace`;
-    ctx.fillText('ILLUSTRATIVE MODEL  /  RELATIVE SPEED',x,h*(vertical?.666:.731),plotW);
+    /* legend cartouche: the ramp is its own key, with the model speed */
+    const legY=y+plotH+u*.024,legH=u*.088;
+    ctx.fillStyle='rgba(246,238,218,.92)';
+    ctx.fillRect(x,legY,plotW,legH);
+    ctx.strokeStyle='#a79777';ctx.lineWidth=u*.0016;
+    ctx.strokeRect(x,legY,plotW,legH);
+    ctx.strokeRect(x+3,legY+3,plotW-6,legH-6);
+    ctx.fillStyle=ink;ctx.font=`600 ${u*.023}px monospace`;
+    ctx.fillText('RELATIVE SPEED',x+u*.025,legY+legH*.64);
+    const swX=x+u*.30,swW=Math.min(u*.34,plotW-u*.52);
+    ramp.forEach((c,i)=>{
+      ctx.fillStyle=c;
+      ctx.fillRect(swX+i*swW/ramp.length,legY+legH*.22,swW/ramp.length-2,legH*.34);
+    });
+    ctx.fillStyle=ink;ctx.font=`600 ${u*.021}px monospace`;
+    ctx.fillText('slow',swX,legY+legH*.86);
+    ctx.textAlign='right';
+    ctx.fillText('fast',swX+swW,legY+legH*.86);
+    ctx.fillText(`U = ${m.speed}`,x+plotW-u*.025,legY+legH*.64);
+    ctx.textAlign='left';
+    ctx.font=`600 ${u*.021}px monospace`;ctx.fillStyle='#6a5c40';
+    ctx.fillText('ILLUSTRATIVE MODEL',x,legY+legH+u*.038,plotW);
   }});
 })();

@@ -3,10 +3,16 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "validatedModuleSha256": "3f1efca126930521406119de8d229b4464cd605431cfe1ce9b655ceb08fd047a",
+  "validatedModuleSha256": "c4c562c6ddf440043bc2695ece18bcfd262625f1d059bc5c37f6929e0c95dfbd",
   "validation": {
-    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures using AVERAGE and MAX, conditional cell colors and a long burned subtitle cue. Sampled text footprints and caption clearance passed."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
   },
-  "palette": ["#e5e5df", "#353f4c", "#a4bddd", "#b9e195", "#232420"],
+  "palette": [
+    "#e5e5df",
+    "#353f4c",
+    "#a4bddd",
+    "#b9e195",
+    "#232420"
+  ],
   "limitation": "Typed formulas, selected ranges and conditional formatting over bounded numeric inputs. Five local operations; no arbitrary formula evaluation, sheet reflow or audio cues."
 }

@@ -1,74 +1,237 @@
-/* Fictional spreadsheet shell. Numeric results use a closed set of local operations. */
+/* Fictional spreadsheet shell. Cells are wide (about 2.9:1), the formula
+   bar types the line, Enter drops the computed result into the hero cell,
+   and conditional formatting paints the inputs. Numeric results use a
+   closed set of local operations; nothing is precomputed by the author. */
 (() => {
-  const operations={
-    SUM: values=>values.reduce((a,b)=>a+b,0),
-    AVERAGE: values=>values.reduce((a,b)=>a+b,0)/values.length,
-    MIN: values=>Math.min(...values),
-    MAX: values=>Math.max(...values),
-    COUNT: values=>values.length,
+  const operations = {
+    SUM: values => values.reduce((a, b) => a + b, 0),
+    AVERAGE: values => values.reduce((a, b) => a + b, 0) / values.length,
+    MIN: values => Math.min(...values),
+    MAX: values => Math.max(...values),
+    COUNT: values => values.length,
   };
-  const ink='#232420', shell='#e5e5df', ruled='#d7d7d0', sea='#a4bddd';
-  const fmt=v=>String(Number(v.toPrecision(7)));
-  VES.registerStyle('lemo:spreadsheet',{draw(ctx,w,h,scene,t,progress){
-    const {functionName,values,label}=scene.lemo;
-    const u=Math.min(w,h),vertical=h>w;
-    const x=w*.043,y=h*.075,bottom=h*(vertical?.665:.715),width=w*.914;
-    const titleH=u*.067,barH=u*.059,footerH=u*.042,rowHeader=u*.046;
-    const gridY=y+titleH+barH,gridH=bottom-gridY-footerH;
-    const columns=vertical?4:7,colW=(width-rowHeader)/columns;
-    const rowH=Math.min(colW/2.9,gridH/(values.length+4));
-    const rows=Math.floor(gridH/rowH);
-    const gridX=x+rowHeader, formula=`=${functionName}(A2:A${values.length+1})`;
-    const typed=clamp((t-.09)/Math.min(.96,scene.durationSec*.42));
-    const result=fmt(operations[functionName](values));
-    ctx.fillStyle='#b1b5b6';ctx.fillRect(0,0,w,h);
-    ctx.fillStyle=shell;ctx.fillRect(x,y,width,bottom-y);
-    ctx.fillStyle='#353f4c';ctx.fillRect(x,y,width,titleH);
-    ctx.fillStyle='#fff';ctx.font=`600 ${u*.029}px sans-serif`;
-    ctx.fillText(scene.title,x+u*.021,y+titleH*.66,width*.89);
-    ctx.fillStyle='#fff';ctx.fillRect(gridX,y+titleH,width-rowHeader,barH);
-    ctx.fillStyle=ink;ctx.font=`600 ${u*.026}px monospace`;
-    ctx.fillText('B2',x+u*.007,y+titleH+barH*.67,rowHeader*.80);
-    const visible=formula.slice(0,Math.ceil(typed*formula.length));
-    ctx.fillText(`fx  ${visible}${typed<1 && Math.floor(t*8)%2===0?'|':''}`,
-      gridX+u*.019,y+titleH+barH*.67,width-rowHeader-u*.035);
+  const ink = '#232420', shell = '#e5e5df', ruled = '#d7d7d0';
+  const fmt = v => String(Number(v.toPrecision(7)));
+  const clamp = n => Math.max(0, Math.min(1, n));
+  VES.registerStyle('lemo:spreadsheet', { draw(ctx, w, h, scene, t, progress) {
+    const { functionName, values, label } = scene.lemo;
+    const u = Math.min(w, h), vertical = h > w;
+    /* progress drives the beat; t (seconds) only blinks/marches. Fall back
+       to scene duration so the formula can never divide by undefined. */
+    const p = progress == null
+      ? clamp(t / Math.max(1, Number(scene.durationSec) || 5)) : clamp(progress);
+    const x = w * .035, y = h * .04, width = w * .93;
+    const bottom = h * (vertical ? .815 : .87);
+    const titleH = u * .062, toolH = u * .052, barH = u * .06;
+    const footerH = u * .052, statusH = u * .042, rowHeader = u * .05;
+    const gridY = y + titleH + toolH + barH;
+    const gridH = bottom - gridY - footerH - statusH;
+    const columns = vertical ? 3 : 4;
+    const colW = (width - rowHeader) / columns;
+    /* rows: header letters, INPUT/RESULT, values, merged label, breathing
+       rows so cell proportions stay wide instead of stretching tall */
+    const dataRows = values.length;
+    const rows = Math.max(dataRows + 4, Math.round(gridH / (colW / 2.9)));
+    const rowH = gridH / rows;
+    const gridX = x + rowHeader;
+    const formula = `=${functionName}(A2:A${dataRows + 1})`;
+    const typed = clamp((p - .06) / .34);
+    const entered = p >= .44;
+    const result = operations[functionName](values);
+    const lo = Math.min(...values), hi = Math.max(...values);
+    const total = values.reduce((a, b) => a + Math.abs(b), 0) || 1;
+    /* shell fills the frame above the caption zone */
+    ctx.fillStyle = '#a9adb0'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = shell; ctx.fillRect(x, y, width, bottom - y);
+    ctx.strokeStyle = '#8f9296'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y, width, bottom - y);
+    /* title bar */
+    ctx.fillStyle = '#353f4c'; ctx.fillRect(x, y, width, titleH);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+    ctx.font = `600 ${u * .03}px sans-serif`;
+    ctx.fillText(scene.title, x + u * .022, y + titleH * .67, width * .88);
+    /* generic toolbar: text-style letters, alignment lines, fill swatches */
+    const toolY = y + titleH;
+    ctx.fillStyle = '#efeee8'; ctx.fillRect(x, toolY, width, toolH);
+    ctx.strokeStyle = ruled; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, toolY + toolH); ctx.lineTo(x + width, toolY + toolH); ctx.stroke();
+    ctx.fillStyle = ink; ctx.textAlign = 'center';
+    ctx.font = `800 ${u * .026}px Georgia, serif`;
+    ctx.fillText('B', x + u * .04, toolY + toolH * .68);
+    ctx.font = `italic 600 ${u * .026}px Georgia, serif`;
+    ctx.fillText('I', x + u * .085, toolY + toolH * .68);
+    ctx.font = `600 ${u * .026}px Georgia, serif`;
+    ctx.fillText('U', x + u * .13, toolY + toolH * .68);
+    ctx.strokeStyle = '#9a9a92';
+    for (let g = 0; g < 3; g++) {
+      const gx = x + u * (.19 + g * .075);
+      for (let ln = 0; ln < 3; ln++) {
+        const lw = u * .045 * (g === 1 ? 1 - ln * .22 : g === 2 ? .55 + ln * .22 : 1);
+        const lx = g === 2 ? gx + u * .045 - lw : gx;
+        ctx.beginPath();
+        ctx.moveTo(lx, toolY + toolH * (.32 + ln * .2));
+        ctx.lineTo(lx + lw, toolY + toolH * (.32 + ln * .2)); ctx.stroke();
+      }
+    }
+    ['#b8f25a', '#ffb21f', '#a4bddd', '#e8382d'].forEach((c, i) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(x + u * (.44 + i * .055), toolY + toolH * .26, u * .04, toolH * .48);
+      ctx.strokeStyle = 'rgba(35,36,32,.35)';
+      ctx.strokeRect(x + u * (.44 + i * .055), toolY + toolH * .26, u * .04, toolH * .48);
+    });
+    ctx.fillStyle = '#6a6a62'; ctx.font = `600 ${u * .022}px monospace`; ctx.textAlign = 'right';
+    ctx.fillText('100%', x + width - u * .025, toolY + toolH * .67);
+    /* name box + formula bar */
+    const barY = toolY + toolH;
+    ctx.fillStyle = '#fff'; ctx.fillRect(x, barY, width, barH);
+    ctx.strokeStyle = ruled;
+    ctx.strokeRect(x, barY, width, barH);
+    ctx.beginPath(); ctx.moveTo(gridX, barY); ctx.lineTo(gridX, barY + barH); ctx.stroke();
+    ctx.fillStyle = ink; ctx.font = `600 ${u * .026}px monospace`; ctx.textAlign = 'center';
+    ctx.fillText('B2', x + rowHeader / 2, barY + barH * .67, rowHeader * .92);
+    ctx.textAlign = 'left';
+    const visible = formula.slice(0, Math.ceil(typed * formula.length));
+    /* formula in ink, referenced range in the reference-box hue */
+    ctx.font = `600 ${u * .03}px monospace`;
+    let fx = gridX + u * .02;
+    ctx.fillStyle = '#8a8a80'; ctx.fillText('fx', fx, barY + barH * .67);
+    fx += ctx.measureText('fx  ').width;
+    const rangeAt = visible.indexOf('(');
+    if (rangeAt >= 0) {
+      ctx.fillStyle = ink;
+      ctx.fillText(visible.slice(0, rangeAt + 1), fx, barY + barH * .67);
+      fx += ctx.measureText(visible.slice(0, rangeAt + 1)).width;
+      ctx.fillStyle = '#2a5f9e';
+      ctx.fillText(visible.slice(rangeAt + 1), fx, barY + barH * .67);
+      fx += ctx.measureText(visible.slice(rangeAt + 1)).width;
+    } else {
+      ctx.fillStyle = ink; ctx.fillText(visible, fx, barY + barH * .67);
+      fx += ctx.measureText(visible).width;
+    }
+    if (!entered && Math.floor(t * 4) % 2 === 0) {
+      ctx.fillStyle = ink; ctx.fillRect(fx + 2, barY + barH * .24, 2.5, barH * .52);
+    }
+    /* grid */
     ctx.save();
-    ctx.beginPath();ctx.rect(x,gridY,width,gridH);ctx.clip();
-    ctx.fillStyle='#fff';ctx.fillRect(gridX,gridY+rowH,width-rowHeader,gridH);
-    ctx.fillStyle=shell;ctx.fillRect(gridX,gridY,width-rowHeader,rowH);
-    ctx.strokeStyle=ruled;ctx.lineWidth=Math.max(1,u*.001);
-    for(let c=0;c<=columns;c++){
-      ctx.beginPath();ctx.moveTo(gridX+c*colW,gridY);ctx.lineTo(gridX+c*colW,gridY+gridH);ctx.stroke();
-      if(c<columns){
-        ctx.fillStyle=ink;ctx.font=`600 ${Math.min(rowH*.64,u*.024)}px monospace`;
-        ctx.fillText(String.fromCharCode(65+c),gridX+(c+.48)*colW,gridY+rowH*.75);
+    ctx.beginPath(); ctx.rect(x, gridY, width, gridH); ctx.clip();
+    ctx.fillStyle = '#fff'; ctx.fillRect(x, gridY, width, gridH);
+    ctx.fillStyle = shell;
+    ctx.fillRect(x, gridY, rowHeader, gridH);
+    ctx.fillRect(gridX, gridY, width - rowHeader, rowH);
+    const sx = gridX + colW, sy = gridY + rowH * 2;
+    /* conditional fills sweep down the inputs after Enter; colour is a
+       value scale (low sky, mid amber, high lime; negative red) */
+    const scaleColor = v => {
+      if (v < 0) return '#f2b8ae';
+      const f = hi === lo ? .5 : (v - lo) / (hi - lo);
+      return f < .34 ? '#c9dcf2' : f < .67 ? '#ffe1a8' : '#cdeea6';
+    };
+    values.forEach((value, i) => {
+      if (entered && p >= .46 + i * .028) {
+        ctx.fillStyle = scaleColor(value);
+        ctx.fillRect(gridX, gridY + (i + 2) * rowH, colW, rowH);
+        /* in-cell share bar in column C */
+        const share = Math.abs(value) / Math.max(...values.map(v => Math.abs(v)), 1);
+        ctx.fillStyle = 'rgba(42,95,158,.75)';
+        ctx.fillRect(gridX + colW * 2 + u * .014, gridY + (i + 2) * rowH + rowH * .3,
+          Math.max(u * .012, (colW - u * .115) * share), rowH * .4);
       }
+    });
+    if (entered) { ctx.fillStyle = '#b9e195'; ctx.fillRect(sx, sy, colW, rowH); }
+    /* merged label row under the data */
+    const labelRow = dataRows + 2;
+    ctx.fillStyle = '#f4f1e4';
+    ctx.fillRect(gridX, gridY + labelRow * rowH, colW * Math.min(3, columns), rowH);
+    /* grid lines over fills: shared edges, no seams */
+    ctx.strokeStyle = ruled; ctx.lineWidth = Math.max(1, u * .0012);
+    for (let c = 0; c <= columns; c++) {
+      ctx.beginPath(); ctx.moveTo(gridX + c * colW, gridY); ctx.lineTo(gridX + c * colW, gridY + gridH); ctx.stroke();
     }
-    for(let r=1;r<=rows+1;r++){
-      ctx.beginPath();ctx.moveTo(x,gridY+r*rowH);ctx.lineTo(x+width,gridY+r*rowH);ctx.stroke();
-      ctx.fillStyle=ink;ctx.font=`${Math.min(rowH*.60,u*.021)}px monospace`;
-      ctx.fillText(String(r),x+u*.007,gridY+(r+.72)*rowH,rowHeader*.8);
+    for (let r = 0; r <= rows; r++) {
+      ctx.beginPath(); ctx.moveTo(x, gridY + r * rowH); ctx.lineTo(x + width, gridY + r * rowH); ctx.stroke();
     }
-    ctx.font=`600 ${rowH*.60}px monospace`;
-    ctx.fillText('INPUT',gridX+u*.013,gridY+rowH*1.72,colW-u*.024);
-    ctx.fillText('RESULT',gridX+colW+u*.013,gridY+rowH*1.72,colW-u*.024);
-    for(const [i,value] of values.entries()){
-      const cy=gridY+(i+2)*rowH;
-      if(typed===1 && progress>=.32+i*.021){
-        ctx.fillStyle=value>=0?sea:'#edb0a6';ctx.fillRect(gridX+1,cy+1,colW-2,rowH-2);
+    ctx.beginPath(); ctx.moveTo(x, gridY); ctx.lineTo(x, gridY + gridH); ctx.stroke();
+    /* headers centred in their cells */
+    ctx.fillStyle = ink; ctx.textAlign = 'center';
+    ctx.font = `600 ${Math.min(rowH * .52, u * .026)}px monospace`;
+    for (let c = 0; c < columns; c++)
+      ctx.fillText(String.fromCharCode(65 + c), gridX + (c + .5) * colW, gridY + rowH * .68);
+    ctx.font = `${Math.min(rowH * .48, u * .023)}px monospace`;
+    for (let r = 1; r < rows; r++)
+      ctx.fillText(String(r), x + rowHeader / 2, gridY + (r + .5) * rowH + rowH * .17, rowHeader * .92);
+    /* column heads */
+    ctx.textAlign = 'left';
+    ctx.font = `700 ${Math.min(rowH * .52, u * .027)}px monospace`;
+    ctx.fillText('INPUT', gridX + u * .016, gridY + rowH * 1.68, colW - u * .03);
+    ctx.fillText('RESULT', sx + u * .016, gridY + rowH * 1.68, colW - u * .03);
+    if (columns >= 3) ctx.fillText('SHARE', gridX + colW * 2 + u * .016, gridY + rowH * 1.68, colW - u * .03);
+    if (columns >= 4) ctx.fillText('RANK', gridX + colW * 3 + u * .016, gridY + rowH * 1.68, colW - u * .03);
+    /* values right-aligned with padding, share % beside its bar */
+    ctx.textAlign = 'right';
+    ctx.font = `600 ${Math.min(rowH * .55, u * .03)}px monospace`;
+    values.forEach((value, i) => {
+      const cy = gridY + (i + 2) * rowH;
+      ctx.fillStyle = ink;
+      ctx.fillText(fmt(value), gridX + colW - u * .018, cy + rowH * .68, colW - u * .032);
+      if (entered && p >= .46 + i * .028 && columns >= 3) {
+        ctx.font = `600 ${Math.min(rowH * .44, u * .024)}px monospace`;
+        ctx.fillText(`${Math.round(Math.abs(value) / total * 100)}%`,
+          gridX + colW * 3 - u * .014, cy + rowH * .66, u * .07);
+        ctx.font = `600 ${Math.min(rowH * .55, u * .03)}px monospace`;
       }
-      ctx.fillStyle=ink;ctx.fillText(fmt(value),gridX+u*.013,cy+rowH*.72,colW-u*.024);
+      if (entered && p >= .46 + i * .028 && columns >= 4) {
+        const rank = 1 + values.filter(v => v > value).length;
+        ctx.textAlign = 'left';
+        ctx.fillText(`#${rank}`, gridX + colW * 3 + u * .016, cy + rowH * .68, colW - u * .03);
+        ctx.textAlign = 'right';
+      }
+    });
+    /* merged label text */
+    ctx.textAlign = 'left'; ctx.fillStyle = '#55554c';
+    ctx.font = `italic 600 ${Math.min(rowH * .5, u * .026)}px Georgia, serif`;
+    ctx.fillText(label, gridX + u * .016, gridY + (labelRow + .68) * rowH,
+      colW * Math.min(3, columns) - u * .03);
+    /* reference box around the input range, in the formula's hue */
+    if (typed > .55) {
+      ctx.strokeStyle = '#2a5f9e'; ctx.lineWidth = Math.max(1.8, u * .0032);
+      ctx.strokeRect(gridX + 1.5, gridY + rowH * 2 + 1.5, colW - 3, rowH * dataRows - 3);
     }
-    const sx=gridX+colW,sy=gridY+rowH*2;
-    if(typed===1){
-      ctx.fillStyle='#b9e195';ctx.fillRect(sx+1,sy+1,colW-2,rowH-2);
-      ctx.fillStyle=ink;ctx.fillText(result,sx+u*.013,sy+rowH*.72,colW-u*.024);
+    /* hero result cell: thick border, marching ants, fill handle, pop */
+    if (entered) {
+      const pop = 1 + Math.max(0, .3 - (p - .44) * 2.2) * .5;
+      ctx.save();
+      ctx.translate(sx + colW / 2, sy + rowH / 2); ctx.scale(pop, pop);
+      ctx.translate(-(sx + colW / 2), -(sy + rowH / 2));
+      ctx.fillStyle = ink; ctx.textAlign = 'right';
+      ctx.font = `800 ${Math.min(rowH * .62, u * .036)}px monospace`;
+      ctx.fillText(fmt(result), sx + colW - u * .018, sy + rowH * .7, colW - u * .032);
+      ctx.restore();
     }
-    ctx.strokeStyle='#224837';ctx.lineWidth=u*.0026;ctx.strokeRect(sx,sy,colW,rowH);
-    ctx.fillStyle='#224837';ctx.fillRect(sx+colW-u*.007,sy+rowH-u*.007,u*.014,u*.014);
+    ctx.strokeStyle = '#224837'; ctx.lineWidth = Math.max(2.2, u * .0038);
+    ctx.strokeRect(sx + 1.5, sy + 1.5, colW - 3, rowH - 3);
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = Math.max(1.2, u * .002);
+    ctx.setLineDash([u * .013, u * .01]); ctx.lineDashOffset = -t * u * .035;
+    ctx.strokeRect(sx + 1.5, sy + 1.5, colW - 3, rowH - 3);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#224837';
+    ctx.fillRect(sx + colW - u * .007, sy + rowH - u * .007, u * .014, u * .014);
     ctx.restore();
-    ctx.fillStyle=ink;ctx.font=`600 ${u*.023}px sans-serif`;
-    ctx.fillText(`Sheet 1   /   ${label}`,x+u*.016,bottom-footerH*.30,width-u*.032);
+    /* sheet tab + status bar */
+    const footY = bottom - footerH - statusH;
+    ctx.fillStyle = '#cfcfc8'; ctx.fillRect(x, footY, width, footerH);
+    ctx.fillStyle = '#fff';
+    const tabW = Math.min(width * .4, u * .3);
+    ctx.fillRect(x + u * .014, footY, tabW, footerH);
+    ctx.strokeStyle = ruled; ctx.lineWidth = 1;
+    ctx.strokeRect(x + u * .014, footY, tabW, footerH);
+    ctx.fillStyle = ink; ctx.textAlign = 'left';
+    ctx.font = `600 ${u * .024}px sans-serif`;
+    ctx.fillText('Sheet 1', x + u * .032, footY + footerH * .66, tabW - u * .04);
+    ctx.fillStyle = '#e9e8e2'; ctx.fillRect(x, bottom - statusH, width, statusH);
+    ctx.fillStyle = '#55554c'; ctx.font = `600 ${u * .023}px monospace`;
+    ctx.fillText(entered ? `${functionName}  =  ${fmt(result)}` : 'Ready',
+      x + u * .022, bottom - statusH * .32, width * .6);
+    ctx.textAlign = 'right';
+    ctx.fillText(`n = ${dataRows}`, x + width - u * .025, bottom - statusH * .32);
   }});
-  function clamp(n){return Math.max(0,Math.min(1,n));}
 })();

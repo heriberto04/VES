@@ -99,7 +99,11 @@ def chart_model(chart, unit):
     start = unit.get('from', 0)
     if type(last) is not int or type(start) is not int or not 0 <= start <= last < len(points):
         raise ValueError('Data Storytelling reveal indices are out of range')
+    chart_type = chart.get('chartType', 'line')
+    if chart_type not in ('line', 'bars'):
+        raise ValueError('Data Storytelling chartType must be line or bars')
     return {'points': points, 'range': [lo, hi], 'from': start, 'through': last,
+            'chartType': chart_type,
             **{key: chart[key] for key in ('source','xLabel','yLabel')}}
 
 
@@ -269,7 +273,7 @@ def validate_model(style, model):
                 raise ValueError('Shadow puppet perforations need normalized [x, y, radius] positions')
     elif style=='lemo:oscilloscope-math':
         bounds={'amplitude':(.05,12),'cycles':(.25,8),'phase':(-180,180),'damping':(0,5),'focus':(0,1)}
-        if model.get('wave') not in ('sine','cosine','damped') or any(
+        if model.get('wave') not in ('sine','cosine','damped','square','triangle','sawtooth') or any(
             type(model.get(key)) not in (float,int) or not low<=model[key]<=high for key,(low,high) in bounds.items()
         ) or (model['wave']!='damped' and model['damping']!=0):
             raise ValueError('Oscilloscope Math requires a supported wave and in-range amplitude, cycles, phase, damping and focus')
@@ -311,8 +315,100 @@ def validate_model(style, model):
                     supported=True
             if not supported:
                 raise ValueError('Instruction-manual parts must rest on the ground or a fitted part')
+    elif style in __import__('lemo_contracts').STYLE_CONTRACTS:
+        validate_authored_model(style, model)
     else:
         raise ValueError(f'No scene model validator is installed for {style}')
+
+
+def validate_authored_model(style, model):
+    """Validate a style-kit contract model: authored elements plus extras."""
+    from lemo_contracts import ELEMENT_KINDS, STYLE_CONTRACTS
+    contract = STYLE_CONTRACTS[style]
+    note = model.get('note')
+    if not isinstance(note, str) or not 1 <= len(note.strip()) <= 70:
+        raise ValueError(f'{style} needs a note of at most 70 characters')
+    if contract['variants'] and model.get('variant', contract['variants'][0]) not in contract['variants']:
+        raise ValueError(f"{style} variant must be one of {contract['variants']}")
+    elements = model.get('elements', [])
+    lines_required = contract['extras'].get('lines') == 'lines'
+    if not isinstance(elements, list) or not (0 if lines_required else 1) <= len(elements) <= 8:
+        raise ValueError(f'{style} needs 1-8 authored elements')
+    for item in elements:
+        at = item.get('at') if isinstance(item, dict) else None
+        if (not isinstance(item, dict) or item.get('kind') not in ELEMENT_KINDS
+                or not isinstance(at, list) or len(at) != 2
+                or any(type(n) not in (int, float) or not 0 <= n <= 100 for n in at)
+                or type(item.get('size', 26)) not in (int, float)
+                or not 8 <= item.get('size', 26) <= 60
+                or item.get('tone', contract['tones'][0]) not in contract['tones']
+                or ('label' in item and (not isinstance(item['label'], str)
+                                         or not 1 <= len(item['label'].strip()) <= 24))):
+            raise ValueError(
+                f"{style} elements need a known kind, at [x, y] in 0-100, "
+                f"size 8-60, a tone in {contract['tones']} and a short label")
+    for field, spec in contract['extras'].items():
+        value = model.get(field)
+        if value is None:
+            if spec == 'lines':
+                raise ValueError(f'{style} needs authored lines')
+            continue
+        if spec.startswith('text:'):
+            limit = int(spec.split(':')[1])
+            if not isinstance(value, str) or not 1 <= len(value.strip()) <= limit:
+                raise ValueError(f'{style} field {field} must be text of at most {limit} characters')
+        elif spec.startswith('number:'):
+            low, high = (float(part) for part in spec.split(':')[1:])
+            if type(value) not in (int, float) or not low <= value <= high:
+                raise ValueError(f'{style} field {field} must be a number in {low}-{high}')
+        elif spec == 'color':
+            if not isinstance(value, str) or not re.fullmatch(r'#[0-9a-fA-F]{6}', value):
+                raise ValueError(f'{style} field {field} must be a six-digit hex color')
+        elif spec == 'kind':
+            if value not in ELEMENT_KINDS:
+                raise ValueError(f'{style} field {field} must be a known element kind')
+        elif spec == 'notes':
+            if (not isinstance(value, list) or len(value) != 4
+                    or any(not isinstance(lane, list) or len(lane) > 8
+                           or any(type(b) is not int or not 0 <= b <= 7 for b in lane)
+                           for lane in value)):
+                raise ValueError(f'{style} notes need four lanes of beat numbers 0-7')
+        elif spec == 'lines':
+            validate_transit_lines(style, model, contract)
+    unknown = set(model) - {'style', 'note', 'variant', 'elements'} - set(contract['extras'])
+    if unknown:
+        raise ValueError(f"{style} model has unknown fields: {sorted(unknown)}")
+
+
+def validate_transit_lines(style, model, contract):
+    lines = model.get('lines')
+    if not isinstance(lines, list) or not 1 <= len(lines) <= 3:
+        raise ValueError(f'{style} needs 1-3 authored lines')
+    for line in lines:
+        points = line.get('points') if isinstance(line, dict) else None
+        if (not isinstance(line, dict) or line.get('tone') not in contract['tones']
+                or not isinstance(line.get('bullet'), str)
+                or not 1 <= len(line['bullet'].strip()) <= 2
+                or not isinstance(line.get('label'), str)
+                or not 1 <= len(line['label'].strip()) <= 28
+                or not isinstance(points, list) or not 2 <= len(points) <= 12
+                or any(not isinstance(p, list) or len(p) != 2
+                       or any(type(n) not in (int, float) or not 0 <= n <= 100 for n in p)
+                       for p in points)):
+            raise ValueError(f'{style} lines need a tone, bullet, label and 2-12 points in 0-100')
+        for a, b in zip(points, points[1:]):
+            dx, dy = abs(b[0] - a[0]), abs(b[1] - a[1])
+            if dx + dy == 0 or not (dx == 0 or dy == 0 or abs(dx - dy) <= 1.5):
+                raise ValueError(f'{style} segments must be octilinear (horizontal, vertical or 45 degrees)')
+        stations = line.get('stations', [])
+        if not isinstance(stations, list) or len(stations) > 14:
+            raise ValueError(f'{style} lines allow at most 14 stations')
+        for station in stations:
+            at = station.get('at') if isinstance(station, dict) else None
+            if (not isinstance(station, dict) or at not in points
+                    or ('label' in station and (not isinstance(station['label'], str)
+                                                or not 1 <= len(station['label'].strip()) <= 24))):
+                raise ValueError(f'{style} stations must sit on line points with short labels')
 
 
 def validate_artwork_model(style, model):

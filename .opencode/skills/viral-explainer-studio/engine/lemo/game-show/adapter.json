@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": [
+    "#fff3d6",
+    "#ff5d8f",
+    "#ffb703",
+    "#4cc9f0",
+    "#26221f"
+  ],
+  "limitation": "Sunburst set, beat-locked mascot bounce, four falling note lanes and judgement word. Call-and-response rounds and tempo-synced audio cues are not implemented.",
+  "validatedModuleSha256": "8a0bab501d9995ddb7287544a307bbbbf172014531293a7f85aea1cc3c745673",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

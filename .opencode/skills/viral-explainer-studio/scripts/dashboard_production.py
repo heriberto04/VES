@@ -219,6 +219,7 @@ def draft(topic, fmt, style, evidence=None, workspace=None, sources=None, media=
 
 def authored_style_storyboard(script, project, fmt, selection):
     """Fill a renderer's scene contract without rewriting saved narration."""
+    from lemo_contracts import STYLE_CONTRACTS
     from lemo_direction import BLUEPRINT_LAYERS, BRICK_COLORS, chart_model, validate_brick_assembly, validate_model
     from lemo_media import ART_STYLES, load_media, scene_artwork, scene_media
     from produce import validate_documents
@@ -299,7 +300,7 @@ def authored_style_storyboard(script, project, fmt, selection):
         direction=[
             'Plan the reveal of the supplied single series. For every beat return zero-based integer from '
             'and through indices into chart.points. The renderer starts at from, shows the line already traced '
-            'up to that point, then traces to through. Equal indices hold on a point.',
+            'up to that point, then traces to through (or raises bars when chart.chartType is bars). Equal indices hold on a point.',
             'Show the number or inflection point the speaker describes. Preserve the chart evidence; never '
             'return new points, modify values, or claim a causal relationship from correlation.',
         ]
@@ -453,7 +454,7 @@ def authored_style_storyboard(script, project, fmt, selection):
                                           'dye':'jade','swing':6,'rod':True,'holes':[[27,35,1.4]]}]}
     elif style=='lemo:oscilloscope-math':
         direction=[
-            'Use the actual math in the script: choose sine, cosine or exponentially damped cosine. Supply '
+            'Use the actual math in the script: choose sine, cosine, exponentially damped cosine, square, triangle or sawtooth. Supply '
             'amplitude in volts (.05–12), cycles per second (.25–8), phase in degrees (-180 to 180), '
             'damping per second (0–5; use 0 unless wave=damped), and focus from 0 (locked) to 1 (push in).',
             'The renderer derives the equation, curve, measurements and timebase from these numbers. Do not '
@@ -482,6 +483,14 @@ def authored_style_storyboard(script, project, fmt, selection):
             {'at':[0,0,0],'size':[3,.45,2],'added':False},
             {'at':[0,.45,0],'size':[2,.45,1],'added':True,'travel':1.8},
         ]}
+    elif style in STYLE_CONTRACTS:
+        contract=STYLE_CONTRACTS[style]
+        direction=list(contract['direction'])
+        if contract['variants']:
+            direction.append('Variant must be one of: '+', '.join(contract['variants'])+'.')
+        direction.append('Element tones must be one of: '+', '.join(contract['tones'])+'.')
+        context['tones']=list(contract['tones'])
+        example=deepcopy(contract['example'])
     else:
         raise ValueError(f'No dashboard scene authoring contract for {style}')
 
@@ -567,6 +576,33 @@ def authored_style_storyboard(script, project, fmt, selection):
     return storyboard
 
 
+def voice_preflight(project):
+    """Friendly blocker when local VoiceStudio or the narrator profile is missing."""
+    if (project/'production'/'narration'/'narration-master.wav').is_file():
+        return
+    import urllib.request
+    from local_settings import voice_name, voice_url
+    base, name = voice_url(), voice_name()
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(base+'/health', timeout=5) as response:
+            health = json.loads(response.read().decode('utf-8'))
+        if health.get('status') != 'ok':
+            raise ValueError('health check not ok')
+        with opener.open(base+'/profiles', timeout=5) as response:
+            profiles = json.loads(response.read().decode('utf-8'))
+    except Exception:
+        raise NeedsPreparation(
+            f'VoiceStudio is not reachable at {base}. Start VoiceStudio, then retry this job. '
+            'Narration runs locally; nothing was uploaded.')
+    if not any(isinstance(p, dict) and p.get('name') == name and p.get('language') == 'English'
+               for p in profiles):
+        raise NeedsPreparation(
+            f'VoiceStudio has no English profile named "{name}". Install the bundled narrator with '
+            'scripts/install_bundled_voice.py, or set VES_VOICE_NAME to your own English profile, '
+            'then retry this job.')
+
+
 def run_job(job, update, project):
     topic,fmt,style=job['topic'],job['format'],job['style']
     style=production_style(topic,fmt,style)
@@ -636,7 +672,7 @@ def run_job(job, update, project):
     if blockers:
         with log_path.open('a',encoding='utf-8') as log:
             log.write('\n'.join(blockers)+'\n')
-        raise NeedsPreparation(' '.join(blockers))
+        raise NeedsPreparation(' '.join(b if b.endswith(('.', '!', '?')) else b + '.' for b in blockers))
     tag='short' if fmt=='short-form' else 'long'
     storyboard_path=project/'direction'/f'storyboard.{tag}.json'
     if style in lemo_styles.SCENE_AUTHORING_STYLES and not storyboard_path.exists() and not (project/'direction'/'storyboard.json').exists():
@@ -657,8 +693,10 @@ def run_job(job, update, project):
             scene['needsEditorialReview']=True
         write(project/'direction'/'storyboard.short.json',{'projectName':project.name,'format':fmt,'style':{},'scenes':scenes})
     update('Planning scenes and checking narration settings')
+    voice_preflight(project)
     command=[sys.executable,'-u',str(SCRIPTS/'produce.py'),'--project',str(project),
-             '--format',fmt,'--subtitle-mode',job['captions'],'--encoder','h264_nvenc']
+             '--format',fmt,'--subtitle-mode',job['captions'],'--encoder','h264_nvenc',
+             '--caption-font',job.get('caption_font') or 'auto']
     with log_path.open('a',encoding='utf-8') as log, subprocess.Popen(
         command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace',
         env={**os.environ,'PYTHONUNBUFFERED':'1','PYTHONIOENCODING':'utf-8','VES_DASHBOARD_PROGRESS':'1'}

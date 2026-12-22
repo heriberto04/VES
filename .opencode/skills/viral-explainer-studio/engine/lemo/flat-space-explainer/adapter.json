@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#ffd166",
+    "accent": "#4cc9f0",
+    "soft": "#f1fa8c"
+  },
+  "limitation": "Deep-navy starfield, rotating dotted spiral galaxy, nested dashed scale rings, push-in and dotted leader to the scale label. True powers-of-ten continuous zoom through authored scenes is approximated by rings and push-in, not implemented as nested scene transitions.",
+  "validatedModuleSha256": "68a5f101424a14183dfabe9264e24ecfc2064ea6c77ecf872e678526ec0c795b",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

@@ -66,6 +66,13 @@
           <label><input type="radio" name="captions" value="none"><span><strong>No captions</strong><small>Clean export</small></span></label>
           <label><input type="radio" name="captions" value="selectable"><span><strong>Subtitles</strong><small>Selectable track + SRT</small></span></label>
         </div>
+        <div class="custom-style">
+          <label for="caption-font">Caption font</label>
+          <select id="caption-font" aria-describedby="caption-font-help">
+            <option value="auto" selected>Auto — match the visual style</option>
+          </select>
+          <p class="hint" id="caption-font-help">For burned-in captions. Auto picks a bundled font that fits the chosen style; pick one to override.</p>
+        </div>
       </fieldset>
       <footer class="actions">
         <p id="form-message" role="status"></p>

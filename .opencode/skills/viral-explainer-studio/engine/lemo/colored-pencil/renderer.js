@@ -1,0 +1,172 @@
+/* Colored-pencil science plate: hatched specimen over soil strata,
+   leader-line labels naming the parts, plate number in the corner. */
+(() => {
+  const P = { ink: '#3a3128', main: '#b5522e', accent: '#2e6f8e', soft: '#5d8a4a',
+              deep: '#5b4636', paper: '#f6f1e3' };
+  const SERIF = "Georgia, 'Times New Roman', serif";
+  VES.registerStyle('lemo:colored-pencil', { draw(ctx, w, h, scene, t) {
+    const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
+    ctx.fillStyle = P.paper; ctx.fillRect(0, 0, w, h);
+    /* pale sky hatching, diagonal pencil strokes */
+    ctx.save(); ctx.lineCap = 'round';
+    const sr = K.rng(127);
+    for (let i = 0; i < 240; i++) {
+      const x = sr() * w, y = sr() * (st.y + st.height * .8);
+      ctx.strokeStyle = `rgba(120,165,195,${.1 + sr() * .16})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + st.u * .045, y - st.u * .02); ctx.stroke();
+    }
+    ctx.restore();
+    /* plate frame: double rule */
+    ctx.strokeStyle = P.ink; ctx.lineWidth = 2;
+    ctx.strokeRect(w * .035, h * .03, w * .93, h * .94);
+    ctx.lineWidth = .8;
+    ctx.strokeRect(w * .045, h * .04, w * .91, h * .92);
+    /* soil strata under the specimen, roots threading down. Adjacent
+       layers share one wavy boundary so no gaps or overlaps open up. */
+    const groundY = h * (st.vertical ? .64 : .68);
+    const strata = [['#8a6a48', .05], ['#6e5136', .07], ['#54402e', .09], ['#7c7668', .12]];
+    const strataBot = h * (st.vertical ? .8 : .83);
+    const boundY = (i, s) => {
+      const top = groundY + (strataBot - groundY) *
+        strata.slice(0, i).reduce((a, [, f]) => a + f, 0) / .33;
+      return i === 0 ? groundY + Math.sin(s * 1.7) * 2.5
+                     : top + Math.sin(s * 1.7 + i * 2.4) * 3.5;
+    };
+    let sy = groundY;
+    strata.forEach(([col, frac], i) => {
+      const sh = (strataBot - groundY) * frac / .33;
+      ctx.fillStyle = col; ctx.globalAlpha = .88;
+      ctx.beginPath(); ctx.moveTo(w * .045, boundY(i, 0));
+      for (let s = 1; s <= 12; s++)
+        ctx.lineTo(w * .045 + w * .91 * s / 12, boundY(i, s));
+      for (let s = 12; s >= 0; s--)
+        ctx.lineTo(w * .045 + w * .91 * s / 12, boundY(i + 1, s));
+      ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+      /* pebble + hatch texture in the layer */
+      const pr = K.rng(130 + i);
+      ctx.fillStyle = 'rgba(246,241,227,.35)';
+      for (let p = 0; p < 26; p++) {
+        ctx.beginPath();
+        ctx.ellipse(w * .06 + pr() * w * .88, sy + pr() * sh, 2 + pr() * 4, 1.6 + pr() * 2.4, pr(), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      sy += sh;
+    });
+    ctx.save(); ctx.strokeStyle = 'rgba(246,241,227,.42)'; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+    for (let i = 0; i < 9; i++) {
+      const rx = w * (.16 + i * .085);
+      ctx.beginPath(); ctx.moveTo(rx, groundY);
+      ctx.quadraticCurveTo(rx + (i % 2 ? 14 : -14), groundY + (strataBot - groundY) * .45,
+        rx + (i % 2 ? 26 : -26), groundY + (strataBot - groundY) * .88);
+      ctx.stroke();
+    }
+    ctx.restore();
+    /* grass ticks along the ground line */
+    ctx.save(); ctx.strokeStyle = P.soft; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    const gr = K.rng(139);
+    for (let i = 0; i < 70; i++) {
+      const gx = w * .06 + gr() * w * .88;
+      ctx.beginPath(); ctx.moveTo(gx, groundY + 2);
+      ctx.quadraticCurveTo(gx + 3, groundY - st.u * .02, gx + (gr() - .5) * 10, groundY - st.u * (.025 + gr() * .025));
+      ctx.stroke();
+    }
+    ctx.restore();
+    /* specimen elements: light fill, cross-hatching, leader labels */
+    const items = m.elements || [];
+    const base = Math.min(w * .91, groundY - h * .14) * (st.vertical ? 1.12 : 1.5);
+    items.forEach((e, i) => {
+      const phase = K.easeOut(K.stagger(t, i));
+      if (phase <= 0) return;
+      const size = base * (e.size || 30) / 100;
+      let cx = w * .06 + e.at[0] / 100 * w * .88;
+      if (e.at[1] < 40 && (e.size || 30) <= 24) cx += (cx > w / 2 ? 1 : -1) * size * .55;
+      cx = Math.max(w * .14, Math.min(w * .86, cx));
+      let cy = h * .15 + e.at[1] / 100 * (groundY - h * .17);
+      /* ground specimens rest on the soil line */
+      if (e.at[1] > 58) cy = Math.min(cy, groundY - size * .4);
+      const color = P[e.tone] || P.main;
+      /* specimen + hatching on an offscreen so hatch strokes stay inside
+         the silhouette instead of spilling onto the paper */
+      const box = Math.ceil(size * 1.5);
+      const off = document.createElement('canvas'); off.width = off.height = box;
+      const oc = off.getContext('2d');
+      K.element(oc, e.kind, box / 2, box / 2, size, color,
+        { outline: P.ink, outlineWidth: .035 });
+      oc.save();
+      oc.globalCompositeOperation = 'source-atop';
+      oc.strokeStyle = color; oc.globalAlpha = .3; oc.lineWidth = 1.4;
+      for (let hx = -size * .6; hx < size * .6; hx += size * .055) {
+        oc.beginPath();
+        oc.moveTo(box / 2 + hx, box / 2 + size * .5);
+        oc.lineTo(box / 2 + hx + size * .34, box / 2 - size * .5);
+        oc.stroke();
+      }
+      oc.restore();
+      ctx.save();
+      ctx.globalAlpha = .88 * phase;
+      const sc = .92 + .08 * phase;
+      ctx.translate(cx, cy); ctx.scale(sc, sc);
+      ctx.drawImage(off, -box / 2, -box / 2);
+      ctx.restore();
+      /* small upper details get a magnified-inset ring so they read as
+         part of the plate, not stray floating parts */
+      const inset = e.at[1] < 40 && (e.size || 30) <= 24;
+      if (inset && phase > .6) {
+        ctx.save(); ctx.globalAlpha = .75 * phase;
+        ctx.strokeStyle = P.ink; ctx.lineWidth = 1.3; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.arc(cx, cy, size * .62, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      if (e.label && phase > .6) {
+        const left = e.at[0] < 52, dir = left ? -1 : 1;
+        /* anchor dot sits on the element's own edge; the shelf line ends
+           exactly under the centred label text */
+        const ax = cx + dir * size * (inset ? .62 : .16), ay = cy - size * .12;
+        const shelf = st.u * .13;
+        const lx = Math.max(w * .1 + shelf / 2, Math.min(w * .9 - shelf / 2, ax + dir * st.u * .16));
+        const ly = Math.max(h * .13, ay - st.u * .075);
+        const draw = K.clamp((phase - .6) / .4);
+        ctx.save(); ctx.globalAlpha = draw;
+        ctx.strokeStyle = P.ink; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(ax, ay);
+        ctx.lineTo(lx - dir * shelf / 2, ly); ctx.lineTo(lx + dir * shelf / 2, ly); ctx.stroke();
+        ctx.fillStyle = P.ink;
+        ctx.beginPath(); ctx.arc(ax, ay, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.font = `italic 600 ${st.u * .03}px ${SERIF}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(e.label, lx, ly - st.u * .016, shelf + st.u * .06);
+        ctx.restore();
+      }
+    });
+    /* plate title + number, museum-label style */
+    K.title(ctx, st, scene.title, P.ink, { font: SERIF, weight: 600, size: .054 });
+    if (m.plate) {
+      ctx.save();
+      ctx.fillStyle = P.deep; ctx.textAlign = 'right';
+      ctx.font = `600 ${st.u * .032}px ${SERIF}`;
+      ctx.fillText(String(m.plate).toUpperCase(), w * .93, st.titleY - st.u * .01);
+      ctx.strokeStyle = P.deep; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(w * .93 - st.u * .16, st.titleY + st.u * .012);
+      ctx.lineTo(w * .93, st.titleY + st.u * .012); ctx.stroke();
+      ctx.restore();
+    }
+    /* scale bar above the note */
+    ctx.save();
+    const sbY = strataBot + st.u * .035, sbW = st.u * .3;
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i % 2 ? P.paper : P.ink;
+      ctx.fillRect(st.mx + i * sbW / 5, sbY, sbW / 5, st.u * .014);
+    }
+    ctx.strokeStyle = P.ink; ctx.lineWidth = 1; ctx.strokeRect(st.mx, sbY, sbW, st.u * .014);
+    ctx.restore();
+    if (m.note) {
+      ctx.save(); ctx.fillStyle = P.deep;
+      ctx.font = `italic 400 ${st.u * .032}px ${SERIF}`;
+      ctx.fillText(m.note, st.mx, sbY + st.u * .055, st.mw);
+      ctx.restore();
+    }
+    K.grain(ctx, w, h, .55, 149);
+  }});
+})();

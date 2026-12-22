@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#2a7f7f",
+    "accent": "#e4572e",
+    "soft": "#7a9e43",
+    "deep": "#293241"
+  },
+  "limitation": "Cream held background with boomerang geometry, sun disc, numbered step circles linked by dashed arrows, stepped limited-animation entrances and ribbon-banner note. Flat procedural pictograms, no character acting.",
+  "validatedModuleSha256": "1897034d777cbbd4512016d7e60f4f7b2c1732ab4bcca46f90d177a6be40c7a0",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

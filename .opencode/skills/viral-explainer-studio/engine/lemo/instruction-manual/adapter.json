@@ -3,10 +3,15 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "validatedModuleSha256": "25d79a01d86cd37c38e5f5a6fdc3d7d08e9fe56ca95058ef3de06f3a6b3cc90c",
+  "validatedModuleSha256": "0e5ef10f981177a0f81968d2db502ca7bb5997d386f02cccf1186a818cbf39dd",
   "validation": {
-    "media": "Encoded and decoded 1080x1920 and 1920x1080 assembly fixtures with true-isometric projection, supported parts, guide lines, step numbers and burned captions."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
   },
-  "palette": ["#f4f1ea", "#25231f", "#fffdfa", "#f8d96e"],
+  "palette": [
+    "#f4f1ea",
+    "#25231f",
+    "#fffdfa",
+    "#f8d96e"
+  ],
   "limitation": "Fixed true-isometric diagrams of rectangular parts, dotted guides and a yellow active part. Hand rigs, fasteners, magnifiers and page-wide continuity are not implemented."
 }

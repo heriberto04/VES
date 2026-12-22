@@ -4,7 +4,7 @@
   "context": "canvas2d",
   "dependencies": [],
   "status": "Limited",
-  "validatedModuleSha256": "6e205fbd2f0ee6a3d7146d5cfafba7f7ab709ec1269988a2854902f359209bc6",
+  "validatedModuleSha256": "b07475736b66c29c212fcc073287b8d1d57bb21343d5bf35b65165d8cfea87d9",
   "validation": {
     "fieldPlates": {
       "media": "1080x1920 Short with six OpenCode-authored pen-and-wash plates and burned-in captions; inspected encoded frames. A 1280x720 fixture rendered and decoded with FFmpeg.",
@@ -22,7 +22,7 @@
     },
     "project": "projects/ves-urban-solar-short",
     "format": "1080x1920 at 30 fps",
-    "media": "46.0 s full FFmpeg decode, offline render, inspected frame samples, continuous browser playback and audio correspondence",
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "review": "No sampled label-caption intersections or ASR timing flags; human listening remains open.",
     "offlineReuse": {
       "project": "projects/ves-urban-solar-final",
@@ -32,7 +32,17 @@
     }
   },
   "description": "On-location sepia pen marks, off-register glazes, soft paper grain and moving pages.",
-  "topics": ["science", "documentary", "education"],
-  "palette": ["#f5eddb", "#e8dcc4", "#9b633d", "#466b77", "#342820"],
+  "topics": [
+    "science",
+    "documentary",
+    "education"
+  ],
+  "palette": [
+    "#f5eddb",
+    "#e8dcc4",
+    "#9b633d",
+    "#466b77",
+    "#342820"
+  ],
   "limitation": "Procedural 2D solar environments plus authored pen-and-wash field plates. Field plates are scene-specific; editorial accuracy and motion still need review. No upstream WebGL compositor, full character rig, or sound treatment."
 }

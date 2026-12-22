@@ -3,11 +3,18 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "dependencies": ["shared/board-ink.js"],
-  "validatedModuleSha256": "0a19ce3c54c9b76d5fa95fcf852975ce288b3313f576d006998e45516b7d0132",
+  "dependencies": [
+    "shared/board-ink.js"
+  ],
+  "validatedModuleSha256": "f3d60d2a9789218273ff97eadf9c8f23c96780136033d78879232945d0be0aa3",
   "validation": {
-    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with progressive slate drawing, a wipe-and-rewrite, and burned subtitle cues."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
   },
-  "palette": ["#2a453b", "#e9e9d6", "#e5d69a", "#e6a05b"],
+  "palette": [
+    "#2a453b",
+    "#e9e9d6",
+    "#e5d69a",
+    "#e6a05b"
+  ],
   "limitation": "Authored chalk stroke lessons with a matte slate, tray and a wipe-and-rewrite. Sliding classroom panels and chalk foley are not implemented."
 }

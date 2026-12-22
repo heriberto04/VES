@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#3c4148",
+    "accent": "#e8321e",
+    "soft": "#8a9099"
+  },
+  "limitation": "White engineering sheet with grid, hatched section disc, gray line-art elements, red accent system and mono dimension callouts. True cutaway interior detail is approximated with outline silhouettes and detail rings, not modeled internal geometry.",
+  "validatedModuleSha256": "b3086d82b5e467c4751278d251709cbd34f4f033e1bb7766a3a0609e65dff7a3",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

@@ -15,6 +15,7 @@ from uuid import uuid4
 import webbrowser
 
 from dashboard_production import NeedsPreparation, author_config, run_job, supported_style
+import caption_fonts
 import lemo_styles
 from trend_ideas import discover, evidence_from_form
 from visual_styles import STYLES, recommend, resolve_style
@@ -38,7 +39,7 @@ def brief(data):
         raise ValueError('Choose or type a visual style.')
     if fmt not in FORMATS or captions not in CAPTIONS:
         raise ValueError('Choose the format and caption mode.')
-    return topic.strip(),fmt,resolve_style(style),captions
+    return topic.strip(),fmt,resolve_style(style),captions,caption_fonts.validate(data.get('captionFont'))
 
 
 class Queue:
@@ -52,8 +53,14 @@ class Queue:
             db.execute('''CREATE TABLE IF NOT EXISTS jobs (
                 id TEXT PRIMARY KEY, topic TEXT NOT NULL, format TEXT NOT NULL, style TEXT NOT NULL,
                 captions TEXT NOT NULL, project TEXT NOT NULL, status TEXT NOT NULL,
-                stage TEXT NOT NULL, created REAL NOT NULL, started REAL, finished REAL
+                stage TEXT NOT NULL, created REAL NOT NULL, started REAL, finished REAL,
+                caption_font TEXT NOT NULL DEFAULT 'auto'
             )''')
+            # Queues created before caption fonts keep their jobs; they read
+            # back as 'auto' (font matched to the style at render time).
+            columns={row[1] for row in db.execute('PRAGMA table_info(jobs)')}
+            if 'caption_font' not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN caption_font TEXT NOT NULL DEFAULT 'auto'")
             db.execute('''CREATE TABLE IF NOT EXISTS job_research (
                 job_id TEXT PRIMARY KEY, evidence TEXT NOT NULL,
                 FOREIGN KEY(job_id) REFERENCES jobs(id)
@@ -67,14 +74,16 @@ class Queue:
         return db
 
     def add(self, data):
-        topic,fmt,style,captions=brief(data)
+        topic,fmt,style,captions,caption_font=brief(data)
         evidence=evidence_from_form(data.get('trendEvidence'))
         job_id=uuid4().hex
         slug=re.sub(r'[^a-z0-9]+','-',topic.lower()).strip('-')[:48].strip('-') or 'video'
         project=f'{slug}-{job_id[:10]}'
         with closing(self.connect()) as db, db:
-            db.execute("INSERT INTO jobs VALUES(?,?,?,?,?,?,'queued','Waiting in queue',?,NULL,NULL)",
-                       (job_id,topic,fmt,style,captions,project,time.time()))
+            db.execute("""INSERT INTO jobs (id,topic,format,style,captions,project,status,stage,
+                          created,started,finished,caption_font)
+                          VALUES(?,?,?,?,?,?,'queued','Waiting in queue',?,NULL,NULL,?)""",
+                       (job_id,topic,fmt,style,captions,project,time.time(),caption_font))
             if evidence:
                 db.execute('INSERT INTO job_research VALUES(?,?)',(job_id,json.dumps(evidence,ensure_ascii=False)))
         self.wake.set()
@@ -235,8 +244,9 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(404,{'error':'Not found'})
 
     def preview(self, style):
-        if style in STYLES or style in ('lemo:urban-sketch','lemo:dataviz'):
-            image=ASSETS/'previews'/f"{style.split(':')[-1]}.jpg"
+        slug=style.split(':')[-1]
+        if re.fullmatch(r'[a-z0-9-]+',slug):
+            image=ASSETS/'previews'/f'{slug}.jpg'
             if image.is_file():
                 return image
 
@@ -264,9 +274,9 @@ class Handler(BaseHTTPRequestHandler):
                 'reason':row['description'],'demo':row.get('demo'),'demoUrl':row['preview'],
                 'limitation':row.get('limitation'),
                 'authoring':lemo_styles.DASHBOARD_AUTHORING.get(style),
-                'preview':f'{lemo_styles.RAW}/docs/readme/cards/{slug}-poster.webp',
+                'preview':(f'/preview/{style}' if self.preview(style) else f'{lemo_styles.RAW}/docs/readme/cards/{slug}-poster.webp'),
             }
-        ranked=[row['id'] for row in picks if row['id'] in items]
+        ranked=[row['id'] for row in picks if row['id'] in items and items[row['id']]['status'] in ('Ready','Limited')]
         if suggested in items:
             ranked.insert(0,suggested)
         # Give the empty form a useful spread of visual mediums.
@@ -277,6 +287,8 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(200,{'cards':[official[key] for key in recommended],
                           'builtInCards':builtin[:3],
                           'styles':[{'id':key,'label':value['label']} for key,value in STYLES.items()]+list(official.values()),
+                          'captionFonts':[{'id':'auto','label':'Auto — match the visual style'}]+
+                              [{'id':row['id'],'label':row['label']} for row in caption_fonts.fonts()],
                           'localAuthoring':all(author_config())})
 
     def job_file(self, job_id, key):

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#f2ede2",
+    "accent": "#c9c2b2",
+    "soft": "#e0a83c"
+  },
+  "limitation": "Black scratchboard with horizontal white/gold scratched lines, redrawn ghost contours and slow plate drift; scratches are procedural strokes over pictograms, not hand-scratched artwork or a true continuous camera take.",
+  "validatedModuleSha256": "6c5e99b81ce7cca5ce4b8dee510e7a50c7ed910ffc7329f3c03074fe790a0ee2",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

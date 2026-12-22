@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": [
+    "#050506",
+    "#f5f5f7",
+    "#ff7a1a",
+    "#a1a1aa"
+  ],
+  "limitation": "Near-black stage, hairline grid, light sweep, counting giant stat and snap-grid UI cards. Real product UI capture and sound design are not implemented.",
+  "validatedModuleSha256": "a85f702a20d739953322dbd88cbc48fbc86fc900dd57972329855f7de42a5890",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

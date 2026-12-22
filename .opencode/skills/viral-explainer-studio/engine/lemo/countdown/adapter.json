@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#ff6a1a",
+    "accent": "#35c4e8",
+    "soft": "#f5f7fa"
+  },
+  "limitation": "Mission-control split screen with main window, status rail, orange telemetry bars and a T-minus readout counting down from the authored count. No live feed or real deadline; event and panels are procedural pictograms.",
+  "validatedModuleSha256": "0c9499823ef804b93a488e1c583938e66188b5c3f2f587a93e6e869a17e2bab0",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

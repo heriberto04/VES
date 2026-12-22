@@ -14,6 +14,7 @@ import time
 import wave
 from pathlib import Path
 from visual_styles import apply_selection, load_selection
+import caption_fonts
 
 SCRIPTS=Path(__file__).resolve().parent
 
@@ -169,7 +170,7 @@ def file_sha256(path):
     return digest.hexdigest()
 
 
-def validate_existing_render(final, report_path, mode, fmt, quality, timeline, audio, subtitles, asset_fingerprints=None):
+def validate_existing_render(final, report_path, mode, fmt, quality, timeline, audio, subtitles, asset_fingerprints=None, caption_font='auto'):
     if not report_path.exists():
         raise ValueError('Existing video lacks a verified render report')
     prior=load(report_path)
@@ -191,6 +192,7 @@ def validate_existing_render(final, report_path, mode, fmt, quality, timeline, a
             or prior.get('transitionMode')!='crossfade'
             or prior.get('transitionVersion')!='crossfade-separated-labels-v1'
             or prior.get('subtitleMode')!=mode or not streams
+            or (mode=='burned' and prior.get('captionFont','auto')!=caption_font)
             or prior.get('subtitlesBurned') is not (mode=='burned')
             or prior.get('subtitlesEmbedded') is not (mode!='none')
             or has_track is not (mode!='none')
@@ -218,6 +220,8 @@ def main():
     parser.add_argument('--align-python',default=sys.executable,help='Local Python with faster-whisper installed')
     parser.add_argument('--burn-subtitles',action='store_true')
     parser.add_argument('--subtitle-mode',choices=['burned','selectable','none'],default=None)
+    parser.add_argument('--caption-font',choices=caption_fonts.choices(),default='auto',
+                        help='Bundled caption font for burned subtitles; auto matches the visual style')
     args=parser.parse_args()
     if args.burn_subtitles and args.subtitle_mode not in (None,'burned'):
         parser.error('--burn-subtitles conflicts with --subtitle-mode')
@@ -354,13 +358,15 @@ def main():
             renderargs+=['--burn-subtitles']
         if args.subtitle_mode:
             renderargs+=['--subtitle-mode',args.subtitle_mode]
+        renderargs+=['--caption-font',args.caption_font]
         run('render_video.py',*renderargs)
     else:
         render_report=project/'reports'/f'render-{args.format}-{args.quality}.json'
         mode=args.subtitle_mode or ('burned' if args.burn_subtitles else 'selectable')
         try:
             validate_existing_render(final,render_report,mode,args.format,args.quality,timeline,audio,srt,
-                                     source_fingerprints(evidence_assets,artwork_assets))
+                                     source_fingerprints(evidence_assets,artwork_assets),
+                                     caption_font=args.caption_font)
             if load(render_report).get('performanceProfile','balanced') != args.profile:
                 raise ValueError('Existing video was rendered with a different performance profile')
         except (ValueError,OSError) as exc:

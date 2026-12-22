@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#b5502e",
+    "accent": "#2e5a88",
+    "soft": "#7fa3a1",
+    "deep": "#1d3a5f"
+  },
+  "limitation": "Flat colour bands, bokashi sky, seigaiha sea pattern, key-block outlines, cartouche and seal over procedural pictograms; cartouche glyphs are abstract strokes, not calligraphy, and no woodblock carving/printing texture beyond grain.",
+  "validatedModuleSha256": "d4a8eda0ecdd019c553670714dab3cb450c6134000763115553a25f4050a0815",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}
