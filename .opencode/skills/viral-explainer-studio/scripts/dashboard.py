@@ -1,0 +1,310 @@
+"""Loopback dashboard and persistent, single-worker VES production queue."""
+import argparse
+from contextlib import closing
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import mimetypes
+from pathlib import Path
+import re
+import socket
+import sqlite3
+from threading import Event, Thread
+import time
+from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
+import webbrowser
+
+from dashboard_production import IDEAS, NeedsPreparation, author_config, run_job, supported_style
+import lemo_styles
+from visual_styles import STYLES, recommend, resolve_style
+from local_settings import workspace_root
+
+ASSETS = Path(__file__).resolve().parents[1]/'dashboard'
+PORT = 8768
+FORMATS = ('short-form','long-form')
+CAPTIONS = ('burned','none','selectable')
+
+
+def brief(data):
+    if not isinstance(data,dict):
+        raise ValueError('Fill in the new video form.')
+    topic, style = data.get('topic'), data.get('style')
+    fmt, captions = data.get('format'), data.get('captions')
+    if not isinstance(topic,str) or not 1<=len(topic.strip())<=500:
+        raise ValueError('Enter a video idea of 1–500 characters.')
+    if not isinstance(style,str) or not style.strip() or len(style)>160:
+        raise ValueError('Choose or type a visual style.')
+    if fmt not in FORMATS or captions not in CAPTIONS:
+        raise ValueError('Choose the format and caption mode.')
+    return topic.strip(),fmt,resolve_style(style),captions
+
+
+class Queue:
+    def __init__(self, projects):
+        self.projects=projects.resolve()
+        self.db=self.projects/'.ves-dashboard'/'jobs.sqlite3'
+        self.db.parent.mkdir(parents=True,exist_ok=True)
+        self.wake=Event()
+        self.stop=Event()
+        with closing(self.connect()) as db, db:
+            db.execute('''CREATE TABLE IF NOT EXISTS jobs (
+                id TEXT PRIMARY KEY, topic TEXT NOT NULL, format TEXT NOT NULL, style TEXT NOT NULL,
+                captions TEXT NOT NULL, project TEXT NOT NULL, status TEXT NOT NULL,
+                stage TEXT NOT NULL, created REAL NOT NULL, started REAL, finished REAL
+            )''')
+            db.execute("""UPDATE jobs SET status='interrupted',stage='Dashboard stopped during production.',
+                        finished=? WHERE status='running'""",(time.time(),))
+
+    def connect(self):
+        db=sqlite3.connect(self.db,timeout=15)
+        db.row_factory=sqlite3.Row
+        return db
+
+    def add(self, data):
+        topic,fmt,style,captions=brief(data)
+        job_id=uuid4().hex
+        slug=re.sub(r'[^a-z0-9]+','-',topic.lower()).strip('-')[:48].strip('-') or 'video'
+        project=f'{slug}-{job_id[:10]}'
+        with closing(self.connect()) as db, db:
+            db.execute("INSERT INTO jobs VALUES(?,?,?,?,?,?,'queued','Waiting in queue',?,NULL,NULL)",
+                       (job_id,topic,fmt,style,captions,project,time.time()))
+        self.wake.set()
+        return job_id
+
+    def claim(self):
+        with closing(self.connect()) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            job=db.execute("SELECT * FROM jobs WHERE status='queued' ORDER BY created,id LIMIT 1").fetchone()
+            if job is None:
+                return None
+            db.execute("UPDATE jobs SET status='running',stage='Starting',started=? WHERE id=?",
+                       (time.time(),job['id']))
+            return dict(job)
+
+    def update(self, job_id, stage, status=None):
+        with closing(self.connect()) as db, db:
+            if status:
+                db.execute('UPDATE jobs SET stage=?,status=?,finished=? WHERE id=?',
+                           (stage,status,time.time(),job_id))
+            else:
+                db.execute('UPDATE jobs SET stage=? WHERE id=?',(stage,job_id))
+
+    def files(self, job):
+        project=self.projects/job['project']
+        return {'video':project/'output'/f"final-{job['format']}.mp4",
+                'subtitles':project/'production'/'subtitles'/f"subtitles.{job['format']}.srt",
+                'log':project/'dashboard.log'}
+
+    def get(self, job_id):
+        with closing(self.connect()) as db:
+            return db.execute('SELECT * FROM jobs WHERE id=?',(job_id,)).fetchone()
+
+    def listing(self):
+        with closing(self.connect()) as db:
+            jobs=db.execute("""SELECT * FROM jobs ORDER BY (status!='running'), (status!='queued'),
+                            CASE WHEN status='queued' THEN created ELSE -created END""").fetchall()
+        return [dict(job, files={key:f"/job/{job['id']}/{key}" for key,path in self.files(job).items()
+                                if path.is_file() and (key=='log' or job['status'] in ('done','review')) and
+                                (key!='subtitles' or job['captions']!='none')}) for job in jobs]
+
+    def work(self):
+        while not self.stop.is_set():
+            self.wake.clear()
+            job=self.claim()
+            if job is None:
+                if not self.stop.is_set():
+                    self.wake.wait()
+                continue
+            project=self.projects/job['project']
+            try:
+                project.mkdir()
+                status,message=run_job(job,lambda stage:self.update(job['id'],stage),project)
+            except NeedsPreparation as exc:
+                status,message='blocked',str(exc)
+            except Exception as exc:
+                status,message='failed',str(exc)
+            self.update(job['id'],message,status)
+
+
+class Dashboard(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def server_bind(self):
+        # Windows address reuse can let two listeners bind the same port.
+        if hasattr(socket,'SO_EXCLUSIVEADDRUSE'):
+            self.allow_reuse_address=False
+            self.socket.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
+        super().server_bind()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        pass
+
+    def respond(self, status, content, media='application/json', attachment=None):
+        self.send_response(status)
+        self.send_header('Content-Type',media)
+        self.send_header('X-Content-Type-Options','nosniff')
+        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' https://raw.githubusercontent.com; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header('Cache-Control','no-store')
+        if isinstance(content,Path):
+            remaining=content.stat().st_size
+            self.send_header('Content-Length',str(remaining))
+            if attachment:
+                self.send_header('Content-Disposition',f'attachment; filename="{content.name}"')
+            self.end_headers()
+            with content.open('rb') as stream:
+                while remaining and (chunk:=stream.read(min(remaining,256*1024))):
+                    self.wfile.write(chunk)
+                    remaining-=len(chunk)
+        else:
+            encoded=json.dumps(content,ensure_ascii=False).encode()
+            self.send_header('Content-Length',str(len(encoded)))
+            self.end_headers()
+            self.wfile.write(encoded)
+
+    def allowed(self, post=False):
+        hosts={f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'}
+        host=self.headers.get('Host')
+        return host in hosts and (not post or self.headers.get('Origin')==f'http://{host}')
+
+    def do_GET(self):
+        if not self.allowed():
+            self.respond(403,{'error':'Open this dashboard on localhost.'})
+            return
+        url=urlsplit(self.path)
+        path=url.path
+        if path in ('/','/dashboard.css','/dashboard.js'):
+            asset=ASSETS/('index.html' if path=='/' else path[1:])
+            self.respond(200,asset,mimetypes.guess_type(asset)[0]+'; charset=utf-8')
+        elif path=='/api/jobs':
+            self.respond(200,self.server.queue.listing())
+        elif path=='/api/workspace':
+            self.respond(200,{'projects':str(self.server.queue.projects)})
+        elif path=='/api/options':
+            self.options(parse_qs(url.query))
+        elif path.startswith('/preview/'):
+            image=self.preview(path.removeprefix('/preview/'))
+            if image:
+                self.respond(200,image,'image/jpeg')
+            else:
+                self.respond(404,{'error':'Preview unavailable'})
+        elif match:=re.fullmatch(r'/job/([a-f0-9]{32})/(video|subtitles|log)',path):
+            self.job_file(*match.groups())
+        else:
+            self.respond(404,{'error':'Not found'})
+
+    def preview(self, style):
+        if style in STYLES or style in ('lemo:urban-sketch','lemo:dataviz'):
+            image=ASSETS/'previews'/f"{style.split(':')[-1]}.jpg"
+            if image.is_file():
+                return image
+
+    def options(self, query):
+        topic=query.get('topic',[''])[0][:500]
+        fmt=query.get('format',['short-form'])[0]
+        catalog=list(lemo_styles.records())
+        items={row['id']:row for row in catalog}
+        picks=recommend(topic)
+        suggested=supported_style(topic,fmt)
+        if suggested in STYLES:
+            picks=[{'id':suggested,'label':STYLES[suggested]['label'],'reason':STYLES[suggested]['reason']}]+[
+                row for row in picks if row['id']!=suggested]
+        builtin=[]
+        for row in picks:
+            style=row['id']
+            if style in STYLES and self.preview(style):
+                builtin.append({'id':style,'label':row['label'],'reason':row['reason'],'preview':f'/preview/{style}'})
+        official={}
+        for row in catalog:
+            style=row['id']
+            slug=style.split(':',1)[1]
+            official[style]={
+                'id':style,'label':row['label'],'status':row['status'],'category':row['category'],
+                'reason':row['description'],'demo':row.get('demo'),'demoUrl':row['preview'],
+                'preview':f'{lemo_styles.RAW}/docs/readme/cards/{slug}-poster.webp',
+            }
+        ranked=[row['id'] for row in picks if row['id'] in items]
+        if suggested in items:
+            ranked.insert(0,suggested)
+        # Give the empty form a useful spread of visual mediums.
+        starters=('lemo:urban-sketch','lemo:brick-toy','lemo:dataviz')
+        if not topic:
+            ranked=list(starters)
+        recommended=list(dict.fromkeys([*ranked,*starters]))[:3]
+        self.respond(200,{'ideas':[idea for idea in IDEAS if fmt in idea['formats']],
+                          'cards':[official[key] for key in recommended],
+                          'builtInCards':builtin[:3],
+                          'styles':[{'id':key,'label':value['label']} for key,value in STYLES.items()]+list(official.values()),
+                          'localAuthoring':all(author_config())})
+
+    def job_file(self, job_id, key):
+        queue=self.server.queue
+        job=queue.get(job_id)
+        if job and (key=='log' or job['status'] in ('done','review')) and (key!='subtitles' or job['captions']!='none'):
+            file=queue.files(job)[key]
+            if file.is_file() and file.resolve().is_relative_to(queue.projects/job['project']):
+                self.respond(200,file,'text/plain; charset=utf-8' if key=='log' else 'application/octet-stream',
+                             attachment=key!='log')
+                return
+        self.respond(404,{'error':'File unavailable'})
+
+    def do_POST(self):
+        if not self.allowed(post=True):
+            self.respond(403,{'error':'Requests must come from this dashboard.'})
+            return
+        if self.path!='/api/jobs':
+            self.respond(404,{'error':'Not found'})
+            return
+        try:
+            size=int(self.headers.get('Content-Length','0'))
+            if self.headers.get_content_type()!='application/json' or not 0<size<=8192:
+                raise ValueError('Invalid video request.')
+            job_id=self.server.queue.add(json.loads(self.rfile.read(size)))
+        except (ValueError,UnicodeError) as exc:
+            self.respond(400,{'error':str(exc)})
+        else:
+            self.respond(201,{'id':job_id})
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--no-open',action='store_true')
+    parser.add_argument('--workspace',type=Path,help='Workspace in which to store projects and the queue')
+    parser.add_argument('--port',type=int,default=PORT,help='Loopback port for this dashboard')
+    args=parser.parse_args()
+    if not 1<=args.port<=65535:
+        parser.error('--port must be between 1 and 65535')
+    projects=((args.workspace or workspace_root())/'projects').resolve()
+    url=f'http://127.0.0.1:{args.port}/'
+    try:
+        server=Dashboard(('127.0.0.1',args.port),Handler)
+    except OSError:
+        from urllib.request import ProxyHandler, build_opener
+        try:
+            with build_opener(ProxyHandler({})).open(url+'api/workspace',timeout=2) as response:
+                if json.load(response) != {'projects':str(projects)}:
+                    raise ValueError('Unexpected response')
+        except (ValueError,OSError):
+            parser.error(f'Port {args.port} is in use by another workspace or service. Choose --port.')
+        if not args.no_open:
+            webbrowser.open(url)
+        print(url,flush=True)
+        return
+    with server:
+        server.queue=Queue(projects)
+        worker=Thread(target=server.queue.work,name='ves-production',daemon=True)
+        worker.start()
+        print(url,flush=True)
+        if not args.no_open:
+            webbrowser.open(url)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            server.queue.stop.set()
+            server.queue.wake.set()
+            worker.join()
+
+
+if __name__=='__main__':
+    main()

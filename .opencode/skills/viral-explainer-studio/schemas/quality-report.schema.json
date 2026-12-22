@@ -1,0 +1,15 @@
+﻿{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"QualityReport",
+  "type":"object",
+  "required":["project","createdAt","passed","checks"],
+  "properties":{
+    "project":{"type":"string"},"createdAt":{"type":"string"},"passed":{"type":"boolean"},
+    "summary":{"type":"object"},
+    "checks":{"type":"array","items":{"type":"object","required":["id","category","status","severity","message"],"properties":{
+      "id":{"type":"string"},"category":{"type":"string"},"status":{"type":"string","enum":["pass","fail","warn"]},
+      "severity":{"type":"string","enum":["critical","high","medium","low"]},"message":{"type":"string"},
+      "evidence":{"type":"string"},"suggestedFix":{"type":"string"},"corrected":{"type":"boolean"}
+    }}}
+  }
+}

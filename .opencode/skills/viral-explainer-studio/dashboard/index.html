@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Viral Explainer Studio — Production Desk</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script defer src="/dashboard.js"></script>
+</head>
+<body>
+  <aside class="sidebar" aria-label="Production queue">
+    <header class="brand">
+      <span class="mark" aria-hidden="true">▶</span>
+      <div><strong>Explainer Studio</strong><small>PRODUCTION DESK</small></div>
+    </header>
+    <button type="button" id="new-video" class="new">＋ Create a new video</button>
+    <div class="queue-title"><h2>Production queue</h2><output id="queue-count">0</output></div>
+    <ul id="jobs" class="jobs"></ul>
+    <p id="connection" class="connection">● Local workspace</p>
+  </aside>
+  <main>
+    <header class="intro">
+      <p class="eyebrow">PROJECT SETUP</p>
+      <h1>Create a new video</h1>
+      <p>Start with an idea. Pick the format and look, then send it to the queue.</p>
+    </header>
+    <form id="brief">
+      <section aria-labelledby="idea-title">
+        <div class="section-head"><span>01</span><h2 id="idea-title"><label for="idea">Video idea</label></h2></div>
+        <textarea id="idea" rows="3" maxlength="500" required placeholder="What should the video explain?"></textarea>
+        <div class="below"><p id="authoring"></p><button type="button" id="suggest">✦ Suggest an idea</button></div>
+      </section>
+      <fieldset>
+        <legend><span>02</span> Video format</legend>
+        <div class="options formats">
+          <label><input type="radio" name="format" value="short-form" checked><span><strong>Short</strong><small>Vertical · 9:16</small></span></label>
+          <label><input type="radio" name="format" value="long-form"><span><strong>Long-form</strong><small>Widescreen · 16:9</small></span></label>
+        </div>
+      </fieldset>
+      <section aria-labelledby="styles-title">
+        <div class="section-head"><span>03</span><h2 id="styles-title">Visual style</h2></div>
+        <div class="options formats library-switch" role="group" aria-label="Preview library">
+          <label><input type="radio" name="library" value="official" checked><span><strong>Lemo-Opuscar</strong><small>Official style previews</small></span></label>
+          <label><input type="radio" name="library" value="builtin"><span><strong>VES built-ins</strong><small>Local render samples</small></span></label>
+        </div>
+        <p class="hint" id="preview-note">Original previews from Lemo-Opuscar. Check each style’s local rendering status before choosing it.</p>
+        <div id="recommendations" class="previews"></div>
+        <div class="custom-style">
+          <a href="https://github.com/lemomo-ai/lemo-opuscar#the-styles" target="_blank" rel="noopener noreferrer">Browse all 99 Lemo-Opuscar styles ↗</a>
+          <label for="style">Style name</label>
+          <input id="style" list="style-list" value="auto" maxlength="160" required autocomplete="off" aria-describedby="style-help">
+          <datalist id="style-list"></datalist>
+          <p class="hint" id="style-help">Choose a preview, type another style name, or leave “auto” for the recommended look.</p>
+        </div>
+      </section>
+      <fieldset>
+        <legend><span>04</span> Captions</legend>
+        <div class="options captions">
+          <label><input type="radio" name="captions" value="burned" checked><span><strong>Burned in</strong><small>Always visible</small></span></label>
+          <label><input type="radio" name="captions" value="none"><span><strong>No captions</strong><small>Clean export</small></span></label>
+          <label><input type="radio" name="captions" value="selectable"><span><strong>Subtitles</strong><small>Selectable track + SRT</small></span></label>
+        </div>
+      </fieldset>
+      <footer class="actions">
+        <p id="form-message" role="status"></p>
+        <button type="submit" id="start" class="primary">Start creating <span aria-hidden="true">→</span></button>
+      </footer>
+    </form>
+  </main>
+</body>
+</html>

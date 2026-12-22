@@ -1,0 +1,25 @@
+﻿{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"ScriptPackage",
+  "type":"object",
+  "required":["title","format","language","targetAudience","estimatedDurationSec","hook","narration","sections","sources"],
+  "properties":{
+    "title":{"type":"string"},
+    "alternativeTitles":{"type":"array","items":{"type":"string"}},
+    "format":{"type":"string","enum":["long-form","short-form"]},
+    "aspectRatio":{"type":"string"},
+    "language":{"type":"string"},
+    "targetAudience":{"type":"string"},
+    "coreConcept":{"type":"string"},
+    "estimatedDurationSec":{"type":"number"},
+    "hook":{"type":"string"},
+    "narration":{"type":"string"},
+    "sections":{"type":"array","items":{"type":"object","required":["id","heading","objective","narration"],"properties":{
+      "id":{"type":"string"},"heading":{"type":"string"},"objective":{"type":"string"},"narration":{"type":"string"},
+      "visualOpportunity":{"type":"string"},"keyFacts":{"type":"array","items":{"type":"string"}}}}},
+    "sources":{"type":"array","items":{"type":"object","required":["claim","sourceUrl"],"properties":{"claim":{"type":"string"},"sourceUrl":{"type":"string"},"sourceTitle":{"type":"string"}}}},
+    "uncertainties":{"type":"array","items":{"type":"string"}},
+    "ending":{"type":"string"},
+    "cta":{"type":"string"}
+  }
+}

@@ -1,0 +1,7 @@
+# Core local Python dependencies. Install only with the user's approval.
+playwright>=1.40,<2
+Pillow>=10,<13
+jsonschema>=4.18,<5
+numpy>=1.24,<3
+# Benchmarking helpers (not required for ordinary rendering).
+psutil>=5.9,<8

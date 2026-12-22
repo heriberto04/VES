@@ -1,0 +1,16 @@
+﻿{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"NarrationManifest",
+  "type":"object",
+  "required":["project","voiceName","language","segments","master"],
+  "properties":{
+    "project":{"type":"string"},"voiceName":{"type":"string"},"voiceId":{"type":"string"},"language":{"type":"string"},
+    "provider":{"type":"string"},
+    "segments":{"type":"array","items":{"type":"object","required":["id","text","status","file","durationSec"],"properties":{
+      "id":{"type":"string"},"text":{"type":"string"},"status":{"type":"string"},"file":{"type":"string"},
+      "durationSec":{"type":"number"},"format":{"type":"string"},"sampleRate":{"type":["integer","null"]},
+      "channels":{"type":["integer","null"]},"voiceName":{"type":"string"},"language":{"type":"string"},"error":{"type":["string","null"]}
+    }}},
+    "master":{"type":"object","required":["file","durationSec"],"properties":{"file":{"type":"string"},"durationSec":{"type":"number"},"format":{"type":"string"}}}
+  }
+}

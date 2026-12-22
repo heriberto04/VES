@@ -1,0 +1,23 @@
+﻿{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"Timeline",
+  "type":"object",
+  "required":["projectName","format","fps","width","height","durationSec","scenes","audio"],
+  "properties":{
+    "projectName":{"type":"string"},
+    "format":{"type":"string","enum":["long-form","short-form"]},
+    "fps":{"type":"number"},
+    "width":{"type":"integer"},
+    "height":{"type":"integer"},
+    "durationSec":{"type":"number"},
+    "scenes":{"type":"array","items":{"type":"object","required":["id","startSec","durationSec","narration","visual"],"properties":{
+      "id":{"type":"string"},"startSec":{"type":"number"},"durationSec":{"type":"number"},
+      "narration":{"type":"string"},"visual":{"type":"object"},"transition":{"type":"string"},
+      "onScreenText":{"type":"array","items":{"type":"string"}},"camera":{"type":"object"},
+      "audioCues":{"type":"object"}
+    }}},
+    "audio":{"type":"object","required":["narrationPath"],"properties":{
+      "narrationPath":{"type":"string"},"musicPath":{"type":["string","null"]},"sfx":{"type":"array","items":{"type":"object"}},"mix":{"type":"object"}
+    }}
+  }
+}

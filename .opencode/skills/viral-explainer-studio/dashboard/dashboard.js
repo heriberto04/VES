@@ -1,0 +1,242 @@
+const form = document.querySelector('#brief');
+const idea = document.querySelector('#idea');
+const style = document.querySelector('#style');
+const message = document.querySelector('#form-message');
+const start = document.querySelector('#start');
+const suggest = document.querySelector('#suggest');
+const previews = document.querySelector('#recommendations');
+const connection = document.querySelector('#connection');
+const queue = document.querySelector('#jobs');
+let options;
+let optionsRequest = 0;
+let recommendationTimer;
+let jobsSignature = '';
+let timers = [];
+const studyLabels = {
+  'cinematic-documentary':'Orbital scene with dramatic lighting',
+  'modern-motion':'Staged process diagram',
+  'detailed-3d-inspired':'Perspective model with panel and battery',
+  'premium-25d':'Layered landscape with depth',
+  'editorial-cutout':'Layered receipt and storefront collage',
+  'hand-drawn':'Botanical pencil study',
+  'premium-infographic':'Structured data comparison',
+  'lemo:urban-sketch':'Pen-and-wash rooftop',
+  'lemo:dataviz':'Plotted curve and drafting pencil'
+};
+
+function element(tag, text, className) {
+  const result = document.createElement(tag);
+  if (text) result.textContent = text;
+  if (className) result.className = className;
+  return result;
+}
+
+function choice(name) {
+  return form.elements.namedItem(name).value;
+}
+
+async function api(path, request) {
+  const response = await fetch(path, request);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'The dashboard request failed.');
+  return data;
+}
+
+function highlightStyle() {
+  const value = style.value.trim().toLowerCase();
+  for (const card of previews.querySelectorAll('button')) {
+    const selected = [card.dataset.style,card.dataset.label].some(name => name.toLowerCase() === value);
+    card.setAttribute('aria-pressed',String(selected));
+  }
+  const selected = options?.styles.find(item => [item.id,item.label].some(name => name.toLowerCase() === value));
+  const help = document.querySelector('#style-help');
+  if (selected?.status === 'Available' || selected?.status === 'Integrating') {
+    help.textContent = 'This style needs a local adapter before it can render unattended.';
+  } else if (selected?.status === 'Blocked') {
+    help.textContent = 'This style is blocked by an unavailable local dependency.';
+  } else if (selected?.status === 'Limited') {
+    help.textContent = 'This adapter works with a limited set of subjects. A prepared suggestion can provide a matching script.';
+  } else {
+    help.textContent = 'Choose a preview, type another style name, or leave “auto” for the recommended look.';
+  }
+}
+
+function renderOptions() {
+  const datalist = document.querySelector('#style-list');
+  datalist.replaceChildren(...options.styles.map(item => {
+    const entry = document.createElement('option');
+    entry.value = item.label;
+    entry.label = item.status ? `${item.id} · ${item.status}` : item.id;
+    return entry;
+  }));
+  document.querySelector('#authoring').textContent = options.localAuthoring
+    ? 'A local authoring model is configured.'
+    : 'Prepared suggestions work offline. Other ideas may need a local authoring model.';
+  suggest.disabled = options.ideas.length === 0;
+  renderCards();
+}
+
+function renderCards() {
+  if (!options) return;
+  const official = choice('library') === 'official';
+  const typed = style.value.trim().toLowerCase();
+  const chosen = options.styles.find(item => item.demoUrl && [item.label,item.id,item.id.split(':')[1]]
+    .some(name => name.toLowerCase() === typed));
+  const cards = official ? [
+    ...(chosen ? [chosen] : []), ...options.cards.filter(item => item.id !== chosen?.id)
+  ].slice(0,3) : options.builtInCards;
+  document.querySelector('#preview-note').textContent = official
+    ? 'Original previews from Lemo-Opuscar. Check each style’s local rendering status before choosing it.'
+    : 'Local render samples for styles already built into VES.';
+  previews.replaceChildren(...cards.map(item => {
+    const container = element('div',null,'style-card');
+    const card = element('button',null,'preview');
+    card.type = 'button';
+    card.dataset.style = item.id;
+    card.dataset.label = item.label;
+    card.title = item.reason || item.label;
+    const image = document.createElement('img');
+    image.alt = '';
+    image.referrerPolicy = 'no-referrer';
+    const picture = element('div',null,'preview-image');
+    image.addEventListener('error',() => picture.replaceChildren(element('span','Preview unavailable offline','unavailable')));
+    image.src = item.preview;
+    picture.append(image);
+    card.append(picture,element('strong',item.label));
+    card.append(element('small',official ? [item.category,item.status].join(' · ') : studyLabels[item.id]));
+    card.addEventListener('click',() => {
+      style.value = item.label;
+      highlightStyle();
+    });
+    container.append(card);
+    if (item.demoUrl) {
+      const demo = element('a',item.demo ? `Watch ${item.demo} ↗` : 'Watch original demo ↗');
+      demo.href = item.demoUrl;
+      demo.target = '_blank';
+      demo.rel = 'noopener noreferrer';
+      container.append(demo);
+    }
+    return container;
+  }));
+  highlightStyle();
+}
+
+async function refreshOptions() {
+  const sequence = ++optionsRequest;
+  try {
+    const query = new URLSearchParams({topic:idea.value,format:choice('format')});
+    const result = await api(`/api/options?${query}`);
+    if (sequence === optionsRequest) {
+      options = {...result,format:choice('format')};
+      renderOptions();
+    }
+  } catch (error) {
+    if (sequence === optionsRequest) message.textContent = error.message;
+  }
+}
+
+function refreshTimers() {
+  for (const [label,job] of timers) {
+    const now = job.finished ?? Date.now()/1000;
+    const seconds = Math.max(0,Math.floor(now-(job.started ?? job.created)));
+    const minutes = Math.floor(seconds/60);
+    label.textContent = `${String(minutes).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
+  }
+}
+
+const statuses = {
+  queued:'Queued',running:'Creating',done:'Complete',review:'Exported · review needed',
+  blocked:'Needs preparation',failed:'Failed',interrupted:'Interrupted'
+};
+
+async function refreshJobs() {
+  try {
+    const jobs = await api('/api/jobs');
+    connection.textContent = '● Local workspace';
+    const signature = JSON.stringify(jobs);
+    if (signature === jobsSignature) return;
+    jobsSignature = signature;
+    document.querySelector('#queue-count').textContent = jobs.filter(job => ['queued','running'].includes(job.status)).length;
+    timers = [];
+    queue.replaceChildren(...jobs.map(job => {
+      const item = element('li',null,'job');
+      item.append(element('strong',job.topic));
+      item.append(element('small',job.format === 'short-form' ? 'Short · 9:16' : 'Long-form · 16:9'));
+      const meta = element('div',null,'job-meta');
+      const timer = element('time',null,'timer');
+      timer.setAttribute('aria-label',job.started ? 'Production time' : 'Time waiting in queue');
+      timers.push([timer,job]);
+      meta.append(element('span',statuses[job.status] || job.status),timer);
+      item.append(meta,element('p',job.stage));
+      for (const [key,label] of [['video','Download video'],['subtitles','SRT'],['log','View log']]) {
+        if (!job.files[key]) continue;
+        const link = element('a',label);
+        link.href = job.files[key];
+        if (key === 'log') {
+          link.target = '_blank';
+          link.rel = 'noopener';
+        }
+        item.append(link);
+      }
+      return item;
+    }));
+    if (jobs.length === 0) queue.append(element('li','Your videos will appear here after you start creating.','empty'));
+    refreshTimers();
+  } catch {
+    connection.textContent = '○ Dashboard disconnected';
+  }
+}
+
+idea.addEventListener('input',() => {
+  clearTimeout(recommendationTimer);
+  recommendationTimer = setTimeout(refreshOptions,220);
+});
+form.addEventListener('change',event => {
+  if (event.target.name === 'format') refreshOptions();
+  if (event.target.name === 'library') renderCards();
+});
+style.addEventListener('input',highlightStyle);
+style.addEventListener('change',renderCards);
+suggest.addEventListener('click',async () => {
+  const format = choice('format');
+  if (!options || options.format !== format) await refreshOptions();
+  const ideas = options?.ideas || [];
+  const index = ideas.findIndex(item => item.topic === idea.value);
+  const next = ideas[(index+1)%ideas.length];
+  if (!next) return;
+  idea.value = next.topic;
+  style.value = next.style;
+  message.textContent = 'Prepared topic selected. You can edit it or choose a different look.';
+  refreshOptions();
+});
+
+document.querySelector('#new-video').addEventListener('click',() => {
+  form.reset();
+  message.textContent = '';
+  document.querySelector('main').scrollIntoView({block:'start',behavior:'smooth'});
+  idea.focus();
+  refreshOptions();
+});
+
+form.addEventListener('submit',async event => {
+  event.preventDefault();
+  start.disabled = true;
+  message.textContent = 'Adding to the queue…';
+  try {
+    await api('/api/jobs',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({topic:idea.value,format:choice('format'),style:style.value,captions:choice('captions')})});
+    form.reset();
+    message.textContent = 'Video added. You can queue another one now.';
+    refreshJobs();
+    refreshOptions();
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    start.disabled = false;
+  }
+});
+
+refreshOptions();
+refreshJobs();
+setInterval(refreshJobs,2200);
+setInterval(refreshTimers,1000);

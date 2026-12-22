@@ -1,0 +1,14 @@
+﻿{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"Project",
+  "type":"object",
+  "required":["name","createdAt","format","status","paths"],
+  "properties":{
+    "name":{"type":"string"},"createdAt":{"type":"string"},"topic":{"type":"string"},
+    "format":{"type":"string","enum":["long-form","short-form","both"]},
+    "status":{"type":"string"},
+    "voice":{"type":"object","properties":{"provider":{"type":"string"},"name":{"type":"string"},"language":{"type":"string"},"profileId":{"type":"string"}}},
+    "paths":{"type":"object"},
+    "renders":{"type":"array","items":{"type":"object"}}
+  }
+}

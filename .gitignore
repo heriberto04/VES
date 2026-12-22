@@ -1,0 +1,14 @@
+/projects/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+node_modules/
+.env
+.env.*
+*.sqlite3
+*.sqlite3-*
+SETUP_REPORT.json

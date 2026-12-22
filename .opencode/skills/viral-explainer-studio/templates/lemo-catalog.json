@@ -1,0 +1,596 @@
+{
+  "caption-news": {
+    "label": "Caption News",
+    "chinese": "字幕新闻",
+    "category": "Edit & Documentary",
+    "demo": "The Bee Ledger"
+  },
+  "newsreel": {
+    "label": "1920s Newsreel",
+    "chinese": "1920s 新闻影片",
+    "category": "Edit & Documentary",
+    "demo": "Knock-Knee Alert"
+  },
+  "countdown": {
+    "label": "Live Countdown Split-screen",
+    "chinese": "实时倒计时分屏",
+    "category": "Edit & Documentary",
+    "demo": "Counting Itself Down"
+  },
+  "city-symphony": {
+    "label": "City Symphony",
+    "chinese": "城市交响曲",
+    "category": "Edit & Documentary",
+    "demo": "One Day in New York"
+  },
+  "visual-investigation": {
+    "label": "Visual Investigation",
+    "chinese": "视觉调查",
+    "category": "Edit & Documentary",
+    "demo": "The Hindenburg: Four Minutes, 32 Seconds"
+  },
+  "kino-montage": {
+    "label": "Constructivist Montage",
+    "chinese": "构成主义蒙太奇",
+    "category": "Edit & Documentary",
+    "demo": "410 Days"
+  },
+  "telestrator": {
+    "label": "Sports Telestrator",
+    "chinese": "体育战术板",
+    "category": "Edit & Documentary",
+    "demo": "Freeze Frame"
+  },
+  "news-package": {
+    "label": "Broadcast News Package",
+    "chinese": "电视新闻包装",
+    "category": "Edit & Documentary",
+    "demo": "The Week in AI"
+  },
+  "crayon-book": {
+    "label": "Crayon Picture Book",
+    "chinese": "蜡笔儿童绘本",
+    "category": "Painting & Illustration",
+    "demo": "The Moon Can't Sleep"
+  },
+  "watercolor": {
+    "label": "Watercolor Brush",
+    "chinese": "水彩笔刷",
+    "category": "Painting & Illustration",
+    "demo": "Follow the Rain"
+  },
+  "impasto": {
+    "label": "Impasto Oil Painting",
+    "chinese": "油画厚涂",
+    "category": "Painting & Illustration",
+    "demo": "The Colour of Rain"
+  },
+  "urban-sketch": {
+    "label": "Urban Sketch · Pen & Wash",
+    "chinese": "钢笔淡彩",
+    "category": "Painting & Illustration",
+    "demo": "Where the Wind Went"
+  },
+  "colored-pencil": {
+    "label": "Colored-Pencil Science Illustration",
+    "chinese": "彩铅科普插画",
+    "category": "Painting & Illustration",
+    "demo": "The Other Half"
+  },
+  "one-line": {
+    "label": "One-line Drawing",
+    "chinese": "一笔画",
+    "category": "Sketch & Board",
+    "demo": "The Line That Never Lifted"
+  },
+  "whiteboard": {
+    "label": "Whiteboard Explainer",
+    "chinese": "白板讲解",
+    "category": "Sketch & Board",
+    "demo": "Einstein in Your Pocket"
+  },
+  "chalkboard": {
+    "label": "Chalkboard",
+    "chinese": "黑板粉笔",
+    "category": "Sketch & Board",
+    "demo": "The Story of Chinese Characters"
+  },
+  "sketchnote": {
+    "label": "Sketchnote",
+    "chinese": "视觉笔记",
+    "category": "Sketch & Board",
+    "demo": "How Bees Make Honey"
+  },
+  "stick-explainer": {
+    "label": "Stick-figure Explainer",
+    "chinese": "火柴人讲解",
+    "category": "Sketch & Board",
+    "demo": "Six Hands Away"
+  },
+  "ipad-sketch": {
+    "label": "Tablet Sketch Explainer",
+    "chinese": "平板速写讲解",
+    "category": "Sketch & Board",
+    "demo": "From Cherry to Cup"
+  },
+  "marker-paper": {
+    "label": "Marker on Paper",
+    "chinese": "马克笔白纸速写",
+    "category": "Sketch & Board",
+    "demo": "How Far Can You See?"
+  },
+  "ink-wash": {
+    "label": "Chinese Ink Wash",
+    "chinese": "中国水墨",
+    "category": "Traditional Crafts",
+    "demo": "The Swordsman and the River"
+  },
+  "shadow-puppet": {
+    "label": "Shadow Puppetry",
+    "chinese": "皮影戏",
+    "category": "Traditional Crafts",
+    "demo": "Hou Yi Shoots the Suns"
+  },
+  "ukiyoe": {
+    "label": "Ukiyo-e",
+    "chinese": "浮世绘",
+    "category": "Traditional Crafts",
+    "demo": "Toward the Mountain"
+  },
+  "papercut-red": {
+    "label": "Red Paper-cut",
+    "chinese": "红色窗花剪纸",
+    "category": "Traditional Crafts",
+    "demo": "Nian Comes to Town"
+  },
+  "paper-lantern": {
+    "label": "Paper-cut Lightbox",
+    "chinese": "纸雕灯影",
+    "category": "Traditional Crafts",
+    "demo": "The Last Night Train"
+  },
+  "stained-glass": {
+    "label": "Stained Glass",
+    "chinese": "彩色玻璃窗",
+    "category": "Traditional Crafts",
+    "demo": "The Dragon of the East Window"
+  },
+  "gilded-illumination": {
+    "label": "Gilded Illumination",
+    "chinese": "金箔彩绘",
+    "category": "Traditional Crafts",
+    "demo": "Borrowed Light"
+  },
+  "risograph": {
+    "label": "Risograph Print",
+    "chinese": "孔版印刷",
+    "category": "Print & Printmaking",
+    "demo": "Sunday Ride"
+  },
+  "halftone-dossier": {
+    "label": "Halftone Dossier",
+    "chinese": "网点档案",
+    "category": "Print & Printmaking",
+    "demo": "Case File: Chubby"
+  },
+  "woodcut": {
+    "label": "Woodcut Print",
+    "chinese": "木刻版画",
+    "category": "Print & Printmaking",
+    "demo": "The Bell Founder"
+  },
+  "engraving": {
+    "label": "Copperplate Engraving",
+    "chinese": "铜版画",
+    "category": "Print & Printmaking",
+    "demo": "The Honeybee, Plate VII"
+  },
+  "silkscreen-poster": {
+    "label": "Silkscreen Travel Poster",
+    "chinese": "丝印旅行海报",
+    "category": "Print & Printmaking",
+    "demo": "The Long Way Home"
+  },
+  "printed-long-take": {
+    "label": "Scratchboard Long Take",
+    "chinese": "刮版画长镜头",
+    "category": "Print & Printmaking",
+    "demo": "Thirty-Three Cranes"
+  },
+  "pop-art": {
+    "label": "Pop Art",
+    "chinese": "波普艺术",
+    "category": "Print & Printmaking",
+    "demo": "The Same Banana"
+  },
+  "vintage-collage": {
+    "label": "Vintage Engraving Collage",
+    "chinese": "复古版画拼贴",
+    "category": "Print & Printmaking",
+    "demo": "The Inverted Jenny"
+  },
+  "swiss-motion": {
+    "label": "Swiss Motion Graphics",
+    "chinese": "瑞士动态排版",
+    "category": "Graphic & Type",
+    "demo": "Five Rules for a Poster"
+  },
+  "spy-titles": {
+    "label": "60s Spy Title Sequence",
+    "chinese": "60s 间谍片头",
+    "category": "Graphic & Type",
+    "demo": "The Velvet Cipher"
+  },
+  "art-deco": {
+    "label": "Art Deco",
+    "chinese": "装饰艺术",
+    "category": "Graphic & Type",
+    "demo": "Midnight at the Starlight Hotel"
+  },
+  "pictogram-motion": {
+    "label": "Pictogram Motion",
+    "chinese": "象形运动图形",
+    "category": "Graphic & Type",
+    "demo": "Left Behind"
+  },
+  "bauhaus-shapes": {
+    "label": "Bauhaus Shapes",
+    "chinese": "包豪斯几何",
+    "category": "Graphic & Type",
+    "demo": "COMPOUND"
+  },
+  "flat-space-explainer": {
+    "label": "Scale Zoom Explainer",
+    "chinese": "扁平尺度漫游",
+    "category": "Graphic & Type",
+    "demo": "The Long Way Down"
+  },
+  "text-flash-cuts": {
+    "label": "Text Flash Cuts",
+    "chinese": "文字闪切",
+    "category": "Graphic & Type",
+    "demo": "Behind You"
+  },
+  "silhouette-rhythm": {
+    "label": "Silhouette Rhythm",
+    "chinese": "剪影律动",
+    "category": "Graphic & Type",
+    "demo": "Half a Beat"
+  },
+  "blueprint": {
+    "label": "Blueprint",
+    "chinese": "工程蓝图",
+    "category": "Line Diagrams",
+    "demo": "Patent Pending: The Cloud Catcher"
+  },
+  "iso-infographic": {
+    "label": "Isometric Infographic",
+    "chinese": "等距信息图",
+    "category": "Line Diagrams",
+    "demo": "From Bean to Cup"
+  },
+  "teardown": {
+    "label": "Exploded Teardown",
+    "chinese": "产品拆解",
+    "category": "Line Diagrams",
+    "demo": "21 Keys, Opened"
+  },
+  "hardcore-info": {
+    "label": "Line-Art Cutaway",
+    "chinese": "线稿剖面图解",
+    "category": "Line Diagrams",
+    "demo": "Where Is Your Phone's Antenna?"
+  },
+  "precise-mechanism": {
+    "label": "Color-Coded Mechanism",
+    "chinese": "分色机械图解",
+    "category": "Line Diagrams",
+    "demo": "Three Systems Keep the Time"
+  },
+  "instruction-manual": {
+    "label": "Instruction Manual Art",
+    "chinese": "说明书插画",
+    "category": "Line Diagrams",
+    "demo": "Step Ten"
+  },
+  "pen-plotter": {
+    "label": "Pen Plotter",
+    "chinese": "笔式绘图仪",
+    "category": "Line Diagrams",
+    "demo": "8848.86"
+  },
+  "assembly-line-diagram": {
+    "label": "Assembly-Line Diagram",
+    "chinese": "流水线图解",
+    "category": "Line Diagrams",
+    "demo": "The Disassembly Line"
+  },
+  "rubber-hose": {
+    "label": "1930s Rubber Hose Cartoon",
+    "chinese": "1930s 橡皮管卡通",
+    "category": "Cartoons",
+    "demo": "Coffee Cup Chase"
+  },
+  "cel-anime-80s": {
+    "label": "80s Cel Anime",
+    "chinese": "80 年代赛璐璐动画",
+    "category": "Cartoons",
+    "demo": "City Lights, 1987"
+  },
+  "scifi-toon": {
+    "label": "Sci-Fi Sitcom Toon",
+    "chinese": "科幻情景喜剧卡通",
+    "category": "Cartoons",
+    "demo": "Coffee Run"
+  },
+  "midcentury-toon": {
+    "label": "Mid-century Cartoon",
+    "chinese": "50s 扁平卡通",
+    "category": "Cartoons",
+    "demo": "Meet Pip"
+  },
+  "comic-history": {
+    "label": "Comic History Cartoon",
+    "chinese": "搞笑历史卡通",
+    "category": "Cartoons",
+    "demo": "One Piece of Paper"
+  },
+  "manga-panels": {
+    "label": "Manga Panels",
+    "chinese": "黑白漫画分格",
+    "category": "Cartoons",
+    "demo": "KOMA ONE: Thirty Frames a Second"
+  },
+  "pixel-rpg": {
+    "label": "16-bit Pixel RPG",
+    "chinese": "16-bit 像素 RPG",
+    "category": "Games",
+    "demo": "The Last Save Point"
+  },
+  "hd-2d": {
+    "label": "2.5D Pixel Art",
+    "chinese": "2.5D 像素",
+    "category": "Games",
+    "demo": "The Lampbearer"
+  },
+  "microgame": {
+    "label": "Microgame Frenzy",
+    "chinese": "微游戏快闪",
+    "category": "Games",
+    "demo": "Five-Second Astronaut"
+  },
+  "game-show": {
+    "label": "Rhythm Game Show",
+    "chinese": "节奏综艺",
+    "category": "Games",
+    "demo": "Rhythm of AI, 1997 → 2026"
+  },
+  "ascii-crt": {
+    "label": "CRT ASCII Terminal",
+    "chinese": "CRT 字符终端",
+    "category": "Film & Tape",
+    "demo": "Tranquility.log"
+  },
+  "silent-film": {
+    "label": "1920s Silent Film",
+    "chinese": "1920s 默片",
+    "category": "Film & Tape",
+    "demo": "The Runaway Loaf"
+  },
+  "backrooms": {
+    "label": "Liminal Found Footage",
+    "chinese": "后室录像带",
+    "category": "Film & Tape",
+    "demo": "Night Shift Orientation"
+  },
+  "scratch-film": {
+    "label": "Scratch Film",
+    "chinese": "胶片直刻",
+    "category": "Film & Tape",
+    "demo": "The Night Climb"
+  },
+  "double-exposure": {
+    "label": "Double Exposure",
+    "chinese": "双重曝光",
+    "category": "Film & Tape",
+    "demo": "Mountains and Seas"
+  },
+  "dark-keynote": {
+    "label": "Dark Tech Keynote",
+    "chinese": "暗色科技发布",
+    "category": "Screens & Interfaces",
+    "demo": "Room to Think"
+  },
+  "living-screencast": {
+    "label": "Mascot Screencast",
+    "chinese": "像素小人录屏",
+    "category": "Screens & Interfaces",
+    "demo": "Clawd Moves In"
+  },
+  "hologram-hud": {
+    "label": "Sci-fi Hologram HUD",
+    "chinese": "科幻全息界面",
+    "category": "Screens & Interfaces",
+    "demo": "Volt · Spec Scan"
+  },
+  "desktop-flythrough": {
+    "label": "Tabletop App Flythrough",
+    "chinese": "桌面卡片穿梭",
+    "category": "Screens & Interfaces",
+    "demo": "Before the Ding"
+  },
+  "spreadsheet": {
+    "label": "Spreadsheet Film",
+    "chinese": "表格动画",
+    "category": "Screens & Interfaces",
+    "demo": "The Hidden Column"
+  },
+  "one-bit-dither": {
+    "label": "1-bit Dither",
+    "chinese": "1-bit 点阵",
+    "category": "Screens & Interfaces",
+    "demo": "The Moon's Fax"
+  },
+  "circuit-board": {
+    "label": "Circuit Board",
+    "chinese": "电路板",
+    "category": "Light & Lines",
+    "demo": "Seven Milliseconds"
+  },
+  "firefly-pointillism": {
+    "label": "Firefly Pointillism",
+    "chinese": "萤火光点",
+    "category": "Light & Lines",
+    "demo": "Shine Back"
+  },
+  "flow-field": {
+    "label": "Flow-field Wind Lines",
+    "chinese": "流场风线",
+    "category": "Light & Lines",
+    "demo": "Typhoon Yagi over Qiongzhou"
+  },
+  "oscilloscope-math": {
+    "label": "Oscilloscope Math",
+    "chinese": "示波器数学",
+    "category": "Light & Lines",
+    "demo": "The Gibbs Phenomenon"
+  },
+  "neon-tubes": {
+    "label": "Neon Tubes",
+    "chinese": "霓虹灯管",
+    "category": "Light & Lines",
+    "demo": "Midnight Snack"
+  },
+  "brick-toy": {
+    "label": "Brick Toy",
+    "chinese": "积木玩具",
+    "category": "3D & Miniature",
+    "demo": "Rocket from Spare Parts"
+  },
+  "paper-popup": {
+    "label": "Paper Pop-up Book",
+    "chinese": "纸片立体书",
+    "category": "3D & Miniature",
+    "demo": "Pip's Paper Adventure"
+  },
+  "tilt-shift": {
+    "label": "Tilt-Shift Miniature",
+    "chinese": "移轴微缩",
+    "category": "3D & Miniature",
+    "demo": "Toy Town Rush Hour"
+  },
+  "lowpoly-island": {
+    "label": "Low-poly Isometric Island",
+    "chinese": "低多边形等距",
+    "category": "3D & Miniature",
+    "demo": "The Island That Grew"
+  },
+  "glass-product": {
+    "label": "Glass Product Render",
+    "chinese": "玻璃质感产品",
+    "category": "3D & Miniature",
+    "demo": "Aura — Hear the Light"
+  },
+  "memphis-diorama": {
+    "label": "Memphis Diorama",
+    "chinese": "孟菲斯微缩景观",
+    "category": "3D & Miniature",
+    "demo": "Four Seasons in Pomelo Town"
+  },
+  "isometric-picture-book": {
+    "label": "Isometric People Scene",
+    "chinese": "等距小人场景",
+    "category": "3D & Miniature",
+    "demo": "Seventy-Two Seats"
+  },
+  "crayon-world": {
+    "label": "Crayon World 3D",
+    "chinese": "蜡笔立体世界",
+    "category": "3D & Miniature",
+    "demo": "The Butterfly"
+  },
+  "satellite-briefing": {
+    "label": "Satellite Briefing",
+    "chinese": "卫星简报",
+    "category": "Instruments & Evidence",
+    "demo": "The Map Still Says Sea"
+  },
+  "briefing-board": {
+    "label": "Engineering Briefing Board",
+    "chinese": "工程简报板",
+    "category": "Instruments & Evidence",
+    "demo": "The Ship Decides"
+  },
+  "lidar-survey": {
+    "label": "LiDAR Survey",
+    "chinese": "点云测绘",
+    "category": "Instruments & Evidence",
+    "demo": "The Fields Under the Forest"
+  },
+  "microscope": {
+    "label": "Under the Microscope",
+    "chinese": "显微镜下",
+    "category": "Instruments & Evidence",
+    "demo": "Measured Blue"
+  },
+  "archive-lighttable": {
+    "label": "Archive Light Table",
+    "chinese": "档案看片台",
+    "category": "Instruments & Evidence",
+    "demo": "Two Seconds Short"
+  },
+  "security-xray": {
+    "label": "Security X-ray",
+    "chinese": "安检 X 光",
+    "category": "Instruments & Evidence",
+    "demo": "Night Shift at Lane 3"
+  },
+  "dark-documentary": {
+    "label": "Radar Sweep Documentary",
+    "chinese": "雷达扫描纪录片",
+    "category": "Instruments & Evidence",
+    "demo": "Catching the Moon"
+  },
+  "thermal-camera": {
+    "label": "Thermal Camera",
+    "chinese": "热成像",
+    "category": "Instruments & Evidence",
+    "demo": "A Building on a Winter Night"
+  },
+  "dataviz": {
+    "label": "Data Storytelling",
+    "chinese": "数据叙事",
+    "category": "Data & Maps",
+    "demo": "A Hundred Summers"
+  },
+  "white-model": {
+    "label": "Projection-Mapped Model",
+    "chinese": "白模投影",
+    "category": "Data & Maps",
+    "demo": "How a Flattened City Grew Back"
+  },
+  "data-physical": {
+    "label": "Data Physicalization",
+    "chinese": "数据实物化",
+    "category": "Data & Maps",
+    "demo": "Two Spirals"
+  },
+  "transit-map": {
+    "label": "Transit Map",
+    "chinese": "地铁线路图",
+    "category": "Data & Maps",
+    "demo": "6 Kilometres"
+  },
+  "map-explainer": {
+    "label": "3D Map Explainer",
+    "chinese": "立体地图解说",
+    "category": "Data & Maps",
+    "demo": "Strait of Hormuz"
+  },
+  "pip-simulation": {
+    "label": "Blob Simulation",
+    "chinese": "小人模拟实验",
+    "category": "Data & Maps",
+    "demo": "Is Faster Better?"
+  }
+}

@@ -1,0 +1,369 @@
+{
+  "title": "The Daylight a Roof Can Still See",
+  "format": "long-form",
+  "language": "English",
+  "targetAudience": "Curious general audience",
+  "estimatedDurationSec": 350.4166666666667,
+  "hook": "Clouds covered the neighborhood before breakfast. The solar roof kept working. What was it still catching?",
+  "narration": "Clouds covered the neighborhood before breakfast. The solar roof kept working. What was it still catching? From the street, those dark blue rectangles look still. What changes all day is the light falling on them. On a bright cloudy day, you can read a sign without seeing the sun. The sky is still lit. In a clear sky, much of the light comes from one bright disk. Under clouds the sky itself glows. The panel has no way to ask where each bit of light came from. It only receives what arrives. Look through the glass. The dark area is a collection of solar cells, often made with silicon. When a cell absorbs suitable light, some of that energy allows electrical charges to move through the material. The cell is built to separate those charges so they can feed an external circuit instead of merely recombining. Connect a load and give the charges a return path. Now the cell can send current around a circuit. One cell produces modest electrical output. A panel connects many cells so their output can be useful. Put several panels together and the roof becomes an array, gathering light across a much larger surface. The output leaves the array through wires. There is a specific route from the roof to the electrical equipment. An inverter turns the array's direct current into alternating current, which household circuits and the grid are designed to use. A battery can store energy, but you don't need a battery for sunlight to produce electricity in the cells. Now go back outside. The fact that you can't see a sharp shadow tells you something about the light. Light entering a cloud gets scattered by water droplets or ice crystals. Some eventually continues down toward the ground. It can reach the rooftop from many directions. That scattered portion of the sky's light is called diffuse light. Stand beside a chimney. With a bright direct beam it casts a sharp shadow. Diffuse light softens the edge. Diffuse light can generate current through the same process as direct sunlight. There isn't a separate cloudy weather mode. Thicker clouds often leave the roof with less incoming light. With less available light, the array usually produces less power. A thin veil and a dark cloud deck look different because each changes the light reaching the ground differently. When a gap opens in the clouds, the roof can brighten before the far end of the street does. A live power reading may rise when the light returns, then drop again when the next cloud moves across. A tree can put a hard shadow on only part of a panel. That uneven shade is different from overcast daylight. The position of a tree's shadow moves as the sun changes position. A roof can have good and bad spots. How strongly partial shade affects the array depends on the way cells, modules, and other equipment are connected. The angle of the roof changes how much direct sunlight it intercepts. A beam striking obliquely spreads over more surface. Diffuse light has many directions, so the simple geometry of one direct beam cannot describe the entire sky. Roof orientation, the shade around it, panel temperature, and the equipment all matter when estimating actual energy production. A snapshot tells you how much power the array is making right now, not how much it made all morning. Energy adds up as power continues over time. A low reading for a moment isn't a full day's result. A roof with clouds for ten minutes can have a different daily total than a roof with clouds all afternoon. Even neighboring houses may face different directions. One may also have a tree or a chimney that the other lacks. If you are checking system performance, compare periods with similar weather and take local shade and time of year into account. Your eyes adapt to brightness. A sky that looks bright to you doesn't give a precise reading of incoming solar power. At night the source is gone for practical purposes. The roof isn't just waiting under a thicker cloud. Lights can still run on stored energy or the grid. That is different from the panels producing solar electricity. Whether a house can run during a grid outage depends on its equipment. Having panels alone doesn't answer that question. On a day with broken clouds, watch the same roof for a few minutes. Notice when the shadows sharpen. When the disk disappears, check the rest of the sky. The roof is still exposed to the light you can see. The next gap illustrates the difference. The return of a strong beam adds light to what was already arriving. There isn't one cloudy day output percentage that fits every roof or every cloud. Cloudy can mean many different things. That first roof was collecting daylight even with the sun hidden. Its output changed because the light reaching it changed. The panel doesn't need a view of the sun itself to work. It needs light that the cells can use.",
+  "sections": [
+    {
+      "id": "beat-01",
+      "heading": "The roof that stayed on",
+      "narration": "Clouds covered the neighborhood before breakfast. The solar roof kept working. What was it still catching?",
+      "objective": "The roof that stayed on",
+      "sketch": "street",
+      "detail": 1
+    },
+    {
+      "id": "beat-02",
+      "heading": "One roof, changing sky",
+      "narration": "From the street, those dark blue rectangles look still. What changes all day is the light falling on them.",
+      "objective": "One roof, changing sky",
+      "sketch": "roof",
+      "detail": 2
+    },
+    {
+      "id": "beat-03",
+      "heading": "Look at the sky itself",
+      "narration": "On a bright cloudy day, you can read a sign without seeing the sun. The sky is still lit.",
+      "objective": "Look at the sky itself",
+      "sketch": "scatter",
+      "detail": 3
+    },
+    {
+      "id": "beat-04",
+      "heading": "A disk and a dome",
+      "narration": "In a clear sky, much of the light comes from one bright disk. Under clouds the sky itself glows.",
+      "objective": "A disk and a dome",
+      "sketch": "compare",
+      "detail": 4
+    },
+    {
+      "id": "beat-05",
+      "heading": "Follow the light",
+      "narration": "The panel has no way to ask where each bit of light came from. It only receives what arrives.",
+      "objective": "Follow the light",
+      "sketch": "roof",
+      "detail": 5
+    },
+    {
+      "id": "beat-06",
+      "heading": "Beneath the glass",
+      "narration": "Look through the glass. The dark area is a collection of solar cells, often made with silicon.",
+      "objective": "Beneath the glass",
+      "sketch": "cell",
+      "detail": 6
+    },
+    {
+      "id": "beat-07",
+      "heading": "The useful part",
+      "narration": "When a cell absorbs suitable light, some of that energy allows electrical charges to move through the material.",
+      "objective": "The useful part",
+      "sketch": "cell",
+      "detail": 7
+    },
+    {
+      "id": "beat-08",
+      "heading": "Two routes for charge",
+      "narration": "The cell is built to separate those charges so they can feed an external circuit instead of merely recombining.",
+      "objective": "Two routes for charge",
+      "sketch": "cell",
+      "detail": 8
+    },
+    {
+      "id": "beat-09",
+      "heading": "A complete path",
+      "narration": "Connect a load and give the charges a return path. Now the cell can send current around a circuit.",
+      "objective": "A complete path",
+      "sketch": "circuit",
+      "detail": 9
+    },
+    {
+      "id": "beat-10",
+      "heading": "A single cell is small",
+      "narration": "One cell produces modest electrical output. A panel connects many cells so their output can be useful.",
+      "objective": "A single cell is small",
+      "sketch": "roof",
+      "detail": 0
+    },
+    {
+      "id": "beat-11",
+      "heading": "The array collects more",
+      "narration": "Put several panels together and the roof becomes an array, gathering light across a much larger surface.",
+      "objective": "The array collects more",
+      "sketch": "roof",
+      "detail": 1
+    },
+    {
+      "id": "beat-12",
+      "heading": "Current has a route",
+      "narration": "The output leaves the array through wires. There is a specific route from the roof to the electrical equipment.",
+      "objective": "Current has a route",
+      "sketch": "circuit",
+      "detail": 2
+    },
+    {
+      "id": "beat-13",
+      "heading": "Where the inverter fits",
+      "narration": "An inverter turns the array's direct current into alternating current, which household circuits and the grid are designed to use.",
+      "objective": "Where the inverter fits",
+      "sketch": "circuit",
+      "detail": 3
+    },
+    {
+      "id": "beat-14",
+      "heading": "No battery required",
+      "narration": "A battery can store energy, but you don't need a battery for sunlight to produce electricity in the cells.",
+      "objective": "No battery required",
+      "sketch": "circuit",
+      "detail": 4
+    },
+    {
+      "id": "beat-15",
+      "heading": "Back to the cloud",
+      "narration": "Now go back outside. The fact that you can't see a sharp shadow tells you something about the light.",
+      "objective": "Back to the cloud",
+      "sketch": "street",
+      "detail": 5
+    },
+    {
+      "id": "beat-16",
+      "heading": "Inside the cloud",
+      "narration": "Light entering a cloud gets scattered by water droplets or ice crystals. Some eventually continues down toward the ground.",
+      "objective": "Inside the cloud",
+      "sketch": "scatter",
+      "detail": 6
+    },
+    {
+      "id": "beat-17",
+      "heading": "A softer arrival",
+      "narration": "It can reach the rooftop from many directions. That scattered portion of the sky's light is called diffuse light.",
+      "objective": "A softer arrival",
+      "sketch": "scatter",
+      "detail": 7
+    },
+    {
+      "id": "beat-18",
+      "heading": "Read the shadow edge",
+      "narration": "Stand beside a chimney. With a bright direct beam it casts a sharp shadow. Diffuse light softens the edge.",
+      "objective": "Read the shadow edge",
+      "sketch": "compare",
+      "detail": 8
+    },
+    {
+      "id": "beat-19",
+      "heading": "The cells still respond",
+      "narration": "Diffuse light can generate current through the same process as direct sunlight. There isn't a separate cloudy weather mode.",
+      "objective": "The cells still respond",
+      "sketch": "roof",
+      "detail": 9
+    },
+    {
+      "id": "beat-20",
+      "heading": "Less in, usually less out",
+      "narration": "Thicker clouds often leave the roof with less incoming light. With less available light, the array usually produces less power.",
+      "objective": "Less in, usually less out",
+      "sketch": "compare",
+      "detail": 0
+    },
+    {
+      "id": "beat-21",
+      "heading": "Thin clouds aren't thick clouds",
+      "narration": "A thin veil and a dark cloud deck look different because each changes the light reaching the ground differently.",
+      "objective": "Thin clouds aren't thick clouds",
+      "sketch": "compare",
+      "detail": 1
+    },
+    {
+      "id": "beat-22",
+      "heading": "A passing gap",
+      "narration": "When a gap opens in the clouds, the roof can brighten before the far end of the street does.",
+      "objective": "A passing gap",
+      "sketch": "street",
+      "detail": 2
+    },
+    {
+      "id": "beat-23",
+      "heading": "A changing reading",
+      "narration": "A live power reading may rise when the light returns, then drop again when the next cloud moves across.",
+      "objective": "A changing reading",
+      "sketch": "roof",
+      "detail": 3
+    },
+    {
+      "id": "beat-24",
+      "heading": "A tree is different",
+      "narration": "A tree can put a hard shadow on only part of a panel. That uneven shade is different from overcast daylight.",
+      "objective": "A tree is different",
+      "sketch": "shade",
+      "detail": 4
+    },
+    {
+      "id": "beat-25",
+      "heading": "Look for the footprint",
+      "narration": "The position of a tree's shadow moves as the sun changes position. A roof can have good and bad spots.",
+      "objective": "Look for the footprint",
+      "sketch": "shade",
+      "detail": 5
+    },
+    {
+      "id": "beat-26",
+      "heading": "Connected cells matter",
+      "narration": "How strongly partial shade affects the array depends on the way cells, modules, and other equipment are connected.",
+      "objective": "Connected cells matter",
+      "sketch": "cell",
+      "detail": 6
+    },
+    {
+      "id": "beat-27",
+      "heading": "Direction matters too",
+      "narration": "The angle of the roof changes how much direct sunlight it intercepts. A beam striking obliquely spreads over more surface.",
+      "objective": "Direction matters too",
+      "sketch": "compare",
+      "detail": 7
+    },
+    {
+      "id": "beat-28",
+      "heading": "Diffuse light changes the picture",
+      "narration": "Diffuse light has many directions, so the simple geometry of one direct beam cannot describe the entire sky.",
+      "objective": "Diffuse light changes the picture",
+      "sketch": "scatter",
+      "detail": 8
+    },
+    {
+      "id": "beat-29",
+      "heading": "The real roof",
+      "narration": "Roof orientation, the shade around it, panel temperature, and the equipment all matter when estimating actual energy production.",
+      "objective": "The real roof",
+      "sketch": "roof",
+      "detail": 9
+    },
+    {
+      "id": "beat-30",
+      "heading": "The daily pattern",
+      "narration": "A snapshot tells you how much power the array is making right now, not how much it made all morning.",
+      "objective": "The daily pattern",
+      "sketch": "street",
+      "detail": 0
+    },
+    {
+      "id": "beat-31",
+      "heading": "Power versus energy",
+      "narration": "Energy adds up as power continues over time. A low reading for a moment isn't a full day's result.",
+      "objective": "Power versus energy",
+      "sketch": "circuit",
+      "detail": 1
+    },
+    {
+      "id": "beat-32",
+      "heading": "Two different afternoons",
+      "narration": "A roof with clouds for ten minutes can have a different daily total than a roof with clouds all afternoon.",
+      "objective": "Two different afternoons",
+      "sketch": "compare",
+      "detail": 2
+    },
+    {
+      "id": "beat-33",
+      "heading": "The roof next door",
+      "narration": "Even neighboring houses may face different directions. One may also have a tree or a chimney that the other lacks.",
+      "objective": "The roof next door",
+      "sketch": "shade",
+      "detail": 3
+    },
+    {
+      "id": "beat-34",
+      "heading": "What to compare",
+      "narration": "If you are checking system performance, compare periods with similar weather and take local shade and time of year into account.",
+      "objective": "What to compare",
+      "sketch": "roof",
+      "detail": 4
+    },
+    {
+      "id": "beat-35",
+      "heading": "The brightness you notice",
+      "narration": "Your eyes adapt to brightness. A sky that looks bright to you doesn't give a precise reading of incoming solar power.",
+      "objective": "The brightness you notice",
+      "sketch": "scatter",
+      "detail": 5
+    },
+    {
+      "id": "beat-36",
+      "heading": "What night takes away",
+      "narration": "At night the source is gone for practical purposes. The roof isn't just waiting under a thicker cloud.",
+      "objective": "What night takes away",
+      "sketch": "night",
+      "detail": 6
+    },
+    {
+      "id": "beat-37",
+      "heading": "Power at night",
+      "narration": "Lights can still run on stored energy or the grid. That is different from the panels producing solar electricity.",
+      "objective": "Power at night",
+      "sketch": "circuit",
+      "detail": 7
+    },
+    {
+      "id": "beat-38",
+      "heading": "A separate question",
+      "narration": "Whether a house can run during a grid outage depends on its equipment. Having panels alone doesn't answer that question.",
+      "objective": "A separate question",
+      "sketch": "night",
+      "detail": 8
+    },
+    {
+      "id": "beat-39",
+      "heading": "Try watching a roof",
+      "narration": "On a day with broken clouds, watch the same roof for a few minutes. Notice when the shadows sharpen.",
+      "objective": "Try watching a roof",
+      "sketch": "street",
+      "detail": 9
+    },
+    {
+      "id": "beat-40",
+      "heading": "Look beyond the sun",
+      "narration": "When the disk disappears, check the rest of the sky. The roof is still exposed to the light you can see.",
+      "objective": "Look beyond the sun",
+      "sketch": "scatter",
+      "detail": 0
+    },
+    {
+      "id": "beat-41",
+      "heading": "The next bright break",
+      "narration": "The next gap illustrates the difference. The return of a strong beam adds light to what was already arriving.",
+      "objective": "The next bright break",
+      "sketch": "roof",
+      "detail": 1
+    },
+    {
+      "id": "beat-42",
+      "heading": "Cloudy is a range",
+      "narration": "There isn't one cloudy day output percentage that fits every roof or every cloud. Cloudy can mean many different things.",
+      "objective": "Cloudy is a range",
+      "sketch": "compare",
+      "detail": 2
+    },
+    {
+      "id": "beat-43",
+      "heading": "The answer from the street",
+      "narration": "That first roof was collecting daylight even with the sun hidden. Its output changed because the light reaching it changed.",
+      "objective": "The answer from the street",
+      "sketch": "street",
+      "detail": 3
+    },
+    {
+      "id": "beat-44",
+      "heading": "Still generating",
+      "narration": "The panel doesn't need a view of the sun itself to work. It needs light that the cells can use.",
+      "objective": "Still generating",
+      "sketch": "roof",
+      "detail": 4
+    }
+  ],
+  "sources": [
+    {
+      "claim": "Photovoltaic cells convert absorbed light and can use diffuse radiation.",
+      "sourceUrl": "https://www.energy.gov/cmei/systems/solar-radiation-basics"
+    }
+  ]
+}

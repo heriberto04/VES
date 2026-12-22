@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [],
+  "status": "Limited",
+  "validatedModuleSha256": "3ad4750a9c81a5ec0ff12023a62266518f97e7c83ef80c9d43ff81f36252f766",
+  "validation": {
+    "project": "projects/ves-data-solar",
+    "format": "1080x1920 at 30 fps",
+    "media": "51.9 s full FFmpeg decode, offline render, inspected frame samples, continuous browser playback and audio correspondence",
+    "review": "Static chart holds flagged; caption review open (6 of 21 estimated cues flagged)."
+  },
+  "description": "Cream graph paper, data-space annotations and a two-colour pencil that traces the evidence.",
+  "topics": ["data", "finance", "science"],
+  "palette": ["#f6f1e6", "#e4dacc", "#a83e3b", "#315b80", "#2d2926"],
+  "limitation": "Sourced or explicitly modeled line series only; no chart morphing, sonification, maps, or alternative chart types."
+}

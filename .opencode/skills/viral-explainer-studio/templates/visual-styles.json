@@ -1,0 +1,44 @@
+{
+  "cinematic-documentary": {
+    "label": "Cinematic Documentary", "camera": "slow-push", "transition": "dissolve",
+    "palette": ["#09131c", "#263c48", "#efb876", "#72bfcd", "#fff2df"],
+    "tags": {"historical": 5, "documentary": 6, "science": 3, "storytelling": 4},
+    "reason": "Directional light and restrained typography give real places and human stakes room to register."
+  },
+  "premium-25d": {
+    "label": "Premium 2.5D Animation", "camera": "pan-right", "transition": "pan",
+    "palette": ["#162345", "#455b91", "#ffb46e", "#74e1db", "#fff4e5"],
+    "tags": {"storytelling": 6, "education": 4, "technology": 3, "science": 2},
+    "reason": "Layered scenery and moving objects make routes, locations and interactions easy to follow."
+  },
+  "modern-motion": {
+    "label": "Modern Motion Graphics", "camera": "locked", "transition": "wipe",
+    "palette": ["#f4efe5", "#ddd6c8", "#9d3527", "#257470", "#132831"],
+    "tags": {"education": 5, "technology": 4, "finance": 4},
+    "reason": "Clean diagrams and timed reveals clarify a chain of events without crowding the frame."
+  },
+  "detailed-3d-inspired": {
+    "label": "Detailed 3D-Inspired Animation", "camera": "orbit", "transition": "dissolve",
+    "palette": ["#131522", "#34334c", "#ffbb86", "#93d8fb", "#fff6ee"],
+    "tags": {"technology": 6, "science": 5, "education": 2},
+    "reason": "Dimensional materials and cutaway views make hardware and physical mechanisms easier to read."
+  },
+  "editorial-cutout": {
+    "label": "Editorial Cutout Collage", "camera": "pan-left", "transition": "wipe",
+    "palette": ["#f3e2c5", "#dcc8a5", "#a43731", "#42645e", "#252b27"],
+    "tags": {"historical": 6, "storytelling": 5, "documentary": 4, "finance": 2},
+    "reason": "Layered paper shapes and visible seams suit juxtaposition, archival stories and editorial commentary."
+  },
+  "hand-drawn": {
+    "label": "Hand-Drawn / Illustrated Animation", "camera": "slow-push", "transition": "dissolve",
+    "palette": ["#f7edd7", "#e5dac1", "#93492e", "#466f75", "#282f29"],
+    "tags": {"education": 6, "storytelling": 5, "science": 3, "historical": 2},
+    "reason": "Ink contours and illustrated annotations make abstract ideas approachable and keep the visual explanation personal."
+  },
+  "premium-infographic": {
+    "label": "Premium Infographic / Data Visualization", "camera": "locked", "transition": "wipe",
+    "palette": ["#0b1b29", "#17394a", "#ffcc79", "#59e4d5", "#edf9f7"],
+    "tags": {"finance": 6, "data": 6, "science": 4, "technology": 3},
+    "reason": "A disciplined grid, labeled steps and a strong contrast hierarchy suit comparisons and measured data."
+  }
+}

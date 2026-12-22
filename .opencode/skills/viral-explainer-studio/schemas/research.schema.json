@@ -1,0 +1,19 @@
+﻿{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ResearchPackage",
+  "type": "object",
+  "required": ["topic","createdAt","sources","ideas"],
+  "properties": {
+    "topic": {"type":"string"},
+    "createdAt": {"type":"string"},
+    "audience": {"type":"string"},
+    "sources": {"type":"array","items":{"type":"object","required":["title","url","claim"],"properties":{
+      "title":{"type":"string"},"url":{"type":"string"},"publisher":{"type":"string"},"publishedAt":{"type":["string","null"]},
+      "claim":{"type":"string"},"notes":{"type":"string"},"confidence":{"type":"string","enum":["high","medium","low"]}
+    }}},
+    "ideas": {"type":"array","items":{"type":"object","required":["title","angle","score","why"],"properties":{
+      "title":{"type":"string"},"angle":{"type":"string"},"score":{"type":"number"},
+      "why":{"type":"string"},"risks":{"type":"array","items":{"type":"string"}},"visualPotential":{"type":"string"}
+    }}}
+  }
+}

@@ -1,0 +1,25 @@
+﻿{
+  "version": 1,
+  "defaults": {
+    "longForm": {"width": 1920, "height": 1080, "fps": 30, "targetDurationSec": 480},
+    "shortForm": {"width": 1080, "height": 1920, "fps": 30, "targetDurationSec": 45},
+    "preview": {"scale": 0.67, "fps": 30, "crf": 28, "preset": "veryfast"},
+    "production": {"crf": 20, "preset": "medium", "audioBitrate": "192k"},
+    "maxCorrectionPasses": 2,
+    "sceneConcurrency": 1
+  },
+  "voice": {
+    "provider": "voicestudio",
+    "voiceName": "El Narrador - Ingles",
+    "language": "English",
+    "instruct": "elderly",
+    "maxCharsPerSegment": 1200,
+    "pauseMsBetweenSegments": 220
+  },
+  "paths": {
+    "voicestudioHealthUrl": "http://127.0.0.1:3900/health",
+    "voicestudioProfilesUrl": "http://127.0.0.1:3900/profiles",
+    "ffmpeg": "ffmpeg",
+    "ffprobe": "ffprobe"
+  }
+}

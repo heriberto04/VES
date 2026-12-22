@@ -1,0 +1,112 @@
+{
+  "title": "Why Solar Panel Angle Matters",
+  "format": "short-form",
+  "language": "English",
+  "targetAudience": "Curious general audience",
+  "estimatedDurationSec": 52.91666666666667,
+  "hook": "If the Sun sends the same light, why does the angle of a roof change what it catches?",
+  "narration": "If the Sun sends the same light, why does the angle of a roof change what it catches? Start with the beam square to the panel. On this graph, that is our one hundred percent reference. Tilt the panel thirty degrees from head-on. That same beam spreads across more surface, and each square meter catches less. At sixty degrees the modeled direct light per square meter is half the head-on amount. Near edge-on, the panel presents very little area to the beam. At ninety degrees the ideal direct contribution is zero. This graph shows only the geometry of a direct beam. It leaves out clouds, scattered light, temperature, and electrical losses. So angle matters, but a real roof also sees light from the rest of the sky.",
+  "sections": [
+    {
+      "id": "beat-01",
+      "heading": "Can a tilted roof catch the same beam?",
+      "narration": "If the Sun sends the same light, why does the angle of a roof change what it catches?",
+      "objective": "Can a tilted roof catch the same beam?",
+      "from": 0,
+      "through": 0
+    },
+    {
+      "id": "beat-02",
+      "heading": "Head-on is our reference",
+      "narration": "Start with the beam square to the panel. On this graph, that is our one hundred percent reference.",
+      "objective": "Head-on is our reference",
+      "from": 0,
+      "through": 0
+    },
+    {
+      "id": "beat-03",
+      "heading": "Tilting spreads the beam",
+      "narration": "Tilt the panel thirty degrees from head-on. That same beam spreads across more surface, and each square meter catches less.",
+      "objective": "Tilting spreads the beam",
+      "from": 0,
+      "through": 2
+    },
+    {
+      "id": "beat-04",
+      "heading": "At sixty degrees, half",
+      "narration": "At sixty degrees the modeled direct light per square meter is half the head-on amount.",
+      "objective": "At sixty degrees, half",
+      "from": 2,
+      "through": 4
+    },
+    {
+      "id": "beat-05",
+      "heading": "A grazing beam catches almost nothing",
+      "narration": "Near edge-on, the panel presents very little area to the beam. At ninety degrees the ideal direct contribution is zero.",
+      "objective": "A grazing beam catches almost nothing",
+      "from": 4,
+      "through": 6
+    },
+    {
+      "id": "beat-06",
+      "heading": "A model, not a power forecast",
+      "narration": "This graph shows only the geometry of a direct beam. It leaves out clouds, scattered light, temperature, and electrical losses.",
+      "objective": "A model, not a power forecast",
+      "from": 6,
+      "through": 6
+    },
+    {
+      "id": "beat-07",
+      "heading": "Slope explains only part of the story",
+      "narration": "So angle matters, but a real roof also sees light from the rest of the sky.",
+      "objective": "Slope explains only part of the story",
+      "from": 6,
+      "through": 6
+    }
+  ],
+  "sources": [
+    {
+      "claim": "Incidence angle is measured from the surface normal, and the direct beam projection scales with its cosine.",
+      "sourceUrl": "https://pvpmc.sandia.gov/modeling-guide/1-weather-design-inputs/plane-of-array-poa-irradiance/calculating-poa-irradiance/poa-beam/"
+    }
+  ],
+  "chart": {
+    "points": [
+      [
+        0,
+        100.0
+      ],
+      [
+        15,
+        96.6
+      ],
+      [
+        30,
+        86.6
+      ],
+      [
+        45,
+        70.7
+      ],
+      [
+        60,
+        50.0
+      ],
+      [
+        75,
+        25.9
+      ],
+      [
+        90,
+        0.0
+      ]
+    ],
+    "range": [
+      0,
+      100
+    ],
+    "xLabel": "Angle from head-on (°)",
+    "yLabel": "Direct light (%)",
+    "source": "Ideal cosine model • Sandia PV Performance Modeling Collaborative"
+  }
+}

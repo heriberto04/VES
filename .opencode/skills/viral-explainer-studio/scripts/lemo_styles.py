@@ -1,0 +1,194 @@
+"""Offline catalog and staged authoring for locally installed Lemo adapters."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import tempfile
+from urllib.request import urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+REVISION = '439b98af08b04400f8fd8a8dd19cd773c0c96532'
+REPO = 'https://github.com/lemomo-ai/lemo-opuscar'
+RAW = f'https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/{REVISION}'
+INSTALL = ROOT/'engine'/'lemo'
+CATALOG = ROOT/'templates'/'lemo-catalog.json'
+BLOCKED = {'text-flash-cuts', 'comic-history', 'manga-panels'}
+MEDIUM = {
+    'Edit & Documentary': 'Edited material, reportage, and documentary text or graphics.',
+    'Painting & Illustration': 'Illustrated surfaces and mark-making built around a specific medium.',
+    'Sketch & Board': 'Drawn-on explanation using a board, page, or tablet.',
+    'Traditional Crafts': 'Handcrafted materials, silhouettes, and traditional processes.',
+    'Print & Printmaking': 'Print textures, registration, engraving, or layered impressions.',
+    'Graphic & Type': 'Designed typography, shapes, grid, and rhythmic composition.',
+    'Line Diagrams': 'Constructed diagrams, assemblies, or technical illustration.',
+    'Cartoons': 'Staged character performance with a period-specific drawing vocabulary.',
+    'Games': 'Game-inspired worlds, staging, timing, and interface.',
+    'Film & Tape': 'Optical, analog-film, television, or tape artifacts.',
+    'Screens & Interfaces': 'A screen or interface is the visual setting.',
+    'Light & Lines': 'Illuminated traces, fields, signals, and particles.',
+    '3D & Miniature': 'Dimensional sets, camera perspective, and modeled surfaces.',
+    'Instruments & Evidence': 'Instrument readings, records, or close observation.',
+    'Data & Maps': 'Charts, maps, physicalized data, or simulations.',
+}
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def discover(index):
+    styles = {}
+    category = ''
+    for line in index.splitlines():
+        if line.startswith('## '):
+            category = line[3:].split(' · ')[0]
+        match = re.match(r'\| (.+?) \| (.+?) \| \[`([a-z0-9-]+)`\]\(\3/STYLE.md\) \| \*(.+?)\* \|', line)
+        if match:
+            name, chinese, slug, demo = match.groups()
+            if slug in styles or not category:
+                raise ValueError(f'Invalid or repeated upstream style {slug}')
+            styles[slug] = {'label': name.removesuffix(' ✦'), 'chinese': chinese, 'category': category, 'demo': demo}
+    if len(styles) != 99:
+        raise ValueError(f'Expected 99 styles at pinned revision, found {len(styles)}')
+    return styles
+
+
+def records():
+    for slug, entry in read_json(CATALOG).items():
+        style = f'lemo:{slug}'
+        row = dict(entry, id=style, description=MEDIUM[entry['category']],
+                   specification=f'{REPO}/blob/{REVISION}/styles/{slug}/STYLE.md',
+                   preview=f'https://lemomo-ai.github.io/lemo-opuscar/styles/{slug}/', status='Available')
+        if slug in BLOCKED:
+            row.update(status='Blocked', limitation='Upstream requires generated imagery; no compatible local image workflow is configured.')
+        manifest = INSTALL/slug/'adapter.json'
+        if manifest.is_file():
+            row.update(read_json(manifest))
+        yield row
+
+
+def get(style):
+    for row in records():
+        if row['id'] == style:
+            return row
+    raise ValueError(f'Unknown Lemo style: {style}')
+
+
+def adapter(style):
+    row = get(style)
+    if row['status'] not in ('Ready', 'Limited', 'Integrating') or 'module' not in row:
+        details = row.get('limitation', 'Prepare the selected reference and author a topic treatment before integrating.')
+        raise ValueError(f"{row['label']} is {row['status']}. {details}")
+    slug = style.split(':')[1]
+    if row['module'] != 'renderer.js' or row['context'] not in ('canvas2d', 'webgl2', 'svg'):
+        raise ValueError(f'Unsupported adapter manifest for {style}')
+    source = INSTALL/slug/row['module']
+    if not source.is_file():
+        raise ValueError(f'Missing installed renderer for {style}')
+    dependencies = local_dependencies(source.parent, row.get('dependencies', []))
+    files = [*dependencies,source]
+    fingerprint = sha(source) if not dependencies else hashlib.sha256(
+        '\n'.join(f'{path.relative_to(source.parent).as_posix()}:{sha(path)}' for path in files).encode()
+    ).hexdigest()
+    if row['status'] in ('Ready', 'Limited') and row.get('validatedModuleSha256') != fingerprint:
+        raise ValueError(f'{style} has changed since validation; revalidate its renderer')
+    return row, source, fingerprint
+
+
+def local_dependencies(root, names):
+    paths = []
+    for name in names:
+        if not isinstance(name,str) or not re.fullmatch(r'vendor/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\.js',name):
+            raise ValueError(f'Unknown local dependency: {name}')
+        path = (root/name).resolve()
+        if not path.is_relative_to((root/'vendor').resolve()) or not path.is_file():
+            raise ValueError(f'Missing local dependency: {name}')
+        paths.append(path)
+    return paths
+
+
+def fetch(relative):
+    with urlopen(f'{RAW}/{relative}', timeout=20) as response:
+        body = response.read(2_000_001)
+    if len(body) > 2_000_000:
+        raise ValueError(f'Reference is too large: {relative}')
+    return body
+
+
+def store(target, payload):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as stream:
+        pending = Path(stream.name)
+        stream.write(payload)
+    try:
+        pending.replace(target)
+    finally:
+        pending.unlink(missing_ok=True)
+
+
+def prepare(project, style, stage, source_files=()):
+    """Explicit authoring operation; production never retrieves upstream content."""
+    row = get(style)
+    slug = style.split(':')[1]
+    directory = project/'direction'/'lemo-reference'/slug
+    directory.mkdir(parents=True, exist_ok=True)
+    receipt = directory/'spec.json'
+    treatment = project/'TREATMENT.md'
+    if stage == 'spec':
+        files = {name: name for name in ('AGENTS.md', 'DIRECTOR.md', 'TECHNIQUE.md', 'LICENSE', 'REUSE.toml')}
+        files['STYLE.md'] = f'styles/{slug}/STYLE.md'
+    else:
+        if not receipt.is_file() or not (directory/'STYLE.md').is_file() or not treatment.is_file():
+            raise ValueError('Cache STYLE.md and write TREATMENT.md before retrieving demo references')
+        if read_json(receipt).get('revision') != REVISION:
+            raise ValueError('The specification cache does not match the pinned source revision')
+        document = treatment.read_text(encoding='utf-8-sig')
+        if len(re.findall(r'(?m)^\s*[123]\.\s+\S', document)) < 3 or not re.search(
+                r'\b(use|select|choose|chosen)\b', document, re.IGNORECASE):
+            raise ValueError('Treatment must contain three numbered candidates and state the choice')
+        files = {'DEMO.md': f'styles/{slug}/DEMO.md'}
+        for name in source_files:
+            if not re.fullmatch(r'[\w-]+(?:/[\w-]+)*\.(?:js|mjs|py|glsl|html|json)', name, re.ASCII):
+                raise ValueError(f'Invalid demo source path: {name}')
+            files[f'demo/{name}'] = f'styles/{slug}/demo/{name}'
+        # Record which treatment existed before the first demo request.
+        gate = directory/'treatment-before-demo.json'
+        expected = {'revision': REVISION, 'treatmentSha256': sha(treatment)}
+        if not gate.exists():
+            with gate.open('x', encoding='utf-8') as stream:
+                json.dump(expected,stream)
+        elif read_json(gate) != expected:
+            raise ValueError('Treatment changed after demo review began; use a new project for a new treatment')
+    for relative, upstream in files.items():
+        target = directory/relative
+        if not target.exists():
+            store(target,fetch(upstream))
+    if stage == 'spec' and not receipt.exists():
+        store(receipt,json.dumps({'revision': REVISION, 'specification': row['specification']}).encode())
+    return directory
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('action', choices=['catalog', 'refresh-catalog', 'spec', 'demo'])
+    parser.add_argument('--project', type=Path)
+    parser.add_argument('--style')
+    parser.add_argument('--source', action='append', default=[])
+    args = parser.parse_args()
+    if args.action == 'refresh-catalog':
+        store(CATALOG,(json.dumps(discover(fetch('styles/README.md').decode()),ensure_ascii=False,indent=2)+'\n').encode())
+    elif args.action == 'catalog':
+        print(json.dumps(list(records()), indent=2))
+    else:
+        if not args.project or not args.project.is_dir() or not args.style:
+            parser.error('Specify an existing --project and --style lemo:<slug>')
+        print(prepare(args.project, args.style, args.action, args.source))
+
+
+if __name__ == '__main__':
+    main()

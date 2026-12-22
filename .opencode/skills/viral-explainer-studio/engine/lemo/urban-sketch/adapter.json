@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [],
+  "status": "Limited",
+  "validatedModuleSha256": "8469f77b2b15512e802a249e421a38b38a1e7889036b45b86f1b8ef21672c98d",
+  "validation": {
+    "project": "projects/ves-urban-solar-short",
+    "format": "1080x1920 at 30 fps",
+    "media": "46.0 s full FFmpeg decode, offline render, inspected frame samples, continuous browser playback and audio correspondence",
+    "review": "No sampled label-caption intersections or ASR timing flags; human listening remains open.",
+    "offlineReuse": {
+      "project": "projects/ves-urban-solar-final",
+      "format": "1920x1080 at 30 fps",
+      "media": "350.1 s full FFmpeg decode, continuous browser playback, and audio correspondence",
+      "review": "10 of 44 encoded scenes distinct; 3 ASR timing flags; human listening remains open."
+    }
+  },
+  "description": "On-location sepia pen marks, off-register glazes, soft paper grain and moving pages.",
+  "topics": ["science", "documentary", "education"],
+  "palette": ["#f5eddb", "#e8dcc4", "#9b633d", "#466b77", "#342820"],
+  "limitation": "Procedural 2D solar environments; no general-purpose topic coverage, upstream WebGL compositor, full character rig, or sound treatment."
+}

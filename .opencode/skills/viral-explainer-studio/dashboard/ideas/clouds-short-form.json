@@ -1,0 +1,65 @@
+{
+  "title": "The Daylight a Roof Can Still See",
+  "format": "short-form",
+  "language": "English",
+  "targetAudience": "Curious general audience",
+  "estimatedDurationSec": 47.083333333333336,
+  "hook": "A thick cloud hides the Sun. So why is the solar roof across the street still making electricity?",
+  "narration": "A thick cloud hides the Sun. So why is the solar roof across the street still making electricity? Clouds scatter sunlight. Some of it still reaches the panel from many directions, even with the Sun out of sight. The cell absorbs usable light. That energy frees charges to move, and a connected circuit lets it deliver current. The cloud usually cuts the light reaching the roof, so the panel tends to produce less power. At night useful sunlight is essentially gone. Under a daytime cloud, there's still daylight for the panel to use. Look at the sky around that cloud. As long as light still reaches the roof, the panel can still work.",
+  "sections": [
+    {
+      "id": "beat-01",
+      "heading": "That roof is still working",
+      "narration": "A thick cloud hides the Sun. So why is the solar roof across the street still making electricity?",
+      "objective": "That roof is still working",
+      "sketch": "street",
+      "detail": 1
+    },
+    {
+      "id": "beat-02",
+      "heading": "The whole sky carries light",
+      "narration": "Clouds scatter sunlight. Some of it still reaches the panel from many directions, even with the Sun out of sight.",
+      "objective": "The whole sky carries light",
+      "sketch": "scatter",
+      "detail": 2
+    },
+    {
+      "id": "beat-03",
+      "heading": "Inside one solar cell",
+      "narration": "The cell absorbs usable light. That energy frees charges to move, and a connected circuit lets it deliver current.",
+      "objective": "Inside one solar cell",
+      "sketch": "cell",
+      "detail": 3
+    },
+    {
+      "id": "beat-04",
+      "heading": "A dimmer sky, not no sky",
+      "narration": "The cloud usually cuts the light reaching the roof, so the panel tends to produce less power.",
+      "objective": "A dimmer sky, not no sky",
+      "sketch": "compare",
+      "detail": 4
+    },
+    {
+      "id": "beat-05",
+      "heading": "Cloudy isn't nighttime",
+      "narration": "At night useful sunlight is essentially gone. Under a daytime cloud, there's still daylight for the panel to use.",
+      "objective": "Cloudy isn't nighttime",
+      "sketch": "night",
+      "detail": 5
+    },
+    {
+      "id": "beat-06",
+      "heading": "Next time clouds roll in",
+      "narration": "Look at the sky around that cloud. As long as light still reaches the roof, the panel can still work.",
+      "objective": "Next time clouds roll in",
+      "sketch": "roof",
+      "detail": 6
+    }
+  ],
+  "sources": [
+    {
+      "claim": "Photovoltaic cells convert absorbed light and can use diffuse radiation.",
+      "sourceUrl": "https://www.energy.gov/cmei/systems/solar-radiation-basics"
+    }
+  ]
+}
