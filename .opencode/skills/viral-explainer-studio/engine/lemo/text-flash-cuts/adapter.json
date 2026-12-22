@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": ["shared/local-artwork.js"],
+  "validatedModuleSha256": "96057527de5604d4eea25df56e620631ca2f6a24ad2695e246540d19dd300892",
+  "validation": {
+    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with local green-screen cel art, a corridor, a fragment insert, short flash cards and burned subtitle cues."
+  },
+  "palette": ["#d4162b", "#0a0a0c", "#f2efe8", "#888580"],
+  "limitation": "Requires original or licensed local character and insert artwork. Supports held rails, short flash cards and symbolic architecture; head rigs and beat-synced sound are not implemented."
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "palette": ["#17202a", "#ffffff", "#ffe052"],
+  "validatedModuleSha256": "4c0387a35769debf28681d9df1b681b91b62210e71f1d4475d999ae179b172ce",
+  "validation": {
+    "project": "projects/ves-caption-news-validation",
+    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with a credited NASA still, an animated crop encoded as WebM, an evidence highlight and burned subtitle cues. Inspected encoded text and credit."
+  },
+  "limitation": "Requires credited local evidence. Supports photos, silent WebM excerpts and highlighted document images; beat-scored editing and animated figures are not implemented."
+}

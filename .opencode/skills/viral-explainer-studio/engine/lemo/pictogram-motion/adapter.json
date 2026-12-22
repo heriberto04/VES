@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "validatedModuleSha256": "f5b2b44a0ae8bef65edb05e2e48065c09eb2aba7bb91b7d30603ac98ff53fe0f",
+  "validation": {
+    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with authored icons, a two-card tick bar, chapter hues and burned subtitle cues."
+  },
+  "palette": ["#23566d", "#28758b", "#62a8ac", "#fff3df"],
+  "limitation": "Authored pictogram cards with square-cell patterns, geometric icons and progress ticks. Bilingual card tracks and score-locked poses are not implemented."
+}

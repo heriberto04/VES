@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "palette": ["#173b70", "#e7f0f9", "#94b8df"],
+  "validatedModuleSha256": "8b6bf3982a163d16c5864d5e3f6772a34e115517a5fc972a64bdf87ff48caf64",
+  "validation": {
+    "project": "projects/ves-blueprint-validation",
+    "media": "Encoded and decoded a two-figure pulley fixture at 1080x1920 and 1920x1080 with burned subtitle cues and reviewed encoded samples."
+  },
+  "limitation": "Authored schematic plates with layered drafting marks. Style-specific audio, animated mechanisms and a continuous sheet across figures are not implemented."
+}

@@ -27,8 +27,9 @@ class LemoStylesTest(unittest.TestCase):
             self.assertEqual({entry['id']:entry['context'] for entry in coverage['styles']}['lemo:brick-toy'],
                              'webgl2')
             self.assertTrue(all(row['preview'].startswith('https://') for row in rows))
-            self.assertEqual({row['id'] for row in rows if row['status']=='Blocked'},
-                             {'lemo:text-flash-cuts','lemo:comic-history','lemo:manga-panels'})
+            for slug in ('text-flash-cuts','comic-history','manga-panels'):
+                item=next(row for row in rows if row['id']==f'lemo:{slug}')
+                self.assertIn('shared/local-artwork.js',item.get('dependencies',[]))
             self.assertEqual(lemo_styles.adapter('lemo:urban-sketch')[2],
                              lemo_styles.adapter('lemo:urban-sketch')[2])
             self.assertTrue(recommend('science education and solar'))
@@ -54,7 +55,7 @@ class LemoStylesTest(unittest.TestCase):
                 lemo_styles.prepare(project,style,'demo')
 
     def test_uninstalled_and_failed_compatibility_do_not_fall_back(self):
-        for style in ('lemo:tilt-shift','lemo:manga-panels'):
+        for style in ('lemo:tilt-shift','lemo:crayon-world'):
             with self.assertRaises(ValueError):
                 lemo_styles.adapter(style)
         entry = dict(lemo_styles.get('lemo:urban-sketch'),dependencies=['missing package'])
@@ -109,6 +110,52 @@ class LemoStylesTest(unittest.TestCase):
         self.assertEqual(chart_model(chart,{'through':1})['points'],chart['points'])
         with self.assertRaisesRegex(ValueError,'indices'):
             chart_model(chart,{'through':2})
+
+    def test_caption_news_preflight_keeps_evidence_inside_the_project(self):
+        from lemo_media import scene_media
+        from lemo_direction import validate_model
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp)
+            root = project/'assets'
+            root.mkdir()
+            (project/'outside.jpg').write_bytes(b'\xff\xd8\xff')
+            entry = {'file':'../outside.jpg','credit':'Test archive','source':'https://example.org/item',
+                     'rights':'Test fixture','description':'A test photo'}
+            manifest = root/'evidence.json'
+            manifest.write_text(json.dumps({'photo':entry}),encoding='utf-8')
+            style='lemo:caption-news'
+            model={'style':style,'asset':'photo','caption':'An archive photo','keyword':'archive'}
+            validate_model(style,model)
+            with self.assertRaisesRegex(ValueError,'inside assets'):
+                scene_media(project,[{'lemo':model}])
+            model['highlight']=[.75,.1,.5,.4]
+            with self.assertRaisesRegex(ValueError,'in-bounds'):
+                validate_model(style,model)
+
+    def test_comic_history_requires_real_art_and_a_keyed_pose(self):
+        from PIL import Image
+        from lemo_media import scene_artwork
+        style='lemo:comic-history'
+        model={'style':style,'map':'atlas','puppets':['figure'],'date':'1400','line':'The line moves','tone':'quiet'}
+        validate_model(style,model)
+        with tempfile.TemporaryDirectory() as temp:
+            project=Path(temp)
+            with self.assertRaisesRegex(ValueError,'assets/artwork.json'):
+                scene_artwork(project,[{'lemo':model}])
+            assets=project/'assets'
+            assets.mkdir()
+            records={}
+            for key in ('atlas','figure'):
+                Image.new('RGB',(32,32),'#00ff00').save(assets/f'{key}.png')
+                records[key]={'file':f'{key}.png','source':'Original fixture','credit':'VES test',
+                              'description':key,'rights':'Test fixture'}
+            manifest=assets/'artwork.json'
+            manifest.write_text(json.dumps(records),encoding='utf-8')
+            with self.assertRaisesRegex(ValueError,'transparent or green-screen'):
+                scene_artwork(project,[{'lemo':model}])
+            records['figure']['chromaKey']=True
+            manifest.write_text(json.dumps(records),encoding='utf-8')
+            self.assertEqual(set(scene_artwork(project,[{'lemo':model}])),{'atlas','figure'})
 
     def test_alignment_cannot_be_reused_after_audio_changes_at_same_path(self):
         with tempfile.TemporaryDirectory() as temp:

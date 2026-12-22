@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": ["shared/board-ink.js"],
+  "validatedModuleSha256": "0d7750b7c0593b0cb1f0284b6c415129af08692a0bb947c1e9e543b96bedecae",
+  "validation": {
+    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with multiple authored stroke sequences, a board-region transition and burned subtitle cues."
+  },
+  "palette": ["#fdfcf5", "#23262c", "#2a5cb3", "#c95d41"],
+  "limitation": "Authored writing strokes with glossy dry-erase materials, marker motion and travel between adjacent board regions. Whole-board recaps, animated erasers and writing foley are not implemented."
+}

@@ -2,7 +2,6 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from encoder import apply_profile, select_encoder, should_retry_nvenc
-from local_settings import browser_executable
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--project', required=True)
@@ -165,6 +164,12 @@ for scene in scenes:
         validate_model(style,scene.get('lemo'))
     except ValueError as exc:
         raise SystemExit(f"Invalid style plan in scene {scene.get('id')}: {exc}") from exc
+from lemo_media import ART_STYLES, MEDIA_STYLES, artwork_ids, extract_frames, scene_artwork, scene_media
+try:
+    evidence_assets = scene_media(proj, scenes)
+    artwork_assets = scene_artwork(proj, scenes)
+except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
+    raise SystemExit(str(exc)) from exc
 if parts:
     template = template.replace('<!--VES_ENGINE-->', '\n'.join(parts))
 
@@ -172,6 +177,17 @@ frames_root = proj/'production'/'frames'/args.format
 frames_root.mkdir(parents=True, exist_ok=True)
 # Never delete or reuse another run's frames, including scene-specific renders.
 frames_dir = Path(tempfile.mkdtemp(prefix='ves-render-', dir=str(frames_root)))
+evidence_frames = {}
+for index, scene in enumerate(scenes):
+    if scene.get('visualStyle') in MEDIA_STYLES:
+        model = scene['lemo']
+        asset = evidence_assets[model['asset']]
+        if asset['duration'] is not None:
+            try:
+                evidence_frames[index] = extract_frames(asset, model, float(scene['durationSec']), FPS,
+                                                        frames_dir/f'evidence-{index}')
+            except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
+                raise SystemExit(str(exc)) from exc
 
 frame_index=0
 scene_reports=[]
@@ -236,6 +252,7 @@ def close_pipe():
 
 setup_start = time.perf_counter()
 with sync_playwright() as p:
+    from local_settings import browser_executable
     exe = browser_executable(args.browser_executable)
     launch_args=["--force-color-profile=srgb","--font-render-hinting=none","--allow-file-access-from-files"]
     browser = p.chromium.launch(executable_path=exe, headless=True, args=launch_args) if exe else p.chromium.launch(headless=True, args=launch_args)
@@ -288,6 +305,24 @@ with sync_playwright() as p:
     elapsed_duration = 0.0
     subtitle_index = 0
     previous_payload=None
+    active_asset=None
+    active_artwork=None
+    render_frame = """async ([t, caption, quality, evidence]) => {
+      if (evidence) {
+        const [bytes, mime, credit, moving] = evidence;
+        const element = new Image();
+        element.src = `data:${mime};base64,${bytes}`;
+        await element.decode();
+        window.__VES_EVIDENCE__ = {element, credit, moving};
+      }
+      const started = performance.now();
+      window.__VES_CAPTION__ = caption;
+      window.__renderFrame(t);
+      const drawn = performance.now();
+      if (quality == null) return;
+      const data = document.querySelector('#c').toDataURL('image/jpeg', quality);
+      return [data.slice(data.indexOf(',')+1), drawn-started, performance.now()-drawn];
+    }"""
     for si, scene in enumerate(scenes):
         scene_start_wall = time.perf_counter()
         dur=float(scene.get('durationSec',5))
@@ -298,6 +333,23 @@ with sync_playwright() as p:
             scene_payload.setdefault('palette', tl['style']['palette'])
         page.evaluate("value => { window.__SCENE__=value.scene; window.__PREV_SCENE__=value.previous; }",
                       {'scene':scene_payload,'previous':previous_payload})
+        asset = None
+        decoded = evidence_frames.get(si)
+        if scene.get('visualStyle') in MEDIA_STYLES:
+            key = scene['lemo']['asset']
+            asset = evidence_assets[key]
+        if scene.get('visualStyle') in ART_STYLES:
+            keys = tuple(dict.fromkeys(artwork_ids(scene['lemo'])))
+            if keys != active_artwork:
+                payload = {}
+                for art_id in keys:
+                    image = artwork_assets[art_id]
+                    payload[art_id] = {
+                        'data':f"data:{image['mime']};base64,"+base64.b64encode(image['path'].read_bytes()).decode('ascii'),
+                        'chromaKey':image.get('chromaKey',False),
+                    }
+                page.evaluate('(artwork) => VES.localArtwork.load(artwork)', payload)
+                active_artwork = keys
         scene_layout=None
         layout_samples=[]
         scene_first_frame=frame_index
@@ -312,22 +364,25 @@ with sync_playwright() as p:
                 if subtitle_index < len(subtitle_cues) and subtitle_cues[subtitle_index]['start'] <= global_time:
                     caption=subtitle_cues[subtitle_index]['text']
             capture_start = time.perf_counter()
-            frame = [t, caption, args.jpeg_quality / 100]
+            evidence = None
+            if asset and decoded:
+                image = decoded[min(fi,len(decoded)-1)]
+                if image != active_asset:
+                    evidence = [base64.b64encode(image.read_bytes()).decode('ascii'),'image/jpeg',asset['credit'],True]
+                    active_asset = image
+            elif asset and key != active_asset:
+                evidence = [base64.b64encode(asset['path'].read_bytes()).decode('ascii'),asset['mime'],asset['credit'],False]
+                active_asset = key
+            quality = args.jpeg_quality / 100 if use_pipe and args.jpeg_source == 'canvas' else None
+            frame = [t, caption, quality, evidence]
             if use_pipe:
                 if args.jpeg_source == 'canvas':
-                    encoded, draw_ms, jpeg_ms = page.evaluate("""([t, caption, quality]) => {
-                      const start = performance.now();
-                      window.__VES_CAPTION__ = caption;
-                      window.__renderFrame(t);
-                      const drawn = performance.now();
-                      const data = document.querySelector('#c').toDataURL('image/jpeg', quality);
-                      return [data.slice(data.indexOf(',')+1), drawn-start, performance.now()-drawn];
-                    }""", frame)
+                    encoded, draw_ms, jpeg_ms = page.evaluate(render_frame, frame)
                     canvas_seconds += draw_ms/1000
                     jpeg_seconds += jpeg_ms/1000
                     img_bytes = base64.b64decode(encoded)
                 else:
-                    page.evaluate('([t, caption]) => { window.__VES_CAPTION__ = caption; window.__renderFrame(t); }', frame)
+                    page.evaluate(render_frame, frame)
                     img_bytes = page.screenshot(type='jpeg', quality=args.jpeg_quality)
                 phase['frameCaptureTransfer'] += time.perf_counter() - capture_start
                 write_start = time.perf_counter()
@@ -336,7 +391,7 @@ with sync_playwright() as p:
                 pipe_proc.stdin.write(img_bytes)
                 phase['pipeWrite'] += time.perf_counter() - write_start
             else:
-                page.evaluate('([t, caption]) => { window.__VES_CAPTION__ = caption; window.__renderFrame(t); }', frame)
+                page.evaluate(render_frame, frame)
                 out = frames_dir / f"frame_{frame_index:06d}.png"
                 page.screenshot(path=str(out), type='png')
                 phase['frameCaptureTransfer'] += time.perf_counter() - capture_start

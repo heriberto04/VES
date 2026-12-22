@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "validatedModuleSha256": "ecffe365f2654c1cf2de5fbf8cca853c60984cc9cd9dd31a30897b38fb4bb424",
+  "validation": {
+    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with proportional disc and triangle areas, a drawing grid and burned subtitle cues."
+  },
+  "palette": ["#f7f6ef", "#087b69", "#283ac2", "#edb937", "#cbd2e6", "#191d32"],
+  "limitation": "Authored geometric comparisons with area proportional to supplied quantities. Rolling dynamics and cross-scene geometric transforms are not implemented."
+}

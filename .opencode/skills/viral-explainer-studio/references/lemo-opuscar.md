@@ -12,11 +12,8 @@ there is an installed renderer.
 Run `python scripts/lemo_styles.py coverage` for all styles, verified status and
 backend. Add `--require-ready` to make the full-coverage audit fail when even
 one catalog style is missing or partial. Render evidence belongs to each
-adapter's manifest. Urban Sketch,
-Data Storytelling and Watercolor Brush have limited subject and scene coverage.
-The Brick Toy adapter is the first WebGL 2 integration. Three upstream styles
-require generated imagery; they need a permitted local production workflow
-before they can be marked renderable.
+adapter's manifest. Limited adapters render only the documented subset of a
+style. The Brick Toy adapter is the first WebGL 2 integration.
 
 The audit covers all 99 pinned specifications and records renderer and dashboard
 authoring coverage separately. A style can have a working renderer and still
@@ -53,6 +50,79 @@ over that stage. Other adapters can declare ordered local scripts under
 their `vendor/` directory.
 No packages or assets are installed by selection. The narration, subtitle and encoding paths remain the
 ordinary `produce.py` paths.
+
+### Authored Blueprint and Watercolor plates
+
+Dashboard jobs ask OpenCode to direct these shots separately from narration.
+For manual projects, use the same `styleScene` contract as other Lemo plates.
+Blueprint uses a figure number, a field note, and 2D polylines ordered as
+`center`, `outline`, `detail`, `hatch`, then `dimension`. Watercolor's
+`painted` view uses layered quadratic brushstrokes with explicit pigment
+and width. It retains the existing named oak plates.
+
+### Caption News evidence workflow
+
+Place credited JPEG/PNG stills, document screenshots, and/or WebM excerpts in
+the project's `assets/` directory. For a dashboard job, the job's folder is
+under `projects/`; add `assets/evidence.json` there, then choose **Retry job**.
+The manifest is an object keyed by stable evidence IDs:
+
+```json
+{
+  "archive-photo": {
+    "file": "archive.jpg",
+    "description": "What the photo actually depicts",
+    "source": "https://example.org/collection/item",
+    "credit": "Archive / creator",
+    "rights": "Applicable license or permission"
+  }
+}
+```
+
+Each scene selects one ID and supplies a short editorial caption with a
+highlighted keyword. For WebM, supply `inSec` and `outSec`; the renderer plays
+the excerpt without source audio at normal speed and holds the last frame
+if the narration runs longer. A still document can use a normalized
+`highlight` rectangle to show the actual source area. Check the asset rights,
+the depicted evidence, and any highlight manually. The renderer decodes
+local media offline; OpenCode receives only the inventory descriptions,
+source URLs and clip durations for scene direction. Asset selection never
+fetches URLs or replaces missing evidence with fabricated imagery.
+
+### Imported character and panel artwork
+
+Text Flash Cuts, Manga Panels, and Comic History Cartoon use original or
+licensed local JPEG/PNG files. The project owner can supply work from an
+artist or their existing local art workflow. The skill does not send artwork
+to an outside image service or make stand-in character designs.
+
+Put the source images in the project `assets/` directory and register them
+in `assets/artwork.json`. Use the same `file`, `description`, `source`,
+`credit` and `rights` fields as the evidence manifest. For original artwork,
+`source` can name the artist or local production process rather than a URL.
+Set `"chromaKey": true` on images with an intentionally uniform green
+background. For Comic History, supply an opaque period map and use either
+green-screen or transparent PNG puppet poses as separate entries. For
+Manga, use flat grayscale G-pen art and pure red on the one spot-color
+subject; the adapter screens the grays locally. For Text Flash Cuts, provide
+flat-color character poses and framing inserts; the renderer supplies the
+symbolic architecture, flash cards, and held lettering.
+
+After registering the assets, retry the job. The director chooses only
+registered IDs. Production checks the selected files before narration and
+keeps their sources and credits in the manifest.
+
+### Board and monoline drawing
+
+Whiteboard, Chalkboard and One-line Drawing take authored stroke coordinates,
+not embedded images or text fonts. Whiteboard travels between drawn regions;
+Chalkboard can wipe a previous figure before drawing the correction;
+One-line Drawing joins adjacent beats into one path with an on-paper connector.
+
+Swiss Motion Graphics validates authored rectangles on a fixed modular grid.
+Bauhaus Shapes sizes its discs, squares and triangles by numerical area.
+Pictogram Motion assembles an authored icon from discs and capsules above a
+moving cell grid. Each adapter has its own input contract.
 
 `adapter.json` records status, backend, dependencies, version, validation and
 known limitations. Mark only a fully validated adapter Ready; use Limited

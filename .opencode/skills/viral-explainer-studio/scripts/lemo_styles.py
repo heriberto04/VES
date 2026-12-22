@@ -18,11 +18,29 @@ BLOCKED = {'text-flash-cuts', 'comic-history', 'manga-panels'}
 DASHBOARD_AUTHORING = {
     'lemo:urban-sketch': 'Authored pen-and-wash plates from OpenCode',
     'lemo:brick-toy': 'Authored tabletop brick models from OpenCode',
-    'lemo:watercolor': 'Prepared oak scenes or a matching authored storyboard',
+    'lemo:watercolor': 'Authored watercolor studies from OpenCode or prepared oak scenes',
     'lemo:dataviz': 'Prepared solar-angle scenes or an authored dataset and storyboard',
+    'lemo:blueprint': 'Authored drafting paths from OpenCode',
+    'lemo:caption-news': 'Authored evidence edits from OpenCode; requires credited local assets',
+    'lemo:text-flash-cuts': 'Authored flash cuts from OpenCode; requires local character art',
+    'lemo:manga-panels': 'Authored panel cuts from OpenCode; requires local panel art',
+    'lemo:comic-history': 'Authored map and puppet edits from OpenCode; requires local historical artwork',
+    'lemo:whiteboard': 'Authored dry-erase stroke direction from OpenCode',
+    'lemo:chalkboard': 'Authored slate writing, diagrams and corrections from OpenCode',
+    'lemo:one-line': 'Authored connected ink paths from OpenCode',
+    'lemo:swiss-motion': 'Authored modular Swiss poster layouts from OpenCode',
+    'lemo:bauhaus-shapes': 'Authored area-based geometric comparisons from OpenCode',
+    'lemo:pictogram-motion': 'Authored pictograms and a card sequence from OpenCode',
+}
+SCENE_AUTHORING_STYLES = {
+    'lemo:brick-toy','lemo:blueprint','lemo:caption-news','lemo:watercolor',
+    'lemo:text-flash-cuts','lemo:manga-panels','lemo:comic-history',
+    'lemo:whiteboard','lemo:chalkboard','lemo:one-line',
+    'lemo:swiss-motion','lemo:bauhaus-shapes','lemo:pictogram-motion',
 }
 # Requirements come from the pinned STYLE.md specifications, not the gallery category.
 SCENE_REQUIREMENTS = {
+    'original or licensed local artwork': {'text-flash-cuts','manga-panels','comic-history'},
     'licensed footage or reference imagery': {
         'caption-news','newsreel','countdown','city-symphony','visual-investigation',
         'kino-montage','telestrator','vintage-collage','double-exposure','satellite-briefing',
@@ -155,8 +173,8 @@ def coverage():
 def local_dependencies(root, names):
     paths = []
     for name in names:
-        if name == 'shared/webgl-stage.js':
-            path = SHARED/'webgl-stage.js'
+        if name in ('shared/webgl-stage.js','shared/local-artwork.js','shared/board-ink.js'):
+            path = SHARED/name.split('/',1)[1]
             if path.resolve().parent != SHARED.resolve() or not path.is_file():
                 raise ValueError(f'Missing local dependency: {name}')
             paths.append(path)

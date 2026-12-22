@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": ["shared/board-ink.js"],
+  "validatedModuleSha256": "ea3ed7005a603e140350715345bfb3bd89cbb2851eee210e4537de96a9810681",
+  "validation": {
+    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with two connected authored line sections, camera travel between sections and burned subtitle cues."
+  },
+  "palette": ["#faf5e9", "#211c18", "#eee6d7"],
+  "limitation": "Supports authored continuous monoline drawings and connecting camera travel. Variable-pressure ink, final panoptic reveals and time-coded pen foley are not implemented."
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": ["shared/local-artwork.js"],
+  "validatedModuleSha256": "dcac17502e27969c2a47d647d496ac37d4fab5e41f912ec18bd11e97684658ea",
+  "validation": {
+    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with an original fictional test atlas, keyed cutout poses, a paper transfer patch and burned subtitle cues."
+  },
+  "palette": ["#f1e8d2", "#2b2219", "#b6c7c6", "#ce916c"],
+  "limitation": "Requires period-accurate local map imagery and keyed puppet poses. Supports stepped cutouts and paper territory patches; joint rigs, a continuous multi-panel page camera and style-specific sound are not implemented."
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": ["shared/board-ink.js"],
+  "validatedModuleSha256": "0a19ce3c54c9b76d5fa95fcf852975ce288b3313f576d006998e45516b7d0132",
+  "validation": {
+    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with progressive slate drawing, a wipe-and-rewrite, and burned subtitle cues."
+  },
+  "palette": ["#2a453b", "#e9e9d6", "#e5d69a", "#e6a05b"],
+  "limitation": "Authored chalk stroke lessons with a matte slate, tray and a wipe-and-rewrite. Sliding classroom panels and chalk foley are not implemented."
+}

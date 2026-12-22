@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from dashboard import Dashboard, Handler, Queue
-from dashboard_production import ANGLE, CLOUDS, CELLS, GPS, SHADE, TREES, NeedsPreparation, brick_storyboard, draft, prepared_script, run_job
+from dashboard_production import ANGLE, CLOUDS, CELLS, GPS, SHADE, TREES, NeedsPreparation, authored_style_storyboard, draft, prepared_script, run_job
 from produce import validate_documents
 from storyboard_from_script import build
 from trend_ideas import EVERGREEN, TRENDS, discover, evidence_from_form, google_signals, suggestion, youtube_signals
@@ -50,7 +50,7 @@ class DashboardTests(unittest.TestCase):
             with patch('dashboard_production.author_config',return_value=(None,None)), patch(
                 'dashboard_production.request_opencode_json',side_effect=[{'scenes':[]},valid]
             ) as generate:
-                board=brick_storyboard(script,project,'short-form',selection)
+                board=authored_style_storyboard(script,project,'short-form',selection)
             self.assertEqual(file.read_text(encoding='utf-8'),original)
             self.assertEqual(board['scenes'][0]['narration'],narration)
             self.assertEqual(board['scenes'][0]['lemo']['pieces'],[piece])

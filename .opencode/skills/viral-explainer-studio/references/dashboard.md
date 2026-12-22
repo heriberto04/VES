@@ -67,3 +67,10 @@ project with the same format, style and captions. For Brick Toy, the dashboard
 asks the AI to design a tabletop build for each spoken beat and validates
 the brick models before narration. Retrying a Brick Toy script saved without
 these models leaves the script unchanged and fills in the missing storyboard.
+Blueprint and Watercolor Brush also have style-specific scene authoring.
+Caption News prepares a job folder and waits for `assets/evidence.json` and
+credited media before drafting. See the [evidence workflow](lemo-opuscar.md#caption-news-evidence-workflow).
+Its editorial text is part of the selected visual style; the captions setting
+continues to control the separate narration subtitles.
+Text Flash Cuts, Manga Panels and Comic History Cartoon wait for local
+artwork and its `assets/artwork.json` inventory; see the [artwork workflow](lemo-opuscar.md#imported-character-and-panel-artwork).

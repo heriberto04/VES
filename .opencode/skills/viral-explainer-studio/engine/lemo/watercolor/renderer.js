@@ -214,6 +214,8 @@
 
   VES.registerStyle('lemo:watercolor', {draw(ctx, width, height, scene, t, progress) {
     const portrait = height > width;
+    const {view, note} = scene.lemo;
+    const painted = view === 'painted';
     const size = Math.min(width * .00115, height * .00128);
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, width, height);
@@ -225,16 +227,24 @@
     ctx.fillStyle = paperGrain(ctx);
     ctx.fillRect(0, 0, width, height);
 
-    const {view, note} = scene.lemo;
     const centerX = width * (portrait ? .50 : .65);
     const centerY = height * (portrait ? .48 : .52);
     ctx.save();
     ctx.translate(centerX, centerY);
-    const camera = size * (1 + progress * .032);
+    const camera = Math.min(size, painted && !portrait ? width * .00077 : size) * (1 + progress * .032);
     ctx.scale(camera, camera);
     // The first plate opens on the established oak, before the detailed paint-ins.
     const reveal = view === 'oak' ? 1 : .23 + .77 * smooth(t / 1.45);
-    plates[view](ctx, t, reveal);
+    if (painted) {
+      const strokes = scene.lemo.strokes;
+      for (const [i, stroke] of strokes.entries()) {
+        const visible = smooth((progress - i / strokes.length * .48) / .34);
+        const [a, control, b] = stroke.points.map(([x, y]) => [(x - 50) * 6.2, (y - 50) * 4.6]);
+        brush(ctx, a, control, b, stroke.width * 4, stroke.pigment, visible, 53 * i, .76);
+      }
+    } else {
+      plates[view](ctx, t, reveal);
+    }
     ctx.restore();
 
     const left = width * .09;
@@ -245,11 +255,11 @@
     ctx.globalAlpha = labelAlpha;
     ctx.fillStyle = '#71583f';
     ctx.font = `${Math.round(18 * size)}px monospace`;
-    ctx.fillText('BOTANICAL FIELD NOTES', left, header - size * 50);
+    ctx.fillText(painted ? 'WATERCOLOR STUDY' : 'BOTANICAL FIELD NOTES', left, header - size * 50);
     ctx.fillStyle = ink;
     ctx.font = `italic ${Math.round((portrait ? 54 : 45) * size)}px Georgia`;
     wrapLines(ctx, scene.title, textWidth, 2).forEach((line, i) => ctx.fillText(line, left, header + i * 60 * size));
-    const noteY = height * (portrait ? .735 : .465);
+    const noteY = height * (portrait ? (painted ? .66 : .735) : .465);
     ctx.font = `italic ${Math.round(30 * size)}px Georgia`;
     ctx.fillStyle = '#46553c';
     wrapLines(ctx, note, textWidth, 2).forEach((line, i) => ctx.fillText(line, left, noteY + i * 34 * size));

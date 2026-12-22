@@ -251,7 +251,10 @@ def main():
         selection=load_selection(project)
         for scene in story['scenes']:
             apply_selection(scene,selection)
-    except (ValueError,OSError) as exc:
+        from lemo_media import scene_artwork, scene_media
+        scene_media(project,story['scenes'])
+        scene_artwork(project,story['scenes'])
+    except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
         raise SystemExit(str(exc)+'; refusing to generate or render')
     stages['preflight']=time.perf_counter()-started
     stage_start=time.perf_counter()
