@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#ff5d73",
+    "accent": "#ffd166",
+    "soft": "#7ee0ff",
+    "deep": "#5a3fd4"
+  },
+  "limitation": "City-pop cel frame: indigo airbrushed night, neon-glow title, skyline silhouette with lit windows, speed lines, rim-lit cel pictograms on held-frame bob. No painted character cels or background paintings.",
+  "validatedModuleSha256": "6cb29cbee1b4cc41afacc6fcabdcb2b0709950b3df8b8334d10d31d9b4f79684",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

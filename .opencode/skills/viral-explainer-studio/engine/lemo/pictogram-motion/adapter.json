@@ -3,10 +3,15 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "validatedModuleSha256": "f5b2b44a0ae8bef65edb05e2e48065c09eb2aba7bb91b7d30603ac98ff53fe0f",
+  "validatedModuleSha256": "2d0f07e73530b2c6b098873373f8d68f690daed423db873bdf36b4afb8aa6f0d",
   "validation": {
-    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with authored icons, a two-card tick bar, chapter hues and burned subtitle cues."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
   },
-  "palette": ["#23566d", "#28758b", "#62a8ac", "#fff3df"],
+  "palette": [
+    "#23566d",
+    "#28758b",
+    "#62a8ac",
+    "#fff3df"
+  ],
   "limitation": "Authored pictogram cards with square-cell patterns, geometric icons and progress ticks. Bilingual card tracks and score-locked poses are not implemented."
 }

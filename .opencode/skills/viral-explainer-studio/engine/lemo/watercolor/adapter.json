@@ -4,14 +4,24 @@
   "context": "canvas2d",
   "dependencies": [],
   "status": "Limited",
-  "validatedModuleSha256": "e14fcd42ff5f863aba2445a5e202a8744a8e8fd45277a9d3ec61364d97dbcf6a",
+  "validatedModuleSha256": "d68a4043c34bdb272c8f533901fa0be3d078bcef5bbd41513588a5332efd4c17",
   "validation": {
     "project": "projects/ves-watercolor-validation",
-    "media": "Encoded and decoded an authored coastal study and an existing oak plate in 9:16 and 16:9, including 1080x1920 and 1920x1080 exports with burned subtitle cues. Inspected paint-in and brush-wipe samples.",
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "priorBotanicalModuleSha256": "3bfee8470548da5df2146987c7f1bb3b2f1cfc1f73d987a080ee49d937d496ce"
   },
   "description": "Translucent brush ribbons, warm paper grain and a botanical field-journal layout.",
-  "topics": ["science", "nature", "education"],
-  "palette": ["#f3ead9", "#8c8149", "#46704f", "#97684c", "#4c7995"],
+  "topics": [
+    "science",
+    "nature",
+    "education"
+  ],
+  "palette": [
+    "#f3ead9",
+    "#8c8149",
+    "#46704f",
+    "#97684c",
+    "#4c7995"
+  ],
   "limitation": "Prepared oak scenes and authored stroke-by-stroke watercolor studies. Continuous panoramas, creature animation and style-specific audio are not implemented."
 }

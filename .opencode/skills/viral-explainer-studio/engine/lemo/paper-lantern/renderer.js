@@ -1,0 +1,119 @@
+/* Paper-cut lightbox: layered blue silhouettes backlit warm, lit
+   windows in a row, moon, dark pine foreground. */
+(() => {
+  const P = { ink: '#f3e5c3', main: '#101a3d', accent: '#ffb84d', soft: '#f7ead0' };
+  VES.registerStyle('lemo:paper-lantern', { draw(ctx, w, h, scene, t) {
+    const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#0a1230'); sky.addColorStop(.6, '#1c2c63'); sky.addColorStop(1, '#2c3f7d');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+    /* stars + moon with halo */
+    const rand = K.rng(5);
+    ctx.fillStyle = '#f7ead0';
+    for (let i = 0; i < 80; i++) {
+      ctx.globalAlpha = .25 + .65 * Math.abs(Math.sin(t * 3 + i * 1.7));
+      ctx.fillRect(rand() * w, rand() * h * .5, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+    const hasMoon = (m.elements || []).some(e => e.kind === 'moon');
+    const mx = w * .84, my = st.y + st.height * .02, mr = hasMoon ? 0 : st.u * .045;
+    const halo = ctx.createRadialGradient(mx, my, mr * .4, mx, my, mr * 3.4);
+    halo.addColorStop(0, 'rgba(247,234,208,.55)'); halo.addColorStop(1, 'rgba(247,234,208,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(mx, my, mr * 3.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = P.soft;
+    ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+    /* backlit glow at the heart of the box */
+    const gx = w / 2, gy = st.y + st.height * .52;
+    const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, st.u * .62);
+    const flicker = .92 + Math.sin(t * 9) * .03 + Math.sin(t * 23) * .02;
+    glow.addColorStop(0, `rgba(255,184,77,${.34 * flicker})`);
+    glow.addColorStop(.55, `rgba(255,150,60,${.14 * flicker})`);
+    glow.addColorStop(1, 'rgba(255,150,60,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+    /* layered mountain planes, pale at back to dark in front */
+    const ridge = (baseY, amp, color, seed) => {
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.moveTo(0, baseY);
+      const n = 7;
+      for (let i = 0; i <= n; i++) {
+        const x = w * i / n;
+        const peak = baseY - amp * (.45 + K.hash(seed + i * 13) * .75);
+        ctx.lineTo(x - w / n * .5, baseY - amp * .18);
+        ctx.lineTo(x, peak);
+      }
+      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+    };
+    ridge(st.y + st.height * .58, st.height * .34, '#42579c', 3);
+    ridge(st.y + st.height * .72, st.height * .3, '#2a3a75', 17);
+    /* a row of lit windows crossing the middle plane, like a night train */
+    const groundY = st.y + st.height * (st.vertical ? .94 : .8);
+    const wy = groundY - st.u * .04;
+    ctx.fillStyle = '#16224f';
+    ctx.fillRect(0, wy - st.u * .014, w, groundY - wy + st.u * .014);
+    const slide = K.easeOut(K.clamp(t / .8));
+    const pitch = w / 18;
+    for (let i = 0; i < 18; i++) {
+      const x = i * pitch + pitch * .28 + slide * st.u * .012;
+      const lit = K.hash(i * 31) > .18;
+      ctx.fillStyle = lit ? `rgba(255,196,92,${.62 + Math.sin(t * 7 + i) * .08})` : '#232f5e';
+      ctx.fillRect(x, wy, pitch * .44, st.u * .026);
+    }
+    /* dark foreground plane below the ground line */
+    ctx.fillStyle = '#101c46';
+    ctx.fillRect(0, groundY, w, h - groundY);
+    /* elements in depth planes: dark silhouettes rimmed by the light */
+    (m.elements || []).forEach((item, i) => {
+      const phase = K.easeOut(K.stagger(t, i, .12, .5));
+      if (phase <= 0) return;
+      const x = st.x + item.at[0] / 100 * st.width;
+      const size = Math.min(st.width, st.height) * (st.vertical ? 1.24 : 1.58)
+        * (item.size || 26) / 100;
+      const SKY = {moon:1, sun:1, star:1, cloud:1, bird:1, plane:1, satellite:1, planet:1};
+      const FOOT = {tree:.5, house:.45, person:.5, building:.5, castle:.475, mountain:.425, car:.36, train:.455, bridge:.5, door:.475, flag:.5};
+      const y = (SKY[item.kind]
+        ? st.y + Math.min(item.at[1], 36) / 100 * st.height
+        : groundY - size * (FOOT[item.kind] == null ? .45 : FOOT[item.kind]))
+        + (1 - phase) * st.u * .05;
+      /* warm halo behind each plane */
+      const hg = ctx.createRadialGradient(x, y, 0, x, y, size * .95);
+      hg.addColorStop(0, `rgba(255,184,77,${.3 * phase * flicker})`);
+      hg.addColorStop(1, 'rgba(255,184,77,0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.arc(x, y, size * .95, 0, Math.PI * 2); ctx.fill();
+      K.element(ctx, item.kind, x, y, size, P[item.tone] || P.main,
+        { alpha: phase,
+          outline: item.tone === 'accent' ? 'rgba(247,234,208,.9)' : 'rgba(255,196,92,.85)',
+          outlineWidth: .04 });
+      if (phase > .85 && item.label)
+        K.elementLabel(ctx, x, SKY[item.kind] ? y + size * .62 + st.u * .03
+          : groundY + st.u * .052, item.label, P.ink, st.u);
+    });
+    /* foreground pine silhouettes along the bottom of the box */
+    ctx.fillStyle = '#070d26';
+    const pine = (x, base, s) => {
+      ctx.beginPath();
+      ctx.moveTo(x, base - s);
+      ctx.lineTo(x + s * .3, base - s * .45); ctx.lineTo(x + s * .14, base - s * .45);
+      ctx.lineTo(x + s * .38, base); ctx.lineTo(x - s * .38, base);
+      ctx.lineTo(x - s * .14, base - s * .45); ctx.lineTo(x - s * .3, base - s * .45);
+      ctx.closePath(); ctx.fill();
+    };
+    const floorY = h * .985;
+    for (let i = 0; i < 15; i++) {
+      const x = (i + .5) / 15 * w + (K.hash(i * 7) - .5) * st.u * .03;
+      pine(x, floorY, st.u * (.075 + K.hash(i * 11) * .06));
+    }
+    ctx.fillRect(0, floorY - 2, w, h - floorY + 2);
+    /* fireflies drifting in the warm layer */
+    for (let i = 0; i < 12; i++) {
+      const fx = (K.hash(i * 41) + Math.sin(t * 2 + i * 2.4) * .02) * w;
+      const fy = st.y + (K.hash(i * 53) * .8 + Math.cos(t * 2.6 + i) * .02) * st.height;
+      ctx.fillStyle = `rgba(255,214,130,${.35 + .5 * Math.abs(Math.sin(t * 5 + i * 2))})`;
+      ctx.beginPath(); ctx.arc(fx, fy, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    K.title(ctx, st, scene.title, P.ink, { font: 'Georgia,serif', weight: 700 });
+    K.note(ctx, st, m.note, P.soft, { font: 'Georgia,serif', weight: 600 });
+    K.vignette(ctx, w, h, .5);
+  }});
+})();

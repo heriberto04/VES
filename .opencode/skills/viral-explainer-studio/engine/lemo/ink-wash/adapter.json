@@ -3,10 +3,14 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "validatedModuleSha256": "2d39dda71655807f9e03f9bafb5ba09772ba577e2dcfcb09179fbb5022a9f459",
+  "validatedModuleSha256": "cb8f589f9e3c0a08fc500e179d9729c0f4757bacaaac859e29699843fce8ebb6",
   "validation": {
-    "media": "Encoded and decoded 1080x1920 and 1920x1080 landscape studies with wet washes, dry bristle detail, adjacent paper regions and burned subtitle cues."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
   },
-  "palette": ["#f2ecde", "#221f1c", "#a63228"],
+  "palette": [
+    "#f2ecde",
+    "#221f1c",
+    "#a63228"
+  ],
   "limitation": "Five ink tones with authored wet and dry brush marks, rice paper and adjacent scroll reveals. No fluid ink simulation, articulated figures or style-specific sound."
 }

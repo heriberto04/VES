@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#2b2b2b",
+    "accent": "#6e6e6e",
+    "soft": "#a8a8a8"
+  },
+  "limitation": "Grayscale 1930s cartoon: kitchen set, pie eyes, bendy hose limbs with white gloves, beat sway/squash, grain and title plate. Elements are procedural pictograms, not hand-drawn character animation.",
+  "validatedModuleSha256": "3d70a12a9397fab954a77b84ed19a89b8ccf37fe7003db54ffa420d60d6ed755",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

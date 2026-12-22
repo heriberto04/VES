@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#c97b5a",
+    "accent": "#5f8d4e",
+    "soft": "#f2c14e",
+    "deep": "#33415c"
+  },
+  "limitation": "Dusk diorama with perspective ground, warm lantern glow, light shafts, dust motes, sprite reflections and tilt-shift vignette bands. Pictogram sprites, not pixel-art characters or true depth-of-field blur.",
+  "validatedModuleSha256": "c3be926be208c30f079743c5d311450ac835bad6bb5b1cc3cc664a67b7428cc3",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

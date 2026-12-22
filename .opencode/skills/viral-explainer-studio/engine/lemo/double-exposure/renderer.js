@@ -1,0 +1,84 @@
+/* Double exposure: a dark silhouette is a window holding a second place.
+   The landscape inside parallaxes against the outline; warm lamps are the
+   only colour in a monochrome frame. */
+(() => {
+  const P = { ink: '#e8e4da', main: '#f5f1e6', accent: '#ffb25e', soft: '#b9b3a4', deep: '#2a2a2e' };
+  let maskCanvas = null;
+  VES.registerStyle('lemo:double-exposure', { draw(ctx, w, h, scene, t) {
+    const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
+    /* outside world: pale monochrome dusk */
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#cfc9ba'); grad.addColorStop(.6, '#a49c8a'); grad.addColorStop(1, '#6f6a5e');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+    ctx.save(); ctx.globalAlpha = .2;
+    K.element(ctx, 'mountain', w * .14, st.y + st.height * .9, st.u * .4, '#8d8674');
+    K.element(ctx, 'mountain', w * .88, st.y + st.height * .92, st.u * .34, '#7d7666');
+    ctx.restore();
+    /* silhouette window */
+    const cx = w / 2, cy = st.y + st.height * .5, size = Math.min(st.width * (st.vertical ? 1.02 : .74), st.height * (st.vertical ? 1.04 : 1.52));
+    const silhouette = m.silhouette || 'bird';
+    const grow = K.easeOut(K.clamp(t / .3));
+    /* dark shape first, with a soft rim so it is a window, not a sticker */
+    K.element(ctx, silhouette, cx, cy, size, '#17171b',
+      { scale: grow, outline: 'rgba(23,23,27,.32)', outlineWidth: .035 });
+    /* landscape printed only inside the shape, sliding at its own speed,
+       composited through an offscreen mask */
+    const box = Math.ceil(size * 1.28);
+    if (!maskCanvas) maskCanvas = document.createElement('canvas');
+    const mask = maskCanvas;
+    if (mask.width !== box || mask.height !== box) { mask.width = box; mask.height = box; }
+    const mc = mask.getContext('2d');
+    mc.clearRect(0, 0, box, box);
+    const innerGrad = mc.createLinearGradient(0, 0, 0, box);
+    innerGrad.addColorStop(0, '#7d868e'); innerGrad.addColorStop(.55, '#565e66'); innerGrad.addColorStop(1, '#33373d');
+    mc.fillStyle = innerGrad; mc.fillRect(0, 0, box, box);
+    const drift = (t - .5) * box * .14;
+    const innerStage = { ...st, x: box * .04 - drift, y: box * .3, width: box * .92, height: box * .44, u: box };
+    /* sun sits in the body's sky, never on the head where it reads as an eye */
+    K.element(mc, 'sun', box * .46 - drift * .6, box * .45, box * .14, '#e9e2cf');
+    K.elements(mc, innerStage,
+      /* no labels inside the window: the belly clips them */
+      (m.elements || []).map(e => ({ ...e, size: (e.size || 26) * 1.4, label: undefined })),
+      { main: '#23262c', accent: '#3c4654', soft: '#565e68', deep: '#17171b', ink: '#e8e4da' },
+      t, { mode: 'rise', allowOverlap: true });
+    /* warm lamps: the only colour */
+    const rand = K.rng(42);
+    for (let i = 0; i < 10; i++) {
+      const lx = box * (.3 + rand() * .42), ly = box * (.58 + rand() * .14);
+      const flicker = .65 + .35 * Math.sin(t * 9 + i * 2.4);
+      mc.save(); mc.globalAlpha = flicker;
+      mc.fillStyle = P.accent;
+      mc.beginPath(); mc.arc(lx, ly, box * .012, 0, Math.PI * 2); mc.fill();
+      mc.globalAlpha = flicker * .25;
+      mc.beginPath(); mc.arc(lx, ly, box * .035, 0, Math.PI * 2); mc.fill();
+      mc.restore();
+    }
+    mc.globalCompositeOperation = 'destination-in';
+    K.element(mc, silhouette, box / 2, box / 2, size, '#000');
+    mc.globalCompositeOperation = 'source-over';
+    ctx.save();
+    ctx.globalAlpha = K.easeOut(K.clamp((t - .15) / .4));
+    /* the fill grows with the outline, never ahead of it */
+    ctx.translate(cx, cy); ctx.scale(grow, grow);
+    ctx.drawImage(mask, -box / 2, -box / 2);
+    ctx.restore();
+    /* wing shading over the fill, translucent so the place shows through */
+    if (silhouette === 'bird') {
+      /* fill the wing cutout with the inner sky tone, then shade it */
+      ctx.save(); ctx.globalAlpha = .96 * grow; ctx.fillStyle = '#4a5158';
+      ctx.beginPath();
+      ctx.ellipse(cx - size * .08 * grow, cy + size * .09 * grow,
+                  size * .17 * grow, size * .075 * grow, -.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = .35 * grow; ctx.fillStyle = '#14161c';
+      ctx.beginPath();
+      ctx.ellipse(cx - size * .08 * grow, cy + size * .1 * grow,
+                  size * .15 * grow, size * .06 * grow, -.4, 0, Math.PI * 2);
+      ctx.fill(); ctx.restore();
+    }
+    K.title(ctx, st, scene.title, '#2a2a2e', { align: 'center', weight: 700, size: .05 });
+    K.note(ctx, st, m.note, '#33302a', { align: 'center' });
+    K.grain(ctx, w, h, 1.1, 9);
+    K.vignette(ctx, w, h, .35);
+  }});
+})();

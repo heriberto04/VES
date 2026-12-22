@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#d92b2b",
+    "accent": "#1c1a17",
+    "soft": "#8a8578"
+  },
+  "limitation": "Animated red hero stick figure acting against authored props on a plain numbered stage. Props are procedural pictograms; no character artwork beyond the stick figures.",
+  "validatedModuleSha256": "511f75564dc962c189f9295081c8821f02918acd7cfdd76f14691ebf7edb7808",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

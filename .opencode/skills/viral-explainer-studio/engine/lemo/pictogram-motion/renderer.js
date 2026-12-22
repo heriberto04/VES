@@ -16,8 +16,9 @@
     const palette=palettes[hue],u=Math.min(w,h),vertical=h>w;
     const cell=u*.17;
     ctx.fillStyle=palette[1];ctx.fillRect(0,0,w,h);
+    const drift=((t*.14)%1)*cell;
     for(let row=0;row<Math.ceil(h/cell);row++){
-      const offset=(row%2?1:-1)*((t*.14)%1)*cell;
+      const offset=drift+(row%2?cell/2:0);
       for(let col=-2;col<Math.ceil(w/cell)+2;col++){
         const x=offset+col*cell,y=row*cell;
         ctx.fillStyle=palette[2+(row+Math.abs(col))%2];
@@ -28,38 +29,76 @@
         }
       }
     }
-    ctx.fillStyle='#101b2b45';ctx.fillRect(0,0,w,h);
-    const cx=w*(vertical?.51:.69),cy=h*(vertical?.39:.46),size=u*(vertical?.62:.74);
+    ctx.fillStyle='rgba(10,22,36,.48)';ctx.fillRect(0,0,w,h);
+    const cx=w*(vertical?.5:.69),cy=h*(vertical?.37:.46),size=u*(vertical?.6:.72);
+    ctx.fillStyle='rgba(10,22,36,.35)'; /* disc shadow separates it from pattern */
+    disk(ctx,cx+u*.012,cy+u*.016,size*.53);
     ctx.fillStyle=palette[4];
     disk(ctx,cx,cy,size*.53);
+    ctx.strokeStyle='rgba(255,243,223,.65)';ctx.lineWidth=u*.006;
+    ctx.beginPath();ctx.arc(cx,cy,size*.53,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle='rgba(10,22,36,.18)';ctx.lineWidth=u*.004;
+    ctx.beginPath();ctx.arc(cx,cy,size*.47,0,Math.PI*2);ctx.stroke();
     ctx.strokeStyle=ctx.fillStyle='#fff3df';
     ctx.lineCap='round';
     ctx.lineJoin='round';
+    /* the glyph enters as one joined figure: a single shared slide for
+       every piece (opposing per-piece offsets tore head from body), with
+       only opacity staggered. Glyph box is inset so authored corners stay
+       inside the disc. */
+    const slide=-(1-ease(t/.45))*u*.12;
+    const g=size*.92, gx=cx-g/2+slide, gy=cy-g/2;
     for(const [i,item] of glyph.entries()){
       const entry=ease((t-.055*i)/.27);
       if(!entry)continue;
+      ctx.save();ctx.globalAlpha=entry;
       const [x,y]=item.from;
-      const delta=(1-entry)*u*.16*(i%2?1:-1);
-      const sx=cx-size/2+x*size/100+delta,sy=cy-size/2+y*size/100;
+      const sx=gx+x*g/100,sy=gy+y*g/100;
       if(item.kind==='disc'){
-        disk(ctx,sx,sy,item.size*size/200);
+        disk(ctx,sx,sy,item.size*g/200);
       }else{
         const [ex,ey]=item.to;
-        ctx.lineWidth=item.size*size/100;
+        const tx=gx+ex*g/100,ty=gy+ey*g/100;
+        ctx.lineWidth=item.size*g/100;
         ctx.beginPath();ctx.moveTo(sx,sy);
-        ctx.lineTo(cx-size/2+ex*size/100+delta,cy-size/2+ey*size/100);
+        ctx.lineTo(tx,ty);
         ctx.stroke();
+        /* joint discs weld bar ends into one continuous figure */
+        disk(ctx,sx,sy,item.size*g/200);
+        disk(ctx,tx,ty,item.size*g/200);
       }
+      ctx.restore();
     }
-    const left=w*.07, textY=h*(vertical?.64:.48), tw=w*(vertical?.85:.40);
+    const left=w*.07, textY=h*(vertical?.63:.48), tw=w*(vertical?.85:.40);
+    /* scrim panel so type never fights the disc pattern */
+    ctx.fillStyle='rgba(10,22,36,.62)';
+    const scrimX=left-u*.035, scrimW=tw+u*.07;
+    const scrimY=vertical?textY-u*.115:h*.36;
+    const scrimH=vertical?u*.21:h*.26;
+    ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(scrimX,scrimY,scrimW,scrimH,u*.025);
+    else ctx.rect(scrimX,scrimY,scrimW,scrimH);
+    ctx.fill();
+    ctx.strokeStyle='rgba(255,243,223,.35)';ctx.lineWidth=u*.004;ctx.stroke();
     ctx.fillStyle='#fff3df';
-    ctx.font=`900 ${u*.094}px sans-serif`;
+    let titleSize=u*.094;
+    ctx.font=`900 ${titleSize}px sans-serif`;
+    while(ctx.measureText(scene.title).width>tw&&titleSize>u*.04){
+      titleSize*=.94;ctx.font=`900 ${titleSize}px sans-serif`;
+    }
     const lift=ease((t-.16)/.25);
-    ctx.save();ctx.beginPath();ctx.rect(left,textY-u*.10,tw,u*.12);ctx.clip();
-    ctx.fillText(scene.title,left,textY+(1-lift)*u*.14,tw);
+    ctx.save();ctx.globalAlpha=lift;
+    ctx.fillText(scene.title,left,textY+(1-lift)*u*.035);
     ctx.restore();
-    ctx.font=`600 ${u*.032}px monospace`;
-    ctx.fillText(label,left,textY+u*.062,tw);
+    let labelSize=u*.034;
+    ctx.font=`600 ${labelSize}px monospace`;
+    while(ctx.measureText(label).width>tw&&labelSize>u*.016){
+      labelSize*=.94;ctx.font=`600 ${labelSize}px monospace`;
+    }
+    ctx.fillText(label,left,textY+u*.062);
+    ctx.fillStyle='rgba(10,22,36,.55)';
+    ctx.fillRect(left-u*.03,h*.062,tw+u*.06,h*.1);
+    ctx.fillStyle='#fff3df';
     ctx.fillText(`${String(index).padStart(2,'0')} / ${total}`,left,h*.106);
     for(let i=0;i<total;i++){
       ctx.fillStyle=i+1===index?'#fff3df':i<index?'#fff3df9c':'#fff3df49';

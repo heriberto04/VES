@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#2a2a2e",
+    "accent": "#5a5a60",
+    "soft": "#9a968c"
+  },
+  "limitation": "Dark evidence wall of pinned monochrome exhibit cards joined by sagging red string with one highlighted reading. Exhibits are procedural pictograms, not photographs or real case material.",
+  "validatedModuleSha256": "98b11c6d7c7e043bd73bd5c0ba75595114bdf4856472fdd4ba417f3afcb41d7d",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

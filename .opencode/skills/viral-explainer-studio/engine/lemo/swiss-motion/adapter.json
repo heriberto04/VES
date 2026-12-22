@@ -3,10 +3,15 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "validatedModuleSha256": "d4bbf357c0bc53dafaa24bea964630893a8a0ac42d94e3d0d5f66ab914a943d5",
+  "validatedModuleSha256": "3f9e5f186398453d2eb5cf994c13e45bae1499bfce813462a1f64c329944332f",
   "validation": {
-    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with two authored grid arrangements, ordering, a signal block and burned subtitle cues."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
   },
-  "palette": ["#f2f0ea", "#141414", "#bcb8ad", "#d52b23"],
+  "palette": [
+    "#f2f0ea",
+    "#141414",
+    "#bcb8ad",
+    "#d52b23"
+  ],
   "limitation": "Authored modular poster layouts with ordered block snaps and one signal color. Music-locked reflow and word-synchronized typography are not implemented."
 }

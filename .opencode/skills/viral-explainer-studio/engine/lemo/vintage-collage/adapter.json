@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#7a4a21",
+    "accent": "#b3372a",
+    "soft": "#1f6f6b"
+  },
+  "limitation": "Torn-paper scraps, perforated stamp hero, ransom-letter title, faded map, tape and postmark over sepia silhouettes. Real engraving textures, photographic scraps and paper-fiber detail of the upstream collage are not implemented.",
+  "validatedModuleSha256": "2945f7ec8692267986ead8415bcf78432a0843523e005e72dd3019c4c6fb97ff",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

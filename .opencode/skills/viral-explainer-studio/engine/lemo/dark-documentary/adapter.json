@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#e8dcc3",
+    "accent": "#8a9a7b",
+    "soft": "#cfd8e3"
+  },
+  "limitation": "Procedural pool-of-light scene with archival caption over authored silhouettes; no real archival photography.",
+  "validatedModuleSha256": "2ac05dbd55756309d4234f06c64b8cbb70a5bffc24c68ae6d95c3df888fdabf2",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

@@ -2,13 +2,18 @@
   "version": 1,
   "module": "renderer.js",
   "context": "webgl2",
-  "dependencies": ["shared/webgl-stage.js"],
+  "dependencies": [
+    "shared/webgl-stage.js"
+  ],
   "status": "Limited",
-  "validatedModuleSha256": "f268f8a7392744563221c015cfea21d58d5566543cd8e1c940d60126e14c1134",
+  "validatedModuleSha256": "177ba49b3bd99dab896b0f5bd1273edd7f8a2a1e0f836afef071dad40fa92e69",
   "validation": {
     "project": "projects/ves-brick-toy-validation",
-    "formats": ["1920x1080 at 30 fps", "1080x1920 at 30 fps"],
-    "media": "Six-second offline WebGL 2 renders, NVENC encode and full FFmpeg decode in both orientations.",
+    "formats": [
+      "1920x1080 at 30 fps",
+      "1080x1920 at 30 fps"
+    ],
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "review": "Encoded samples show separately framed tabletop cameras, coherent stepped placement, a moving perspective orbit and depth occlusion.",
     "narratedLandscapeFixture": {
       "project": "projects/ves-priority-brick-toy-20261221-214527",
@@ -16,7 +21,16 @@
     }
   },
   "description": "Studded plastic constructions on a wood desk, with pose-stepped placement and smooth perspective cameras.",
-  "topics": ["engineering", "education"],
-  "palette": ["#e03632", "#206cb3", "#f2cd37", "#e7dfd4", "#202836"],
+  "topics": [
+    "engineering",
+    "education"
+  ],
+  "palette": [
+    "#e03632",
+    "#206cb3",
+    "#f2cd37",
+    "#e7dfd4",
+    "#202836"
+  ],
   "limitation": "Authored tabletop builds with rectangular studded bricks. Uses procedural lighting and contact shadows; no character rig, rigid-body simulation, HDRI, physical depth of field or GTAO."
 }

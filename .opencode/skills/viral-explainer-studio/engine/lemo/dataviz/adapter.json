@@ -4,19 +4,23 @@
   "context": "canvas2d",
   "dependencies": [],
   "status": "Limited",
-  "validatedModuleSha256": "3ad4750a9c81a5ec0ff12023a62266518f97e7c83ef80c9d43ff81f36252f766",
+  "validatedModuleSha256": "3d416d8c4658572766cb15f8bd8da7b158062378f2d663b4ba868a933b7b1939",
   "validation": {
-    "project": "projects/ves-data-solar",
-    "format": "1080x1920 at 30 fps",
-    "media": "51.9 s full FFmpeg decode, offline render, inspected frame samples, continuous browser playback and audio correspondence",
-    "review": "Static chart holds flagged; caption review open (6 of 21 estimated cues flagged).",
-    "dashboardDataset": {
-      "project": "projects/ves-priority-dataviz-20261221-214527",
-      "media": "43-second independent cooling-model Short from the supplied chart through OpenCode writing and reveal direction, English VoiceStudio narration and burned captions. Audio correspondence passed. Editorial and caption review remain open."
-    }
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard direction and validator updated for the new options."
   },
   "description": "Cream graph paper, data-space annotations and a two-colour pencil that traces the evidence.",
-  "topics": ["data", "finance", "science"],
-  "palette": ["#f6f1e6", "#e4dacc", "#a83e3b", "#315b80", "#2d2926"],
-  "limitation": "Sourced or explicitly modeled line series only; no chart morphing, sonification, maps, or alternative chart types."
+  "topics": [
+    "data",
+    "finance",
+    "science"
+  ],
+  "palette": [
+    "#f6f1e6",
+    "#e4dacc",
+    "#a83e3b",
+    "#315b80",
+    "#2d2926"
+  ],
+  "limitation": "Sourced or explicitly modeled line and bar series only; no chart morphing, sonification, maps, or other chart types."
 }

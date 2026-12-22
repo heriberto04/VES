@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#2f6fed",
+    "accent": "#ff8a3d",
+    "soft": "#7c5cff"
+  },
+  "limitation": "Pale desk plane with floating app windows, parallax mini-windows, dotted route, gliding cursor and dock. Camera flythrough is a gentle drift/scale pass in 2D, not a true 3D dolly through a window city.",
+  "validatedModuleSha256": "fcb7915081842745d955befd10d1b8b193a9784427b03935904d16fd8f91c666",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

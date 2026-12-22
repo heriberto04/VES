@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#8a6d2f",
+    "accent": "#6b5a34",
+    "soft": "#fff3b0"
+  },
+  "limitation": "Fictional yellow-office one-point perspective with receding fluorescent panels (one flickering), wallpaper stripes, pillars, camcorder REC/timestamp overlay and subtitle-plate note. Procedural pictograms; never presented as real footage.",
+  "validatedModuleSha256": "01518a9291d672c7614313d6d7ec48b13b055d83488806a06741f93d695efcfa",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

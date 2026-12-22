@@ -3,10 +3,17 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "validatedModuleSha256": "ecffe365f2654c1cf2de5fbf8cca853c60984cc9cd9dd31a30897b38fb4bb424",
+  "validatedModuleSha256": "83c9b18eb08b7f3bb1ab34cae8b39a0e843c7103b8092f9d070c56c9e3750619",
   "validation": {
-    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with proportional disc and triangle areas, a drawing grid and burned subtitle cues."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
   },
-  "palette": ["#f7f6ef", "#087b69", "#283ac2", "#edb937", "#cbd2e6", "#191d32"],
+  "palette": [
+    "#f7f6ef",
+    "#087b69",
+    "#283ac2",
+    "#edb937",
+    "#cbd2e6",
+    "#191d32"
+  ],
   "limitation": "Authored geometric comparisons with area proportional to supplied quantities. Rolling dynamics and cross-scene geometric transforms are not implemented."
 }

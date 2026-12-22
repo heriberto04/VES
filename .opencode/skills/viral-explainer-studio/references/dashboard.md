@@ -32,7 +32,12 @@ The style field accepts a built-in name, an upstream Lemo-Opuscar name, or its
 style unattended; check the status on the card.
 
 **Start creating** adds the brief to the queue with the selected format, style
-and caption mode. The worker prepares the project, retrieves the selected
+and caption mode. The Caption font picker controls burned-in captions: **Auto**
+(the default) matches a bundled local font to the chosen visual style, or pick
+a specific font (bold grotesque, condensed poster, serif editorial, typewriter,
+rounded friendly, stencil industrial, elegant script, pixel retro, handwritten
+marker, clean minimal) to override. The choice is stored on the job; jobs
+queued before caption fonts existed read back as Auto. The worker prepares the project, retrieves the selected
 style's reference when needed, and attempts scripting. When a matching renderer
 and script are available it continues through scene planning, VoiceStudio,
 captions, rendering and automated QA.

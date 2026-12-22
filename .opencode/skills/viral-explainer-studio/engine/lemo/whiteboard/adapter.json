@@ -3,11 +3,18 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "dependencies": ["shared/board-ink.js"],
-  "validatedModuleSha256": "0d7750b7c0593b0cb1f0284b6c415129af08692a0bb947c1e9e543b96bedecae",
+  "dependencies": [
+    "shared/board-ink.js"
+  ],
+  "validatedModuleSha256": "98f34851d4f6a7d8201036987ed146e734edddbeb336ec06f01cb5b587985c53",
   "validation": {
-    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with multiple authored stroke sequences, a board-region transition and burned subtitle cues."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
   },
-  "palette": ["#fdfcf5", "#23262c", "#2a5cb3", "#c95d41"],
+  "palette": [
+    "#fdfcf5",
+    "#23262c",
+    "#2a5cb3",
+    "#c95d41"
+  ],
   "limitation": "Authored writing strokes with glossy dry-erase materials, marker motion and travel between adjacent board regions. Whole-board recaps, animated erasers and writing foley are not implemented."
 }

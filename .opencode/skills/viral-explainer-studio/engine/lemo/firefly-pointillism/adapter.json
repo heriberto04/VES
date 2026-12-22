@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#ffe9a8",
+    "accent": "#ffd76a",
+    "soft": "#fff6dd"
+  },
+  "limitation": "Element silhouettes sampled into hundreds of glowing points that swarm in and gather, over a dotted-rim hill and ambient fireflies. Point count is in the hundreds per element, not thousands, and scatter-out at scene end is only implied by drift.",
+  "validatedModuleSha256": "d65607152933caeec158cf9e41b7dbe51388be511105ef113d4273d524525c94",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

@@ -1,0 +1,191 @@
+/* Satellite briefing: procedural terrain from orbit, bracket-marked
+   sites, coordinate readout and a scanning reticle. Illustrative only. */
+(() => {
+  const P = { ink: '#eaf6ff', main: '#ffb300', accent: '#ff5a3c', soft: '#dfe8ee' };
+  VES.registerStyle('lemo:satellite-briefing', { draw(ctx, w, h, scene, t) {
+    const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
+    const rand = K.rng(77);
+    /* terrain base: mottled greens and dry browns */
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#3d5a34'); g.addColorStop(.55, '#5a6b3a'); g.addColorStop(1, '#7a6a42');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    const patch = ['#2e4a2c', '#6b7d3e', '#8a7a4c', '#46603c', '#77683f', '#38543a'];
+    for (let i = 0; i < 340; i++) {
+      ctx.fillStyle = patch[i % patch.length];
+      ctx.globalAlpha = .08 + rand() * .18;
+      ctx.beginPath();
+      ctx.ellipse(rand() * w, rand() * h, st.u * (.03 + rand() * .13),
+        st.u * (.02 + rand() * .07), rand() * 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    /* contour rings on a rise, lower left */
+    ctx.strokeStyle = 'rgba(240,230,200,.28)'; ctx.lineWidth = 1.4;
+    for (let i = 1; i <= 5; i++) {
+      ctx.beginPath();
+      ctx.ellipse(w * .16, h * .78, st.u * .09 * i, st.u * .055 * i, -.4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    /* river + road routed through the authored sites: the road joins
+       site to site, the river passes under the last ground site */
+    const sitePts = (m.elements || [])
+      .filter(e => e.kind !== 'satellite' && e.kind !== 'planet')
+      .map(e => [st.x + e.at[0] / 100 * st.width, st.y + e.at[1] / 100 * st.height]);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const riverPt = sitePts.length ? sitePts[sitePts.length - 1] : [w * .6, h * .6];
+    ctx.strokeStyle = 'rgba(70,130,170,.9)'; ctx.lineWidth = st.u * .035;
+    ctx.beginPath(); ctx.moveTo(-st.u * .05, riverPt[1] - h * .3);
+    ctx.bezierCurveTo(w * .3, riverPt[1] - h * .12, riverPt[0] - w * .18, riverPt[1] + h * .04,
+      riverPt[0], riverPt[1]);
+    ctx.bezierCurveTo(riverPt[0] + w * .2, riverPt[1] + h * .02, w * .85, riverPt[1] + h * .1,
+      w + st.u * .05, riverPt[1] + h * .16);
+    ctx.stroke();
+    if (sitePts.length) {
+      ctx.strokeStyle = 'rgba(230,225,205,.8)'; ctx.lineWidth = st.u * .013;
+      ctx.beginPath();
+      ctx.moveTo(sitePts[0][0] - w * .34, h + st.u * .03);
+      sitePts.forEach(([x, y]) => ctx.lineTo(x - st.u * .09, y + st.u * .1));
+      ctx.lineTo(w + st.u * .03, sitePts[sitePts.length - 1][1] - h * .42);
+      ctx.stroke();
+    }
+    /* lat/long graticule */
+    ctx.strokeStyle = 'rgba(234,246,255,.16)'; ctx.lineWidth = 1;
+    for (let i = 1; i < 6; i++) {
+      ctx.beginPath(); ctx.moveTo(w * i / 6, 0); ctx.lineTo(w * i / 6, h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, h * i / 6); ctx.lineTo(w, h * i / 6); ctx.stroke();
+    }
+    const limb = ctx.createLinearGradient(0, 0, 0, h * .3);
+    limb.addColorStop(0, 'rgba(2,6,14,.72)'); limb.addColorStop(1, 'rgba(2,6,14,0)');
+    ctx.fillStyle = limb; ctx.fillRect(0, 0, w, h * .3);
+    K.vignette(ctx, w, h, .45);
+    /* HUD title panel */
+    ctx.fillStyle = 'rgba(8,18,24,.72)';
+    K.rounded(ctx, st.mx - st.u * .025, st.titleY - st.u * .075, st.mw + st.u * .05, st.u * .17, st.u * .018); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,220,255,.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+    K.title(ctx, st, scene.title, P.ink, { weight: 700, size: .046, font: 'monospace' });
+    ctx.fillStyle = '#7dd7ff'; ctx.font = `600 ${st.u * .026}px monospace`;
+    ctx.fillText((m.coords || 'ILLUSTRATIVE VIEW') + '   ·   ORBITAL BRIEF', st.mx, st.titleY + st.u * .062, st.mw);
+    /* bracket-marked sites */
+    const base = Math.min(st.width, st.height) * (st.vertical ? .94 : 1.38);
+    const pts = [];
+    (m.elements || []).forEach((item, i) => {
+      const phase = K.easeOut(K.stagger(t, i, .13, .4));
+      if (phase <= 0) return;
+      const x = st.x + item.at[0] / 100 * st.width;
+      const y = st.y + item.at[1] / 100 * st.height;
+      const size = base * (item.size || 26) / 100 * .82;
+      pts.push([x, y]);
+      ctx.save(); ctx.globalAlpha = .35 * phase; ctx.fillStyle = '#000';
+      ctx.beginPath(); ctx.ellipse(x + size * .14, y + size * .42, size * .42, size * .13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      /* footprint pad seats ground structures on the terrain */
+      if (item.kind !== 'satellite' && item.kind !== 'planet') {
+        ctx.save(); ctx.globalAlpha = .5 * phase; ctx.fillStyle = '#2c3a26';
+        ctx.beginPath();
+        ctx.moveTo(x - size * .52, y + size * .42); ctx.lineTo(x - size * .3, y + size * .56);
+        ctx.lineTo(x + size * .52, y + size * .56); ctx.lineTo(x + size * .34, y + size * .42);
+        ctx.closePath(); ctx.fill(); ctx.restore();
+      }
+      if (item.kind === 'building') {
+        /* top-down roof footprint: parapet, roof plane, HVAC boxes */
+        ctx.save(); ctx.globalAlpha = phase;
+        const bw2 = size * 1.15, bh2 = size * .85;
+        ctx.fillStyle = '#8a4a3a'; ctx.fillRect(x - bw2 / 2, y - bh2 / 2, bw2, bh2);
+        ctx.fillStyle = '#a85f4c';
+        ctx.fillRect(x - bw2 / 2 + size * .07, y - bh2 / 2 + size * .07, bw2 - size * .14, bh2 - size * .14);
+        ctx.strokeStyle = 'rgba(8,18,24,.85)'; ctx.lineWidth = Math.max(1.6, st.u * .004);
+        ctx.strokeRect(x - bw2 / 2, y - bh2 / 2, bw2, bh2);
+        ctx.fillStyle = 'rgba(240,240,235,.9)';
+        ctx.fillRect(x - bw2 * .32, y - bh2 * .28, size * .3, size * .22);
+        ctx.fillRect(x + bw2 * .08, y + bh2 * .05, size * .36, size * .26);
+        ctx.fillStyle = 'rgba(8,18,24,.55)';
+        ctx.beginPath(); ctx.arc(x + bw2 * .3, y - bh2 * .26, size * .09, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (item.kind === 'bridge') {
+        /* bridge deck seen from above, crossing the river: deck, rails,
+           lane dashes, piers in the water */
+        ctx.save(); ctx.globalAlpha = phase;
+        ctx.translate(x, y); ctx.rotate(-.55);
+        const bw2 = size * 1.2, bh2 = size * .36;
+        ctx.fillStyle = 'rgba(8,18,24,.5)';
+        ctx.fillRect(-bw2 * .32, -bh2 * .8, size * .16, bh2 * 1.6);
+        ctx.fillRect(bw2 * .2, -bh2 * .8, size * .16, bh2 * 1.6);
+        ctx.fillStyle = '#b9c2c7'; ctx.fillRect(-bw2 / 2, -bh2 / 2, bw2, bh2);
+        ctx.strokeStyle = P[item.tone] || P.main; ctx.lineWidth = Math.max(2, st.u * .006);
+        ctx.beginPath();
+        ctx.moveTo(-bw2 / 2, -bh2 / 2); ctx.lineTo(bw2 / 2, -bh2 / 2);
+        ctx.moveTo(-bw2 / 2, bh2 / 2); ctx.lineTo(bw2 / 2, bh2 / 2); ctx.stroke();
+        ctx.strokeStyle = '#e8e2c8'; ctx.lineWidth = Math.max(1.6, st.u * .004);
+        ctx.setLineDash([size * .14, size * .1]);
+        ctx.beginPath(); ctx.moveTo(-bw2 / 2, 0); ctx.lineTo(bw2 / 2, 0); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      } else if (item.kind === 'satellite') { /* bridge floating solar panels */
+        ctx.save(); ctx.globalAlpha = phase; ctx.strokeStyle = P[item.tone] || P.main;
+        ctx.lineWidth = size * .07; ctx.lineCap = 'round';
+        const a = -.6, dx = Math.cos(a) * size * .52, dy2 = Math.sin(a) * size * .52;
+        ctx.beginPath(); ctx.moveTo(x - dx, y - dy2); ctx.lineTo(x + dx, y + dy2); ctx.stroke();
+        ctx.restore();
+      }
+      if (!['building', 'bridge'].includes(item.kind))
+        K.element(ctx, item.kind, x, y, item.kind === 'satellite' ? size * .8 : size,
+          P[item.tone] || P.main,
+          { alpha: phase, outline: 'rgba(8,18,24,.8)', outlineWidth: .07 });
+      /* corner brackets that close in */
+      const r = size * (.68 - .12 * phase), bl = size * .24;
+      ctx.strokeStyle = P[item.tone] || P.main; ctx.lineWidth = Math.max(2, st.u * .006);
+      ctx.globalAlpha = phase;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        ctx.beginPath();
+        ctx.moveTo(x + sx * r, y + sy * r - sy * bl);
+        ctx.lineTo(x + sx * r, y + sy * r);
+        ctx.lineTo(x + sx * r - sx * bl, y + sy * r);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      if (phase > .8 && item.label) {
+        ctx.font = `700 ${st.u * .026}px monospace`;
+        const tw = ctx.measureText(item.label).width + st.u * .03;
+        const lx = Math.max(st.u * .02, Math.min(x - tw / 2, w - tw - st.u * .02)), ly = y - r - st.u * .06;
+        ctx.fillStyle = 'rgba(8,18,24,.82)'; ctx.fillRect(lx, ly, tw, st.u * .042);
+        ctx.fillStyle = P.ink; ctx.fillText(item.label, lx + st.u * .015, ly + st.u * .03);
+        ctx.strokeStyle = 'rgba(234,246,255,.7)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(lx + tw / 2, ly + st.u * .042); ctx.lineTo(x, y - r); ctx.stroke();
+      }
+    });
+    /* scanning reticle travelling between sites */
+    if (pts.length) {
+      const seg = Math.min(pts.length - 1, Math.floor(t * pts.length));
+      const f = K.easeInOut(K.clamp(t * pts.length - seg));
+      const a = pts[seg], b = pts[Math.min(seg + 1, pts.length - 1)];
+      const rx = K.lerp(a[0], b[0], f), ry = K.lerp(a[1], b[1], f);
+      const rr = st.u * .085 * (1 + Math.sin(t * 18) * .06);
+      ctx.strokeStyle = 'rgba(125,215,255,.95)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.stroke();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        ctx.beginPath();
+        ctx.moveTo(rx + dx * rr * .98, ry + dy * rr * .98);
+        ctx.lineTo(rx + dx * rr * 1.45, ry + dy * rr * 1.45); ctx.stroke();
+      }
+      ctx.fillStyle = '#7dd7ff';
+      ctx.beginPath(); ctx.arc(rx, ry, 3, 0, Math.PI * 2); ctx.fill();
+    }
+    /* north arrow + scale bar */
+    const nx = w - st.mx, ny = st.y + st.u * .02;
+    ctx.fillStyle = P.ink; ctx.font = `700 ${st.u * .03}px monospace`; ctx.textAlign = 'center';
+    ctx.fillText('N', nx, ny);
+    ctx.strokeStyle = P.ink; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(nx, ny + st.u * .008); ctx.lineTo(nx, ny + st.u * .02); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(nx, ny + st.u * .018); ctx.lineTo(nx - st.u * .016, ny + st.u * .058);
+    ctx.lineTo(nx + st.u * .016, ny + st.u * .058); ctx.closePath(); ctx.fill();
+    ctx.textAlign = 'left';
+    const sbY = st.noteY - st.u * .095;
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = i % 2 ? 'rgba(234,246,255,.85)' : 'rgba(8,18,24,.85)';
+      ctx.fillRect(st.mx + i * st.u * .07, sbY, st.u * .07, st.u * .016);
+    }
+    ctx.fillStyle = P.ink; ctx.font = `600 ${st.u * .021}px monospace`;
+    ctx.fillText('ILLUSTRATIVE — NOT REAL IMAGERY', st.mx + st.u * .3, sbY + st.u * .016, st.mw * .6);
+    K.note(ctx, st, m.note, P.ink, { font: 'monospace', size: .03 });
+  }});
+})();

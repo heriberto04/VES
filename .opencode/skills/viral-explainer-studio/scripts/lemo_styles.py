@@ -58,6 +58,13 @@ DASHBOARD_AUTHORING = {
     'lemo:flow-field': 'Authored illustrative flow models with locally integrated streamlines',
     'lemo:instruction-manual': 'Authored isometric assembly steps from OpenCode',
 }
+try:
+    from lemo_contracts import STYLE_CONTRACTS as _CONTRACTS
+except ImportError:  # pragma: no cover - contracts ship with the skill
+    _CONTRACTS = {}
+for _style in _CONTRACTS:
+    DASHBOARD_AUTHORING.setdefault(
+        _style, 'Authored scenes from OpenCode on the shared style kit')
 SCENE_AUTHORING_STYLES = {
     'lemo:brick-toy','lemo:blueprint','lemo:caption-news','lemo:watercolor','lemo:urban-sketch','lemo:dataviz',
     'lemo:text-flash-cuts','lemo:manga-panels','lemo:comic-history',
@@ -65,7 +72,7 @@ SCENE_AUTHORING_STYLES = {
     'lemo:swiss-motion','lemo:bauhaus-shapes','lemo:pictogram-motion','lemo:ascii-crt','lemo:spreadsheet','lemo:ink-wash',
     'lemo:shadow-puppet',
     'lemo:oscilloscope-math','lemo:flow-field','lemo:instruction-manual',
-}
+} | set(_CONTRACTS)
 # Requirements come from the pinned STYLE.md specifications, not the gallery category.
 SCENE_REQUIREMENTS = {
     'original or licensed local artwork': {'text-flash-cuts','manga-panels','comic-history'},
@@ -214,7 +221,7 @@ def coverage(priority=False):
 def local_dependencies(root, names):
     paths = []
     for name in names:
-        if name in ('shared/webgl-stage.js','shared/local-artwork.js','shared/board-ink.js'):
+        if name in ('shared/webgl-stage.js','shared/local-artwork.js','shared/board-ink.js','shared/style-kit.js'):
             path = SHARED/name.split('/',1)[1]
             if path.resolve().parent != SHARED.resolve() or not path.is_file():
                 raise ValueError(f'Missing local dependency: {name}')

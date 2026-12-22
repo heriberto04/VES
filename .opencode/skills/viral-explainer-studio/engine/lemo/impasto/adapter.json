@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#d94f30",
+    "accent": "#2e7d5b",
+    "soft": "#f2c14e",
+    "deep": "#27436e"
+  },
+  "limitation": "Palette-knife dab fields, swirling sunset sky, building walls and wet-street reflections around recognizable silhouettes. Paint relief is simulated with highlight dabs, not real impasto texture or oil painting.",
+  "validatedModuleSha256": "285f7364eaabe85004c71920cd948e2d40a37562cb155c388fd319ae9a4ab03b",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

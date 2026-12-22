@@ -3,10 +3,16 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "validatedModuleSha256": "23259c22ea6b425ebe76e112970aa6001dd0ec0a126111c5b0b6822663bad73f",
+  "validatedModuleSha256": "c7c89752669bfe4c3aabfe1f7a862209f37a27308f7ff0fc2deb47eb3981c69c",
   "validation": {
-    "media": "Encoded and decoded 1080x1920 and 1920x1080 sine and damped-cosine fixtures with live computed measurements and sampled burned subtitle clearance."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard direction and validator updated for the new options."
   },
-  "palette": ["#020603", "#102617", "#4dff88", "#ffb547"],
-  "limitation": "Analytic sine, cosine and damped-cosine traces with computed cursor values and timebase. No arbitrary expressions, vector text morph or signal audio."
+  "palette": [
+    "#020603",
+    "#102617",
+    "#4dff88",
+    "#ffb547"
+  ],
+  "limitation": "Analytic sine, cosine, damped-cosine, square, triangle and sawtooth traces with computed cursor values and timebase. No arbitrary expressions, vector text morph or signal audio."
 }

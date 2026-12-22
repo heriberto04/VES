@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#ffb300",
+    "accent": "#ff5a3c",
+    "soft": "#dfe8ee"
+  },
+  "limitation": "Procedural illustrative terrain with bracket markers, coordinates and scanning reticle; no real satellite imagery or surveillance data.",
+  "validatedModuleSha256": "9a9e8264a333375b732075f5cc7dd71d5a0dba1dd436bc5ffbc34a358ab3227f",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

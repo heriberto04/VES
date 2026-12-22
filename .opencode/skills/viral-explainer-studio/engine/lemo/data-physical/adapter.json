@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#2456a6",
+    "accent": "#e4572e",
+    "soft": "#f2b705",
+    "deep": "#2e9e5b"
+  },
+  "limitation": "Stacked procedural blocks under authored elements with script-only stat; values are not measured or computed from datasets.",
+  "validatedModuleSha256": "893a983f46f61c3f0e5f01ca92a3f8a99b4c90588ede6b23f47a344bed000157",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

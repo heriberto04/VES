@@ -3,11 +3,18 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "dependencies": ["shared/local-artwork.js"],
-  "validatedModuleSha256": "dcac17502e27969c2a47d647d496ac37d4fab5e41f912ec18bd11e97684658ea",
+  "dependencies": [
+    "shared/local-artwork.js"
+  ],
+  "validatedModuleSha256": "3da2a98a27c5d0669118ab6c3b80f76399a8db251967ba3e4cbf5070dd37b9b4",
   "validation": {
-    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with an original fictional test atlas, keyed cutout poses, a paper transfer patch and burned subtitle cues."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
   },
-  "palette": ["#f1e8d2", "#2b2219", "#b6c7c6", "#ce916c"],
+  "palette": [
+    "#f1e8d2",
+    "#2b2219",
+    "#b6c7c6",
+    "#ce916c"
+  ],
   "limitation": "Requires period-accurate local map imagery and keyed puppet poses. Supports stepped cutouts and paper territory patches; joint rigs, a continuous multi-panel page camera and style-specific sound are not implemented."
 }

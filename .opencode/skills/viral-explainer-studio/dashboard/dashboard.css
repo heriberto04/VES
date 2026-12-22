@@ -61,6 +61,8 @@ small{display:block;color:var(--muted);font-size:.77rem}
 .style-card a{font-size:.77rem;margin-left:9px}
 .preview strong,.preview small{display:block;margin:7px 9px 0}
 .custom-style{display:grid;gap:7px;font-size:.85rem}
+.custom-style select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--edge);border-radius:9px;padding:9px 11px;max-width:520px}
+.custom-style select:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 a{color:var(--accent)}
 .actions{justify-content:flex-end}
 .actions p{margin-right:auto}

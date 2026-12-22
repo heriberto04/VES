@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#c8433c",
+    "accent": "#e8b64c",
+    "soft": "#3f7d4e"
+  },
+  "limitation": "Ultramarine miniature with gold sun/stars, green hills, patterned border and gold-leaf dropped initial (extras.initial); gold is gradient paint, not leaf texture, and figures are haloed pictograms, not manuscript painting.",
+  "validatedModuleSha256": "0d36c137564e906ddd2632272b8439ffa618f2345dea9fb421c30c5902960cfb",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

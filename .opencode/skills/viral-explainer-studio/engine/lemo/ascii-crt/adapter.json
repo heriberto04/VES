@@ -3,10 +3,15 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "validatedModuleSha256": "83f3150d4a43fc0d7083358138c4200a39148c2c53593cb367b0cde6fade49c9",
+  "validatedModuleSha256": "b7d0297b1fc1cb8eee3ae3bede1c8791019e3a2e836ee963a202423db43186d7",
   "validation": {
-    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with typed ASCII glyph art and a long burned subtitle cue. Sampled text footprints and caption clearance passed."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
   },
-  "palette": ["#160e07", "#875222", "#ffc17b", "#ffe7bd"],
+  "palette": [
+    "#160e07",
+    "#875222",
+    "#ffc17b",
+    "#ffe7bd"
+  ],
   "limitation": "Authored ASCII artwork and typed logs on a monochrome CRT. No three-dimensional optical post pass, calibrated phosphor decay or score-synchronized sound."
 }

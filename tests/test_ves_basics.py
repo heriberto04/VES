@@ -150,3 +150,40 @@ class ModelSwitchTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class StyleContractTests(unittest.TestCase):
+    """Every style-kit contract example must validate and be authorable."""
+
+    def setUp(self):
+        sys.path.insert(0, str(SKILL / 'scripts'))
+
+    def test_contract_examples_validate(self):
+        from lemo_contracts import STYLE_CONTRACTS
+        from lemo_direction import validate_model
+        self.assertGreaterEqual(len(STYLE_CONTRACTS), 11)
+        for style, contract in STYLE_CONTRACTS.items():
+            validate_model(style, {**contract['example'], 'style': style})
+
+    def test_contract_styles_have_adapters_and_authoring(self):
+        import lemo_styles
+        from lemo_contracts import STYLE_CONTRACTS
+        for style in STYLE_CONTRACTS:
+            row, source, fingerprint = lemo_styles.adapter(style)
+            self.assertIn(row['status'], ('Limited', 'Ready'))
+            self.assertTrue(source.is_file())
+            self.assertIn(style, lemo_styles.SCENE_AUTHORING_STYLES)
+            self.assertIn(style, lemo_styles.DASHBOARD_AUTHORING)
+
+    def test_priority_coverage_has_no_missing_adapters(self):
+        import lemo_styles
+        report = lemo_styles.coverage(priority=True)
+        self.assertEqual(report['counts'].get('Available', 0), 0)
+        self.assertEqual(report['counts'].get('Needs validation', 0), 0)
+
+    def test_invalid_element_rejected(self):
+        from lemo_direction import validate_model
+        bad = {'style': 'lemo:risograph', 'note': 'x',
+               'elements': [{'kind': 'spaceship', 'at': [50, 50], 'size': 30, 'tone': 'main'}]}
+        with self.assertRaises(ValueError):
+            validate_model('lemo:risograph', bad)

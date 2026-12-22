@@ -2,6 +2,7 @@ import argparse, json, os, subprocess, sys, math, shutil, tempfile, base64, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from encoder import apply_profile, select_encoder, should_retry_nvenc
+import caption_fonts
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--project', required=True)
@@ -20,6 +21,8 @@ parser.add_argument('--save-jpeg-stream', default=None, help='Optionally save th
 parser.add_argument('--burn-subtitles', action='store_true', help='Burn SRT subtitles within conservative screen-safe margins')
 parser.add_argument('--subtitle-mode', choices=['burned','selectable','none'], default=None,
                     help='Burned captions, selectable track only, or no captions in the video; sidecar files are preserved')
+parser.add_argument('--caption-font', choices=caption_fonts.choices(), default='auto',
+                    help='Bundled caption font for burned subtitles; auto matches each scene visual style')
 parser.add_argument('--overwrite',action='store_true',help='Explicitly replace this render output and report')
 parser.add_argument('--transition-mode',choices=['crossfade','scene'],default='crossfade',
                     help='Blend adjacent scenes, or use each scene transition without overlap')
@@ -173,6 +176,14 @@ except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
     raise SystemExit(str(exc)) from exc
 if parts:
     template = template.replace('<!--VES_ENGINE-->', '\n'.join(parts))
+# Bundled caption fonts ride inside the page as base64 @font-face data URIs;
+# only the fonts this render resolves to are embedded (usually one).
+caption_font_css, caption_font_cfg = '', None
+caption_fonts_by_style = {}
+if args.burn_subtitles:
+    caption_fonts_by_style, _used_caption_fonts = caption_fonts.resolve(args.caption_font, scenes)
+    caption_font_css, caption_font_cfg = caption_fonts.page_payload(args.caption_font, scenes)
+    template = template.replace('/*VES_CAPTION_FONTS*/', caption_font_css)
 
 frames_root = proj/'production'/'frames'/args.format
 frames_root.mkdir(parents=True, exist_ok=True)
@@ -276,7 +287,16 @@ with sync_playwright() as p:
     page.evaluate("cfg => { window.__CFG__ = cfg; }", {'width':RW,'height':RH,'fps':FPS,'burnSubtitles':args.burn_subtitles,
                    'subtitleMode':subtitle_mode,'suppressCaptions':args.subtitle_mode in ('none','selectable'),
                    'showSceneCaption':args.subtitle_mode is None and not args.burn_subtitles,
+                   'captionFonts':caption_font_cfg,
                    'transitionMode':args.transition_mode,'transitionSeconds':.5,'performanceProfile':args.profile})
+    if caption_font_cfg:
+        # First frame must not draw captions in a fallback font.
+        page.evaluate("""async specs => {
+          await Promise.all(specs.map(spec =>
+            document.fonts.load(`${spec.weight} 32px '${spec.family}'`)));
+          await document.fonts.ready;
+        }""", list({spec['id']: spec for spec in
+                    [caption_font_cfg['default'], *caption_font_cfg['byStyle'].values()]}.values()))
     if page_errors:
         raise SystemExit('Renderer initialization failed: '+page_errors[0])
     if adapter_contexts:
@@ -488,7 +508,7 @@ if final_hash is None:
     with open(final,'rb') as f:
         for chunk in iter(lambda:f.read(1024*1024),b''): digest.update(chunk)
     final_hash=digest.hexdigest()
-report={'project':str(proj),'format':args.format,'quality':args.quality,'width':W,'height':H,'renderWidth':RW,'renderHeight':RH,'fps':FPS,'frames':frame_index,'scenes':scene_reports,'silentVideo':str(silent),'finalVideo':str(final),'finalSha256':final_hash,'sourceSha256':source_hashes,'completeTimeline':not args.scene and not args.max_seconds,'narrationUsed':narr.exists(),'subtitleMode':subtitle_mode,'subtitlesEmbedded':bool(embed_subtitles),'subtitlesBurned':args.burn_subtitles,'transitionMode':args.transition_mode,'transitionVersion':'crossfade-separated-labels-v1' if args.transition_mode=='crossfade' else None,'transitionSeconds':.5 if args.transition_mode=='crossfade' else None,'encoder':used_encoder,'requestedEncoder':os.environ.get('_VES_ORIGINAL_ENCODER',args.encoder),'encoderFallbackReason':os.environ.get('_VES_ENCODER_FALLBACK_REASON') or encoder_fallback_reason,'capture':args.capture,'jpegQuality':(int(args.jpeg_quality) if args.capture=='pipe' else None),'renderSeconds':round(render_seconds,3),'renderFps': round((frame_index/max(0.001,render_seconds)),3), 'avgFrameMs': round((render_seconds*1000/max(1,frame_index)),3), 'encodeSeconds':encode_seconds if not pipe_proc else None, 'encoderDrainSeconds':encode_seconds if pipe_proc else None, 'totalSeconds':round(time.perf_counter()-render_t0,3), 'finalSizeBytes': (final.stat().st_size if final.exists() else None), 'tempFramesBytes': temp_frames_bytes, 'framesKept': bool(args.keep_frames and frames_dir.exists()), 'framesPath':str(frames_dir) if args.keep_frames else None}
+report={'project':str(proj),'format':args.format,'quality':args.quality,'width':W,'height':H,'renderWidth':RW,'renderHeight':RH,'fps':FPS,'frames':frame_index,'scenes':scene_reports,'silentVideo':str(silent),'finalVideo':str(final),'finalSha256':final_hash,'sourceSha256':source_hashes,'completeTimeline':not args.scene and not args.max_seconds,'narrationUsed':narr.exists(),'subtitleMode':subtitle_mode,'subtitlesEmbedded':bool(embed_subtitles),'subtitlesBurned':args.burn_subtitles,'captionFont':args.caption_font,'captionFontsByStyle':caption_fonts_by_style,'transitionMode':args.transition_mode,'transitionVersion':'crossfade-separated-labels-v1' if args.transition_mode=='crossfade' else None,'transitionSeconds':.5 if args.transition_mode=='crossfade' else None,'encoder':used_encoder,'requestedEncoder':os.environ.get('_VES_ORIGINAL_ENCODER',args.encoder),'encoderFallbackReason':os.environ.get('_VES_ENCODER_FALLBACK_REASON') or encoder_fallback_reason,'capture':args.capture,'jpegQuality':(int(args.jpeg_quality) if args.capture=='pipe' else None),'renderSeconds':round(render_seconds,3),'renderFps': round((frame_index/max(0.001,render_seconds)),3), 'avgFrameMs': round((render_seconds*1000/max(1,frame_index)),3), 'encodeSeconds':encode_seconds if not pipe_proc else None, 'encoderDrainSeconds':encode_seconds if pipe_proc else None, 'totalSeconds':round(time.perf_counter()-render_t0,3), 'finalSizeBytes': (final.stat().st_size if final.exists() else None), 'tempFramesBytes': temp_frames_bytes, 'framesKept': bool(args.keep_frames and frames_dir.exists()), 'framesPath':str(frames_dir) if args.keep_frames else None}
 if loaded_adapters:
     report['styleAdapters'] = loaded_adapters
     report['styleBackends'] = adapter_contexts

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#1d7a8c",
+    "accent": "#e4572e",
+    "soft": "#f2b705",
+    "deep": "#175263"
+  },
+  "limitation": "Two-tone isometric diamond slab with iso grid, river band, standing elements with shadows, leader-line callout chips and info box. Elements are flat silhouettes with offset shading, not true isometric 3D models.",
+  "validatedModuleSha256": "b45ad8c4051cd1f119318dccc5ca1166a2379a60bb5753de6ab8cf8be7749fa1",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

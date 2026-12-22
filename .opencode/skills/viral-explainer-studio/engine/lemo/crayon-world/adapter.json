@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#e4572e",
+    "accent": "#2e9e5b",
+    "soft": "#f2b705",
+    "deep": "#2456a6"
+  },
+  "limitation": "Procedural crayon texture, scribbled sky and paper hills around authored silhouettes; no real crayon photography or scanned artwork.",
+  "validatedModuleSha256": "c0c6c480d0ce458b616fd6496d5b18cffffdf09fc66233ff64ee9fb3f646bd60",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

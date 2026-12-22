@@ -3,10 +3,16 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "validatedModuleSha256": "2454545b655c052023868aece984f9556564383ff934624413b189aebe4b14ad",
+  "validatedModuleSha256": "85aeee740b974f8552d4017e3f707b75c8694d3d0e6b036ebfc0f4c94b4d2c9a",
   "validation": {
-    "media": "Encoded and decoded 1080x1920 and 1920x1080 fixtures with carved puppet apertures, transmitted dye, rod articulation and burned subtitle cues."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
   },
-  "palette": ["#ffe4ac", "#be3824", "#438557", "#385a77", "#513319"],
+  "palette": [
+    "#ffe4ac",
+    "#be3824",
+    "#438557",
+    "#385a77",
+    "#513319"
+  ],
   "limitation": "Authored transparent dyed-hide pieces, perforations, pivot swings, visible rods and lamp flicker. No joint IK, cloth optics, or style-specific music and foley."
 }

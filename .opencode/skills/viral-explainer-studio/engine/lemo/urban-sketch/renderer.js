@@ -100,7 +100,7 @@
     const clouds=(x,y,k,night=false)=>{
       const outline=[[0,25],[20,19],[38,-4],[64,-13],[92,-7],[112,9],[142,-12],[171,-11],
         [201,7],[218,18],[251,17],[280,33],[274,48],[233,53],[190,46],[144,56],[103,49],[66,55],[23,47]];
-      closed(outline.map(([a,b])=>[x+a*k,y+b*k]),night?'#515879':'#8498a2',1.35);
+      closed(outline.map(([a,b])=>[x+a*k,y+b*k]),night?'#515879':'#b4c2c6',1.35);
       line([[x+35*k,y+42*k],[x+90*k,y+43*k],[x+139*k,y+50*k]],1);
     };
     const panel=(x,y,k)=>{
@@ -122,7 +122,7 @@
         line(pos([[a+13,104],[a+13,137],[a,121],[a+27,122]]),1);
       }
       for(let i=0;i<4;i++) line(pos([[12+i*32,152],[26+i*32,153]]),1);
-      if(solar) panel(x+121*k,y+22*k,k*.42);
+      if(solar) panel(x+128*k,y+16*k,k*.35);
     };
     const tree=(x,y,k)=>{
       line([[x,y+107*k],[x+4*k,y+35*k],[x-28*k,y+9*k]],2.6);
@@ -148,7 +148,7 @@
         panel(x+3,y+114,.98);
         for(let n=0;n<(i?3:6);n++){
           const a=x+69+n*29;
-          line([[a,y+58],[a+21,y+103]],i?1.1:1.8);
+          line([[a,y+58],[a+21,y+116]],i?1.1:1.8);
         }
       });
     }else if(mode==='cell'){
@@ -160,13 +160,13 @@
         line([[x+62*k,row+53*k],[x+62*k,row+65*k],[x+302*k,row+40*k],[x+302*k,row+29*k]],1.5);
       }
       for(let i=0;i<9;i++) line([[x+(33+i*22)*k,y-7*k],[x+(94+i*22)*k,y+43*k]],1.2);
-      line([[x+45*k,y+110*k],[x-25*k,y+124*k],[x-25*k,y+177*k],[x+335*k,y+143*k],[x+325*k,y+70*k]],2);
+      line([[x+62*k,y+168*k],[x+8*k,y+180*k],[x+8*k,y+212*k],[x+318*k,y+184*k],[x+302*k,y+160*k]],2);
     }else if(mode==='circuit'){
-      home(portrait?155:231,116,portrait?1.65:1.95,true);
-      const x=portrait?373:463;
+      home(portrait?70:120,116,portrait?1.35:1.5,true);
+      const x=portrait?560:600;
       closed([[x,281],[x+91,277],[x+91,351],[x,355]],'#8198a0',2.5);
-      line([[x-86,207],[x-84,260],[x+44,254],[x+44,281]],3.1);
-      line([[x+46,353],[x+46,389],[x+211,367]],3.1);
+      line([[portrait?330:430,207],[portrait?332:432,260],[x+44,254],[x+44,281]],3.1);
+      line([[x+46,353],[x+46,389],[x+170,372]],3.1);
       for(let i=0;i<4;i++) line([[x+12,320+i*6],[x+43,319+i*6]],1.1);
     }else if(mode==='scatter'){
       const x=portrait?145:180,y=portrait?361:271,k=portrait?1.52:1.65;
@@ -174,36 +174,44 @@
       clouds(257,78,1.87);
       clouds(383,143,1.34);
       closed([[61,y+87],[x+248,y-46],[755,y+50],[701,y+115],[143,y+129]],'#b5886f',1.6);
-      panel(x,y,k);
+      panel(x+30,y-34,k*.8);
     }else if(mode==='roof'){
       clouds(78,108,1.38);
       clouds(356,73,.97);
       const x=portrait?116:112,y=portrait?270:244,k=portrait?1.68:1.87;
       closed([[37,y+118],[427,y-29],[794,y+62],[747,y+156],[151,y+170]],'#b18267',1.6);
       for(let i=0;i<12;i++) line([[113+i*28,y+125],[446+i*19,y+13]],.95);
-      panel(x,y,k);
-      for(let i=0;i<3;i++) line([[x+73+i*187,y+132],[x+70+i*187,y+157]],2.4);
+      const pk=k*.82, px=x+40, py=y-26;
+      panel(px,py,pk);
+      for(const u of [.12,.5,.88]){
+        const lx=px+pk*(u*260+63), ly=py+pk*(-u*40+116);
+        line([[lx,ly],[lx-3,ly+30]],2.4);
+      }
     }else{
       const night=mode==='night';
       if(night){
         closed([[35,139],[133,79],[246,56],[398,73],[519,59],[641,98],[746,87],
-          [790,219],[730,331],[533,361],[341,344],[145,319],[42,247]],'#596085',.25);
+          [790,219],[730,331],[533,361],[341,344],[145,319],[42,247]],'#939bc0',.25);
         const moon=[[693,91],[680,108],[678,126],[687,139],[707,145],[724,137],[710,153],
-          [687,159],[669,149],[658,129],[662,110],[674,95]];
+          [687,159],[669,149],[658,129],[662,110],[674,95]].map(([a,b])=>[a+52,b-38]);
         closed(moon,'#d8b672',1.12);
       }
       clouds(54,97,1.37,night);
       clouds(356,74,1.34,night);
       if(night) clouds(153,139,1.9,true);
+      line([[36,272],[764,258]],1.4);
       for(let i=0;i<4;i++){
-        const x=84+i*150;
-        home(x+(i===2?detail*5:0),224+(i%2)*28,.55,false);
+        const x=64+i*168;
+        home(x+(i===2?detail*5:0),172+(i%2)*14,.42,false);
       }
-      home(portrait?179:241,portrait?280:219,portrait?1.6:1.76,true);
-      tree(mode==='shade'?602:117,portrait?368:299,mode==='shade'?1.67:1.03);
-      line([[26,portrait?484:420],[269,portrait?482:419],[495,portrait?472:405],[779,portrait?447:383]],2);
+      const mainK=portrait?1.38:1.5, mainY=portrait?252:222;
+      home(portrait?190:235,mainY,mainK,true);
+      const groundY=mainY+168*mainK;
+      tree(mode==='shade'?618:112,groundY-(mode==='shade'?1.45:1.0)*107,
+           mode==='shade'?1.45:1.0);
+      line([[26,groundY],[269,groundY-2],[495,groundY-8],[779,groundY-26]],2);
       for(let i=0;i<21;i++){
-        const x=46+i*33,y=(portrait?493:430)-i*.92;
+        const x=46+i*33,y=groundY+9-i*.92;
         line([[x,y],[x+10,y-3],[x+19,y-3]],.85);
       }
     }
@@ -217,7 +225,7 @@
     if(!byContext){byContext=new Map();pages.set(ctx,byContext);}
     if(!byContext.has(key)){
       const marks=view==='field'?scene.lemo.marks.map(({points,wash})=>{
-        const path=points.map(([x,y])=>[24+x*7.5,54+y*(portrait?3.9:3.4)]);
+        const path=points.map(([x,y])=>[165+x*4.7,18+y*4.7]);
         const filled=wash && path.length>=3;
         return {p:filled?[...path,path[0]]:path,c:filled?wash:null,w:filled?1.8:1.35};
       }):plate(view,detail,portrait);
@@ -225,14 +233,14 @@
     }
     const marks=byContext.get(key);
     ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
-    const s=Math.min(W/(portrait?900:1240),H/650);
+    const s=Math.min(W/(portrait?800:1130),H/(portrait?840:630));
     ctx.font=`italic ${Math.round(s*22)}px Georgia`;
     ctx.fillStyle='#765a46';
     ctx.fillText('FIELD NOTES  /  '+String(scene.id).split('-').at(-1),W*.09,H*.095);
     ctx.font=`italic ${Math.round(s*(portrait?58:55))}px Georgia`;
     ctx.fillStyle=ink;
     wrapLines(ctx,scene.title,W*.82,2).forEach((line,i)=>ctx.fillText(line,W*.09,H*.16+i*s*60));
-    ctx.translate(W/2,H*(portrait?.53:.495));
+    ctx.translate(W/2,H*.52);
     const reveal=smooth(t/1.9);
     const camera=s*(1+smooth(p)*(view==='cell'?.065:.029));
     ctx.scale(camera,camera);
@@ -245,8 +253,8 @@
     if(view==='scatter'||view==='cell'||view==='circuit'||view==='roof'){
       const paths=view==='scatter'?[[[158,174],[209,228],[portrait?243:267,portrait?352:263]],
           [[411,167],[410,229],[408,portrait?326:243]],[[646,181],[573,229],[portrait?548:567,portrait?306:224]]]:
-        view==='cell'?[[[171,205],[120,311],[320,355],[590,319]]]:
-        view==='circuit'?[[[portrait?287:377,207],[portrait?289:379,259],[portrait?417:507,254],[portrait?417:507,279]]]:
+        view==='cell'?[[[portrait?223:288,portrait?407:381],[portrait?137:111,portrait?426:400],[portrait?137:111,portrait?477:466],[portrait?633:715,portrait?433:474],[portrait?607:684,portrait?394:428]]]:
+        view==='circuit'?[[[portrait?330:430,207],[portrait?332:432,259],[portrait?604:644,254],[portrait?604:644,279]]]:
         [[[238,150],[266,224],[276,256]],[[529,142],[503,210],[489,240]]];
       paths.forEach((path,i)=>{
         ctx.globalAlpha=.64*reveal;

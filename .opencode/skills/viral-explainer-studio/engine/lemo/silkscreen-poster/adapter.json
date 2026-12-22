@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#1f8a9e",
+    "accent": "#e4572e",
+    "soft": "#f2b01e",
+    "deep": "#2c4a9e"
+  },
+  "limitation": "Navy poster with flat limited inks, ringed sun, perspective path and huge destination type (extras.destination); no screen-print ink texture/misregistration beyond grain, landmarks are pictograms, not poster illustration.",
+  "validatedModuleSha256": "d25fb88de68945376fc9941e63136d2734d1a0fbf241c48a13b37fbb74f8cfbd",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

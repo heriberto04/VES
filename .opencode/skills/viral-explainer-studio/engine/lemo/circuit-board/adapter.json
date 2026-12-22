@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "status": "Limited",
+  "module": "renderer.js",
+  "context": "canvas2d",
+  "dependencies": [
+    "shared/style-kit.js"
+  ],
+  "palette": {
+    "main": "#d7f5e3",
+    "accent": "#ffb347",
+    "soft": "#8fe3ff"
+  },
+  "limitation": "Green PCB with fan traces, 45-degree routed traces between chip-packaged elements, traveling pulses, copper bus and silkscreen refs. Routing is decorative (pairwise + bus drops), not a solvable netlist; no solder-mask texture beyond via field.",
+  "validatedModuleSha256": "292fffe48b2308d0ce6edd756ff9cd5459dd2738477301d2a42d73dca71f5547",
+  "validation": {
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+  }
+}

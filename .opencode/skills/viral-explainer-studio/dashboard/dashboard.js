@@ -6,6 +6,7 @@ const start = document.querySelector('#start');
 const suggest = document.querySelector('#suggest');
 const trendEvidence = document.querySelector('#trend-evidence');
 const previews = document.querySelector('#recommendations');
+const captionFont = document.querySelector('#caption-font');
 const connection = document.querySelector('#connection');
 const queue = document.querySelector('#jobs');
 const clearFinished = document.querySelector('#clear-finished');
@@ -82,6 +83,16 @@ function renderOptions() {
     entry.label = item.status ? `${item.id} · ${item.status}` : item.id;
     return entry;
   }));
+  if (options.captionFonts) {
+    const chosen = captionFont.value || 'auto';
+    captionFont.replaceChildren(...options.captionFonts.map(item => {
+      const entry = document.createElement('option');
+      entry.value = item.id;
+      entry.textContent = item.label;
+      return entry;
+    }));
+    captionFont.value = options.captionFonts.some(item => item.id === chosen) ? chosen : 'auto';
+  }
   document.querySelector('#authoring').textContent = options.localAuthoring
     ? 'A local authoring override is configured.'
     : 'Scripts and scene direction use your selected OpenCode AI. Narration and rendering run here.';
@@ -314,6 +325,7 @@ form.addEventListener('submit',async event => {
   try {
     await api('/api/jobs',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({topic:idea.value,format:choice('format'),style:style.value,captions:choice('captions'),
+        captionFont:captionFont.value || 'auto',
         trendEvidence:selectedTrend?.topic === idea.value ? selectedTrend.evidence : null})});
     form.reset();
     selectedTrend = null;

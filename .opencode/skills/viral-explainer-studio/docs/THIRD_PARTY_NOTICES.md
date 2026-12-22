@@ -27,6 +27,12 @@ No cloud AI APIs used. No external media generation services used.
   and demo material retain their own terms.
 - **Natural Earth** supplies the public-domain geography used for map
   outlines in `engine/src/data/world.js`.
+- **Caption fonts** under `assets/fonts/` are subset builds of open-license
+  fonts (Archivo Black, Anton, Playfair Display, Fredoka, Black Ops One,
+  Dancing Script, VT323 and Inter under the SIL OFL 1.1; Special Elite and
+  Permanent Marker under Apache-2.0). Each font's license ships beside it;
+  sources and the Reserved Font Name renames are documented in
+  `assets/fonts/FONTS.md`.
 - **VoiceStudio**, installed and supplied by the user, provides local
   narration. Voice profiles, source recordings and model weights are not
   redistributed. Use a voice profile you are authorized to use.
