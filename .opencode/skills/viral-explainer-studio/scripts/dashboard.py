@@ -262,6 +262,8 @@ class Handler(BaseHTTPRequestHandler):
             official[style]={
                 'id':style,'label':row['label'],'status':row['status'],'category':row['category'],
                 'reason':row['description'],'demo':row.get('demo'),'demoUrl':row['preview'],
+                'limitation':row.get('limitation'),
+                'authoring':lemo_styles.DASHBOARD_AUTHORING.get(style),
                 'preview':f'{lemo_styles.RAW}/docs/readme/cards/{slug}-poster.webp',
             }
         ranked=[row['id'] for row in picks if row['id'] in items]

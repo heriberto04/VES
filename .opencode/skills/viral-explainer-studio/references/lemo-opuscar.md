@@ -18,6 +18,13 @@ The Brick Toy adapter is the first WebGL 2 integration. Three upstream styles
 require generated imagery; they need a permitted local production workflow
 before they can be marked renderable.
 
+The audit covers all 99 pinned specifications and records renderer and dashboard
+authoring coverage separately. A style can have a working renderer and still
+need a per-beat authoring stage, as with Brick Toy, or genuine input assets,
+such as licensed footage, a product's CAD files or a sourced dataset. The
+engine uses WebGL when the specification needs real scene geometry and
+perspective; a gallery category alone does not require 3D.
+
 For a selected new style, run `lemo_styles.py spec --project <project> --style
 lemo:<slug>`. This explicitly retrieves text references for that single style,
 the upstream authoring guides and license information. Audit the local

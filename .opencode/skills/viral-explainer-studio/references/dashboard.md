@@ -62,5 +62,8 @@ viewer promise, opening, first useful information and payoff in the script's
 their editorial effectiveness remains a review judgment. The draft still
 needs to fit VES's supported scene coverage. When automatic preparation
 cannot finish, the queue saves what it prepared and reports the missing local
-capabilities. Use **Retry preparation** to retry a blocked job in its original
-project with the same format, style and captions.
+capabilities. Use **Retry job** to retry a blocked or failed job in its original
+project with the same format, style and captions. For Brick Toy, the dashboard
+asks the AI to design a tabletop build for each spoken beat and validates
+the brick models before narration. Retrying a Brick Toy script saved without
+these models leaves the script unchanged and fills in the missing storyboard.

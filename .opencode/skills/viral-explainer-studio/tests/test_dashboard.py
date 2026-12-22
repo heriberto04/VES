@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from dashboard import Dashboard, Handler, Queue
-from dashboard_production import ANGLE, CLOUDS, CELLS, GPS, SHADE, TREES, NeedsPreparation, draft, prepared_script, run_job
+from dashboard_production import ANGLE, CLOUDS, CELLS, GPS, SHADE, TREES, NeedsPreparation, brick_storyboard, draft, prepared_script, run_job
 from produce import validate_documents
 from storyboard_from_script import build
 from trend_ideas import EVERGREEN, TRENDS, discover, evidence_from_form, google_signals, suggestion, youtube_signals
@@ -29,6 +29,32 @@ class DashboardTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 with Dashboard(server.server_address,Handler):
                     pass
+
+    def test_brick_toy_directs_a_saved_script_and_retries_an_invalid_model(self):
+        with tempfile.TemporaryDirectory() as path:
+            project=Path(path)/'projects'/'test-short'
+            narration='A trophy stands beside a toy movie camera.'
+            script={'title':'Film award','format':'short-form','language':'English','targetAudience':'General',
+                    'estimatedDurationSec':4,'hook':narration,'narration':narration,'sources':[],
+                    'sections':[{'id':'beat-1','heading':'Film award','objective':'Show the award',
+                                 'narration':narration}]}
+            file=project/'writing'/'script.json'
+            file.parent.mkdir(parents=True)
+            original=json.dumps(script)
+            file.write_text(original,encoding='utf-8')
+            piece={'at':[0,0,0],'studs':[2,2],'height':1.2,'color':'yellow','delay':0}
+            plan={'setting':'Wood desk','subject':'Trophy','action':'The base snaps into place',
+                  'background':'Muted notebook','model':{'shot':'low','pieces':[piece]}}
+            valid={'scenes':[{'id':'beat-1','styleScene':plan}]}
+            selection={'primary':'lemo:brick-toy','styles':['lemo:brick-toy']}
+            with patch('dashboard_production.author_config',return_value=(None,None)), patch(
+                'dashboard_production.request_opencode_json',side_effect=[{'scenes':[]},valid]
+            ) as generate:
+                board=brick_storyboard(script,project,'short-form',selection)
+            self.assertEqual(file.read_text(encoding='utf-8'),original)
+            self.assertEqual(board['scenes'][0]['narration'],narration)
+            self.assertEqual(board['scenes'][0]['lemo']['pieces'],[piece])
+            self.assertIn('correction',generate.call_args.args[0])
 
     def test_authoring_uses_the_model_selected_in_the_open_session(self):
         model={'providerID':'example','id':'selected','variant':'medium'}

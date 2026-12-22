@@ -60,12 +60,15 @@ function highlightStyle() {
   }
   const selected = options?.styles.find(item => [item.id,item.label].some(name => name.toLowerCase() === value));
   const help = document.querySelector('#style-help');
-  if (selected?.status === 'Available' || selected?.status === 'Integrating') {
-    help.textContent = 'The production queue will prepare the reference for this style.';
+  if (selected?.status === 'Available') {
+    help.textContent = 'Preview only. This style has no installed local renderer yet.';
+  } else if (selected?.status === 'Integrating') {
+    help.textContent = 'This renderer is under development and has not finished validation.';
   } else if (selected?.status === 'Blocked') {
-    help.textContent = 'This style is blocked by an unavailable local dependency.';
+    help.textContent = selected.limitation || 'This style is blocked by an unavailable local dependency.';
   } else if (selected?.status === 'Limited') {
-    help.textContent = 'This adapter works with a limited set of subjects. A prepared suggestion can provide a matching script.';
+    help.textContent = [selected.authoring,selected.limitation].filter(Boolean).join('. ')
+      || 'This renderer supports a limited set of scenes.';
   } else {
     help.textContent = 'Choose a preview, type another style name, or leave “auto” for the recommended look.';
   }
@@ -180,8 +183,8 @@ async function refreshJobs() {
       timers.push([timer,job]);
       meta.append(element('span',statuses[job.status] || job.status),timer);
       item.append(meta,element('p',job.stage));
-      if (job.status === 'blocked') {
-        const retry = element('button','Retry preparation');
+      if (job.status === 'blocked' || job.status === 'failed') {
+        const retry = element('button','Retry job');
         retry.type = 'button';
         retry.addEventListener('click',async () => {
           retry.disabled = true;

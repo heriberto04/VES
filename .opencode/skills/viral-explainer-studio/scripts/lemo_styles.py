@@ -15,6 +15,31 @@ INSTALL = ROOT/'engine'/'lemo'
 SHARED = INSTALL/'shared'
 CATALOG = ROOT/'templates'/'lemo-catalog.json'
 BLOCKED = {'text-flash-cuts', 'comic-history', 'manga-panels'}
+DASHBOARD_AUTHORING = {
+    'lemo:urban-sketch': 'Authored pen-and-wash plates from OpenCode',
+    'lemo:brick-toy': 'Authored tabletop brick models from OpenCode',
+    'lemo:watercolor': 'Prepared oak scenes or a matching authored storyboard',
+    'lemo:dataviz': 'Prepared solar-angle scenes or an authored dataset and storyboard',
+}
+# Requirements come from the pinned STYLE.md specifications, not the gallery category.
+SCENE_REQUIREMENTS = {
+    'licensed footage or reference imagery': {
+        'caption-news','newsreel','countdown','city-symphony','visual-investigation',
+        'kino-montage','telestrator','vintage-collage','double-exposure','satellite-briefing',
+        'briefing-board','microscope','archive-lighttable','map-explainer',
+    },
+    'verified subject data or measured inputs': {
+        'countdown','visual-investigation','telestrator','teardown','satellite-briefing',
+        'lidar-survey','microscope','security-xray','thermal-camera','dataviz','white-model',
+        'data-physical','transit-map','map-explainer','pip-simulation',
+    },
+    'spatial geometry, depth and camera movement': {
+        'colored-pencil','printed-long-take','teardown','hardcore-info','precise-mechanism',
+        'hd-2d','backrooms','hologram-hud','desktop-flythrough','one-bit-dither','neon-tubes',
+        'brick-toy','paper-popup','tilt-shift','lowpoly-island','glass-product','memphis-diorama',
+        'crayon-world','lidar-survey','dark-documentary','white-model','data-physical','map-explainer',
+    },
+}
 MEDIUM = {
     'Edit & Documentary': 'Edited material, reportage, and documentary text or graphics.',
     'Painting & Illustration': 'Illustrated surfaces and mark-making built around a specific medium.',
@@ -106,12 +131,21 @@ def coverage():
     """Show installed and verified coverage without counting catalog previews as render evidence."""
     styles = []
     for row in records():
-        entry = {key:row.get(key) for key in ('id','label','category','status','context','limitation')}
+        entry = {key:row.get(key) for key in ('id','label','category','status','context','limitation','specification')}
+        entry['dashboardAuthoring'] = DASHBOARD_AUTHORING.get(row['id'])
+        slug=row['id'].split(':',1)[1]
+        entry['requirements']=[name for name,styles_for_requirement in SCENE_REQUIREMENTS.items()
+                               if slug in styles_for_requirement]
         if row['status'] in ('Ready','Limited','Integrating'):
             try:
                 adapter(row['id'])
             except ValueError as exc:
                 entry.update(status='Needs validation',limitation=str(exc))
+        else:
+            entry['missing'] = (
+                ['permitted imagery workflow','style adapter','scene authoring','render verification']
+                if row['status']=='Blocked' else ['style adapter','scene authoring','render verification']
+            )
         styles.append(entry)
     counts = {status:sum(entry['status']==status for entry in styles)
               for status in sorted({entry['status'] for entry in styles})}
@@ -215,7 +249,8 @@ def main():
     elif args.action == 'coverage':
         report=coverage()
         print(json.dumps(report,indent=2))
-        if args.require_ready and report['counts'].get('Ready',0)!=report['total']:
+        if args.require_ready and any(row['status']!='Ready' or not row['dashboardAuthoring']
+                                      for row in report['styles']):
             raise SystemExit(1)
     else:
         if not args.project or not args.project.is_dir() or not args.style:
