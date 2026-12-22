@@ -749,13 +749,29 @@ STYLE_CONTRACTS.update({
              {'kind': 'car', 'at': [78, 74], 'size': 26, 'tone': 'soft'}]}),
     'lemo:crayon-world': _contract(
         ('main', 'accent', 'soft', 'deep'),
-        'Sculpt a crayon world: waxy 3D-looking elements with crayon '
-        'texture standing on a paper landscape, scribbled sky.',
-        {'note': 'Drawn, then stood up',
+        'Draw the beat in real crayon on paper: waxy scribble fills, rough '
+        'double-stroke edges and paper flecks. FIRST pick the variant that '
+        'matches where THIS beat happens: landscape (hills/field), coast '
+        '(shore where sea meets land), ocean (open water), space (dark '
+        'indigo paper, stars) or city (crayon blocks and street). The '
+        'background must be that setting, never generic hills behind an '
+        'unrelated subject. Elements must literally show the subject and '
+        'action of THIS beat\'s narration: hero = the subject of the '
+        'sentence, large (size 40-55) and central; show the action with an '
+        'arrow, wave, or the moving object itself. Every element must be '
+        'named or clearly implied by the narration — NEVER decorate with '
+        'volcano/tree/sun/house/etc. the narration does not mention. The '
+        'example below shows SHAPE ONLY: do not copy its elements unless '
+        'the narration says them.',
+        {'variant': 'coast', 'note': 'The Moon raises two bulges',
          'elements': [
-             {'kind': 'volcano', 'at': [40, 58], 'size': 46, 'tone': 'main', 'label': 'The volcano'},
-             {'kind': 'tree', 'at': [72, 64], 'size': 30, 'tone': 'accent'},
-             {'kind': 'sun', 'at': [80, 28], 'size': 24, 'tone': 'soft'}]}),
+             {'kind': 'planet', 'at': [34, 52], 'size': 46, 'tone': 'deep',
+              'label': 'Earth'},
+             {'kind': 'moon', 'at': [76, 26], 'size': 26, 'tone': 'soft',
+              'label': 'Moon'},
+             {'kind': 'wave', 'at': [68, 68], 'size': 34, 'tone': 'accent',
+              'label': 'High tide'}]},
+        variants=('landscape', 'coast', 'ocean', 'space', 'city')),
     'lemo:satellite-briefing': _contract(
         ('main', 'accent', 'soft'),
         'Brief from orbit: satellite view of terrain, elements marked '

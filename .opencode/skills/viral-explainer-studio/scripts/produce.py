@@ -31,6 +31,63 @@ def script_text(script):
     return ' '.join(str(unit.get('narration') or '') for unit in units if isinstance(unit,dict)).strip()
 
 
+# Narration pace of the bundled English narrator, measured on real exports
+# (651 words -> 268 s, 789 words -> 330 s). The preflight estimates duration
+# from word count so a script that cannot land in the QA production range
+# fails in seconds, before narration or rendering spend anything.
+WORDS_PER_SECOND = 2.45
+QA_DURATION_RANGE = {'long-form': (300, 900), 'short-form': (30, 90)}
+
+
+def is_prepared_script(script, fmt, text):
+    """True when the script is an unmodified prepared package.
+
+    Prepared packages are exempt from the word-count preflight (the shade
+    long-form package is 620 words, below the authored floor, yet must keep
+    working exactly as shipped); authored scripts are not.
+    """
+    try:
+        from dashboard_production import IDEAS, PACKAGED_BRIEFS, prepared_script
+        from visual_styles import STYLES
+    except Exception:
+        return False
+    title = str(script.get('title') or '')
+    styles = {idea['style'] for idea in IDEAS}
+    styles |= {style for style, _ in PACKAGED_BRIEFS.values()}
+    styles |= set(STYLES)
+    for style in styles:
+        try:
+            package = prepared_script(title, fmt, style)
+        except Exception:
+            continue
+        if package and script_text(package).split() == text.split():
+            return True
+    return False
+
+
+def duration_preflight(script, fmt, text):
+    """Fail early when the script cannot reach the QA duration range.
+
+    Returns an error message, or None when production may proceed. A 5%
+    margin inside the QA range absorbs narrator pace variance.
+    """
+    if is_prepared_script(script, fmt, text):
+        return None
+    words = len(text.split())
+    estimate = words / WORDS_PER_SECOND
+    low, high = QA_DURATION_RANGE[fmt]
+    if low * 1.05 <= estimate <= high * 0.95:
+        return None
+    direction = 'Add' if estimate < low else 'Cut'
+    return (
+        f'Script is {words} words, about {estimate:.0f} s of narration; '
+        f'{fmt} production QA requires {low}-{high} s, so this render would '
+        f'fail QA after rendering. {direction} narration in THIS project '
+        f'(writing/script.json) until it estimates inside {low}-{high} s, '
+        'then resume the same job/project. Never create a -v2 or copy of '
+        'the project to fix length.')
+
+
 def validate_documents(script, storyboard, fmt):
     try:
         import jsonschema
@@ -237,6 +294,10 @@ def main():
     if (args.format=='short-form' and script.get('format')!='short-form') or (
         script.get('format') and script['format']!=args.format):
         raise SystemExit('Use a separately adapted script matching the requested format')
+    if args.quality=='production':
+        preflight_error=duration_preflight(script,args.format,text)
+        if preflight_error:
+            raise SystemExit(preflight_error)
     tag='long' if args.format=='long-form' else 'short'
     storyboard=project/'direction'/f'storyboard.{tag}.json'
     if not storyboard.exists() and not (project/'direction'/'storyboard.json').exists():
@@ -345,7 +406,13 @@ def main():
     stages['timelineAndVisualPlanning']=time.perf_counter()-stage_start
     stage_start=time.perf_counter()
     suffix='-preview' if args.quality=='preview' else ''
-    final=project/'output'/f'final-{args.format}{suffix}.mp4'
+    if suffix:
+        final=project/'output'/f'final-{args.format}{suffix}.mp4'
+    else:
+        # The one production MP4 may already carry its SEO slug name.
+        from publish_metadata import final_video_path
+        existing=final_video_path(project,args.format)
+        final=existing if existing.is_file() else project/'output'/f'final-{args.format}.mp4'
     silent=project/'production'/f'video.{args.format}.{args.quality}.silent.mp4'
     if not final.exists():
         if silent.exists():
@@ -387,11 +454,13 @@ def main():
                     'phaseSeconds':{k:round(v,3) for k,v in stages.items()}},indent=2),encoding='utf8')
     publish=None
     if args.quality=='production' and final.is_file():
-        from publish_metadata import ensure_publish
+        from publish_metadata import ensure_publish, final_video_path
         publish=ensure_publish(project,script.get('title',''),args.format,script)
+        # ensure_publish renamed the export to its SEO slug: one MP4 total.
+        final=final_video_path(project,args.format)
     print(json.dumps({'final':str(final),'qualityReport':str(report),'passed':result.returncode==0,
                       'publishTitle':publish['title'] if publish else None,
-                      'publishFile':str(project/'output'/publish['filename']) if publish else None}))
+                      'publishFile':str(final) if publish else None}))
     return result.returncode
 
 

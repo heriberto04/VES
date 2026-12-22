@@ -10,7 +10,6 @@ empty.
 import json
 from pathlib import Path
 import re
-import shutil
 import unicodedata
 
 TITLE_LIMIT = 100          # YouTube's hard title limit; guidance asks for ~60.
@@ -117,13 +116,41 @@ def read_publish(project, topic='', fmt='short-form'):
     return None
 
 
-def ensure_publish(project, topic='', fmt='short-form', script=None):
-    """Persist output/publish.json and a title-named copy of the final MP4.
+def final_video_path(project, fmt='short-form'):
+    """The one production MP4 for a project, wherever it currently lives.
 
-    The canonical output/final-<format>.mp4 stays untouched (QA, review and
-    docs reference it); the slug copy is what the user uploads, so the file
-    itself carries the SEO title. Safe to call repeatedly and before the
-    render exists (metadata only, copy appears once the final lands).
+    After ensure_publish the export carries its SEO slug name; before that
+    (or in older projects) it is output/final-<format>.mp4. Consumers must
+    resolve through here instead of hard-coding either name. When neither
+    file exists yet, returns the slug path if publish.json already names
+    one, else the canonical render target.
+    """
+    output = Path(project)/'output'
+    saved = _load_json(output/'publish.json')
+    slug = None
+    if isinstance(saved, dict):
+        name = saved.get('filename')
+        if isinstance(name, str) and name and Path(name).name == name \
+                and name.endswith('.mp4'):
+            slug = output/name
+    canonical = output/f'final-{fmt}.mp4'
+    if slug is not None and slug.is_file():
+        return slug
+    if canonical.is_file():
+        return canonical
+    return slug if slug is not None else canonical
+
+
+def ensure_publish(project, topic='', fmt='short-form', script=None):
+    """Persist output/publish.json and leave ONE production MP4 in output/.
+
+    The export is renamed (never copied) to its SEO slug filename, so the
+    file the user uploads carries the publish title and no duplicate
+    final-<format>.mp4 wastes disk. Older projects that already hold both
+    files are cleaned up: the newest render wins, the duplicate is removed.
+    Preview renders (-preview.mp4) are not duplicates and stay untouched.
+    Safe to call repeatedly and before the render exists (metadata only;
+    the rename happens once the final lands).
     """
     project = Path(project)
     if script is None:
@@ -137,17 +164,28 @@ def ensure_publish(project, topic='', fmt='short-form', script=None):
     output = project/'output'
     output.mkdir(parents=True, exist_ok=True)
     previous = _load_json(output/'publish.json')
-    if isinstance(previous, dict):
-        old_name = previous.get('filename')
-        if old_name and old_name != meta['filename'] and Path(old_name).name == old_name:
-            (output/old_name).unlink(missing_ok=True)
     (output/'publish.json').write_text(
         json.dumps({**meta, 'format': fmt}, ensure_ascii=False, indent=2) + '\n',
         encoding='utf-8')
-    final = output/f'final-{fmt}.mp4'
     named = output/meta['filename']
-    if final.is_file() and named.resolve() != final.resolve():
-        if not named.is_file() or named.stat().st_size != final.stat().st_size \
-                or named.stat().st_mtime < final.stat().st_mtime:
-            shutil.copy2(final, named)
+    # Every name this production export may currently carry: the canonical
+    # render target, the current slug and a previous slug (title changed).
+    candidates = [output/f'final-{fmt}.mp4', named]
+    if isinstance(previous, dict):
+        old_name = previous.get('filename')
+        if isinstance(old_name, str) and old_name and Path(old_name).name == old_name:
+            candidates.append(output/old_name)
+    existing = []
+    for path in candidates:
+        if path.is_file() and path not in existing:
+            existing.append(path)
+    if existing:
+        # Newest render wins; on a tie (the old copy-beside-canonical
+        # layout) prefer the slug file so the canonical name disappears.
+        keep = max(existing, key=lambda p: (p.stat().st_mtime, p == named))
+        for path in existing:
+            if path != keep:
+                path.unlink(missing_ok=True)
+        if keep != named:
+            keep.replace(named)
     return meta

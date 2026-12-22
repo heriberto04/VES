@@ -14,7 +14,8 @@ args=ap.parse_args()
 project=Path(args.project).resolve()
 tag='short' if args.format=='short-form' else 'long'
 timeline=json.loads((project/'production'/f'timeline.{tag}.json').read_text(encoding='utf8'))
-video=project/'output'/f'final-{args.format}.mp4'
+from publish_metadata import final_video_path
+video=final_video_path(project,args.format)
 out=Path(args.output)
 out.mkdir(parents=True,exist_ok=False)
 scenes=timeline['scenes']

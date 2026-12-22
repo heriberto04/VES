@@ -10,8 +10,16 @@ parser.add_argument('--report', default=None, help='Optional report path; use to
 parser.add_argument('--subtitle-mode',choices=['burned','selectable','none'],default=None)
 args=parser.parse_args()
 proj=os.path.abspath(args.project)
-default_name = f"{'final-long-form' if args.format=='long-form' else 'final-short-form'}{'-preview' if args.quality=='preview' else ''}.mp4"
-video=args.video or os.path.join(proj,'output', default_name)
+if args.video:
+    video=args.video
+elif args.quality=='preview':
+    video=os.path.join(proj,'output',f'final-{args.format}-preview.mp4')
+else:
+    # Production export lives under its SEO slug name after ensure_publish;
+    # resolve instead of assuming final-<format>.mp4.
+    sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+    from publish_metadata import final_video_path
+    video=str(final_video_path(proj,args.format))
 report={'project':os.path.basename(proj),'createdAt':datetime.datetime.now().isoformat(),'passed':True,'reviewRequired':False,'checks':[]}
 def add(id,cat,status,severity,message,evidence='',suggestedFix=''):
     report['checks'].append({'id':id,'category':cat,'status':status,'severity':severity,'message':message,'evidence':evidence,'suggestedFix':suggestedFix,'corrected':False})

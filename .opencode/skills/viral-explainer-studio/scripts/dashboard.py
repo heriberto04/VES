@@ -18,7 +18,7 @@ from agent_authoring import WAITING_STAGE, instruction_text, write_brief
 from dashboard_production import (NeedsPreparation, WaitingForAgent, needs_authoring,
                                   production_style, run_job, supported_style,
                                   validate_authored_job)
-from publish_metadata import read_publish
+from publish_metadata import final_video_path, read_publish
 import caption_fonts
 import lemo_styles
 from trend_ideas import discover, evidence_from_form
@@ -124,7 +124,7 @@ class Queue:
 
     def files(self, job):
         project=self.projects/job['project']
-        return {'video':project/'output'/f"final-{job['format']}.mp4",
+        return {'video':final_video_path(project,job['format']),
                 'subtitles':project/'production'/'subtitles'/f"subtitles.{job['format']}.srt",
                 'log':project/'dashboard.log'}
 
