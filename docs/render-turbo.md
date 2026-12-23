@@ -31,8 +31,10 @@ parallelism scales with cores; verify with the benchmark below.
   16-20 Mbps, which made an 855 MB Film file.
 - **Film route choice**: WebCodecs only when hardware; software
   WebCodecs measured slower than JPEG + ffmpeg encoder in VM.
-- **Dashboard**: chunk progress %, workers, honest ETA from measured
-  frame rate. Encoder `auto` instead of forced NVENC.
+- **Chat progress**: the agent reports chunk progress %, workers and an
+  honest ETA from measured frame rate in the conversation — proactively
+  at phase changes and whenever the user asks “¿cómo va?”. Encoder
+  `auto` instead of forced NVENC.
 
 ## Alternatives measured and rejected (see docs/)
 

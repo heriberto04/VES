@@ -21,8 +21,8 @@ budget upper = (1.49 x 1.15 + 0.128) * 424.6 / 8  ~= 98 MB
 
 720p targets ~0.66 Mbps; preview uses 0.018 bpp + 96 kbps. All final
 videos are 24 fps. QA (`video.size_budget`) warns — never fails — when
-a file exceeds budget x1.10, and the dashboard job card shows the final
-MP4 size.
+a file exceeds budget x1.10, and the agent reports the final MP4 size
+in chat (ask “¿cómo va?” for progress at any time).
 
 Encoder settings at the target: NVENC p6, tune hq, multipass fullres,
 lookahead 32, spatial+temporal AQ; libx264 medium; QSV medium +
@@ -32,7 +32,7 @@ same target.
 
 ## Codec choice
 
-Production default stays **H.264**: dashboard/browser preview of
+Production default stays **H.264**: browser preview of
 AV1/HEVC MP4 is not universal, and the WebCodecs/concat pipeline is
 AVC. AV1/HEVC are opt-in for upload destinations via
 `scripts/compact_encode.py --codec auto|hevc|av1`, which probes real

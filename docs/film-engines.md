@@ -130,8 +130,8 @@ if repo size matters.
 Integration notes: this branch merged main content through PR #16
 (compact encode, story structure, README) — only conflict was
 README.md, resolved to main's version updated to 96 styles / 93
-verified. Expected conflicts with `feat/sound-design`: dashboard.js,
-film_mode.py, agent_authoring.py brief text, README counts/images.
+verified. Expected conflicts with `feat/sound-design`: legacy dashboard
+files, film_mode.py, agent_authoring.py brief text, README counts/images.
 README images (hero, gallery, contact sheet, figures) still show
 pre-engine adapter previews; regenerate from `previews/family-*/`
 frames in the final integration.

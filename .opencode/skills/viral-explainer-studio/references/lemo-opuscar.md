@@ -18,7 +18,7 @@ style. The Brick Toy adapter is the first WebGL 2 integration.
 each of the 15 categories plus the three already-started styles outside
 that set. It uses the same readiness rules as the full catalog.
 
-The audit covers all 96 pinned specifications and records renderer and dashboard
+The audit covers all 96 pinned specifications and records renderer and chat-queue
 authoring coverage separately. A style can have a working renderer and still
 need a per-beat authoring stage, as with Brick Toy, or genuine input assets,
 such as licensed footage, a product's CAD files or a sourced dataset. The
@@ -56,7 +56,7 @@ ordinary `produce.py` paths.
 
 ### Authored Blueprint and Watercolor plates
 
-Dashboard jobs ask OpenCode to direct these shots separately from narration.
+Chat-queue authoring briefs ask the agent to direct these shots separately from narration.
 For manual projects, use the same `styleScene` contract as other Lemo plates.
 Blueprint uses a figure number, a field note, and 2D polylines ordered as
 `center`, `outline`, `detail`, `hatch`, then `dimension`. Watercolor's
@@ -66,8 +66,10 @@ and width. It retains the existing named oak plates.
 ### Caption News evidence workflow
 
 Place credited JPEG/PNG stills, document screenshots, and/or WebM excerpts in
-the project's `assets/` directory. For a dashboard job, the job's folder is
-under `projects/`; add `assets/evidence.json` there, then choose **Retry job**.
+the project's `assets/` directory. The job's folder is under
+`projects/`; add `assets/evidence.json` there, then resume the same job
+(`chat_queue.py resume`). Ask the user for this real material in chat;
+never invent it, and keep producing other batch videos meanwhile.
 The manifest is an object keyed by stable evidence IDs:
 
 ```json
@@ -97,36 +99,13 @@ fetches URLs or replaces missing evidence with fabricated imagery.
 Put a source-backed series or explicitly labeled model in
 `research/chart.json`. Provide `points` (2–100 ordered numeric `[x, y]`
 pairs), `range` (`[minY, maxY]`), `xLabel`, `yLabel` and `source`.
-The dashboard supplies the chart to the script writer and separately asks
-the director for reveal indices. The renderer always uses the supplied
+The authoring brief supplies the chart to the script writer and
+separately asks the director for reveal indices. The renderer always uses the supplied
 points. The prepared solar-angle Short carries its own chart.
 
-Validated dashboard direction batches are saved under
+Validated direction batches are saved under
 `direction/authored-scenes.<format>.json`. Retrying after a failed batch
 reuses earlier valid plans if the script and scene contract still match.
-
-### Imported character and panel artwork
-
-Text Flash Cuts, Manga Panels, and Comic History Cartoon use original or
-licensed local JPEG/PNG files. The project owner can supply work from an
-artist or their existing local art workflow. The skill does not send artwork
-to an outside image service or make stand-in character designs.
-
-Put the source images in the project `assets/` directory and register them
-in `assets/artwork.json`. Use the same `file`, `description`, `source`,
-`credit` and `rights` fields as the evidence manifest. For original artwork,
-`source` can name the artist or local production process rather than a URL.
-Set `"chromaKey": true` on images with an intentionally uniform green
-background. For Comic History, supply an opaque period map and use either
-green-screen or transparent PNG puppet poses as separate entries. For
-Manga, use flat grayscale G-pen art and pure red on the one spot-color
-subject; the adapter screens the grays locally. For Text Flash Cuts, provide
-flat-color character poses and framing inserts; the renderer supplies the
-symbolic architecture, flash cards, and held lettering.
-
-After registering the assets, retry the job. The director chooses only
-registered IDs. Production checks the selected files before narration and
-keeps their sources and credits in the manifest.
 
 ### Board and monoline drawing
 

@@ -31,9 +31,10 @@ and out of the voice's way.
 
 ## Auto-selection
 
-Dashboard Sound section: bed Auto (default) / manual / Off, music and SFX
-volume sliders. Auto maps style slug -> bed family (every catalog style,
-with category fallback), topic keywords can override (mystery, money,
+The bed choice comes from chat intake (see `chat-first.md`): Auto
+(default, recommended) / manual (the user names a bed, mood or volumes
+in chat) / Off, stored on the job. Auto maps style slug -> bed family
+(every catalog style, with category fallback), topic keywords can override (mystery, money,
 history, sport, tech, nature, play, news), short-form tempo x1.06,
 long-form x0.97, film mode leans cinematic. Manual always wins. The
 authoring brief states the chosen bed and why.
