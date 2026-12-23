@@ -174,7 +174,7 @@ window.probe=async function(){
     for(const codec of ['avc1.640028','avc1.4D4028','avc1.420028','vp09.00.10.08','av01.0.08M.08'])
       for(const hw of ['prefer-hardware','prefer-software','no-preference']){
         try{ const r=await VideoEncoder.isConfigSupported(
-          {codec,width:W,height:H,bitrate:12_000_000,framerate:30,hardwareAcceleration:hw});
+          {codec,width:W,height:H,bitrate:12_000_000,framerate:24,hardwareAcceleration:hw});
           out.configs[codec+'/'+hw]=!!r.supported;
         }catch(e){ out.configs[codec+'/'+hw]='error:'+e.name; }
       }
@@ -344,7 +344,7 @@ await inPage('canvas_webcodecs_avc', `async f => {
   if (f === 0) {
     window.__encBytes = 0; window.__encErr = null;
     const cfg = { codec: 'avc1.640028', width: 1920, height: 1080,
-      bitrate: 12_000_000, framerate: 30, latencyMode: 'realtime' };
+      bitrate: 12_000_000, framerate: 24, latencyMode: 'realtime' };
     const sup = await VideoEncoder.isConfigSupported(cfg).catch(() => null);
     if (!sup?.supported) { window.__encErr = 'config unsupported'; }
     else window.__enc = new VideoEncoder({
@@ -408,7 +408,7 @@ await inPage('gl_webcodecs_avc', `async f => {
   if (f === 0) {
     window.__encBytes = 0;
     const cfg = { codec: 'avc1.640028', width: 1920, height: 1080,
-      bitrate: 12_000_000, framerate: 30, latencyMode: 'realtime' };
+      bitrate: 12_000_000, framerate: 24, latencyMode: 'realtime' };
     const sup = await VideoEncoder.isConfigSupported(cfg).catch(() => null);
     if (sup?.supported) { window.__enc = new VideoEncoder({
       output: c => { window.__encBytes += c.byteLength; }, error: () => {} });
@@ -439,10 +439,10 @@ class Sink:
             self.out = Path(tmpdir) / f"sink-{id(self)}.mp4"
             if kind == "mjpeg":
                 cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe",
-                       "-framerate", "30", "-c:v", "mjpeg", "-i", "-"]
+                       "-framerate", "24", "-c:v", "mjpeg", "-i", "-"]
             else:
                 cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo",
-                       "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-framerate", "30",
+                       "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-framerate", "24",
                        "-i", "-"]
             cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
                     "-pix_fmt", "yuv420p", str(self.out)]

@@ -120,8 +120,8 @@ available predictor there.
   re-encodes, with a generation of quality loss.
 - **Raw RGBA POST → ffmpeg rawvideo** skips JPEG entirely, is lossless
   into the encoder, and already beats the current route end-to-end
-  despite the Python sink. Bandwidth is 8.1 MB/frame (243 MB/s at
-  30 fps) — trivial for loopback/pipe, the cost is copies, not wire.
+  despite the Python sink. Bandwidth is 8.1 MB/frame (195 MB/s at
+  24 fps) — trivial for loopback/pipe, the cost is copies, not wire.
   A named pipe / stdin from a Node driver would remove HTTP and Python.
 - **WebCodecs wins on this VM even in software** (142–187 ms including
   raster+encode, vs 98–105 for x264-veryfast encode-only on a different

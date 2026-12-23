@@ -6,7 +6,7 @@
   "dependencies": [
     "shared/local-artwork.js"
   ],
-  "validatedModuleSha256": "3e5a9a50f48af1d5febb708c25fbe837644c9b98a429538a69cbbc3de36ab2eb",
+  "validatedModuleSha256": "fe5a97e7fdb6acd13913d7bae94fb5a0436ec5723926069722e7ba2703d697ed",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
   },

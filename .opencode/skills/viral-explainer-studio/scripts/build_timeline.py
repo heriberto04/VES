@@ -213,7 +213,7 @@ for i,sc in enumerate(scenes):
         'director': sc2.get('directorPlan',{}).get('source','off')
     }
     out_scenes.append(sc2); t+=dur
-timeline={'projectName': os.path.basename(proj), 'format': args.format, 'fps':30, 'width':1080 if args.format=='short-form' else 1920, 'height':1920 if args.format=='short-form' else 1080,
+timeline={'projectName': os.path.basename(proj), 'format': args.format, 'fps':24, 'width':1080 if args.format=='short-form' else 1920, 'height':1920 if args.format=='short-form' else 1080,
  'durationSec': round(sum(s['durationSec'] for s in out_scenes),3), 'style': story.get('style',{}), 'scenes': out_scenes,
  'audio': {'narrationPath': os.path.join(proj,'production','narration','narration-master.wav'), 'musicPath': None, 'sfx': [], 'mix':{'musicGainDb':-18,'duckingDb':-10,'loudnorm':True}},
  'subtitlesPath': os.path.join(proj,'production','subtitles',f'subtitles.{args.format}.srt'),

@@ -96,7 +96,7 @@
       }
       y += step;
     }
-    const fps = window.__CFG__?.fps || 30;
+    const fps = window.__CFG__?.fps || 24;
     if (Math.floor(t * fps + .001) < flashFrames) {
       ctx.fillStyle = red;
       ctx.fillRect(0, 0, w, h);

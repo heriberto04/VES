@@ -1,9 +1,9 @@
 {
   "version": 1,
   "defaults": {
-    "longForm": {"width": 1920, "height": 1080, "fps": 30, "targetDurationSec": 480},
-    "shortForm": {"width": 1080, "height": 1920, "fps": 30, "targetDurationSec": 45},
-    "preview": {"scale": 0.67, "fps": 30, "crf": 28, "preset": "veryfast"},
+    "longForm": {"width": 1920, "height": 1080, "fps": 24, "targetDurationSec": 480},
+    "shortForm": {"width": 1080, "height": 1920, "fps": 24, "targetDurationSec": 45},
+    "preview": {"scale": 0.67, "fps": 24, "crf": 28, "preset": "veryfast"},
     "production": {"crf": 20, "preset": "medium", "audioBitrate": "192k"},
     "maxCorrectionPasses": 2,
     "sceneConcurrency": 1

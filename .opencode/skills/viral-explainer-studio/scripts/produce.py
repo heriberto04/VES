@@ -178,7 +178,7 @@ def validate_timeline(timeline, fmt, duration, text, storyboard=None):
         declared=float(timeline.get('durationSec'))
     except (TypeError,ValueError):
         raise ValueError('Existing timeline has invalid dimensions or duration')
-    if (timeline.get('format')!=fmt or size!=expected or fps!=30 or not math.isfinite(declared)
+    if (timeline.get('format')!=fmt or size!=expected or fps!=24 or not math.isfinite(declared)
             or abs(declared-duration)>.1 or not scenes):
         raise ValueError('Existing timeline does not match requested format or narration duration')
     cursor=0.0

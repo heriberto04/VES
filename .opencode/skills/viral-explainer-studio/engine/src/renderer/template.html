@@ -222,7 +222,7 @@ html,body{margin:0;padding:0;overflow:hidden;background:#000}
       const {W,H}=getWH();
       if(previousCanvas.width!==W||previousCanvas.height!==H){previousCanvas.width=W;previousCanvas.height=H;}
       const separated=D.resolveScene(previous).renderer==='drawEditorial' && D.resolveScene(current).renderer==='drawEditorial';
-      const previousTime=Math.max(0,Number(previous.durationSec||5)-1/(window.__CFG__?.fps||30));
+      const previousTime=Math.max(0,Number(previous.durationSec||5)-1/(window.__CFG__?.fps||24));
       window.__SCENE__=previous;
       renderScene(previous,previousTime+timeSec,true,separated?'hide':'normal',true);
       const old=previousCanvas.getContext('2d');
