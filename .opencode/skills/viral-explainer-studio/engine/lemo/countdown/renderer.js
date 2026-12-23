@@ -4,7 +4,13 @@
   const P = { ink: '#eef2f6', main: '#ff6a1a', accent: '#35c4e8', soft: '#f5f7fa',
               panel: '#10151c', line: '#2b3644' };
   VES.registerStyle('lemo:countdown', { draw(ctx, w, h, scene, t, progress) {
-    const p = progress == null ? Math.min(1, t) : progress;
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
+    const p = bp;
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = '#070a0e'; ctx.fillRect(0, 0, w, h);
     /* header: title left, blinking LIVE bug right */
@@ -58,7 +64,7 @@
       return { ...it, size: sizePct,
         at: [50 + (it.at[0] - 50) * (st.vertical ? 1.02 : 1.05),
              Math.max(18, Math.min(88, (cy - inner.y) / inner.height * 100))] };
-    }), P, t, { mode: 'pop', allowOverlap: true, labelColor: P.ink, labelHalo: 'rgba(5,8,12,.9)' });
+    }), P, bp, { seconds: t, mode: 'pop', allowOverlap: true, labelColor: P.ink, labelHalo: 'rgba(5,8,12,.9)' });
     ctx.strokeStyle = P.line; ctx.lineWidth = 2; ctx.strokeRect(win.x, win.y, win.w, win.h);
     /* camera chip + sync dot, broadcast grammar */
     ctx.save();
@@ -78,7 +84,7 @@
       ctx.strokeRect(railX, py, railW, railH - st.u * .018);
       const item = (m.elements || [])[i % Math.max(1, (m.elements || []).length)];
       if (item) {
-        const ph = K.easeOut(K.stagger(t, i));
+        const ph = K.easeOut(K.stagger(rp, i));
         if (ph > 0) K.element(ctx, item.kind, railX + railW / 2, py + railH * .38,
           Math.min(railW * .8, railH * .62), P[item.tone] || P.main, { alpha: ph, scale: K.backOut(ph) });
       }

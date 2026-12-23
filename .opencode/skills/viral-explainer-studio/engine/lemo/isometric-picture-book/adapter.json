@@ -13,9 +13,10 @@
     "deep": "#2f5d50"
   },
   "limitation": "Cream book page with iso tile floor, street/crosswalk, park corner, bench row, dotted story path and elements on extruded plinths. Elements are flat storybook silhouettes standing on the iso floor, not true iso-modeled rooms.",
-  "validatedModuleSha256": "038091a54a9739dd3d3aacd04d062304631c83fb71a8e62062d5e0cb65eb1e70",
+  "validatedModuleSha256": "9362035d46fd17b7e4ba1ea2bd16d6feeaf82ea922495685c37e3e9503c3fe86",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

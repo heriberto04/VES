@@ -12,9 +12,10 @@
     "soft": "#f7ead0"
   },
   "limitation": "Layered blue silhouette planes backlit by a warm flickering glow with lit windows, moon and pine foreground; depth is faked with halos/ridges, no physical paper layers, parallax photography or real lightbox.",
-  "validatedModuleSha256": "42aea35e6233f894a37f96892e7bc1cfb241e948d943efc015494a467e0dea6b",
+  "validatedModuleSha256": "750b0ecbcdea16fac28e2a2ec5b062503de53bab6bd9503a3ed3c07c18e687c4",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

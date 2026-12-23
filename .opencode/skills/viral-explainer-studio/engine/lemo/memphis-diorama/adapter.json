@@ -13,9 +13,10 @@
     "deep": "#2b2b3a"
   },
   "limitation": "Pastel iso town diorama (river, patchwork fields, rooftops, round trees) on a white dotted stage with confetti squiggles and bold-outlined elements on blocks. Town layout is fixed decoration around the authored elements, not generated from the scene model.",
-  "validatedModuleSha256": "497f3d9f401547ba41a963a25fe66dd65d99024d8e88f4d53f94a7014ff68e7e",
+  "validatedModuleSha256": "2e70912f83b2ff7d6b5655e9ff08c003827b38a13c423ee5624422983ff98822",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

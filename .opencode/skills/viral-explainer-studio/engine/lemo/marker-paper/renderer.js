@@ -2,7 +2,13 @@
    line drawing, one saturated accent, squeak-fast reveals. */
 (() => {
   const P = { paper: '#fcfcfa', ink: '#16161a', main: '#16161a', accent: '#e63329', soft: '#f5b301' };
-  VES.registerStyle('lemo:marker-paper', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:marker-paper', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     ctx.fillStyle = P.paper; ctx.fillRect(0, 0, w, h);
     /* barely-there paper fibres */
@@ -17,7 +23,7 @@
       lastW = ctx.measureText(line).width;
       ctx.fillStyle = P.ink; ctx.fillText(line, st.mx, lastY);
     });
-    const uw = K.easeOut(K.clamp((t - .08) / .3));
+    const uw = K.easeOut(K.clamp((rp - .08) / .3));
     ctx.strokeStyle = P.ink; ctx.lineCap = 'round';
     ctx.lineWidth = st.u * .011;
     ctx.beginPath();
@@ -45,7 +51,7 @@
     ctx.save(); ctx.strokeStyle = P.ink; ctx.lineCap = 'round';
     ctx.lineWidth = st.u * .007;
     ctx.beginPath();
-    const gw = K.easeOut(K.clamp(t / .45));
+    const gw = K.easeOut(K.clamp(rp / .65));
     for (let i = 0; i <= 40; i++) {
       const fx = i / 40, x = st.x + fx * st.width * gw;
       const y = gy + Math.sin(fx * 22) * st.u * .0035;
@@ -88,7 +94,7 @@
       if (!moved) break;
     }
     (m.elements || []).forEach((item, i) => {
-      const phase = K.stagger(t, i, .11, .34);
+      const phase = K.stagger(rp, i, .16, .5);
       if (phase <= 0) return;
       const x = placed[i].x, y = placed[i].y;
       const size = base * (item.size || 26) / 100;
@@ -126,7 +132,7 @@
     });
     /* a fat marker resting at the top-right margin */
     ctx.save();
-    ctx.translate(w - st.u * .045, gy - st.u * .098); ctx.rotate(.62); ctx.scale(.8, .8);
+    ctx.translate(w - st.u * .045, gy - st.u * .098 + Math.sin(t * 1.5) * st.u * .004); ctx.rotate(.62 + Math.sin(t * 1.5) * .03); ctx.scale(.8, .8); /* marker idle */
     ctx.fillStyle = P.accent;
     K.rounded(ctx, -st.u * .02, -st.u * .11, st.u * .04, st.u * .17, st.u * .012); ctx.fill();
     ctx.fillStyle = P.ink;
@@ -136,5 +142,14 @@
     ctx.restore();
     K.note(ctx, st, m.note, P.ink,
       { font: '"Segoe Print","Comic Sans MS",cursive', weight: 600, align: 'center' });
+    /* continuous motion: slow light sweep across the stage */
+    ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
+    const sweepX = st.x + (((t * .07) % 1.4) - .2) * st.width;
+    const sweepG = ctx.createLinearGradient(sweepX - st.u * .16, 0, sweepX + st.u * .16, 0);
+    sweepG.addColorStop(0, 'rgba(0,0,0,0)'); sweepG.addColorStop(.5, 'rgba(255,240,180,.13)');
+    sweepG.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sweepG;
+    ctx.fillRect(st.x, st.y, st.width, st.height);
+    ctx.restore();
   }});
 })();

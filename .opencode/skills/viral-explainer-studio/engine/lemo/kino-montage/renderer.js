@@ -3,7 +3,13 @@
 (() => {
   const P = { ink: '#16130f', main: '#c8102e', accent: '#16130f', soft: '#5c5546',
               paper: '#efe7d6' };
-  VES.registerStyle('lemo:kino-montage', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:kino-montage', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = P.paper; ctx.fillRect(0, 0, w, h);
     /* halftone corner + registration marks */
@@ -17,7 +23,7 @@
     }
     ctx.restore();
     /* red disc behind the diagonal */
-    const disc = K.backOut(K.clamp(t / .4));
+    const disc = K.backOut(K.clamp(rp / .4));
     ctx.fillStyle = P.main;
     ctx.beginPath();
     ctx.arc(w * .82, st.y + st.height * .26, st.u * .185 * disc, 0, Math.PI * 2); ctx.fill();
@@ -39,7 +45,7 @@
         at: [(cx - st.x) / st.width * 100, (cy - st.y) / st.height * 100], _cx: cx, _cy: cy, _size: size };
     });
     items.forEach((e, i) => {
-      const phase = K.easeOut(K.stagger(t, i));
+      const phase = K.easeOut(K.stagger(rp, i));
       if (phase <= 0) return;
       const cx = e._cx, cy = e._cy;
       const size = e._size;
@@ -55,10 +61,10 @@
         (x, y) => st.u * .005 * y);
       ctx.restore();
     });
-    K.elements(ctx, st, items.map(({ _cx, _cy, _size, ...e }) => ({ ...e, label: undefined })), P, t,
-      { mode: 'pop', allowOverlap: true, outline: P.paper, outlineWidth: .05, labelColor: P.ink });
+    K.elements(ctx, st, items.map(({ _cx, _cy, _size, ...e }) => ({ ...e, label: undefined })), P, bp,
+      { seconds: t, mode: 'pop', allowOverlap: true, outline: P.paper, outlineWidth: .05, labelColor: P.ink });
     items.forEach(e => {
-      if (!e.label || t < .7) return;
+      if (!e.label || rp < .7) return;
       ctx.save(); ctx.font = `800 ${st.u * .026}px Arial, sans-serif`;
       const lw = ctx.measureText(e.label.toUpperCase()).width + st.u * .04;
       const ly = e._cy + e._size * .5 - st.u * .01;
@@ -71,7 +77,7 @@
       ctx.restore();
     });
     /* huge slogan, slammed in rotated along the left edge */
-    const slam = K.clamp(t / .3);
+    const slam = K.clamp(rp / .3);
     if (m.slogan && slam > 0) {
       ctx.save();
       ctx.translate(w * .062, st.y + st.height * .52);

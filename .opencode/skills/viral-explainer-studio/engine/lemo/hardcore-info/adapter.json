@@ -13,9 +13,10 @@
     "soft": "#8a9099"
   },
   "limitation": "White engineering sheet with grid, hatched section disc, gray line-art elements, red accent system and mono dimension callouts. With styleScene.components[] the subject is drawn as real schematic parts from shared/semantic-components.js, exploded by layer or placed by x/y, with section hatching, an A-A section line through the highlighted part, leader labels and dimension lines; unknown kinds draw a labelled specific cutaway form. Legacy elements[] cutaway detail remains outline silhouettes with detail rings.",
-  "validatedModuleSha256": "273b4280e5e50ab01a30c1cf1970fb209e363f003a58cbb01c4a452c19eb5175",
+  "validatedModuleSha256": "be7906a0a5eb9e610965099b57871f0211ee25b4b812040cff81f1902f00e3be",
   "validation": {
     "media": "Headless Chromium frames of the semantic mouse assembly at 960x540 and 540x960 (t=0.35/0.85) plus a components contact sheet, visually inspected 2026-12-23; previews in previews/semantic-mouse/ (harness.html loads the real renderer). Legacy elements[] frames re-rendered unchanged.",
-    "authoring": "styleScene.components[] contract in shared/semantic-components.js header; dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "styleScene.components[] contract in shared/semantic-components.js header; dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

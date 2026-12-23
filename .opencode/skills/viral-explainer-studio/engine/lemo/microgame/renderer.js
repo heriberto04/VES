@@ -88,7 +88,13 @@
     ctx.beginPath(); ctx.ellipse(-s * .42, -s * .42, s * .2, s * .12, -.6, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
-  VES.registerStyle('lemo:microgame', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:microgame', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     /* purple stage with radiating wedges */
     ctx.fillStyle = '#5b1e9e'; ctx.fillRect(0, 0, w, h);
@@ -138,7 +144,7 @@
     /* game pieces react: bounce harder as time runs out. Drawn manually
        so ground pieces stand on the checker ground and labels sit clear
        of the piece below them. */
-    const panic = 1 + K.clamp((t - .55) / .4) * 1.6;
+    const panic = 1 + K.clamp((rp - .55) / .4) * 1.6;
     const bounce = Math.abs(Math.sin(t * 12.56 * panic)) * st.u * .012 * panic;
     const base = Math.min(fw, fh) * (st.vertical ? 1.02 : 1.02);
     const placed = (m.elements || []).map((item, i) => {
@@ -157,7 +163,7 @@
       p.y = Math.max(fy + p.size * .58, p.y);
     }
     for (const { item, i, size, x, y, grounded } of placed) {
-      const phase = K.easeOut(K.stagger(t, i, .09, .45));
+      const phase = K.easeOut(K.stagger(rp, i, .09, .45));
       if (phase <= 0) continue;
       const pop = Math.max(.05, K.backOut(phase));
       ctx.save(); ctx.globalAlpha = phase;
@@ -185,11 +191,11 @@
       }
     }
     /* confetti burst on success */
-    if (t > .72) {
+    if (rp > .72) {
       const cols = [P.accent, P.soft, P.main, '#ff8a3d', '#7b61c9'];
       for (let i = 0; i < 42; i++) {
         const a = K.hash(i * 3.3) * Math.PI * 2;
-        const dist = K.easeOut(K.clamp((t - .72) / .22)) * st.u * (.12 + K.hash(i * 7.1) * .3);
+        const dist = K.easeOut(K.clamp((rp - .72) / .22)) * st.u * (.12 + K.hash(i * 7.1) * .3);
         const px = w / 2 + Math.cos(a) * dist;
         const py = fy + fh * .45 + Math.sin(a) * dist * .7 + (t - .72) * st.u * .25;
         ctx.save(); ctx.translate(px, py); ctx.rotate(t * 9 + i);
@@ -204,11 +210,11 @@
       const lx = fx + fw - st.u * (.05 + i * .075), ly = fy + st.u * .05;
       ctx.fillStyle = '#3d1470'; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = st.u * .004;
       ctx.beginPath(); ctx.arc(lx, ly, st.u * .03, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      K.element(ctx, 'heart', lx, ly, st.u * .038, i === 2 && t > .8 ? '#6e5a8a' : P.accent);
+      K.element(ctx, 'heart', lx, ly, st.u * .038, i === 2 && rp > .8 ? '#6e5a8a' : P.accent);
     }
     /* instruction marquee */
     const word = String(m.instruction || 'GO!').toUpperCase();
-    const inPhase = K.backOut(K.clamp(t / .16));
+    const inPhase = K.backOut(K.clamp(rp / .16));
     ctx.save();
     ctx.translate(w / 2, fy - st.u * .035);
     ctx.scale(inPhase, inPhase);
@@ -226,7 +232,7 @@
     ctx.fillText(word, 0, st.u * .028, tw - st.u * .06);
     ctx.restore();
     /* OK! stamp */
-    const ok = K.clamp((t - .74) / .12);
+    const ok = K.clamp((rp - .74) / .12);
     if (ok > 0) {
       ctx.save();
       ctx.translate(fx + fw - st.u * .09, fy + fh - st.u * .09);
@@ -240,7 +246,7 @@
       ctx.restore();
     }
     /* timer bar: drains across the scene, flashes red when low */
-    const remain = 1 - t;
+    const remain = 1 - bp;
     const barY = fy + fh + st.u * .13, barH = st.u * .032;
     ctx.fillStyle = 'rgba(20,6,48,.85)';
     K.rounded(ctx, st.mx, barY, st.mw, barH, barH / 2); ctx.fill();

@@ -3,9 +3,15 @@
 (() => {
   const P = { ink: '#0d1b2e', panel: '#132a45', red: '#d7263d', amber: '#f2b705',
               paper: '#f4f1e8', sky: '#7fb2d9', main: '#f4f1e8', accent: '#f2b705', soft: '#9fc3e0' };
-  VES.registerStyle('lemo:news-package', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:news-package', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
-    const slide = K.easeOut(K.clamp(t / .18));
+    const slide = K.easeOut(K.clamp(rp / .18));
     ctx.fillStyle = P.ink; ctx.fillRect(0, 0, w, h);
     const grad = ctx.createLinearGradient(0, 0, w, h);
     grad.addColorStop(0, 'rgba(38,84,140,.55)'); grad.addColorStop(1, 'rgba(13,27,46,0)');
@@ -27,17 +33,28 @@
     ctx.textAlign = 'right'; ctx.fillStyle = P.soft;
     ctx.font = `700 ${st.u * .026}px sans-serif`;
     ctx.fillText('VES BULLETIN', w * .93, h * .068); ctx.textAlign = 'left';
+    /* Caption-safe strap/ticker: burned subtitles occupy from .75h
+       (landscape) / .67h (portrait) down, so with burnSubtitles the
+       whole strap+ticker block (0.177u tall) shifts above that zone
+       in both orientations and the panel shortens to clear it.
+       Without burned subtitles the broadcast bottom-third stays. */
+    const burn = Boolean(window.__CFG__?.burnSubtitles);
+    const captionTop = h * (st.vertical ? .67 : .75);
+    const strapY = burn
+      ? captionTop - st.u * .177 - st.u * .018
+      : st.noteY - st.u * .02;
     /* graphic panel with authored elements */
-    const px = st.x, py = st.y, pw = st.width, ph = (st.noteY - st.u * .05) - py;
+    const px = st.x, py = st.y, pw = st.width;
+    const ph = (burn ? strapY - st.u * .03 : st.noteY - st.u * .05) - py;
     ctx.fillStyle = P.panel; ctx.fillRect(px, py, pw, ph);
     ctx.strokeStyle = 'rgba(159,195,224,.5)'; ctx.lineWidth = 2;
     ctx.strokeRect(px, py, pw, ph);
-    ctx.fillStyle = P.red; ctx.fillRect(px, py, pw * K.easeOut(K.clamp(t / .3)), st.u * .008);
+    ctx.fillStyle = P.red; ctx.fillRect(px, py, pw * K.easeOut(K.clamp(rp / .3)), st.u * .008);
     const inner = { ...st, x: px + pw * .04, y: py + ph * .06, width: pw * .92, height: ph * .84 };
     /* panel furniture: eyebrow + source line, package grammar */
     ctx.save();
     ctx.fillStyle = P.soft; ctx.font = `700 ${st.u * .022}px monospace`;
-    ctx.fillText('GRAPHIC', px + pw * .04, py + ph * .055);
+    ctx.fillText('GRAPHIC', px + pw * .04, Math.max(py + st.u * .035, py + ph * .055));
     ctx.textAlign = 'right';
     ctx.fillText('SOURCE: SCRIPT', px + pw * .96, py + ph * .955);
     ctx.restore();
@@ -59,10 +76,15 @@
     ctx.beginPath();
     ctx.moveTo(px + pw * .06, baseline + 2); ctx.lineTo(px + pw * .94, baseline + 2);
     ctx.stroke();
-    K.elements(ctx, inner, boosted, P, t,
-      { mode: 'rise', allowOverlap: true, labelColor: P.paper, labelHalo: 'rgba(13,27,46,.9)' });
-    /* headline strap */
-    const sy = st.noteY - st.u * .02;
+    /* clip to the panel: rising elements never spill into the
+       strap/ticker block (or the caption zone below it) */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
+    K.elements(ctx, inner, boosted, P, bp,
+      { seconds: t, mode: 'rise', allowOverlap: true, labelColor: P.paper, labelHalo: 'rgba(13,27,46,.9)' });
+    ctx.restore();
+    /* headline strap (strapY is caption-safe when burning subtitles) */
+    const sy = strapY;
     ctx.fillStyle = P.paper;
     ctx.fillRect(0, sy, w * slide, st.u * .105);
     ctx.fillStyle = P.red; ctx.fillRect(0, sy, w * .018, st.u * .105);

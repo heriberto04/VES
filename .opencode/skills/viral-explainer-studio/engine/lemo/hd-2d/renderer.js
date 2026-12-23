@@ -156,7 +156,13 @@
     ctx.restore();
   }
 
-  VES.registerStyle('lemo:hd-2d', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:hd-2d', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     const gy = h * (st.vertical ? .6 : .58); /* diorama back edge */
     const g = ctx.createLinearGradient(0, 0, 0, h);
@@ -298,7 +304,7 @@
     }
     sprites.sort((a, b) => a.feet - b.feet);
     for (const { it, i, size, cx, feet } of sprites) {
-      const phase = K.easeOut(K.stagger(t, i));
+      const phase = K.easeOut(K.stagger(rp, i));
       if (phase <= 0) continue;
       const pop = Math.max(.05, K.backOut(phase));
       ctx.fillStyle = 'rgba(8,10,26,.5)'; /* contact shadow */

@@ -142,7 +142,13 @@
     ctx.restore();
   }
 
-  VES.registerStyle('lemo:midcentury-toon', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:midcentury-toon', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     const groundY = h * (st.vertical ? .68 : .74);
     ctx.fillStyle = CREAM; ctx.fillRect(0, 0, w, h);
@@ -222,7 +228,7 @@
     ctx.setLineDash([st.u * .016, st.u * .012]);
     for (let i = 0; i + 1 < centers.length; i++) {
       const a = centers[i], b = centers[i + 1];
-      const prog = K.easeOut(K.clamp((t - .2 - i * .14) / .3));
+      const prog = K.easeOut(K.clamp((rp - .2 - i * .14) / .3));
       if (prog <= 0) continue;
       const y0 = a.y - a.r * 1.02, y1 = b.y - b.r * 1.02;
       const mx = (a.x + b.x) / 2, my = Math.min(y0, y1) - st.u * .15;
@@ -243,7 +249,7 @@
     ctx.setLineDash([]);
     ctx.restore();
     centers.forEach((c, i) => {
-      const raw = K.stagger(t, i, .11, .4);
+      const raw = K.stagger(rp, i, .11, .4);
       if (raw <= 0) return;
       const stepped = Math.floor(K.easeOut(raw) * 6) / 6; /* held drawings */
       const dir = i % 2 ? 1 : -1;

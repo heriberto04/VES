@@ -14,9 +14,10 @@
     "#181425"
   ],
   "limitation": "Low-resolution field scene upscaled nearest-neighbour with HUD and typing dialog. Battle system, menus, palette cycling and chip audio are not implemented.",
-  "validatedModuleSha256": "ac3c3effa76afcef6fddfc9af92fef8294655c886d9d351ce5910cfaf7c77eb0",
+  "validatedModuleSha256": "ea286bcac08c7da447b202fd5708532d58676598da692dda45367f055b730222",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

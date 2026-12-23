@@ -5,8 +5,14 @@
   const P = { main: '#d7f5e3', accent: '#ffb347', soft: '#8fe3ff', ink: '#eafff2' };
   const MONO = 'ui-monospace, Menlo, Consolas, monospace';
   VES.registerStyle('lemo:circuit-board', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
-    const pr = progress == null ? K.clamp(t) : K.clamp(progress);
+    const pr = rp;
     const bg = ctx.createLinearGradient(0, 0, w, h);
     bg.addColorStop(0, '#1d7a4c'); bg.addColorStop(.6, '#14663e'); bg.addColorStop(1, '#0c4d2e');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);

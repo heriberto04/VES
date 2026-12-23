@@ -2,7 +2,13 @@
    stations in sequence on a moving conveyor, product gaining parts. */
 (() => {
   const P = { ink: '#1d3557', main: '#d94f30', accent: '#2a7f9e', soft: '#57a773' };
-  VES.registerStyle('lemo:assembly-line-diagram', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:assembly-line-diagram', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = '#f4ecd9'; ctx.fillRect(0, 0, w, h);
     /* graph-paper grid */
@@ -72,7 +78,7 @@
       c.frameTop = c.y - c.size * .64;
     });
     centers.forEach((c, i) => {
-      const phase = K.easeOut(K.stagger(t, i));
+      const phase = K.easeOut(K.stagger(rp, i));
       if (phase <= 0) return;
       ctx.save(); ctx.globalAlpha = phase;
       /* dashed station frame hugging the machinery, foot on the belt */
@@ -104,11 +110,11 @@
     ctx.save(); ctx.strokeStyle = P.main; ctx.fillStyle = P.main; ctx.lineWidth = st.u * .007;
     for (let i = 0; i + 1 < centers.length; i++) {
       const a = centers[i], b = centers[i + 1];
-      if (K.stagger(t, i + 1) <= 0) continue;
+      if (K.stagger(rp, i + 1) <= 0) continue;
       const y = (a.y + b.y) / 2;
       const x1 = a.x + a.frameW / 2, x2 = b.x - b.frameW / 2;
       if (x2 - x1 < st.u * .025) continue;
-      const prog = K.easeOut(K.clamp((t - .15 - i * .12) / .25));
+      const prog = K.easeOut(K.clamp((rp - .15 - i * .12) / .25));
       const xe = x1 + (x2 - x1) * prog;
       ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(xe, y); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(xe, y); ctx.lineTo(xe - st.u * .022, y - st.u * .014);
@@ -117,7 +123,7 @@
     ctx.restore();
     /* elements as station machinery, nameplate riveted above the belt */
     centers.forEach((c, i) => {
-      const phase = K.easeOut(K.stagger(t, i));
+      const phase = K.easeOut(K.stagger(rp, i));
       if (phase <= 0) return;
       const pop = K.backOut(phase);
       /* pop grows from the plinth so the base never leaves the belt line */
@@ -163,7 +169,7 @@
       ctx.restore();
     }
     /* product crate riding the belt, gaining a part at each station passed */
-    const ride = K.easeInOut(K.clamp((t - .08) / .8));
+    const ride = K.easeInOut(K.clamp((rp - .08) / .8));
     const crate = st.u * .088;
     const px = st.x + st.width * (.06 + .84 * ride), py = beltY - crate / 2;
     ctx.fillStyle = '#fdf8ea'; ctx.strokeStyle = P.ink; ctx.lineWidth = st.u * .005;

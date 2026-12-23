@@ -2,7 +2,13 @@
    loupe that enlarges one object, catalogue numbers pinned beside it. */
 (() => {
   const P = { ink: '#15171a', main: '#2e4a62', accent: '#ff5a1f', soft: '#7d94a6', deep: '#3c4652' };
-  VES.registerStyle('lemo:archive-lighttable', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:archive-lighttable', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     /* cool backlit table */
     const grad = ctx.createRadialGradient(w / 2, h * .45, st.u * .1, w / 2, h * .5, Math.max(w, h) * .72);
@@ -14,7 +20,7 @@
     }
     K.title(ctx, st, scene.title, P.ink, { weight: 700, size: .05 });
     ctx.fillStyle = P.accent;
-    ctx.fillRect(st.mx, st.titleY + st.u * .025, st.u * .09 * K.easeOut(K.clamp(t / .35)), st.u * .007);
+    ctx.fillRect(st.mx, st.titleY + st.u * .025, st.u * .09 * K.easeOut(K.clamp(rp / .35)), st.u * .007);
     /* slide strip: authored objects as archive frames */
     const items = m.elements || [];
     const gap = st.u * .022;
@@ -27,7 +33,7 @@
     const midIdx = (items.length - 1) / 2;
     const centers = [];
     items.forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .1, .4));
+      const phase = K.easeOut(K.stagger(rp, i, .1, .4));
       if (phase <= 0) return;
       /* portrait: two frames over one centered frame, all clear of the
          note band; landscape: single strip */
@@ -69,7 +75,7 @@
     /* loupe descends onto the middle frame and enlarges it */
     if (centers.length) {
       const target = centers[Math.floor(centers.length / 2)];
-      const descend = K.easeInOut(K.clamp((t - .4) / .3));
+      const descend = K.easeInOut(K.clamp((rp - .4) / .3));
       const lr = frameH * .44;
       const lx = Math.min(target[0] + (1 - descend) * st.u * .22, w - lr - st.u * .03);
       const ly = Math.max(target[1] - (1 - descend) * st.u * .2, st.y + lr * .55);
@@ -106,5 +112,14 @@
       }
     }
     K.note(ctx, st, m.note, P.deep);
+    /* continuous motion: slow light sweep across the stage */
+    ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
+    const sweepX = st.x + (((t * .07) % 1.4) - .2) * st.width;
+    const sweepG = ctx.createLinearGradient(sweepX - st.u * .16, 0, sweepX + st.u * .16, 0);
+    sweepG.addColorStop(0, 'rgba(0,0,0,0)'); sweepG.addColorStop(.5, 'rgba(255,214,150,.10)');
+    sweepG.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sweepG;
+    ctx.fillRect(st.x, st.y, st.width, st.height);
+    ctx.restore();
   }});
 })();

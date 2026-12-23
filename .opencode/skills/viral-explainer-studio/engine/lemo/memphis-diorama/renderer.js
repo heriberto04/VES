@@ -3,8 +3,22 @@
 (() => {
   'use strict';
   const P = { main: '#00a8a8', accent: '#ff5d8f', soft: '#ffd23f', deep: '#2b2b3a', ink: '#2b2b3a' };
-  VES.registerStyle('lemo:memphis-diorama', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:memphis-diorama', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress; elements reveal
+       cue-aware (item.cueAt / lemo.cues) or spread so the last one
+       lands at ~85% of the beat. t stays seconds and drives element
+       idle/highlight + town life, so motion is on the subject, not
+       only the peripheral confetti. */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
+    const revealPhase = (item, i, count) => {
+      const cue = K.resolveCue ? K.resolveCue(item, i, { cues: m.cues || m.words }) : null;
+      return cue != null
+        ? K.cuePhase(bp, cue, cue > .78 ? Math.max(.07, .92 - cue) : .16)
+        : K.spreadStagger(bp, i, count, { start: .08, end: .85 });
+    };
     ctx.fillStyle = '#fdfbf6'; ctx.fillRect(0, 0, w, h);
     /* dotted Memphis grid */
     ctx.save(); ctx.fillStyle = 'rgba(43,43,58,.13)';
@@ -60,6 +74,17 @@
     ctx.moveTo(cx - iw * .28, cy - ih * 1.05);
     ctx.quadraticCurveTo(cx - iw * .72, cy - ih * .1, cx - iw * .5, cy + ih * 1.05);
     ctx.stroke(); ctx.setLineDash([]);
+    /* sun-glint sweep travelling across the fields/river (clipped to
+       the diamond, soft alpha, deterministic in t) */
+    ctx.save();
+    const sweepX = cx - iw * 1.2 + ((t * .14) % 1) * iw * 2.4;
+    const sweep = ctx.createLinearGradient(sweepX - iw * .42, 0, sweepX + iw * .42, 0);
+    sweep.addColorStop(0, 'rgba(255,255,255,0)');
+    sweep.addColorStop(.5, 'rgba(255,255,255,.13)');
+    sweep.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sweep;
+    ctx.fillRect(cx - iw, cy - ih, iw * 2, ih * 2);
+    ctx.restore();
     /* pastel rooftops row on a shared iso street strip joining their bases */
     const roofs = ['#ff8fab', '#7fc8e8', '#95d5b2', '#ffd166', '#c3aed6'];
     ctx.fillStyle = '#e8dcc8';
@@ -79,15 +104,33 @@
       ctx.moveTo(hx - hw * .06, hy); ctx.lineTo(hx + hw * .5, hy - hh * .52); ctx.lineTo(hx + hw * 1.06, hy);
       ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = P.deep; ctx.fillRect(hx + hw * .38, hy + hh * .42, hw * .24, hh * .58);
+      /* chimney smoke puffs rising/drifting on seeded cycles */
+      for (let s = 0; s < 3; s++) {
+        const q = (t * .32 + i * .23 + s / 3) % 1;
+        ctx.save();
+        ctx.globalAlpha = Math.sin(Math.PI * q) * .5;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(hx + hw * .78 + Math.sin(t * 1.4 + i + s * 2) * st.u * .008 + q * st.u * .03,
+          hy - hh * .5 - q * st.u * .09, st.u * (.008 + q * .016), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
-    /* tiny round trees */
+    /* tiny round trees, canopies swaying on seeded phases */
     const rand = K.rng(53);
     for (let i = 0; i < 8; i++) {
       const tx = cx - iw * .8 + rand() * iw * 1.6, ty = cy - ih * .5 + rand() * ih * 1.25;
+      const sway = Math.sin(t * 1.6 + i * 1.93) * st.u * .009;
       ctx.strokeStyle = P.deep; ctx.lineWidth = Math.max(1.4, st.u * .004);
-      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx, ty - st.u * .035); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx, ty);
+      ctx.quadraticCurveTo(tx + sway * .4, ty - st.u * .02, tx + sway, ty - st.u * .038);
+      ctx.stroke();
       ctx.fillStyle = ['#ff8fab', '#ffd23f', '#95d5b2', '#ff9f68'][i % 4];
-      ctx.beginPath(); ctx.arc(tx, ty - st.u * .055, st.u * .032, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(tx + sway, ty - st.u * .055 + Math.cos(t * 1.3 + i) * st.u * .004,
+        st.u * .032 * (1 + Math.sin(t * 1.9 + i * 2.4) * .06), 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
     }
     ctx.restore();
     /* confetti shapes floating around the stage */
@@ -140,7 +183,8 @@
     const over = byX.length ? byX[byX.length - 1].x + byX[byX.length - 1].size * .5 - (cx + iw * .98) : 0;
     if (over > 0) layout.forEach(q => { q.x -= over; });
     items.forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .13, .45));
+      const rawPhase = revealPhase(item, i, items.length);
+      const phase = K.easeOut(rawPhase);
       if (phase <= 0) return;
       /* objects placed on the slab itself, scaled to it in both orientations */
       const x = layout[i].x;
@@ -156,6 +200,50 @@
       /* settles so its own base registers on the block top face */
       const bounce = (1 - K.backOut(phase)) * st.u * .06;
       const elemY = py - bh2 * .12 - size * (bottoms[item.kind] ?? .45);
+      /* element idle + travelling highlight: landed objects bob/rock/
+         breathe on seeded phases and a dashed ring pulses around each
+         in turn (flowPulse, brightest near its narration cue) — the
+         subject moves, not just the confetti. Caption-safe: all of it
+         stays on the slab, labels are drawn untransformed. */
+      const idleAmp = K.easeOut(rawPhase);
+      const idleX = Math.sin(t * 1.25 + i * 2.03) * st.u * .006 * idleAmp;
+      const idleY = Math.sin(t * 1.7 + i * 1.71) * st.u * .009 * idleAmp;
+      const pulse = Math.max(K.flowPulse(t, i, items.length),
+        K.highlightTravel(bp, i, items.length, { start: .08, end: .85 }))
+        * K.clamp((rawPhase - .65) / .35); /* only once nearly landed */
+      /* contact shadow on the block top, breathing against the bob */
+      ctx.save();
+      ctx.fillStyle = 'rgba(43,43,58,.18)';
+      const shScale = 1 - idleY / (st.u * .25);
+      ctx.beginPath();
+      ctx.ellipse(x + idleX * .5, py - bh2 * .05, size * .36 * shScale,
+        size * .09 * shScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (pulse > .04) {
+        ctx.strokeStyle = i % 2 ? P.main : P.accent;
+        ctx.globalAlpha = phase * (.25 + .65 * pulse);
+        ctx.lineWidth = Math.max(2, st.u * .007);
+        ctx.setLineDash([st.u * .03, st.u * .022]);
+        ctx.lineDashOffset = -t * st.u * .12;
+        ctx.beginPath();
+        ctx.arc(x + idleX, elemY + idleY, size * (.58 + pulse * .07), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        /* glow pool on the pedestal top */
+        ctx.globalAlpha = phase * pulse * .35;
+        ctx.fillStyle = i % 2 ? P.main : P.accent;
+        ctx.beginPath();
+        ctx.ellipse(x, py - bh2 * .05, size * .44, size * .12, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      ctx.save();
+      const baseY = py - bh2 * .12;
+      ctx.translate(x + idleX, baseY + idleY);
+      ctx.rotate(Math.sin(t * 1.05 + i * 2.29) * .02 * idleAmp);
+      const breathe = 1 + Math.sin(t * 1.57 + i * 2.71) * .016 * idleAmp;
+      ctx.scale(breathe, breathe);
+      ctx.translate(-x, -baseY);
       if (item.kind === 'chair') {
         /* Memphis chair built from blocks: back slab, seat, two legs,
            round cushion — proportions of a real side chair */
@@ -177,21 +265,30 @@
         K.element(ctx, item.kind, x, elemY + bounce, size, P[item.tone] || P.main,
           { outline: P.deep, outlineWidth: .06 });
       }
-      ctx.restore();
+      ctx.restore(); /* idle transform */
+      ctx.restore(); /* phase alpha */
       if (phase > .85 && item.label) K.elementLabel(ctx, x, Math.min(py + bh2 + st.u * .05, st.noteY - st.u * .012), item.label, P.ink, st.u, 'rgba(253,251,246,.92)');
     });
-    /* arch backdrop accent */
+    /* arch backdrop accent: slowly rotating dashed arc */
     ctx.save(); ctx.strokeStyle = P.accent; ctx.lineWidth = st.u * .016; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(w * .16, st.y + st.height * .2, st.u * .07, Math.PI * .95, Math.PI * 2.0); ctx.stroke();
-    ctx.strokeStyle = P.main;
+    ctx.setLineDash([st.u * .05, st.u * .03]); ctx.lineDashOffset = -t * st.u * .08;
+    ctx.beginPath();
+    ctx.arc(w * .16, st.y + st.height * .2,
+      st.u * .07 * (1 + Math.sin(t * 1.2) * .05), Math.PI * .95, Math.PI * 2.0);
+    ctx.stroke(); ctx.setLineDash([]);
     ctx.restore();
     K.title(ctx, st, scene.title, P.ink, { weight: 900 });
-    /* squiggle underline */
+    /* squiggle underline: draws in early, then the wave keeps
+       travelling; sits below the last wrapped title line */
     ctx.save(); ctx.strokeStyle = P.accent; ctx.lineWidth = Math.max(2.5, st.u * .008); ctx.lineCap = 'round';
+    ctx.font = `900 ${st.u * .058}px sans-serif`;
+    const titleLines = K.wrap(ctx, scene.title, st.mw, 2).length;
     ctx.beginPath();
-    const uw = st.u * .34 * K.easeOut(K.clamp(t / .5));
+    const uw = st.u * .34 * K.easeOut(K.clamp(bp / .42));
     for (let i = 0; i <= 24; i++) {
-      const px = st.mx + uw * i / 24, py = st.titleY + st.u * .045 + Math.sin(i / 24 * Math.PI * 4) * st.u * .008;
+      const px = st.mx + uw * i / 24;
+      const py = st.titleY + (titleLines - 1) * st.u * .068 + st.u * .045
+        + Math.sin(i / 24 * Math.PI * 4 - t * 3.2) * st.u * .008;
       i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
     }
     ctx.stroke(); ctx.restore();

@@ -4,7 +4,13 @@
 (() => {
   const P = { ink: '#e8e4da', main: '#f5f1e6', accent: '#ffb25e', soft: '#b9b3a4', deep: '#2a2a2e' };
   let maskCanvas = null;
-  VES.registerStyle('lemo:double-exposure', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:double-exposure', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     /* outside world: pale monochrome dusk */
     const grad = ctx.createLinearGradient(0, 0, 0, h);
@@ -17,7 +23,7 @@
     /* silhouette window */
     const cx = w / 2, cy = st.y + st.height * .5, size = Math.min(st.width * (st.vertical ? 1.02 : .74), st.height * (st.vertical ? 1.04 : 1.52));
     const silhouette = m.silhouette || 'bird';
-    const grow = K.easeOut(K.clamp(t / .3));
+    const grow = K.easeOut(K.clamp(rp / .3));
     /* dark shape first, with a soft rim so it is a window, not a sticker */
     K.element(ctx, silhouette, cx, cy, size, '#17171b',
       { scale: grow, outline: 'rgba(23,23,27,.32)', outlineWidth: .035 });
@@ -32,7 +38,7 @@
     const innerGrad = mc.createLinearGradient(0, 0, 0, box);
     innerGrad.addColorStop(0, '#7d868e'); innerGrad.addColorStop(.55, '#565e66'); innerGrad.addColorStop(1, '#33373d');
     mc.fillStyle = innerGrad; mc.fillRect(0, 0, box, box);
-    const drift = (t - .5) * box * .14;
+    const drift = (bp - .5) * box * .14; /* Ken Burns across the beat */
     const innerStage = { ...st, x: box * .04 - drift, y: box * .3, width: box * .92, height: box * .44, u: box };
     /* sun sits in the body's sky, never on the head where it reads as an eye */
     K.element(mc, 'sun', box * .46 - drift * .6, box * .45, box * .14, '#e9e2cf');
@@ -40,7 +46,7 @@
       /* no labels inside the window: the belly clips them */
       (m.elements || []).map(e => ({ ...e, size: (e.size || 26) * 1.4, label: undefined })),
       { main: '#23262c', accent: '#3c4654', soft: '#565e68', deep: '#17171b', ink: '#e8e4da' },
-      t, { mode: 'rise', allowOverlap: true });
+      bp, { seconds: t, mode: 'rise', allowOverlap: true });
     /* warm lamps: the only colour */
     const rand = K.rng(42);
     for (let i = 0; i < 10; i++) {
@@ -57,7 +63,7 @@
     K.element(mc, silhouette, box / 2, box / 2, size, '#000');
     mc.globalCompositeOperation = 'source-over';
     ctx.save();
-    ctx.globalAlpha = K.easeOut(K.clamp((t - .15) / .4));
+    ctx.globalAlpha = K.easeOut(K.clamp((rp - .15) / .4));
     /* the fill grows with the outline, never ahead of it */
     ctx.translate(cx, cy); ctx.scale(grow, grow);
     ctx.drawImage(mask, -box / 2, -box / 2);

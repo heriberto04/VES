@@ -3,7 +3,13 @@
 (() => {
   'use strict';
   const P = { main: '#e4572e', accent: '#3f9d4e', soft: '#ffb703', deep: '#5b3a29', ink: '#4a2f22' };
-  VES.registerStyle('lemo:paper-popup', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:paper-popup', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     /* desk + open book page */
     ctx.fillStyle = '#c9a87c'; ctx.fillRect(0, 0, w, h);
@@ -49,7 +55,7 @@
     hill(st.y + st.height * .78, st.height * .1, '#a8d08d', 1.2);
     hill(st.y + st.height * .96, st.height * .09, '#7fb069', 3.4);
     /* winding path + pond */
-    ctx.save(); ctx.globalAlpha = .25 + .75 * K.clamp((t - .08) / .5);
+    ctx.save(); ctx.globalAlpha = .25 + .75 * K.clamp((rp - .08) / .5);
     ctx.strokeStyle = '#ecd9a8'; ctx.lineCap = 'round';
     ctx.lineWidth = st.u * .04;
     const heroItem = (m.elements || []).find(e => ['castle', 'house', 'building'].includes(e.kind)) || (m.elements || [])[0];
@@ -104,7 +110,7 @@
       return { x, size };
     });
     items.forEach((item, i) => {
-      const raw = K.clamp((t - .08 - i * .14) / .5);
+      const raw = K.clamp((rp - .08 - i * .14) / .5);
       if (raw <= 0) return;
       const unfold = K.backOut(raw);
       const x = layout[i].x;

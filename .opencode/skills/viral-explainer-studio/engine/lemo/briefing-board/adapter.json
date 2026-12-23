@@ -14,9 +14,10 @@
     "#2e8b57"
   ],
   "limitation": "Enamel whiteboard with pinned cut-out cards, magnets, marker arrows and tray. Photographic cut-outs, camera ride along lines and pull-back reveal are not implemented.",
-  "validatedModuleSha256": "a136109bd198ab2a6856b22c09c715cc298b9837bd3a80d53488d8ae6c0160ce",
+  "validatedModuleSha256": "19232f654cec701b7f15ea6e10e32d963a309d29d9c11dfefc6f71039d68cd4b",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

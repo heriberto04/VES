@@ -20,7 +20,13 @@
     }
     ctx.restore();
   }
-  VES.registerStyle('lemo:crayon-book', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:crayon-book', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     /* the whole page is colored in: dark-blue crayon night */
     ctx.fillStyle = '#2c4a8a'; ctx.fillRect(0, 0, w, h);
@@ -67,7 +73,7 @@
       if (!moved) break;
     }
     items.forEach((e, i) => {
-      const phase = K.easeOut(K.stagger(t, i));
+      const phase = K.easeOut(K.stagger(rp, i));
       if (phase <= 0) return;
       const size = base * (e.size || 28) / 100 * (SKY[e.kind] ? .82 : 1);
       const cx = SKY[e.kind] ? st.x + e.at[0] / 100 * st.width

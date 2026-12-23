@@ -3,7 +3,13 @@
 (() => {
   const P = { ink: '#26221c', main: '#2456a6', accent: '#e4572e', soft: '#f2b705', deep: '#2e9e5b' };
   const SHADE = { main: '#173a73', accent: '#a83a18', soft: '#c78f04', deep: '#1c6b3a' };
-  VES.registerStyle('lemo:data-physical', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:data-physical', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     /* tabletop */
     const bg = ctx.createLinearGradient(0, 0, 0, h);
@@ -43,8 +49,8 @@
     items.forEach((item, i) => {
       /* the stat arrow arrives after the data it summarises */
       const phase = item.kind === 'arrow' && m.stat
-        ? K.easeOut(K.clamp((t - .52) / .33))
-        : K.easeOut(K.stagger(t, i, .13, .45));
+        ? K.easeOut(K.clamp((rp - .52) / .33))
+        : K.easeOut(K.stagger(rp, i, .13, .45));
       if (phase <= 0) return;
       let x = st.x + item.at[0] / 100 * st.width;
       let y = st.y + item.at[1] / 100 * st.height;
@@ -63,7 +69,7 @@
         const blockH = (matY - colTop) / blocks; /* exact fit, no seam gap */
         const dx = st.u * .03, dy = st.u * .022;
         for (let bIdx = 0; bIdx < blocks; bIdx++) {
-          const bPhase = K.easeOut(K.clamp((t - i * .13 - bIdx * .05) / .35));
+          const bPhase = K.easeOut(K.clamp((rp - i * .13 - bIdx * .05) / .35));
           if (bPhase <= 0) continue;
           const by = matY - (bIdx + 1) * blockH + (1 - bPhase) * st.u * .12;
           const bx = x - blockW / 2;
@@ -115,7 +121,7 @@
          a column that is still dropping */
       const blocksN = Math.max(1, Math.round((matY - colTop) / (st.u * .075)));
       const topPhase = floating ? 1
-        : K.easeOut(K.clamp((t - i * .13 - (blocksN - 1) * .05) / .35));
+        : K.easeOut(K.clamp((rp - i * .13 - (blocksN - 1) * .05) / .35));
       const blockH = (matY - colTop) / blocksN;
       const ey = floating ? y
         : matY - blocksN * blockH + (1 - topPhase) * st.u * .12 - size * bf * pop;
@@ -137,7 +143,7 @@
     if (m.stat) {
       const cardW = st.u * .34, cardH = st.u * .25;
       const cardX = st.x + st.width - cardW, cardY = st.y - st.u * .06;
-      const pop = K.backOut(K.easeOut(K.clamp((t - .5) / .38)));
+      const pop = K.backOut(K.easeOut(K.clamp((rp - .5) / .38)));
       ctx.save();
       ctx.translate(cardX + cardW / 2, cardY + cardH / 2);
       ctx.rotate(.02); ctx.scale(pop, pop);

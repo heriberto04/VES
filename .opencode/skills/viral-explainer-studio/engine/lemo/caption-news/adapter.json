@@ -8,10 +8,11 @@
     "#ffffff",
     "#ffe052"
   ],
-  "validatedModuleSha256": "cc330df32fc82c22fe7b5b93667c8c798634f3be8f1d3aa21b5f18d7a959872e",
+  "validatedModuleSha256": "05b9960b4a168dbc681b544b5223f94c80423f3d58fc37d3e8a25e771b97ad45",
   "validation": {
     "project": "projects/ves-caption-news-validation",
-    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   },
   "limitation": "Requires credited local evidence. Supports photos, silent WebM excerpts and highlighted document images; beat-scored editing and animated figures are not implemented."
 }

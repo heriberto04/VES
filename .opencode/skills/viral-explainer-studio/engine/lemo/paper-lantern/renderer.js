@@ -2,7 +2,13 @@
    windows in a row, moon, dark pine foreground. */
 (() => {
   const P = { ink: '#f3e5c3', main: '#101a3d', accent: '#ffb84d', soft: '#f7ead0' };
-  VES.registerStyle('lemo:paper-lantern', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:paper-lantern', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     const sky = ctx.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, '#0a1230'); sky.addColorStop(.6, '#1c2c63'); sky.addColorStop(1, '#2c3f7d');
@@ -51,7 +57,7 @@
     const wy = groundY - st.u * .04;
     ctx.fillStyle = '#16224f';
     ctx.fillRect(0, wy - st.u * .014, w, groundY - wy + st.u * .014);
-    const slide = K.easeOut(K.clamp(t / .8));
+    const slide = K.easeOut(K.clamp(rp / .8));
     const pitch = w / 18;
     for (let i = 0; i < 18; i++) {
       const x = i * pitch + pitch * .28 + slide * st.u * .012;
@@ -63,10 +69,15 @@
     ctx.fillStyle = '#101c46';
     ctx.fillRect(0, groundY, w, h - groundY);
     /* elements in depth planes: dark silhouettes rimmed by the light */
-    (m.elements || []).forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .12, .5));
+    const lanternItems = m.elements || [];
+    lanternItems.forEach((item, i) => {
+      const cue = K.resolveCue(item, i, {});
+      const raw = cue != null ? K.cuePhase(bp, cue, .18)
+        : K.spreadStagger(bp, i, lanternItems.length);
+      const phase = K.easeOut(raw);
       if (phase <= 0) return;
-      const x = st.x + item.at[0] / 100 * st.width;
+      const idl = K.idle(t, i * 1.37, st.u * .008 * phase);
+      const x = st.x + item.at[0] / 100 * st.width + idl.x;
       const size = Math.min(st.width, st.height) * (st.vertical ? 1.24 : 1.58)
         * (item.size || 26) / 100;
       const SKY = {moon:1, sun:1, star:1, cloud:1, bird:1, plane:1, satellite:1, planet:1};
@@ -74,7 +85,7 @@
       const y = (SKY[item.kind]
         ? st.y + Math.min(item.at[1], 36) / 100 * st.height
         : groundY - size * (FOOT[item.kind] == null ? .45 : FOOT[item.kind]))
-        + (1 - phase) * st.u * .05;
+        + (1 - phase) * st.u * .05 + idl.y * (SKY[item.kind] ? 1 : .35);
       /* warm halo behind each plane */
       const hg = ctx.createRadialGradient(x, y, 0, x, y, size * .95);
       hg.addColorStop(0, `rgba(255,184,77,${.3 * phase * flicker})`);
@@ -85,9 +96,13 @@
         { alpha: phase,
           outline: item.tone === 'accent' ? 'rgba(247,234,208,.9)' : 'rgba(255,196,92,.85)',
           outlineWidth: .04 });
-      if (phase > .85 && item.label)
+      const la = K.clamp((raw - .55) / .3);
+      if (la > 0 && item.label) {
+        ctx.save(); ctx.globalAlpha = la;
         K.elementLabel(ctx, x, SKY[item.kind] ? y + size * .62 + st.u * .03
           : groundY + st.u * .052, item.label, P.ink, st.u);
+        ctx.restore();
+      }
     });
     /* foreground pine silhouettes along the bottom of the box */
     ctx.fillStyle = '#070d26';

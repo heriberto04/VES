@@ -8,10 +8,11 @@
     "#e7f0f9",
     "#94b8df"
   ],
-  "validatedModuleSha256": "383d607e6c6e083e910681b570b2bbac96ad69492c9f7c77bb36449f26c478a0",
+  "validatedModuleSha256": "d07e37d03ab99fe9dfd15e644617194b327e5c1392c2086fa8972606e67527b0",
   "validation": {
     "project": "projects/ves-blueprint-validation",
-    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   },
   "limitation": "Authored schematic plates with layered drafting marks. Style-specific audio, animated mechanisms and a continuous sheet across figures are not implemented."
 }

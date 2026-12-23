@@ -42,8 +42,20 @@
     ctx.restore();
   }
 
-  VES.registerStyle('lemo:dataviz',{draw(ctx,W,H,scene,t,p){
+  VES.registerStyle('lemo:dataviz',{draw(ctx,W,H,scene,t,progress){
     const m=scene.lemo,V=H>W,s=Math.min(W/(V?850:1400),H/670);
+    /* beat progress drives reveals (cue-aware, spread to 85%); t in
+       seconds drives idle pencil/highlight travel, never a freeze */
+    const bp=progress==null
+      ?Math.max(0,Math.min(1,t/Math.max(1,scene.durationSec||5)))
+      :Math.max(0,Math.min(1,progress));
+    const clamp01=v=>Math.max(0,Math.min(1,v));
+    const cueAt=m.cueAt!=null?clamp01(m.cueAt)
+      :(scene.cueAt!=null?clamp01(scene.cueAt):null);
+    const traceStart=cueAt==null?.02:Math.min(cueAt,.55);
+    const traceEnd=.70, annEnd=.85;
+    const traceP=clamp01((bp-traceStart)/(traceEnd-traceStart));
+    const annP=clamp01((bp-traceEnd)/(annEnd-traceEnd));
     ctx.fillStyle=graphPaper(ctx);ctx.fillRect(0,0,W,H);
     const left=W*(V?.15:.135),right=W*(V?.86:.87);
     const top=H*(V?.30:.30),bottom=H*(V?.76:.76);
@@ -87,7 +99,7 @@
     ctx.fillText(m.yLabel,left,top-20*s,W*.74);
     ctx.textAlign='center';
     ctx.fillText(m.xLabel,(left+right)/2,bottom+62*s,width);
-    const position=m.from+(m.through-m.from)*smooth(p/.69);
+    const position=m.from+(m.through-m.from)*smooth(traceP);
     const current=Math.floor(position+1e-8);
     const points=m.points.slice(0,current+1).map(locate);
     if(current<m.through){
@@ -111,33 +123,120 @@
     } else {
       path(ctx,points,blue,3.15*s);
     }
+    const slotW=width/Math.max(1,m.points.length);
+    const ptX=i=>m.chartType==='bars'?left+slotW*(i+.5):points[i][0];
     for(let i=0;i<=current;i++){
-      const [px2,y]=points[i];
-      const x=m.chartType==='bars'?left+(width/Math.max(1,m.points.length))*(i+.5):px2;
-      const emphasis=i===m.through;
-      const radius=(emphasis?8:5.4)*s;
+      const y=points[i][1],x=ptX(i);
+      const emphasis=i===m.through&&traceP>=1;
+      /* idle: revealed markers breathe in sequence, endpoint rings out */
+      const pulse=1+.16*Math.sin(t*3.1-i*.85);
+      const radius=(emphasis?8:5.4)*s*pulse;
+      if(emphasis){
+        const ring=((t*.55)%1);
+        ctx.save();ctx.globalAlpha=.55*(1-ring);ctx.strokeStyle=red;
+        ctx.lineWidth=2.2*s;ctx.beginPath();
+        ctx.arc(x,y,(10+ring*26)*s,0,2*Math.PI);ctx.stroke();ctx.restore();
+      }
       ctx.beginPath();ctx.arc(x,y,radius,0,2*Math.PI);
       ctx.fillStyle=emphasis?red:'#dee7e8';ctx.fill();
       ctx.strokeStyle=ink;ctx.lineWidth=1.35*s;ctx.stroke();
     }
     const [pxEnd,y]=points.at(-1);
-    const x=m.chartType==='bars'?left+(width/Math.max(1,m.points.length))*(current+.5):pxEnd;
-    if(p<.83 && (m.from!==m.through||m.through===0)){
-      /* body held above the tip, leaning away from the nearest edge */
-      const bodyAngle=x>(left+right)/2?Math.PI+.65:-.65;
-      lead(ctx,x,y,s*(V?.5:.62),Math.sin(Math.PI*((position-current)||p))*.5,
-        current>=m.through,bodyAngle);
+    const x=m.chartType==='bars'?left+slotW*(current+.5):pxEnd;
+    /* highlight travel: a glowing reader dot runs the revealed series
+       back and forth for the whole beat (deterministic in t) */
+    if(current>m.from||traceP>0){
+      const travelPts=[];
+      for(let i=0;i<=current;i++) travelPts.push([ptX(i),points[i][1]]);
+      if(current<m.through) travelPts.push([x,y]);
+      if(travelPts.length>1){
+        const segs=travelPts.slice(1).map((p,i)=>
+          Math.hypot(p[0]-travelPts[i][0],p[1]-travelPts[i][1]));
+        const total=segs.reduce((a,b)=>a+b,0)||1;
+        const cyc=(t*.16)%1, tri=cyc<.5?cyc*2:2-cyc*2;
+        let dist=tri*total, hx=travelPts[0][0], hy=travelPts[0][1];
+        for(let i=0;i<segs.length;i++){
+          if(dist<=segs[i]||i===segs.length-1){
+            const f=segs[i]?Math.min(1,dist/segs[i]):0;
+            hx=lerp(travelPts[i][0],travelPts[i+1][0],f);
+            hy=lerp(travelPts[i][1],travelPts[i+1][1],f);break;
+          }
+          dist-=segs[i];
+        }
+        const halo=ctx.createRadialGradient(hx,hy,0,hx,hy,30*s);
+        halo.addColorStop(0,'rgba(210,70,60,.55)');
+        halo.addColorStop(1,'rgba(210,70,60,0)');
+        ctx.fillStyle=halo;ctx.beginPath();
+        ctx.arc(hx,hy,30*s,0,2*Math.PI);ctx.fill();
+        ctx.fillStyle='#fff';ctx.strokeStyle=red;ctx.lineWidth=2.4*s;
+        ctx.beginPath();ctx.arc(hx,hy,6.5*s,0,2*Math.PI);ctx.fill();ctx.stroke();
+      }
     }
-    if(current===m.through){
+    /* endpoint annotation is the last reveal: leader + note land
+       across .70–.85, then its underline keeps a travelling shimmer */
+    let noteGeo=null;
+    if(current===m.through&&annP>0){
       const align=x>left+width*.53?-1:1;
       const above=y>top+54*s;
       const noteY=y+(above?-60:45)*s;
-      path(ctx,[[x+align*10*s,y],[x+align*24*s,noteY+7*s],[x+align*56*s,noteY+7*s]],red,1.3*s);
+      noteGeo={align,noteY};
+      const leader=[[x+align*10*s,y],[x+align*24*s,noteY+7*s],
+        [x+align*56*s,noteY+7*s]];
+      const lens=leader.slice(1).map((p,i)=>
+        Math.hypot(p[0]-leader[i][0],p[1]-leader[i][1]));
+      let remain=smooth(annP)*lens.reduce((a,b)=>a+b,0);
+      const partial=[leader[0]];
+      for(let i=0;i<lens.length&&remain>0;i++){
+        const f=Math.min(1,remain/lens[i]);
+        partial.push([lerp(leader[i][0],leader[i+1][0],f),
+          lerp(leader[i][1],leader[i+1][1],f)]);
+        remain-=lens[i];
+      }
+      path(ctx,partial,red,1.8*s);
+      ctx.save();ctx.globalAlpha=smooth(annP);
       ctx.fillStyle=red;ctx.font=`italic ${Math.round(29*s)}px Georgia`;
       ctx.textAlign=align<0?'right':'left';
       ctx.lineWidth=4*s;ctx.strokeStyle='rgba(246,241,230,.92)';ctx.lineJoin='round';
-      ctx.strokeText(`${m.points[current][0]} → ${m.points[current][1]}`,x+align*58*s,noteY);
-      ctx.fillText(`${m.points[current][0]} → ${m.points[current][1]}`,x+align*58*s,noteY);
+      const noteX=x+align*58*s, rise=(1-smooth(annP))*10*s;
+      ctx.strokeText(`${m.points[current][0]} → ${m.points[current][1]}`,noteX,noteY+rise);
+      ctx.fillText(`${m.points[current][0]} → ${m.points[current][1]}`,noteX,noteY+rise);
+      /* underline under the note, drawn by annP, shimmering after */
+      const uw=ctx.measureText(`${m.points[current][0]} → ${m.points[current][1]}`).width;
+      const ux0=align<0?noteX-uw:noteX, uy=noteY+12*s;
+      noteGeo.ux0=ux0;noteGeo.uw=uw;noteGeo.uy=uy;
+      ctx.strokeStyle=red;ctx.lineWidth=2*s;ctx.beginPath();
+      ctx.moveTo(ux0,uy);ctx.lineTo(ux0+uw*smooth(annP),uy);ctx.stroke();
+      if(annP>=1){
+        const sh=((t*.45)%1)*(uw+40*s)-20*s;
+        ctx.strokeStyle='rgba(255,214,170,.95)';ctx.lineWidth=3.4*s;
+        ctx.beginPath();
+        ctx.moveTo(Math.max(ux0,ux0+sh-18*s),uy);
+        ctx.lineTo(Math.min(ux0+uw,ux0+sh+18*s),uy);ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if(m.from!==m.through||m.through===0){
+      /* pencil never leaves: it traces the series, then hovers over
+         the annotation underline, bobbing and sweeping it in the tail */
+      let tipX=x,tipY=y,lift=Math.sin(Math.PI*((position-current)||bp))*.5;
+      let hover=false;
+      if(traceP>=1&&noteGeo&&noteGeo.uw){
+        /* sweep below the underline, body steep, so the note text
+           itself is never covered by the pencil */
+        hover=true;
+        const sweep=(t*.32)%1, tri=sweep<.5?sweep*2:2-sweep*2;
+        tipX=noteGeo.ux0+noteGeo.uw*tri;
+        tipY=noteGeo.uy+20*s+Math.sin(t*2.6)*4*s;
+        lift=.42+.2*Math.sin(t*2.6+1.1);
+      }else if(traceP>=1){
+        tipX=x+Math.cos(t*1.9)*16*s;
+        tipY=Math.min(bottom-8*s,y+Math.sin(t*2.3)*12*s);
+        lift=.35+.25*Math.sin(t*2.3);
+      }
+      const lean=hover?1.05:.65;
+      const bodyAngle=tipX>(left+right)/2?Math.PI+lean+.07*Math.sin(t*1.7)
+        :-lean+.07*Math.sin(t*1.7);
+      lead(ctx,tipX,tipY,s*(V?.5:.62),lift,current>=m.through,bodyAngle);
     }
     ctx.textAlign='left';ctx.fillStyle='#68533d';ctx.font=`italic ${Math.round(22*s)}px Georgia`;
     const sourceY=H*(V?.905:.945);

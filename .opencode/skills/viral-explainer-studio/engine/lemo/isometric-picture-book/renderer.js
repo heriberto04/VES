@@ -3,7 +3,13 @@
 (() => {
   'use strict';
   const P = { main: '#e07a5f', accent: '#3d8b6d', soft: '#e9c46a', deep: '#2f5d50', ink: '#33413c' };
-  VES.registerStyle('lemo:isometric-picture-book', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:isometric-picture-book', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     /* warm cream page with a soft spine shadow at the left */
     ctx.fillStyle = '#f6f1e7'; ctx.fillRect(0, 0, w, h);
@@ -91,7 +97,7 @@
     const FOOT = {house:.45, tree:.5, car:.36, person:.5, building:.5, castle:.475, factory:.475, train:.455, truck:.36, mountain:.425, door:.475, chair:.48, flag:.5, pin:.5, bridge:.5};
     const items = [...(m.elements || [])].sort((a, b) => a.at[1] - b.at[1]);
     items.forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .13, .45));
+      const phase = K.easeOut(K.stagger(rp, i, .13, .45));
       if (phase <= 0) return;
       const size = base * (item.size || 26) / 100 *
         (['car', 'truck'].includes(item.kind) ? 1.18 : 1);
@@ -141,7 +147,7 @@
     ctx.restore();
     K.title(ctx, st, scene.title, P.ink, { weight: 700, font: 'Georgia, serif', size: .056 });
     ctx.fillStyle = P.soft;
-    ctx.fillRect(st.mx, st.titleY + st.u * .03, st.u * .16 * K.easeOut(K.clamp(t / .5)), st.u * .007);
+    ctx.fillRect(st.mx, st.titleY + st.u * .03, st.u * .16 * K.easeOut(K.clamp(rp / .5)), st.u * .007);
     K.note(ctx, st, m.note, '#6a7a72', { font: 'Georgia, serif', weight: 500, size: .029 });
   }});
 })();

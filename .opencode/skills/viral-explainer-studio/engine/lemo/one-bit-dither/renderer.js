@@ -11,8 +11,14 @@
   const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
   let off = null;
   VES.registerStyle('lemo:one-bit-dither', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, m = scene.lemo || {};
-    const p = progress == null ? K.clamp(t) : K.clamp(progress);
+    const p = rp;
     const scale = 3, ow = Math.max(90, Math.round(w / scale)), oh = Math.max(90, Math.round(h / scale));
     if (!off) off = document.createElement('canvas');
     if (off.width !== ow || off.height !== oh) { off.width = ow; off.height = oh; }
@@ -179,5 +185,12 @@
         ctx.fillText(line, stF.mx + stF.u * .035, cardY + stF.u * .052 + i * stF.u * .048));
       ctx.restore();
     }
+    /* continuous motion: dither shimmer marching along the stage foot */
+    ctx.save(); ctx.fillStyle = '#111111';
+    const cell = stF.u * .014, shift = Math.floor(t * 6) % 2, slide = (t * 3 % 1) * cell;
+    for (let i = 0; i < Math.floor(stF.width / cell); i++)
+      if ((i + shift) % 2 === 0)
+        ctx.fillRect(stF.x + i * cell + slide, stF.y + stF.height - cell * .6, cell * .8, cell * .6);
+    ctx.restore();
   }});
 })();

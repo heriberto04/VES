@@ -66,6 +66,9 @@
       }
       nib = draw(ctx,scene.lemo.strokes,boxX,y,boxW,tall,reveal,palette);
     }
+    /* board-ink returns no nib once every stroke is complete; park the
+       idle pulse on the contract endpoint [96,50] for the final hold */
+    if (!nib && !continues) nib = { x: boxX + boxW * .96, y: y + tall / 2 };
     if (nib) {
       /* soft wedge of pen shadow trailing from the contact point, plus
          the tiny pooled-ink dot where the nib touches the paper */
@@ -86,6 +89,14 @@
       ctx.beginPath();
       ctx.arc(nib.x,nib.y,Math.max(1.6,unit*.0045),0,Math.PI*2);
       ctx.fill();
+      /* idle after the line lands (~90%): pooled-ink pulse ring so the
+         final hold breathes instead of freezing */
+      const pulse = (t % 1.6) / 1.6;
+      ctx.strokeStyle = `rgba(33,28,24,${.35 * (1 - pulse)})`;
+      ctx.lineWidth = Math.max(1, unit * .002);
+      ctx.beginPath();
+      ctx.arc(nib.x, nib.y, unit * (.008 + pulse * .03), 0, Math.PI * 2);
+      ctx.stroke();
     }
   }});
 })();

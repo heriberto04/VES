@@ -4,8 +4,12 @@
   'use strict';
   const P = { main: '#4dd8ff', accent: '#ff5d8f', soft: '#ffe14d', ink: '#eaf6ff' };
   VES.registerStyle('lemo:neon-tubes', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
-    const pr = progress == null ? K.clamp(t) : K.clamp(progress);
     /* dark wall with brick courses */
     const wall = ctx.createRadialGradient(w / 2, h * .42, st.u * .1, w / 2, h * .5, Math.max(w, h) * .8);
     wall.addColorStop(0, '#2a2430'); wall.addColorStop(1, '#0d0b12');
@@ -100,28 +104,35 @@
       }
       ctx.restore();
     };
+    /* continuous idle: a glow pulse travels tube to tube (flowPulse keys
+       off seconds), so the sign keeps breathing after the last reveal —
+       amplitude is deliberately visible, not a sub-threshold flicker */
     const litAt = (i, phase) => {
-      if (i !== 1) return phase;
-      /* strike/flicker: mostly on, brief dropouts to glass */
+      const glow = phase * (.78 + .42 * K.flowPulse(t, i, Math.max(placed.length, 1)));
+      if (i !== 1) return glow;
+      /* strike/flicker on top of the travelling glow */
       const buzz = K.hash(Math.floor(t * 14) + 7);
-      return phase * (buzz < .16 ? .06 : .88 + .12 * Math.sin(t * 47));
+      return glow * (buzz < .16 ? .08 : .92 + .08 * Math.sin(t * 47));
     };
     /* reflections clipped to the wet ground, smeared and dim */
     ctx.save();
     ctx.beginPath(); ctx.rect(0, groundY, w, h - groundY); ctx.clip();
     placed.forEach((q, i) => {
-      const phase = K.easeOut(K.stagger(pr, i, .13, .4));
+      const phase = K.easeOut(K.spreadStagger(bp, i, placed.length, { end: .85 }));
       if (phase <= 0) return;
       ctx.save(); ctx.globalAlpha = .3;
       tube(q.item, q.x, q.y, q.size, litAt(i, phase) * .34, true);
       ctx.restore();
-      /* vertical smear streaks under each tube */
+      /* vertical smear streaks under each tube, shimmering on wet ground:
+         width, alpha and sideways drift all move with t */
       ctx.save();
       ctx.fillStyle = P[q.item.tone] || P.main;
       for (let sIdx = 0; sIdx < 5; sIdx++) {
-        ctx.globalAlpha = .07 - sIdx * .012;
-        const sw = q.size * (.66 - sIdx * .11);
-        ctx.fillRect(q.x - sw / 2, groundY + st.u * (.02 + sIdx * .026), sw, st.u * .007);
+        const shim = .5 + .5 * Math.sin(t * 2.7 + i * 2.1 + sIdx * 1.35);
+        ctx.globalAlpha = Math.max(.015, .035 + .085 * shim - sIdx * .011) * phase;
+        const sw = q.size * (.66 - sIdx * .11) * (.82 + .34 * shim);
+        const drift = Math.sin(t * 1.9 + i + sIdx * .9) * st.u * .009;
+        ctx.fillRect(q.x - sw / 2 + drift, groundY + st.u * (.02 + sIdx * .026), sw, st.u * .007);
       }
       ctx.restore();
     });
@@ -129,7 +140,7 @@
     /* the tubes themselves, on support wires with insulator dots */
     placed.forEach((q, i) => {
       const { item, x, y, size } = q;
-      const phase = K.easeOut(K.stagger(pr, i, .13, .4));
+      const phase = K.easeOut(K.spreadStagger(bp, i, placed.length, { end: .85 }));
       if (phase <= 0) return;
       ctx.save(); ctx.strokeStyle = 'rgba(160,175,200,.4)'; ctx.lineWidth = Math.max(1, st.u * .003);
       for (const dir of [-1, 1]) {
@@ -139,6 +150,16 @@
         ctx.fillStyle = 'rgba(200,210,230,.75)';
         ctx.beginPath(); ctx.arc(x + dir * size * .17, y - size * .4, st.u * .006, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.restore();
+      /* travelling halo behind the tube, in step with its glow pulse */
+      ctx.save();
+      const pulse = K.flowPulse(t, i, Math.max(placed.length, 1));
+      const halo = ctx.createRadialGradient(x, y, size * .1, x, y, size * .92);
+      halo.addColorStop(0, P[item.tone] || P.main);
+      halo.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = .17 * pulse * phase;
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(x, y, size * .92, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
       tube(item, x, y, size, litAt(i, phase), false);
       if (phase > .85 && item.label) {
@@ -161,7 +182,10 @@
     ctx.strokeStyle = 'rgba(180,190,220,.35)'; ctx.lineWidth = 1;
     ctx.strokeRect(panel.x + panel.w * .8 - st.u * .045, groundY + st.u * .055, st.u * .09, st.u * .062);
     ctx.fillStyle = '#ffb547';
-    ctx.beginPath(); ctx.arc(panel.x + panel.w * .8, groundY + st.u * .078, st.u * .007, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = .55 + .45 * Math.sin(t * 3.1);
+    ctx.beginPath(); ctx.arc(panel.x + panel.w * .8, groundY + st.u * .078,
+      st.u * (.006 + .002 * K.flowPulse(t, 0, 1)), 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
     ctx.restore();
     K.vignette(ctx, w, h, .45);
     ctx.save(); ctx.shadowColor = P.accent; ctx.shadowBlur = st.u * .03;

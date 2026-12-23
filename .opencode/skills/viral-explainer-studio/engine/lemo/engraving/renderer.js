@@ -2,7 +2,13 @@
    hatching builds tone, circular detail insets, serif caption line. */
 (() => {
   const P = { paper: '#efe6cf', ink: '#2e2620', main: '#453626', accent: '#6b543a', soft: '#9a8468' };
-  VES.registerStyle('lemo:engraving', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:engraving', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     ctx.fillStyle = '#e4d9bd'; ctx.fillRect(0, 0, w, h);
     /* plate mark: embossed double border */
@@ -34,12 +40,12 @@
     const fw = pw - st.u * .08, fh = st.height * .99;
     ctx.save();
     ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.clip();
-    const hatch = (angle, gap, alpha) => {
+    const hatch = (angle, gap, alpha, delay = 0) => {
       ctx.save();
       ctx.translate(fx + fw / 2, fy + fh / 2); ctx.rotate(angle);
       ctx.strokeStyle = `rgba(46,38,32,${alpha})`; ctx.lineWidth = 1.1;
       const diag = Math.hypot(fw, fh);
-      const reveal = K.easeOut(K.clamp(t / .6));
+      const reveal = K.easeOut(K.cuePhase(bp, delay, .55));
       for (let x = -diag / 2; x < diag / 2; x += gap) {
         /* tone swells away from centre: skip lines near the middle */
         const edge = Math.abs(x) / (diag / 2);
@@ -51,8 +57,8 @@
       }
       ctx.restore();
     };
-    hatch(.6, st.u * .016, .34);
-    hatch(-.6, st.u * .02, .22);
+    hatch(.6, st.u * .016, .34, 0);
+    hatch(-.6, st.u * .02, .22, .18);
     /* ground line the subjects stand on, with shadow hatching under it */
     const groundY = fy + fh * .93;
     ctx.strokeStyle = 'rgba(46,38,32,.65)'; ctx.lineWidth = 1.6;
@@ -144,29 +150,38 @@
       ctx.beginPath(); ctx.arc(s * .58, -s * .4, s * .07, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     };
+    const rawPhase = (item, i, n) => { const cue = K.resolveCue(item, i, {});
+      return cue != null ? K.cuePhase(bp, cue, .18) : K.spreadStagger(bp, i, n); };
     const centres = items.map((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .09, .45));
-      const x = st.x + item.at[0] / 100 * st.width;
-      const y = st.y + item.at[1] / 100 * st.height + (1 - phase) * st.u * .16;
+      const raw = rawPhase(item, i, items.length);
+      const phase = K.easeOut(raw);
+      const idl = K.idle(t, i * 1.37,
+        st.u * (grounded[item.kind] != null ? .004 : .013) * phase);
+      const x = st.x + item.at[0] / 100 * st.width + idl.x;
+      const y = st.y + item.at[1] / 100 * st.height + (1 - phase) * st.u * .16
+        + idl.y * (grounded[item.kind] != null ? .3 : 1);
       if (phase > 0) {
         if (item.kind === 'castle') engravedCastle(x, y, item.px, phase);
         else if (item.kind === 'bird') engravedBird(x, y, item.px, P[item.tone] || P.soft, phase);
         else K.element(ctx, item.kind, x, y, item.px, P[item.tone] || P.main,
           { alpha: phase, outline: P.paper, outlineWidth: .045 });
       }
-      return { item, x, y: st.y + item.at[1] / 100 * st.height, phase };
+      return { item, x, y: st.y + item.at[1] / 100 * st.height, phase, raw,
+        hl: K.highlightTravel(bp, i, items.length) };
     });
     ctx.globalCompositeOperation = 'multiply';
-    hatch(.6, st.u * .013, .13);
+    hatch(.6, st.u * .013, .13, .3);
     ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
     /* labels on paper pills just under each subject's base, drawn after
        the field clip so the ground line never eats them */
     for (const c of centres) {
-      if (c.phase <= .85 || !c.item.label) continue;
+      const la = K.clamp((c.raw - .55) / .3);
+      if (la <= 0 || !c.item.label) continue;
       const bf = grounded[c.item.kind] != null ? grounded[c.item.kind] : .5;
       const ly = Math.min(c.y + c.item.px * bf + st.u * .034, fy + fh + st.u * .026);
-      ctx.save();
+      ctx.save(); ctx.globalAlpha = la;
+      ctx.translate(0, (1 - la) * st.u * .018);
       ctx.font = `italic 700 ${st.u * .026}px Georgia, serif`;
       const tw = ctx.measureText(c.item.label).width + st.u * .04;
       const lx = Math.max(fx + tw / 2, Math.min(c.x, fx + fw - tw / 2));
@@ -200,8 +215,8 @@
     const ir = st.u * .068;
     const in1 = [fx + ir + st.u * .012, fy + ir + st.u * .012];
     const in2 = [fx + fw - ir - st.u * .012, fy + fh + ir * .92];
-    inset(in1[0], in1[1], ir, 0);
-    inset(in2[0], in2[1], ir * .85, 4);
+    inset(in1[0], in1[1], ir, Math.sin(t * .7) * 2.5);
+    inset(in2[0], in2[1], ir * .85, 4 + Math.cos(t * .6) * 2.5);
     /* leader lines from each inset's rim to the edge of its subject */
     ctx.strokeStyle = 'rgba(46,38,32,.55)'; ctx.lineWidth = 1.1;
     const leader = (ix, iy, r, c) => {
@@ -213,7 +228,7 @@
       ctx.moveTo(ix + (c.x - ix) / d * r, iy + (c.y - iy) / d * r);
       ctx.lineTo(tx, ty); ctx.stroke();
       ctx.fillStyle = P.ink;
-      ctx.beginPath(); ctx.arc(tx, ty, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(tx, ty, 2.4 + 1.3 * Math.sin(t * 2.4), 0, Math.PI * 2); ctx.fill();
     };
     leader(in1[0], in1[1], ir, centres[0]);
     leader(in2[0], in2[1], ir * .85, centres[1] || centres[centres.length - 1]);
@@ -222,7 +237,7 @@
       ctx.save();
       ctx.fillStyle = P.ink; ctx.textAlign = 'center';
       ctx.font = `italic 600 ${st.u * .027}px Georgia,serif`;
-      const capIn = K.clamp((t - .45) / .3);
+      const capIn = K.cuePhase(bp, .55, .25);
       ctx.globalAlpha = capIn;
       ctx.fillText(m.caption, w / 2, st.noteY - st.u * .045, pw * .85);
       ctx.restore();
@@ -230,5 +245,27 @@
     K.note(ctx, st, m.note, P.accent,
       { font: 'Georgia,serif', weight: 600, align: 'center' });
     K.grain(ctx, w, h, .55, 29);
+    /* continuous motion: slow light sweep across the stage */
+    ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
+    /* burin-light sweep: warm core flanked by ink shade so it reads
+       on ivory paper, plus a travelling highlight ring per subject */
+    for (const c of centres) {
+      if (c.hl <= .02 || c.phase <= 0) continue;
+      ctx.save(); ctx.globalAlpha = c.hl * .5;
+      ctx.strokeStyle = P.ink; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, c.item.px * .58 * (1 + .04 * Math.sin(t * 3)),
+        c.item.px * .52, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    const sweepX = st.x + (((t * .09) % 1.3) - .15) * st.width;
+    const sweepG = ctx.createLinearGradient(sweepX - st.u * .22, 0, sweepX + st.u * .22, 0);
+    sweepG.addColorStop(0, 'rgba(46,38,32,0)');
+    sweepG.addColorStop(.38, 'rgba(46,38,32,.08)');
+    sweepG.addColorStop(.5, 'rgba(255,244,214,.26)');
+    sweepG.addColorStop(.62, 'rgba(46,38,32,.08)');
+    sweepG.addColorStop(1, 'rgba(46,38,32,0)');
+    ctx.fillStyle = sweepG;
+    ctx.fillRect(st.x, st.y, st.width, st.height);
+    ctx.restore();
   }});
 })();

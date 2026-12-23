@@ -12,9 +12,10 @@
     "soft": "#ffe14d"
   },
   "limitation": "Hollow glowing tube outlines on a sign panel over brick, second tube flickers, wet-ground reflections and puddle streaks. Tubes follow filled-silhouette rims rather than true single-stroke bent tubing, so thin shapes read thicker than real neon.",
-  "validatedModuleSha256": "b256a55d6e8e8d50c5b5dc63472666760287a1ea2b19c0c942b9553772ca0690",
+  "validatedModuleSha256": "f23dcf6bc2c86485f190619db0eae769cd02782344ba568c5ddd43d7b341b1aa",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

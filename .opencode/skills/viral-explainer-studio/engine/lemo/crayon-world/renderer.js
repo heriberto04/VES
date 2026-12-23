@@ -454,7 +454,13 @@
     }
   }
 
-  VES.registerStyle('lemo:crayon-world', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:crayon-world', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     const variant = VARIANTS.includes(m.variant) ? m.variant : 'landscape';
     ctx.drawImage(background(K, variant, w, h, st), 0, 0);
@@ -469,7 +475,7 @@
     ctx.restore();
     K.title(ctx, st, scene.title, ink,
       { weight: 800, size: 0.052, font: '"Comic Sans MS","Chalkboard SE",cursive' });
-    const uw = st.u * 0.34 * K.easeOut(K.clamp(t / 0.4));
+    const uw = st.u * 0.34 * K.easeOut(K.clamp(rp / 0.4));
     ctx.strokeStyle = P.main; ctx.lineCap = 'round';
     for (const [off, alpha, lw] of [[0, 0.9, 0.011], [3, 0.4, 0.007]]) {
       ctx.globalAlpha = alpha; ctx.lineWidth = st.u * lw;
@@ -485,7 +491,7 @@
     const skyKind = k => ['sun', 'moon', 'cloud', 'star', 'planet', 'bird', 'plane', 'satellite'].includes(k);
     const labelJobs = [];
     items.forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, 0.11, 0.42));
+      const phase = K.easeOut(K.stagger(rp, i, 0.11, 0.42));
       if (phase <= 0) return;
       const size = base * (item.size || 26) / 100;
       const move = motion(item.kind, t, i, st.u);

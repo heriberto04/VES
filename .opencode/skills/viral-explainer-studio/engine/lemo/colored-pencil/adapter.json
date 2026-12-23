@@ -13,9 +13,10 @@
     "deep": "#5b4636"
   },
   "limitation": "Hatched specimen plate over soil strata with leader-line part labels, scale bar and plate number. Specimens are procedural pictograms with simulated pencil hatching, not drawn natural-history illustration.",
-  "validatedModuleSha256": "e8ef43679a3f7b403f4b2bfc978ed80ff4adee4b929242b40df8d834f50eb124",
+  "validatedModuleSha256": "66ab31075190d56615dbd64df244f3348e7901624277af9a14430c2ec651b0d0",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

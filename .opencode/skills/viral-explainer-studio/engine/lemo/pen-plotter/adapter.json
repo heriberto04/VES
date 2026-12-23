@@ -12,9 +12,10 @@
     "soft": "#b07a45"
   },
   "limitation": "Sepia topographic contours drawn progressively on graph paper, hatched ink-outline elements revealed behind a traveling red-tipped pen, registration marks. Stroke order is a left-to-right sweep per element rather than true single-path plotter toolpaths.",
-  "validatedModuleSha256": "dc686a87db04df9c539ff91fa077b4e2eefe6bc8cb18f8ec11b20b0c30ed88b8",
+  "validatedModuleSha256": "f5b31d0f930f09310c6516714628db3723e3f326d38e7b1278ea3c6d2991ca2d",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

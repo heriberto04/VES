@@ -84,7 +84,13 @@
     ctx.beginPath(); ctx.ellipse(0, 0, s * 1.02, s * .3, 0, 0, Math.PI); ctx.stroke();
     ctx.restore();
   }
-  VES.registerStyle('lemo:cel-anime-80s', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:cel-anime-80s', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     /* airbrushed dusk gradient */
     const g = ctx.createLinearGradient(0, 0, 0, h);
@@ -137,7 +143,7 @@
     const base = Math.min(st.width, st.height);
     const skyY = h * (st.vertical ? .7 : .76);
     (m.elements || []).forEach((it, i) => {
-      const phase = K.easeOut(K.stagger(t, i));
+      const phase = K.easeOut(K.stagger(rp, i));
       if (phase <= 0) return;
       const ax = 50 + (it.at[0] - 50) * (st.vertical ? .9 : 1.1);
       const size = base * (it.size || 26) / 100 * (st.vertical ? .98 : 1.22);

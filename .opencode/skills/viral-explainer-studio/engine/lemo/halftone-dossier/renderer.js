@@ -3,7 +3,13 @@
 (() => {
   const P = { paper: '#f3ead8', ink: '#1d1a16', main: '#c1272d', accent: '#1f4e79',
               soft: '#e8b64c', deep: '#33302a' };
-  VES.registerStyle('lemo:halftone-dossier', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:halftone-dossier', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     ctx.fillStyle = P.paper; ctx.fillRect(0, 0, w, h);
     /* folder tab + ruled margin */
@@ -39,7 +45,7 @@
     /* faint dot tint pooled at the exhibit floor, clear of the subjects */
     K.halftone(ctx, ex + st.u * .02, ey + eh * .8, ew - st.u * .04, eh * .17,
       'rgba(31,78,121,.16)', st.u * .018, () => st.u * .004);
-    K.elements(ctx, inner, items, P, t, { mode: 'pop', outline: P.ink, outlineWidth: .07,
+    K.elements(ctx, inner, items, P, bp, { seconds: t, mode: 'pop', outline: P.ink, outlineWidth: .07,
       labelColor: P.ink, labelHalo: '#fbf7ec' });
     /* exhibit figure number, bottom-left inside the frame */
     ctx.save(); ctx.fillStyle = P.deep;
@@ -58,7 +64,7 @@
     ctx.restore();
     K.note(ctx, st, m.note, P.deep);
     /* rubber stamp slams in late */
-    const slam = K.clamp((t - .55) / .16);
+    const slam = K.clamp((rp - .55) / .16);
     if (slam > 0) {
       ctx.save();
       /* stamp lands straddling the exhibit's bottom-right corner */

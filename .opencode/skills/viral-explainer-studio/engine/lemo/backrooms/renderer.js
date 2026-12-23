@@ -2,7 +2,13 @@
    perspective, fluorescent flicker, camcorder overlay, liminal furniture. */
 (() => {
   const P = { ink: '#4a3a14', main: '#8a6d2f', accent: '#6b5a34', soft: '#fff3b0' };
-  VES.registerStyle('lemo:backrooms', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:backrooms', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     /* slow handheld drift */
     const driftX = Math.sin(t * 1.9) * st.u * .012;
@@ -131,7 +137,7 @@
     /* liminal furniture elements with long shadows */
     const base = Math.min(st.width, st.height);
     (m.elements || []).forEach((it, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .14, .5));
+      const phase = K.easeOut(K.stagger(rp, i, .14, .5));
       if (phase <= 0) return;
       /* remap into the room: compress toward the vanishing point in
          portrait, spread in landscape; lower = nearer = larger */
@@ -177,8 +183,9 @@
     ctx.fillStyle = 'rgba(40,30,8,.92)';
     ctx.fillText('REC', w - st.mx - st.u * .06, st.titleY);
     ctx.textAlign = 'right';
-    ctx.fillText('PM 11:58', w - st.mx, st.noteY + st.u * .075);
-    ctx.fillText('SEP. 27 1996', w - st.mx, st.noteY + st.u * .115);
+    /* timestamp above the note plate: below it sat in the subtitle zone */
+    ctx.fillText('PM 11:58', w - st.mx, st.noteY - st.u * .075);
+    ctx.fillText('SEP. 27 1996', w - st.mx, st.noteY - st.u * .035);
     ctx.shadowBlur = 0;
     ctx.restore();
     ctx.save();

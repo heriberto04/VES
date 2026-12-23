@@ -13,9 +13,10 @@
     "deep": "#293241"
   },
   "limitation": "Cream held background with boomerang geometry, sun disc, numbered step circles linked by dashed arrows, stepped limited-animation entrances and ribbon-banner note. Flat procedural pictograms, no character acting.",
-  "validatedModuleSha256": "1897034d777cbbd4512016d7e60f4f7b2c1732ab4bcca46f90d177a6be40c7a0",
+  "validatedModuleSha256": "48690a8638562e6930d2755d76e12f2a2097f325ad1a42fc5aaf4022a951901f",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

@@ -13,9 +13,10 @@
     "#3c4654"
   ],
   "limitation": "Silhouette window holding a parallax landscape; warm lamps are the only colour. Photographic exposures and animal locomotion are not implemented; both layers are procedural.",
-  "validatedModuleSha256": "094724f87262cceb484fd1ebdee2d9901a0a65d871b61a696655db2a37130c27",
+  "validatedModuleSha256": "f842cfd82be4f1e283da6c0231ca52d396218d1b25c1d6bcb242a270f04a3adf",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

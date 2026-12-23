@@ -12,9 +12,10 @@
     "soft": "#fff3b0"
   },
   "limitation": "Fictional yellow-office one-point perspective with receding fluorescent panels (one flickering), wallpaper stripes, pillars, camcorder REC/timestamp overlay and subtitle-plate note. Procedural pictograms; never presented as real footage.",
-  "validatedModuleSha256": "01518a9291d672c7614313d6d7ec48b13b055d83488806a06741f93d695efcfa",
+  "validatedModuleSha256": "b009f433e99432f1116aeba66de790d0502ac61a3aaf24a232ecaef45fefefeb",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

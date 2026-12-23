@@ -2,7 +2,13 @@
    and scale bar. Scale label quotes the script. */
 (() => {
   const P = { ink: '#eef3ee', main: '#7b5ea7', accent: '#e56b9f', soft: '#3aa79c' };
-  VES.registerStyle('lemo:microscope', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:microscope', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     ctx.fillStyle = '#10151a'; ctx.fillRect(0, 0, w, h);
     K.grain(ctx, w, h, .35, 5, '200,220,220');
@@ -68,7 +74,7 @@
       }
     }
     (m.elements || []).forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .12, .45));
+      const phase = K.easeOut(K.stagger(rp, i, .12, .45));
       if (phase <= 0) return;
       const x = specLayout[i].x + Math.sin(t * 4.2 + i * 2.3) * st.u * .008;
       const y = specLayout[i].y + Math.cos(t * 3.6 + i * 1.9) * st.u * .008;
