@@ -27,8 +27,16 @@ flow, do not change its structure.
    > recomendadas, dime "todo recomendado" y empiezo:
    > 1. ¿De qué tema(s) y cuántos videos? (Si no tienes tema, te sugiero
    >    ideas que la gente está buscando.)
-   > 2. ¿Estilo visual específico o **Auto** (recomendado: yo escojo el
-   >    que mejor le va al tema)?
+   > 2. ¿Qué estilo quieres? Recomendados para este tema:
+   >    1) Brick Toy — bloques de juguete en 3D, divertido y claro
+   >       [Fast en Short (Film es solo 16:9)]
+   >    2) Crayon World 3D — mundo dibujado en crayola sobre papel
+   >       [Fast en Short (Film es solo 16:9)]
+   >    3) Data Storytelling — gráficas y números grandes, claro y
+   >       directo [Fast en Short (Film es solo 16:9)]
+   >    4) Blueprint — plano técnico azul de ingeniería
+   >       [Fast en Short (Film es solo 16:9)]
+   >    5) Auto — escoge tú el que mejor pegue
    > 3. ¿**Short vertical 9:16** (recomendado para temas rápidos) o
    >    **video largo horizontal 16:9** (para explicar con más calma)?
    > 4. ¿**Fast** (recomendado: listo en minutos) o **Film** (escenas
@@ -60,9 +68,17 @@ sourced, honestly labeled — see `research-and-trend-analysis.md`) as a
 short numbered list. Their pick is the topic answer; do not restart
 intake, and do not re-ask anything already settled.
 
-Style previews are opt-in: only if the user asks to see options, show
-three recommended styles with real rendered contact-sheet images and let
-them pick by number or name. Auto never requires a gallery step.
+**Style is always asked when the user did not name one** — with at
+least 4 recommended styles for the topic/format/mode (numbered, simple
+name, one line on how it looks / why it fits, Film-verified or
+Fast-only), plus Auto as an extra option, never as a substitute for
+the 4. `plan_intake()` returns them as `recommendedStyles` (real
+catalog slugs only); render that list in the grouped round. Long-form
+prioritizes Film-verified styles; Shorts are recommended as Fast
+because Film renders 16:9 only today. If the user already named a
+style or said Auto, never re-ask. Rendered style previews are opt-in:
+only if the user asks to see images, show the contact-sheet images
+for the recommended styles and let them pick by number or name.
 
 ## Internal engine (the user never runs or sees this)
 
@@ -160,7 +176,16 @@ it. Never claim a video is done, rendering, or queued when it is not.
 >
 > **AI:** ¡Vamos! Solo me falta esto — si te sirve lo recomendado, dime
 > "todo recomendado" y empiezo:
-> 1. ¿Estilo visual específico o **Auto** (recomendado: yo escojo)?
+> 1. ¿Qué estilo quieres? Recomendados para este tema:
+>    1) Crayon World 3D — mundo dibujado en crayola sobre papel
+>       [Fast en Short (Film es solo 16:9)]
+>    2) Watercolor Brush — acuarela suave y luminosa
+>       [Fast en Short (Film es solo 16:9)]
+>    3) Ukiyo-e — grabado japonés clásico
+>       [Fast en Short (Film es solo 16:9)]
+>    4) Data Storytelling — gráficas y números grandes, claro y directo
+>       [Fast en Short (Film es solo 16:9)]
+>    5) Auto — escoge tú el que mejor pegue
 > 2. ¿**Short vertical** (recomendado) o video largo horizontal?
 > 3. ¿**Fast** (recomendado, minutos) o **Film** (hecho a mano, mucho
 >    más tiempo y solo horizontal)?
@@ -168,10 +193,11 @@ it. Never claim a video is done, rendering, or queued when it is not.
 >    subtítulos?
 > 5. ¿Música **Auto** (recomendado), una específica, o sin música?
 >
-> **User:** Todo recomendado.
+> **User:** El 1, y todo lo demás recomendado.
 >
 > **AI:** Perfecto. Hago 1 Short vertical de "por qué el cielo es
-> azul", estilo Auto, Fast, subtítulos visibles y música Auto. Empiezo
+> azul", estilo Crayon World 3D, Fast, subtítulos visibles y música
+> Auto. Empiezo
 > ahora.
 > *(…produces, reporting stage changes…)*
 > Guion listo. Narrando… Renderizando… Revisando calidad…

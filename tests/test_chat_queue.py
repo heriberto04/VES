@@ -63,21 +63,25 @@ class IntakeTests(unittest.TestCase):
     def test_missing_topic_and_format_grouped_numbered(self):
         plan = chat_queue.plan_intake({'language': 'es'})
         self.assertFalse(plan['complete'])
-        self.assertEqual(len(plan['questions']), 2)
+        self.assertEqual(len(plan['questions']), 3)
         self.assertTrue(plan['questions'][0].startswith('1. ¿Sobre qué tema'))
         self.assertTrue(plan['questions'][1].startswith('2. ¿Formato'))
-        # Defaults are summarized, not asked about.
-        self.assertIn('style=auto', plan['summary'])
+        self.assertIn('¿Qué estilo quieres?', plan['questions'][2])
+        self.assertGreaterEqual(len(plan['recommendedStyles']), 4)
+        # Other defaults are summarized, not asked about.
+        self.assertNotIn('style=auto', plan['summary'])
         self.assertIn('captions=burned', plan['summary'])
         self.assertIn('music_bed=auto', plan['summary'])
         self.assertIn('mode=fast', plan['summary'])
 
-    def test_missing_format_only_one_question_english(self):
+    def test_missing_format_and_style_grouped_english(self):
         plan = chat_queue.plan_intake(
             {'topic': 'Why the sky is blue', 'language': 'en'})
         self.assertFalse(plan['complete'])
-        self.assertEqual(len(plan['questions']), 1)
+        self.assertEqual(len(plan['questions']), 2)
         self.assertIn('Short vertical', plan['questions'][0])
+        self.assertIn('Which style do you want?', plan['questions'][1])
+        self.assertGreaterEqual(len(plan['recommendedStyles']), 4)
         self.assertEqual(plan['normalized']['quantity'], 1)
 
     def test_complete_request_zero_questions_no_defaults(self):
@@ -94,7 +98,8 @@ class IntakeTests(unittest.TestCase):
 
     def test_defaults_quantity_is_len_topics(self):
         plan = chat_queue.plan_intake({
-            'topics': ['A', 'B', 'C'], 'format': 'short', 'language': 'es'})
+            'topics': ['A', 'B', 'C'], 'format': 'short', 'style': 'auto',
+            'language': 'es'})
         self.assertTrue(plan['complete'])
         normalized = plan['normalized']
         self.assertEqual(normalized['quantity'], 3)
@@ -106,7 +111,7 @@ class IntakeTests(unittest.TestCase):
     def test_quantity_above_topics_asks_for_missing(self):
         plan = chat_queue.plan_intake({
             'topic': 'Tides', 'format': 'short', 'quantity': 3,
-            'language': 'en'})
+            'style': 'auto', 'language': 'en'})
         self.assertFalse(plan['complete'])
         self.assertEqual(len(plan['questions']), 1)
         self.assertIn('2 missing topics', plan['questions'][0])
@@ -114,7 +119,7 @@ class IntakeTests(unittest.TestCase):
     def test_film_short_conflict_with_recommended_option(self):
         plan = chat_queue.plan_intake({
             'topic': 'Tides', 'format': 'short', 'mode': 'film',
-            'language': 'es'})
+            'style': 'auto', 'language': 'es'})
         self.assertFalse(plan['complete'])
         self.assertEqual(plan['conflicts'][0]['type'], 'film-short')
         options = plan['conflicts'][0]['options']
@@ -135,6 +140,64 @@ class IntakeTests(unittest.TestCase):
                 plan['conflicts'][0]['options'][0]['recommended'])
             self.assertEqual(
                 plan['conflicts'][0]['options'][0]['mode'], 'fast')
+
+    def test_missing_style_asks_with_four_recommended_plus_auto(self):
+        plan = chat_queue.plan_intake({
+            'topic': 'Por qué los puentes no se caen', 'format': 'short',
+            'language': 'es'})
+        self.assertFalse(plan['complete'])
+        self.assertEqual(len(plan['questions']), 1)
+        recs = plan['recommendedStyles']
+        self.assertGreaterEqual(len(recs), 4)
+        catalog = json.loads((SKILL / 'templates' / 'lemo-catalog.json')
+                             .read_text(encoding='utf-8'))
+        self.assertEqual(len(catalog), 96)
+        for rec in recs:
+            self.assertIn(rec['slug'], catalog)
+            self.assertTrue(rec['name'] and rec['reason'] and rec['mode'])
+            self.assertIn(rec['name'], plan['questions'][0])
+        self.assertIn('Auto — escoge tú', plan['questions'][0])
+        self.assertIn('brick-toy', [rec['slug'] for rec in recs])
+
+    def test_style_given_or_auto_never_asks_style(self):
+        for style in ('lemo:brick-toy', 'auto'):
+            plan = chat_queue.plan_intake({
+                'topic': 'Bridges', 'format': 'short', 'style': style,
+                'language': 'en'})
+            self.assertTrue(plan['complete'], style)
+            self.assertEqual(plan['recommendedStyles'], [])
+            self.assertNotIn('Which style', ' '.join(plan['questions']))
+
+    def test_short_recommendations_are_fast_not_film_vertical(self):
+        plan = chat_queue.plan_intake({
+            'topic': 'Un juego de niveles', 'format': 'short',
+            'language': 'es'})
+        for rec in plan['recommendedStyles']:
+            self.assertEqual(rec['mode'], 'fast')
+            self.assertIn('Film es solo 16:9', rec['modeLabel'])
+        self.assertIn('pixel-rpg',
+                      [rec['slug'] for rec in plan['recommendedStyles']])
+
+    def test_long_film_prioritizes_verified_styles(self):
+        plan = chat_queue.plan_intake({
+            'topic': 'La historia del dinero y los bancos',
+            'format': 'long', 'mode': 'film', 'language': 'es'})
+        recs = plan['recommendedStyles']
+        self.assertGreaterEqual(len(recs), 4)
+        self.assertTrue(all(rec['filmVerified'] for rec in recs))
+        self.assertTrue(all(rec['mode'] == 'film' for rec in recs))
+        self.assertIn('Film-verified', plan['questions'][0])
+
+    def test_topic_without_format_asks_format_and_style_together(self):
+        plan = chat_queue.plan_intake({
+            'topic': 'El misterio del triángulo de las Bermudas',
+            'language': 'es'})
+        self.assertFalse(plan['complete'])
+        self.assertEqual(len(plan['questions']), 2)
+        self.assertIn('¿Formato', plan['questions'][0])
+        self.assertIn('¿Qué estilo quieres?', plan['questions'][1])
+        self.assertIn('dark-documentary',
+                      [rec['slug'] for rec in plan['recommendedStyles']])
 
 
 class BatchTests(unittest.TestCase):
@@ -158,7 +221,7 @@ class BatchTests(unittest.TestCase):
 
     def test_create_batch_of_three_manifest_and_briefs(self):
         result, calls = self.make_batch(
-            {'topics': ['One', 'Two', 'Three'], 'format': 'short'},
+            {'topics': ['One', 'Two', 'Three'], 'format': 'short', 'style': 'auto'},
             waiting=('Two',))
         self.assertEqual(calls, ['One', 'Two', 'Three'])
         self.assertEqual(len(result['jobs']), 3)
@@ -173,9 +236,9 @@ class BatchTests(unittest.TestCase):
 
     def test_create_batch_records_failures_and_continues(self):
         result, _calls = self.make_batch(
-            [{'topic': 'Good', 'format': 'short'},
-             {'topic': 'Bad', 'format': 'short'},
-             {'format': 'short'}],
+            [{'topic': 'Good', 'format': 'short', 'style': 'auto'},
+             {'topic': 'Bad', 'format': 'short', 'style': 'auto'},
+             {'format': 'short', 'style': 'auto'}],
             failing=('Bad',))
         statuses = [job['status'] for job in result['jobs']]
         self.assertEqual(statuses, ['queued', 'failed', 'failed'])
@@ -184,7 +247,7 @@ class BatchTests(unittest.TestCase):
 
     def test_run_batch_sequential_events_and_output(self):
         result, _ = self.make_batch(
-            {'topics': ['One', 'Two'], 'format': 'long'})
+            {'topics': ['One', 'Two'], 'format': 'long', 'style': 'auto'})
         order, events = [], []
 
         def runner(job, update, project):
@@ -223,7 +286,7 @@ class BatchTests(unittest.TestCase):
 
     def test_run_batch_reports_waiting_needs_authoring(self):
         result, _ = self.make_batch(
-            {'topics': ['Wait', 'Go'], 'format': 'short'},
+            {'topics': ['Wait', 'Go'], 'format': 'short', 'style': 'auto'},
             waiting=('Wait',))
         events, ran = [], []
 
@@ -246,7 +309,7 @@ class BatchTests(unittest.TestCase):
 
     def test_run_batch_error_marks_failed_and_continues(self):
         result, _ = self.make_batch(
-            {'topics': ['Boom', 'Fine', 'AlsoBad'], 'format': 'short'})
+            {'topics': ['Boom', 'Fine', 'AlsoBad'], 'format': 'short', 'style': 'auto'})
         events = []
 
         def runner(job, update, project):
@@ -267,7 +330,7 @@ class BatchTests(unittest.TestCase):
         self.assertIn('--retry', failed[0]['next_step'])
 
     def test_run_batch_waiting_exception_parks_job(self):
-        result, _ = self.make_batch([{'topic': 'Park', 'format': 'short'}])
+        result, _ = self.make_batch([{'topic': 'Park', 'format': 'short', 'style': 'auto'}])
 
         def runner(job, update, project):
             raise dashboard_production.WaitingForAgent('author it')
@@ -280,7 +343,7 @@ class BatchTests(unittest.TestCase):
 
     def test_status_and_resume_no_duplicates(self):
         result, _ = self.make_batch(
-            {'topics': ['Run', 'Fail', 'Done'], 'format': 'short'})
+            {'topics': ['Run', 'Fail', 'Done'], 'format': 'short', 'style': 'auto'})
         chat_queue._update_job(self.projects, 'job-1', status='running',
                                stage='Rendering video')
         chat_queue._update_job(self.projects, 'job-2', status='failed',
@@ -358,10 +421,11 @@ class CliTests(unittest.TestCase):
         incomplete = self.cli('intake', stdin='{"language": "es"}')
         self.assertEqual(incomplete.returncode, 2)
         plan = json.loads(incomplete.stdout)
-        self.assertEqual(len(plan['questions']), 2)
+        self.assertEqual(len(plan['questions']), 3)
+        self.assertGreaterEqual(len(plan['recommendedStyles']), 4)
 
         complete = self.cli('intake', '--topic', 'Why tides happen',
-                            '--format', 'short')
+                            '--format', 'short', '--style', 'auto')
         self.assertEqual(complete.returncode, 0, complete.stderr)
         self.assertTrue(json.loads(complete.stdout)['complete'])
 

@@ -3,10 +3,12 @@
 The AI agent in chat is the only creation surface. This module:
 
 1. ``plan_intake(request)`` -- decide whether a chat request is complete.
-   Only a missing topic or format (or a real conflict) earns questions,
-   grouped and numbered; everything else falls back to recommended
-   defaults (style auto, captions burned, music auto, mode fast,
-   quantity = number of topics) and is reported in a summary.
+   A missing topic, format or style (or a real conflict) earns questions,
+   grouped and numbered. A missing style always asks, showing at least
+   four recommended styles for the topic/format/mode plus Auto as an
+   extra option; everything else falls back to recommended defaults
+   (captions burned, music auto, mode fast, quantity = number of
+   topics) and is reported in a summary.
 2. ``create_batch(projects, requests)`` -- create N jobs through
    ``agent_authoring.create_job`` (same SQLite queue + authoring briefs
    the dashboard used) and write a manifest under
@@ -78,8 +80,12 @@ _TEXT = {
                           '¿cuáles son los {missing} temas que faltan?',
         'format': '¿Formato corto vertical 9:16 (short) o largo '
                   'horizontal 16:9 (long)?',
-        'style': 'No reconozco el estilo "{style}". ¿Cuál estilo quieres, '
-                 'o lo dejo en auto (recomendado)?',
+        'style': 'No reconozco el estilo "{style}". ¿Cuál estilo quieres?',
+        'style_pick': '¿Qué estilo quieres? Recomendados para este tema:',
+        'style_auto': 'Auto — escoge tú el que mejor pegue',
+        'film_verified': 'Film-verified',
+        'fast_only': 'Fast-only',
+        'fast_short': 'Fast en Short (Film es solo 16:9)',
         'captions': 'No reconozco captions "{captions}". ¿Quemados '
                     '(burned, recomendado), seleccionables o sin captions?',
         'mode': 'No reconozco el modo "{mode}". ¿Fast (recomendado) o film?',
@@ -104,7 +110,12 @@ _TEXT = {
         'format': 'Short vertical 9:16 (short) or long horizontal 16:9 '
                   '(long)?',
         'style': 'I do not recognize the style "{style}". Which style do '
-                 'you want, or should I leave it on auto (recommended)?',
+                 'you want?',
+        'style_pick': 'Which style do you want? Recommended for this topic:',
+        'style_auto': 'Auto — you pick the best fit',
+        'film_verified': 'Film-verified',
+        'fast_only': 'Fast-only',
+        'fast_short': 'Fast for Short (Film is 16:9 only)',
         'captions': 'I do not recognize captions "{captions}". Burned '
                     '(recommended), selectable, or none?',
         'mode': 'I do not recognize the mode "{mode}". Fast (recommended) '
@@ -153,11 +164,179 @@ def _style_slug(style):
     return str(style or '').strip().lower().split(':', 1)[-1]
 
 
+# --- style recommendations --------------------------------------------------
+# Pools are slugs from templates/lemo-catalog.json (96 styles); status and
+# labels are read from the real catalog/film-engines registry at runtime so
+# a recommendation can never name a style that does not exist.
+_STYLE_POOLS = [
+    (('dinero', 'money', 'finanza', 'finance', 'negocio', 'business',
+      'precio', 'price', 'bolsa', 'stock', 'invers', 'invest', 'banco',
+      'bank', 'econom', 'mercado', 'market', 'venta', 'sales'),
+     ('dataviz', 'briefing-board', 'swiss-motion', 'news-package',
+      'dark-keynote')),
+    (('juego', 'game', 'gaming', 'videojuego', 'nivel', 'level',
+      'jugador', 'player', 'arcade'),
+     ('pixel-rpg', 'microgame', 'game-show', 'hd-2d', 'cel-anime-80s')),
+    (('misterio', 'mystery', 'secreto', 'secret', 'desaparec', 'alien',
+      'ovni', 'ufo', 'bermuda', 'fantasma', 'ghost', 'terror', 'horror',
+      'oscuro', 'dark'),
+     ('dark-documentary', 'dark-keynote', 'archive-lighttable',
+      'caption-news', 'ink-wash')),
+    (('historia', 'history', 'antiguo', 'ancient', 'siglo', 'century',
+      'guerra', 'war', 'imperio', 'empire', 'rey', 'king', 'reina',
+      'queen', 'pasado', 'past'),
+     ('ukiyoe', 'ink-wash', 'caption-news', 'archive-lighttable',
+      'news-package')),
+    (('espacio', 'space', 'luna', 'moon', 'planeta', 'planet', 'estrella',
+      'star', 'universo', 'universe', 'gravedad', 'gravity', 'orbita',
+      'orbit', 'sol ', 'solar'),
+     ('crayon-world', 'dataviz', 'blueprint', 'isometric-picture-book',
+      'paper-popup')),
+    (('mar', 'sea', 'oceano', 'ocean', 'marea', 'tide', 'rio', 'river',
+      'naturaleza', 'nature', 'animal', 'planta', 'plant', 'cielo',
+      'sky', 'clima', 'weather'),
+     ('crayon-world', 'watercolor', 'ukiyoe', 'dataviz', 'paper-popup')),
+    (('ciencia', 'science', 'fisica', 'physics', 'quimica', 'chemistry',
+      'cuerpo', 'body', 'cerebro', 'brain', 'energia', 'energy',
+      'puente', 'bridge', 'maquina', 'machine', 'funciona', 'work',
+      'tecnologia', 'technology', 'comput', 'internet', 'electric'),
+     ('dataviz', 'brick-toy', 'crayon-world', 'blueprint', 'whiteboard')),
+]
+_STYLE_FILLERS = ('crayon-world', 'brick-toy', 'dataviz', 'risograph',
+                  'whiteboard', 'swiss-motion')
+_STYLE_LOOK = {
+    'dataviz': ('gráficas y números grandes, claro y directo',
+                'big charts and numbers, clear and direct'),
+    'briefing-board': ('tablero de presentación serio y ordenado',
+                       'serious, tidy briefing board'),
+    'swiss-motion': ('diseño limpio tipo póster suizo',
+                     'clean Swiss-poster design'),
+    'news-package': ('noticiero de TV con titulares',
+                     'TV news package with headlines'),
+    'dark-keynote': ('presentación oscura y elegante',
+                     'dark, elegant keynote'),
+    'pixel-rpg': ('videojuego retro 16-bit con personajes pixel',
+                  'retro 16-bit game with pixel characters'),
+    'microgame': ('minijuegos rápidos y coloridos',
+                  'fast, colorful microgames'),
+    'game-show': ('programa de concursos con ritmo',
+                  'rhythm game-show energy'),
+    'hd-2d': ('pixel art 2.5D con profundidad',
+              '2.5D pixel art with depth'),
+    'cel-anime-80s': ('anime clásico de los 80',
+                       'classic 80s cel anime'),
+    'dark-documentary': ('documental oscuro tipo radar',
+                         'dark radar-sweep documentary'),
+    'archive-lighttable': ('fotos y documentos sobre mesa de luz',
+                           'photos and documents on a light table'),
+    'caption-news': ('documental con subtítulos gigantes',
+                     'documentary with giant captions'),
+    'ink-wash': ('tinta china aguada, elegante',
+                 'elegant ink-wash painting'),
+    'ukiyoe': ('grabado japonés clásico', 'classic Japanese woodblock'),
+    'crayon-world': ('mundo dibujado en crayola sobre papel',
+                     'crayon-drawn world on paper'),
+    'blueprint': ('plano técnico azul de ingeniería',
+                  'blue engineering blueprint'),
+    'isometric-picture-book': ('escena isométrica tipo cuento',
+                               'isometric picture-book scene'),
+    'paper-popup': ('libro pop-up de papel en 3D',
+                    '3D paper pop-up book'),
+    'watercolor': ('acuarela suave y luminosa',
+                   'soft, luminous watercolor'),
+    'brick-toy': ('bloques de juguete en 3D, divertido y claro',
+                  '3D toy bricks, fun and clear'),
+    'whiteboard': ('pizarra blanca dibujada a mano',
+                   'hand-drawn whiteboard'),
+    'risograph': ('impresión risográfica con textura',
+                  'textured risograph print'),
+}
+
+_CATALOG_CACHE = None
+
+
+def _style_registry():
+    """(catalog, film status by slug) from the real templates, cached."""
+    global _CATALOG_CACHE
+    if _CATALOG_CACHE is None:
+        templates = Path(__file__).resolve().parent.parent / 'templates'
+        try:
+            catalog = json.loads(
+                (templates / 'lemo-catalog.json').read_text(
+                    encoding='utf-8'))
+            engines = json.loads(
+                (templates / 'film-engines.json').read_text(
+                    encoding='utf-8'))['styles']
+            status = {entry['slug']: entry.get('status')
+                      for entry in engines}
+        except Exception:
+            catalog, status = {}, {}
+        _CATALOG_CACHE = (catalog, status)
+    return _CATALOG_CACHE
+
+
+def recommend_styles(topics, fmt, mode, lang='es', count=4):
+    """At least ``count`` real styles fitting topic/format/mode.
+
+    Long-form (and Film) prioritizes film-verified styles; Shorts are
+    recommended as Fast because Film renders 16:9 only today.
+    """
+    catalog, status = _style_registry()
+    haystack = ' '.join(topics).lower()
+    ordered = []
+    for keywords, pool in _STYLE_POOLS:
+        if any(keyword in haystack for keyword in keywords):
+            ordered.extend(pool)
+    ordered.extend(_STYLE_FILLERS)
+    seen, slugs = set(), []
+    for slug in ordered:
+        if slug in seen or (catalog and slug not in catalog):
+            continue
+        seen.add(slug)
+        slugs.append(slug)
+    if fmt == 'long-form' or mode == 'film':
+        slugs.sort(key=lambda slug: status.get(slug) != 'verified')
+    text = _TEXT[lang]
+    recommendations = []
+    for slug in slugs[:max(count, 4)]:
+        verified = status.get(slug) == 'verified'
+        if fmt == 'short-form':
+            mode_label = text['fast_short'] if verified \
+                else text['fast_only']
+            mode_value = 'fast'
+        elif verified:
+            mode_label = text['film_verified']
+            mode_value = 'film' if mode == 'film' else 'fast/film'
+        else:
+            mode_label = text['fast_only']
+            mode_value = 'fast'
+        look = _STYLE_LOOK.get(slug, ('', ''))
+        recommendations.append({
+            'slug': slug,
+            'name': (catalog.get(slug) or {}).get('label', slug),
+            'reason': look[0] if lang == 'es' else look[1],
+            'mode': mode_value,
+            'modeLabel': mode_label,
+            'filmVerified': verified,
+        })
+    return recommendations
+
+
+def _style_question(text, recommendations):
+    lines = [text['style_pick']]
+    for index, rec in enumerate(recommendations, 1):
+        lines.append(f"   {index}) {rec['name']} — {rec['reason']} "
+                     f"[{rec['modeLabel']}]")
+    lines.append(f"   {len(recommendations) + 1}) {text['style_auto']}")
+    return '\n'.join(lines)
+
+
 def plan_intake(request):
     """Plan one chat request: complete?, grouped questions, normalized.
 
-    Only missing topic/format (or an invalid value / film conflict)
-    produces questions. Everything else defaults and is summarized.
+    Missing topic/format/style (or an invalid value / film conflict)
+    produces questions; a missing style always asks with at least four
+    recommended styles plus Auto. Everything else defaults.
     """
     if isinstance(request, str):
         request = {'topic': request}
@@ -193,15 +372,16 @@ def plan_intake(request):
         questions.append(text['format'])
 
     style = str(request.get('style') or '').strip()
-    if not style:
-        style = 'auto'
-        defaults['style'] = style
+    style_missing = not style
+    style_invalid = False
+    if style_missing:
+        style = 'auto'  # placeholder until the user picks / says Auto
     elif style.lower() != 'auto':
         try:
             from visual_styles import resolve_style
             style = resolve_style(style)
         except Exception:
-            questions.append(text['style'].format(style=style))
+            style_invalid = True
 
     captions_raw = request.get('captions')
     if captions_raw is None:
@@ -232,6 +412,15 @@ def plan_intake(request):
         if mode is None:
             questions.append(text['mode'].format(mode=mode_raw))
             mode = 'fast'
+
+    recommended_styles = []
+    if style_missing or style_invalid:
+        recommended_styles = recommend_styles(topics, fmt, mode, lang)
+        question = _style_question(text, recommended_styles)
+        if style_invalid:
+            question = text['style'].format(
+                style=request.get('style')) + '\n' + question
+        questions.append(question)
 
     if mode == 'film' and fmt == 'short-form':
         message = text['film_short']
@@ -271,6 +460,7 @@ def plan_intake(request):
         'mode': mode,
         'quantity': quantity,
         'language': lang,
+        'recommendedStyles': recommended_styles,
         'defaults': defaults,
         'requests': [{
             'topic': topic, 'format': fmt, 'style': style,
@@ -296,6 +486,7 @@ def plan_intake(request):
     return {
         'complete': not questions,
         'questions': numbered,
+        'recommendedStyles': recommended_styles,
         'conflicts': conflicts,
         'normalized': normalized,
         'summary': summary,

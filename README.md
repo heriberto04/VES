@@ -151,9 +151,13 @@ so in the summary if that matters for your video.
 
 The agent asks only what changes the result — for example where the video
 will be published (vertical Short or widescreen long-form), roughly how
-long, what style or mood, Fast or Film, captions on or off, and whether
-you have real photos, footage or data it should use. If you don't care,
-say so and it picks a sensible default. Then it shows a short summary
+long, Fast or Film, captions on or off, and whether you have real
+photos, footage or data it should use. **If you didn't name a style, it
+always asks, showing at least 4 recommended styles for your topic** —
+numbered, with a one-line description of how each looks and whether it
+is Film-verified or Fast-only — plus an Auto option if you'd rather it
+choose. For everything else, if you don't care, say so and it picks a
+sensible default. Then it shows a short summary
 (topic, format, style, mode, captions, voice, sound) and starts authoring
 as soon as you approve it. You never copy instructions between tools and
 nothing waits silently: the agent reports authoring, narration, rendering
