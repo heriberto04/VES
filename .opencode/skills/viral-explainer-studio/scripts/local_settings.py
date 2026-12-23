@@ -57,5 +57,16 @@ def browser_executable(explicit=None):
                     candidate = Path(root)/relative
                     if candidate.is_file():
                         return str(candidate)
+    # Playwright's bundled headless shell lacks WebCodecs/VideoEncoder;
+    # prefer a full Chromium build from its cache when present.
+    cache = Path.home() / '.cache' / 'ms-playwright'
+    if cache.is_dir():
+        for folder in sorted(cache.glob('chromium-*'), reverse=True):
+            for relative in ('chrome-linux64/chrome', 'chrome-linux/chrome',
+                             'chrome-win/chrome.exe',
+                             'chrome-mac/Chromium.app/Contents/MacOS/Chromium'):
+                candidate = folder / relative
+                if candidate.is_file():
+                    return str(candidate)
     # No override or system browser: let Playwright use its own bundled browser.
     return None

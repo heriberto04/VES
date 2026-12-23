@@ -270,7 +270,7 @@ def main():
     parser.add_argument('--quality',choices=['preview','production'],default='production')
     parser.add_argument('--director',choices=['off','deterministic'],default='deterministic')
     parser.add_argument('--encoder',choices=['auto','libx264','h264_nvenc'],default='auto')
-    parser.add_argument('--capture',choices=['pipe','png'],default='pipe')
+    parser.add_argument('--capture',choices=['auto','pipe','png','webcodecs'],default='auto')
     parser.add_argument('--profile',choices=['quality','balanced','fast'],default='balanced')
     parser.add_argument('--alignment-json',default=None)
     parser.add_argument('--align-model',type=Path,help='Generate word timing with an existing local faster-whisper model')
@@ -420,7 +420,7 @@ def main():
         if (project/'reports'/f'render-{args.format}-{args.quality}.json').exists():
             raise SystemExit('Existing render report found; refusing to overwrite it')
         renderargs=['--project',project,'--format',args.format,'--quality',args.quality,
-                    '--encoder',args.encoder,'--capture',args.capture,'--profile',args.profile]
+                    '--encoder',args.encoder,'--capture',args.capture,'--profile',args.profile,'--workers','0']
         if args.burn_subtitles:
             renderargs+=['--burn-subtitles']
         if args.subtitle_mode:

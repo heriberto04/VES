@@ -11,8 +11,8 @@ parser.add_argument('--quality', choices=['preview','production'], default='prev
 parser.add_argument('--scene', default=None)
 parser.add_argument('--max-seconds', type=float, default=None)
 parser.add_argument('--browser-executable', default=None)
-parser.add_argument('--capture', choices=['pipe','png'], default='pipe', help='pipe=stream JPEG frames to ffmpeg stdin (fast); png=save PNG frames then encode (fallback)')
-parser.add_argument('--encoder', choices=['auto','libx264','h264_nvenc'], default='auto')
+parser.add_argument('--capture', choices=['auto','pipe','png','webcodecs'], default='auto', help='auto=WebCodecs hardware encode in page, fallback JPEG pipe; pipe=JPEG to ffmpeg; png=frames on disk')
+parser.add_argument('--encoder', choices=['auto','libx264','h264_nvenc','h264_qsv','h264_amf','h264_videotoolbox'], default='auto')
 parser.add_argument('--jpeg-quality', type=int, default=92, help='JPEG quality for pipe capture (1-95)')
 parser.add_argument('--jpeg-source', choices=['canvas','screenshot'], default='canvas')
 parser.add_argument('--profile', choices=['quality','balanced','fast'], default='balanced')
@@ -26,13 +26,19 @@ parser.add_argument('--caption-font', choices=caption_fonts.choices(), default='
 parser.add_argument('--overwrite',action='store_true',help='Explicitly replace this render output and report')
 parser.add_argument('--transition-mode',choices=['crossfade','scene'],default='crossfade',
                     help='Blend adjacent scenes, or use each scene transition without overlap')
+parser.add_argument('--workers',type=int,default=0,help='Parallel chunk workers; 0=auto by cores/RAM, 1=single process')
+parser.add_argument('--segment-start-frame',type=int,default=None,help=argparse.SUPPRESS)
+parser.add_argument('--segment-end-frame',type=int,default=None,help=argparse.SUPPRESS)
+parser.add_argument('--segment-out',default=None,help=argparse.SUPPRESS)
 args = parser.parse_args()
 if args.burn_subtitles and args.subtitle_mode not in (None,'burned'):
     parser.error('--burn-subtitles conflicts with the requested subtitle mode')
 if args.subtitle_mode is not None:
     args.burn_subtitles = args.subtitle_mode == 'burned'
 subtitle_mode = args.subtitle_mode or ('burned' if args.burn_subtitles else 'selectable')
-if args.save_jpeg_stream and args.capture != 'pipe':
+if args.save_jpeg_stream and args.capture not in ('pipe','auto'):
+    parser.error('--save-jpeg-stream requires --capture pipe')
+if False:
     parser.error('--save-jpeg-stream requires --capture pipe')
 if args.burn_subtitles and args.scene:
     parser.error('--burn-subtitles is not supported for isolated scenes')
@@ -47,7 +53,8 @@ guard_silent=proj/'production'/f'video.{args.format}.{args.quality}{guard_suffix
 guard_final=proj/'output'/f"final-{args.format}{'-preview' if args.quality!='production' else ''}{guard_suffix}.mp4"
 guard_report=proj/'reports'/f'render-{args.format}-{args.quality}{guard_suffix}.json'
 fallback=bool(os.environ.get('_VES_RENDER_CHILD') and os.environ.get('_VES_RENDER_FALLBACK'))
-if not args.overwrite:
+segment_mode = args.segment_out is not None
+if not args.overwrite and not segment_mode:
     protected=[guard_final,guard_report]+([] if fallback else [guard_silent])
     if args.quality=='production' and not safe_scene:
         # A finished export renamed to its SEO slug is still the one
@@ -64,7 +71,7 @@ if not args.overwrite:
 # available for the entire render. Re-run from the beginning on a real encoder
 # failure; an in-flight JPEG pipe cannot be resumed safely.
 wants_nvenc = args.encoder == 'h264_nvenc' or (args.encoder == 'auto' and os.environ.get('VES_USE_NVENC') == '1')
-if wants_nvenc and not os.environ.get('_VES_RENDER_CHILD') and not args.save_jpeg_stream:
+if wants_nvenc and args.workers == 1 and not segment_mode and not os.environ.get('_VES_RENDER_CHILD') and not args.save_jpeg_stream:
     child_env = os.environ.copy()
     child_env['_VES_RENDER_CHILD'] = '1'
     command = [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]]
@@ -134,6 +141,92 @@ if args.quality=='preview':
     else: RW,RH=1280,720
 else:
     RW,RH=W,H
+
+# --- turbo parallel parent: chunk workers -> concat -> assembly once ---
+if not segment_mode and not args.scene and args.capture == 'pipe' and args.workers != 1:
+    import turbo as _turbo
+    _total = int(round(sum(float(sc.get('durationSec',0)) for sc in scenes) * FPS))
+    _det = _turbo.detect_encoders(profile=args.profile) if args.encoder == 'auto' else None
+    _vcodec = _det['recommended'] if _det else args.encoder
+    _workers = args.workers if args.workers > 0 else _turbo.auto_workers(gpu=_vcodec != 'libx264')
+    if _workers > 1 and _total >= FPS * 8:
+        _t0 = time.perf_counter()
+        _bounds, _acc = [], 0.0
+        for sc in scenes:
+            _acc += float(sc.get('durationSec',0)); _bounds.append(int(round(_acc * FPS)))
+        _chunks = _turbo.plan_chunks(_total, FPS, _workers, scene_boundaries_frames=_bounds, min_chunk_sec=5.0)
+        _segdir = Path(tempfile.mkdtemp(prefix='ves-turbo-', dir=str(proj/'production')))
+        _base = [sys.executable, str(Path(__file__).resolve()), '--project', str(proj),
+                 '--format', args.format, '--quality', args.quality, '--capture', 'pipe',
+                 '--jpeg-quality', str(args.jpeg_quality), '--jpeg-source', args.jpeg_source,
+                 '--profile', args.profile, '--caption-font', args.caption_font,
+                 '--transition-mode', args.transition_mode, '--workers', '1', '--overwrite']
+        if args.burn_subtitles: _base.append('--burn-subtitles')
+        if args.subtitle_mode: _base += ['--subtitle-mode', args.subtitle_mode]
+        if args.max_seconds: _base += ['--max-seconds', str(args.max_seconds)]
+        if args.browser_executable: _base += ['--browser-executable', args.browser_executable]
+        def _run_chunk(chunk):
+            out = _segdir / f"seg-{chunk['index']:04d}.mp4"
+            enc = _vcodec
+            if chunk.get('attempt', 1) > 1 and enc != 'libx264':
+                enc = 'libx264'  # chunk-level fallback, same codec/res/fps for concat
+            cmd = [*_base, '--encoder', enc,
+                   '--segment-start-frame', str(chunk['start_frame']),
+                   '--segment-end-frame', str(chunk['end_frame']),
+                   '--segment-out', str(out)]
+            env = {**os.environ, '_VES_RENDER_CHILD': '1'}
+            r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', env=env)
+            if r.returncode or not out.is_file():
+                raise RuntimeError(f"chunk {chunk['index']} frames {chunk['start_frame']}-{chunk['end_frame']}: "
+                                   + (r.stderr or r.stdout)[-500:])
+            return str(out)
+        _queue = _turbo.ChunkQueue(_chunks, max_retries=2,
+            on_progress=lambda pr: _turbo.emit_progress(pr, workers=_workers, encoder=_vcodec))
+        _result = _queue.run(_run_chunk, workers=_workers)
+        _segments = [_result['results'][c['index']] for c in _chunks]
+        _silent = proj/'production'/f'video.{args.format}.{args.quality}.silent.mp4'
+        _silent.parent.mkdir(parents=True, exist_ok=True)
+        _turbo.concat_segments(_segments, _silent)
+        _render_seconds = time.perf_counter() - _t0
+        # assembly once: audio + selectable subtitles, video copy
+        _narr = proj/'production'/'narration'/'narration-master.wav'
+        _subs = proj/'production'/'subtitles'/f'subtitles.{args.format}.srt'
+        _final = proj/'output'/f"{'final-long-form' if args.format=='long-form' else 'final-short-form'}{'-preview' if args.quality!='production' else ''}.mp4"
+        _final.parent.mkdir(parents=True, exist_ok=True)
+        _cmd = ['ffmpeg','-y','-i',str(_silent)]; _next = 1
+        if _narr.exists(): _cmd += ['-i',str(_narr)]; _ai = _next; _next += 1
+        _embed = _subs.exists() and subtitle_mode != 'none'
+        if _embed: _cmd += ['-i',str(_subs)]; _si = _next; _next += 1
+        _cmd += ['-map','0:v:0','-c:v','copy']
+        if _narr.exists(): _cmd += ['-map',f'{_ai}:a:0','-c:a','aac','-b:a','192k']
+        if _embed: _cmd += ['-map',f'{_si}:s:0','-c:s','mov_text','-metadata:s:s:0','language=eng']
+        _cmd += ['-t',str(_total/FPS),'-movflags','+faststart',str(_final)]
+        _r = subprocess.run(_cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+        if _r.returncode: print(_r.stderr[-2000:], file=sys.stderr); sys.exit(_r.returncode)
+        shutil.rmtree(_segdir, ignore_errors=True)
+        _hash = digest_file(_final)
+        _cf, _ = (caption_fonts.resolve(args.caption_font, scenes) if args.burn_subtitles else ({}, None))
+        _report = {'project':str(proj),'format':args.format,'quality':args.quality,'width':W,'height':H,
+            'renderWidth':RW,'renderHeight':RH,'fps':FPS,'frames':_total,'scenes':[],
+            'silentVideo':str(_silent),'finalVideo':str(_final),'finalSha256':_hash,
+            'sourceSha256':source_hashes,'completeTimeline':not args.max_seconds,
+            'narrationUsed':_narr.exists(),'subtitleMode':subtitle_mode,
+            'subtitlesEmbedded':bool(_embed),'subtitlesBurned':args.burn_subtitles,
+            'captionFont':args.caption_font,'captionFontsByStyle':_cf,
+            'transitionMode':args.transition_mode,'transitionVersion':'crossfade-separated-labels-v1',
+            'transitionSeconds':.5,'encoder':_vcodec,'requestedEncoder':args.encoder,
+            'encoderFallbackReason':None,'capture':'pipe','jpegQuality':int(args.jpeg_quality),
+            'renderSeconds':round(_render_seconds,3),'renderFps':round(_total/max(.001,_render_seconds),3),
+            'avgFrameMs':round(_render_seconds*1000/max(1,_total),3),
+            'totalSeconds':round(time.perf_counter()-_t0,3),'durationSec':_total/FPS,
+            'performanceProfile':args.profile,'turbo':{'workers':_workers,'chunks':len(_chunks),
+            'chunkFrames':[c['frames'] for c in _chunks],'concat':'copy'}}
+        _rep = proj/'reports'/f'render-{args.format}-{args.quality}.json'
+        _rep.parent.mkdir(parents=True, exist_ok=True)
+        json.dump(_report, open(_rep,'w',encoding='utf-8'), indent=2)
+        print(json.dumps({'ok':True,'final':str(_final),'frames':_total,'durationSec':_total/FPS,
+                          'workers':_workers,'chunks':len(_chunks),'renderSeconds':round(_render_seconds,3)}, indent=2))
+        sys.exit(0)
 
 engine_dir = Path(__file__).resolve().parents[1]/'engine'/'src'/'renderer'
 template = (engine_dir/'template.html').read_text(encoding='utf-8-sig')
@@ -213,8 +306,17 @@ scene_reports=[]
 render_t0=time.perf_counter()
 
 # -- encoder selection (probe once) --
-requested = 'h264_nvenc' if args.encoder == 'auto' and os.environ.get('VES_USE_NVENC','0')=='1' else args.encoder
-vcodec, vopts, encoder_fallback_reason = select_encoder(requested, args.quality)
+import turbo as _turbo
+if args.encoder == 'auto':
+    _det = _turbo.detect_encoders(profile=args.profile)
+    vcodec, vopts = _det['recommended'], list(_det['options'])
+    encoder_fallback_reason = None if vcodec != 'libx264' else 'no hardware encoder passed its probe; libx264'
+else:
+    vcodec = args.encoder
+    vopts = _turbo.encoder_options(vcodec, args.profile)
+    encoder_fallback_reason = None
+if segment_mode:
+    vopts = [*vopts, '-g', '100000', '-bf', '0', '-sc_threshold', '0'] + (['-threads','2'] if vcodec=='libx264' else [])
 used_encoder=vcodec
 
 # -- optional direct pipe to ffmpeg (no per-frame files) --
@@ -223,7 +325,6 @@ pipe_path=None
 pipe_started=None
 pipe_finished=None
 jpeg_archive = open(args.save_jpeg_stream, 'xb') if args.save_jpeg_stream else None
-vopts = apply_profile(vcodec, vopts, args.profile)
 phase = dict(browserSetup=0., sceneSetup=0., frameCaptureTransfer=0., pipeWrite=0., assembly=0.)
 canvas_seconds = 0.
 jpeg_seconds = 0.
@@ -249,16 +350,53 @@ def sample_resources():
         except psutil.Error:
             continue
     peak_sampled_rss = max(peak_sampled_rss, total)
-def open_pipe():
-    global pipe_proc, pipe_path, pipe_started
-    pipe_path = proj/'production'/f'video.{args.format}.{args.quality}{scene_suffix}.silent.mp4'
+stream_server=None
+stream_sink={'pipe':None}
+def start_page_server():
+    # Loopback HTTP origin is a secure context: WebCodecs/VideoEncoder
+    # exists there, unlike about:blank from set_content. Also receives
+    # encoded chunks POSTed by the page. Local only, no external network.
+    global stream_server
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import threading
+    page_html=template.encode('utf-8')
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self,*a): pass
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header('Content-Type','text/html; charset=utf-8')
+            self.send_header('Content-Length',str(len(page_html)))
+            self.end_headers(); self.wfile.write(page_html)
+        def do_POST(self):
+            body=self.rfile.read(int(self.headers.get('Content-Length',0)))
+            sink=stream_sink['pipe']
+            if sink: sink.write(body); sink.flush()
+            self.send_response(204); self.end_headers()
+    stream_server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+    threading.Thread(target=stream_server.serve_forever,daemon=True).start()
+    return stream_server.server_address[1]
+def open_pipe(webcodecs=False):
+    global pipe_proc, pipe_path, pipe_started, stream_server
+    pipe_path = Path(args.segment_out) if segment_mode else proj/'production'/f'video.{args.format}.{args.quality}{scene_suffix}.silent.mp4'
     pipe_path.parent.mkdir(parents=True, exist_ok=True)
-    cmd=['ffmpeg','-y','-loglevel','error',
-         '-f','image2pipe','-framerate',str(FPS),'-c:v','mjpeg','-i','-',
-         '-vf',f'scale={RW}:{RH}:flags=lanczos','-c:v',vcodec,*vopts,
-         '-pix_fmt','yuv420p','-movflags','+faststart',str(pipe_path)]
+    if webcodecs:
+        # Annex-B H.264 from the page encoder; remux copy, CFR timestamps
+        # rewritten exactly (raw parser pts collapse on long streams).
+        cmd=['ffmpeg','-y','-loglevel','error','-f','h264','-i','-',
+             '-bsf:v',f'h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1,'
+                      f'setts=ts=N/({FPS}*TB):duration=1/({FPS}*TB)',
+             '-c:v','copy','-video_track_timescale',str(FPS*1000),
+             '-movflags','+faststart',str(pipe_path)]
+    else:
+        cmd=['ffmpeg','-y','-loglevel','error',
+             '-f','image2pipe','-framerate',str(FPS),'-c:v','mjpeg','-i','-',
+             '-c:v',vcodec,*vopts,
+             '-pix_fmt','yuv420p','-movflags','+faststart',str(pipe_path)]
     pipe_started=time.perf_counter()
     pipe_proc=subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    if webcodecs:
+        stream_sink['pipe']=pipe_proc.stdin
+        return stream_server.server_address[1] if stream_server else None
 
 def close_pipe():
     global pipe_finished
@@ -275,8 +413,10 @@ with sync_playwright() as p:
     exe = browser_executable(args.browser_executable)
     launch_args=["--force-color-profile=srgb","--font-render-hinting=none","--allow-file-access-from-files"]
     browser = p.chromium.launch(executable_path=exe, headless=True, args=launch_args) if exe else p.chromium.launch(headless=True, args=launch_args)
+    # Not offline=True: that blocks even loopback. The route guard below
+    # aborts every non-loopback request when adapters are loaded.
     context = browser.new_context(viewport={'width':RW,'height':RH}, device_scale_factor=1,
-                                  **({'offline':True,'service_workers':'block'} if loaded_adapters else {}))
+                                  service_workers='block')
     browser_gpu = {}
     try:
         system_gpu = browser.new_browser_cdp_session().send('SystemInfo.getInfo')['gpu']
@@ -287,10 +427,11 @@ with sync_playwright() as p:
         pass  # CDP feature reporting is optional for render correctness.
     page = context.new_page()
     if loaded_adapters:
-        page.route('**/*', lambda route: route.abort())
+        page.route('**/*', lambda route: route.continue_() if route.request.url.startswith('http://127.0.0.1:') else route.abort())
     page_errors=[]
     page.on('pageerror',lambda error: page_errors.append(str(error)))
-    page.set_content(template, wait_until='load')
+    _page_port=start_page_server()
+    page.goto(f'http://127.0.0.1:{_page_port}/', wait_until='load')
     page.evaluate("cfg => { window.__CFG__ = cfg; }", {'width':RW,'height':RH,'fps':FPS,'burnSubtitles':args.burn_subtitles,
                    'subtitleMode':subtitle_mode,'suppressCaptions':args.subtitle_mode in ('none','selectable'),
                    'showSceneCaption':args.subtitle_mode is None and not args.burn_subtitles,
@@ -326,11 +467,52 @@ with sync_playwright() as p:
             if issues:
                 raise SystemExit(f"Invalid vector scene {scene.get('id')}: {issues[0]['message']}")
 
-    use_pipe = (args.capture == 'pipe')
-    if use_pipe:
+    use_pipe = args.capture in ('pipe','auto','webcodecs')
+    use_webcodecs = False
+    if use_pipe and args.capture in ('auto','webcodecs') and args.jpeg_source == 'canvas' and not jpeg_archive:
+        _bitrate = 20000000 if args.quality=='production' else 12000000
+        _setup = page.evaluate("""async cfg => {
+          if (typeof VideoEncoder === 'undefined') return 'no VideoEncoder';
+          for (const hw of ['prefer-hardware','no-preference','prefer-software']) {
+            const conf = {codec:'avc1.64002A', width:cfg.w, height:cfg.h,
+              bitrate:cfg.bitrate, framerate:cfg.fps, latencyMode:'quality',
+              hardwareAcceleration:hw, avc:{format:'annexb'}};
+            try {
+              const sup = await VideoEncoder.isConfigSupported(conf);
+              if (!sup.supported) continue;
+              window.__VES_ENC_CFG__ = conf; window.__VES_ENC_HW__ = hw;
+              return 'ok:' + hw;
+            } catch(e) {}
+          }
+          return 'unsupported';
+        }""", {'w':RW,'h':RH,'fps':FPS,'bitrate':_bitrate})
+        if str(_setup).startswith('ok:'):
+            _port = open_pipe(webcodecs=True)
+            page.evaluate("""port => {
+              window.__VES_POSTS__ = []; window.__VES_POST_BYTES__ = 0;
+              window.__VES_ENC_ERR__ = null;
+              window.__VES_ENC__ = new VideoEncoder({
+                output: chunk => {
+                  const buf = new ArrayBuffer(chunk.byteLength);
+                  chunk.copyTo(buf);
+                  window.__VES_POST_BYTES__ += buf.byteLength;
+                  const pr = fetch(`http://127.0.0.1:${port}/stream`,
+                    {method:'POST', body:buf}).then(() => {
+                      window.__VES_POST_BYTES__ -= buf.byteLength; });
+                  window.__VES_POSTS__.push(pr);
+                },
+                error: e => { window.__VES_ENC_ERR__ = String(e); }});
+              window.__VES_ENC__.configure(window.__VES_ENC_CFG__);
+            }""", _port)
+            use_webcodecs = True
+            print(f'VES_CAPTURE webcodecs {_setup}', flush=True)
+        elif args.capture == 'webcodecs':
+            raise SystemExit('WebCodecs AVC encoder unavailable: ' + str(_setup))
+    if use_pipe and not use_webcodecs:
         open_pipe()
     phase['browserSetup'] = time.perf_counter() - setup_start
     elapsed_duration = 0.0
+    emitted_index = 0
     subtitle_index = 0
     previous_payload=None
     active_asset=None
@@ -384,6 +566,9 @@ with sync_playwright() as p:
         scene_first_frame=frame_index
         phase['sceneSetup'] += time.perf_counter() - scene_start_wall
         for fi in range(frames):
+            if segment_mode and not (args.segment_start_frame <= frame_index < args.segment_end_frame):
+                frame_index += 1
+                continue
             t = fi/FPS
             caption = ''
             if args.burn_subtitles:
@@ -402,10 +587,40 @@ with sync_playwright() as p:
             elif asset and key != active_asset:
                 evidence = [base64.b64encode(asset['path'].read_bytes()).decode('ascii'),asset['mime'],asset['credit'],False]
                 active_asset = key
-            quality = args.jpeg_quality / 100 if use_pipe and args.jpeg_source == 'canvas' else None
+            quality = args.jpeg_quality / 100 if use_pipe and not use_webcodecs and args.jpeg_source == 'canvas' else None
             sample_layout = fi in (frames//5, frames//2, 4*frames//5)
             frame = [t, caption, quality, evidence, sample_layout]
-            if use_pipe:
+            if use_webcodecs:
+                draw_ms, enc_ms = page.evaluate("""async ([t, caption, evidence, measure, idx, fps, keyEvery]) => {
+                  if (evidence) {
+                    const [bytes, mime, credit, moving] = evidence;
+                    const element = new Image();
+                    element.src = `data:${mime};base64,${bytes}`;
+                    await element.decode();
+                    window.__VES_EVIDENCE__ = {element, credit, moving};
+                  }
+                  const started = performance.now();
+                  window.__VES_CAPTION__ = caption;
+                  window.__VES_MEASURE_ADAPTER__ = measure;
+                  window.__renderFrame(t);
+                  const drawn = performance.now();
+                  const frame = new VideoFrame(document.querySelector('#c'),
+                    {timestamp: Math.round(idx * 1000000 / fps),
+                     duration: Math.round(1000000 / fps)});
+                  window.__VES_ENC__.encode(frame, {keyFrame: idx % keyEvery === 0});
+                  frame.close();
+                  while (window.__VES_ENC__.encodeQueueSize > 4 ||
+                         window.__VES_POST_BYTES__ > 8388608)
+                    await new Promise(r => setTimeout(r, 2));
+                  if (window.__VES_ENC_ERR__) throw new Error(window.__VES_ENC_ERR__);
+                  return [drawn - started, performance.now() - drawn];
+                }""", [t, caption, evidence, sample_layout, emitted_index, FPS,
+                        100000 if segment_mode else FPS * 5])
+                canvas_seconds += draw_ms/1000
+                jpeg_seconds += enc_ms/1000
+                emitted_index += 1
+                phase['frameCaptureTransfer'] += time.perf_counter() - capture_start
+            elif use_pipe:
                 if args.jpeg_source == 'canvas':
                     encoded, draw_ms, jpeg_ms = page.evaluate(render_frame, frame)
                     canvas_seconds += draw_ms/1000
@@ -447,6 +662,12 @@ with sync_playwright() as p:
         if os.environ.get('VES_DASHBOARD_PROGRESS') == '1':
             print(f'VES_RENDER_SCENE {si+1}/{len(scenes)}',flush=True)
         previous_payload=scene_payload
+    if use_webcodecs:
+        page.evaluate("""async () => {
+          await window.__VES_ENC__.flush();
+          await Promise.all(window.__VES_POSTS__);
+          if (window.__VES_ENC_ERR__) throw new Error(window.__VES_ENC_ERR__);
+        }""")
     illustration_cache=page.evaluate('() => window.VES.illustrationPlates?.stats() || null')
     sample_resources()
     context.close(); browser.close()
@@ -463,13 +684,17 @@ if pipe_proc:
 else:
     silent = proj/'production'/f'video.{args.format}.{args.quality}{scene_suffix}.silent.mp4'
     silent.parent.mkdir(parents=True, exist_ok=True)
-    cmd=['ffmpeg','-y','-framerate',str(FPS),'-i',str(frames_dir/'frame_%06d.png'),'-vf',f'scale={RW}:{RH}:flags=lanczos','-c:v',vcodec,*vopts,'-pix_fmt','yuv420p','-movflags','+faststart',str(silent)]
+    cmd=['ffmpeg','-y','-framerate',str(FPS),'-i',str(frames_dir/'frame_%06d.png'),'-c:v',vcodec,*vopts,'-pix_fmt','yuv420p','-movflags','+faststart',str(silent)]
     enc_t0=time.perf_counter()
     r=subprocess.run(cmd,capture_output=True,text=True,encoding='utf-8',errors='replace')
     encode_seconds = round(time.perf_counter()-enc_t0,3)
     if r.returncode!=0:
         print(r.stderr[-2000:], file=sys.stderr); sys.exit(r.returncode)
     render_seconds = time.perf_counter() - render_t0
+if segment_mode:
+    print(json.dumps({'ok':True,'segment':str(silent),'frames':args.segment_end_frame-args.segment_start_frame,
+                      'encoder':used_encoder,'renderSeconds':round(render_seconds,3)}))
+    sys.exit(0)
 narr = proj/'production'/'narration'/'narration-master.wav'
 subtitles = proj/'production'/'subtitles'/f'subtitles.{args.format}.srt'
 final = proj/'output'/f"{'final-long-form' if args.format=='long-form' else 'final-short-form'}{'-preview' if args.quality!='production' else ''}{scene_suffix}.mp4"
@@ -515,7 +740,7 @@ if final_hash is None:
     with open(final,'rb') as f:
         for chunk in iter(lambda:f.read(1024*1024),b''): digest.update(chunk)
     final_hash=digest.hexdigest()
-report={'project':str(proj),'format':args.format,'quality':args.quality,'width':W,'height':H,'renderWidth':RW,'renderHeight':RH,'fps':FPS,'frames':frame_index,'scenes':scene_reports,'silentVideo':str(silent),'finalVideo':str(final),'finalSha256':final_hash,'sourceSha256':source_hashes,'completeTimeline':not args.scene and not args.max_seconds,'narrationUsed':narr.exists(),'subtitleMode':subtitle_mode,'subtitlesEmbedded':bool(embed_subtitles),'subtitlesBurned':args.burn_subtitles,'captionFont':args.caption_font,'captionFontsByStyle':caption_fonts_by_style,'transitionMode':args.transition_mode,'transitionVersion':'crossfade-separated-labels-v1' if args.transition_mode=='crossfade' else None,'transitionSeconds':.5 if args.transition_mode=='crossfade' else None,'encoder':used_encoder,'requestedEncoder':os.environ.get('_VES_ORIGINAL_ENCODER',args.encoder),'encoderFallbackReason':os.environ.get('_VES_ENCODER_FALLBACK_REASON') or encoder_fallback_reason,'capture':args.capture,'jpegQuality':(int(args.jpeg_quality) if args.capture=='pipe' else None),'renderSeconds':round(render_seconds,3),'renderFps': round((frame_index/max(0.001,render_seconds)),3), 'avgFrameMs': round((render_seconds*1000/max(1,frame_index)),3), 'encodeSeconds':encode_seconds if not pipe_proc else None, 'encoderDrainSeconds':encode_seconds if pipe_proc else None, 'totalSeconds':round(time.perf_counter()-render_t0,3), 'finalSizeBytes': (final.stat().st_size if final.exists() else None), 'tempFramesBytes': temp_frames_bytes, 'framesKept': bool(args.keep_frames and frames_dir.exists()), 'framesPath':str(frames_dir) if args.keep_frames else None}
+report={'project':str(proj),'format':args.format,'quality':args.quality,'width':W,'height':H,'renderWidth':RW,'renderHeight':RH,'fps':FPS,'frames':frame_index,'scenes':scene_reports,'silentVideo':str(silent),'finalVideo':str(final),'finalSha256':final_hash,'sourceSha256':source_hashes,'completeTimeline':not args.scene and not args.max_seconds,'narrationUsed':narr.exists(),'subtitleMode':subtitle_mode,'subtitlesEmbedded':bool(embed_subtitles),'subtitlesBurned':args.burn_subtitles,'captionFont':args.caption_font,'captionFontsByStyle':caption_fonts_by_style,'transitionMode':args.transition_mode,'transitionVersion':'crossfade-separated-labels-v1' if args.transition_mode=='crossfade' else None,'transitionSeconds':.5 if args.transition_mode=='crossfade' else None,'encoder':used_encoder,'requestedEncoder':os.environ.get('_VES_ORIGINAL_ENCODER',args.encoder),'encoderFallbackReason':os.environ.get('_VES_ENCODER_FALLBACK_REASON') or encoder_fallback_reason,'capture':'webcodecs' if use_webcodecs else args.capture,'jpegQuality':(int(args.jpeg_quality) if args.capture=='pipe' else None),'renderSeconds':round(render_seconds,3),'renderFps': round((frame_index/max(0.001,render_seconds)),3), 'avgFrameMs': round((render_seconds*1000/max(1,frame_index)),3), 'encodeSeconds':encode_seconds if not pipe_proc else None, 'encoderDrainSeconds':encode_seconds if pipe_proc else None, 'totalSeconds':round(time.perf_counter()-render_t0,3), 'finalSizeBytes': (final.stat().st_size if final.exists() else None), 'tempFramesBytes': temp_frames_bytes, 'framesKept': bool(args.keep_frames and frames_dir.exists()), 'framesPath':str(frames_dir) if args.keep_frames else None}
 if loaded_adapters:
     report['styleAdapters'] = loaded_adapters
     report['styleBackends'] = adapter_contexts
