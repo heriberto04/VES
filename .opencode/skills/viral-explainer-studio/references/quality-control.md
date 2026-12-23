@@ -1,6 +1,16 @@
 # Quality Control
 Automated checks: ffprobe metadata (resolution/fps/duration/codec), black/freeze/silence detection, subtitle coverage/timing, narration manifest voice/language, scene/timeline schema, file existence. Produce quality-report.json with pass/fail/warn, severity, evidence, fix. Bounded correction loop (max passes from config). Never declare complete on critical fails.
 
+Semantic-components check (before render, in job validation): every real
+part named in a beat's narration, English or Spanish, must be drawn and
+labelled in `styleScene.components[]` (`{id, label, kind, x, y, scale,
+layer, highlight}`; see references/semantic-scene-planning.md). Missing or
+malformed components, generic symbol kinds, and a central generic symbol
+standing in for undrawn parts block validation; a generic central symbol
+beside valid components warns. In frame review, confirm each labelled part
+is actually visible and readable — the structural check cannot see the
+render.
+
 Use `scripts/visual_review.py --project <path> --format <format>` after the
 render. It collects encoded frames at 15%, 50%, and 85% of each scene, compares
 sampled pixel change, and flags repeated visual structures and sampled caption

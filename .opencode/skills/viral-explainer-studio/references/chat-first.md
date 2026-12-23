@@ -80,6 +80,103 @@ style or said Auto, never re-ask. Rendered style previews are opt-in:
 only if the user asks to see images, show the contact-sheet images
 for the recommended styles and let them pick by number or name.
 
+## Technical topics: honest component capability, before any project
+
+When the topic needs its parts shown — how a mouse, motor or circuit
+works inside, anything asking for piezas/componentes/teardown/cutaway —
+intake checks semantic component capability first (`plan_intake()`
+returns it as `semanticCapability`) and recommends the component
+styles first, ordered by format:
+
+- **Long 16:9:** Exploded Teardown (`teardown`) → Line-Art Cutaway
+  (`hardcore-info`) → Blueprint (`blueprint`) → Data Storytelling
+  (`dataviz`).
+- **Short 9:16:** `hardcore-info` → `teardown` → `blueprint` →
+  `dataviz` (a cutaway stacks vertically; an exploded teardown needs
+  width).
+
+Every recommended option is marked with whether it can actually show
+parts, and the capability is stated in **one line**: Film 16:9 draws
+the parts bespoke for that movie; Fast only promises parts with
+authored components (`teardown`/`hardcore-info`/`blueprint`;
+`dataviz` is data and labels only, and every other Fast style is a
+generic illustration). **Never promise parts the chosen style/mode
+cannot draw.** If the user already picked a style that cannot show
+them in Fast but could in Film, stop at intake — before creating the
+project — say it simply ("Ese estilo para este tema solo sale bien en
+Film, no en Fast") and ask, numbered, recommended option marked:
+**1. Cambiar a Film con el mismo estilo** (horizontal 16:9, más
+tiempo de agente; recommended when it keeps the chosen long-form
+format and style), **2. Cambiar a un estilo Fast que sí puede mostrar
+las piezas** (at least four that actually can — authored components
+`teardown`/`hardcore-info`/`blueprint` plus an authored schematic
+diagram such as Whiteboard in a Short or Instruction Manual in
+long-form, format-ordered; recommended for a vertical Short, since
+Film would change the format), **3. Seguir en Fast esquemático,
+aceptando la limitación** (no parts promise). Under Auto, intake
+resolves Auto to the format's component style and the summary says
+so.
+
+**Adapt illustrations automatically, without asking.** Drawing the
+actual components the narration names, restaging a scene so it shows
+the beat, and fixing a generic illustration into a specific one are
+your decisions. Ask the user only when adapting would require
+changing the chosen style or format, or when you need real material
+only they can supply (photo, footage, data, credited evidence).
+
+> **User:** Hazme un Short de cómo funciona un mouse por dentro.
+>
+> **AI:** ¡Vamos! Es un tema de piezas, así que te recomiendo estilos
+> que sí pueden mostrarlas. Solo me falta el estilo:
+> 1) Line-Art Cutaway — corte transversal con las piezas internas
+>    etiquetadas [Fast en Short (Film es solo 16:9); piezas:
+>    componentes autorados]
+> 2) Exploded Teardown — despiece explotado: cada pieza separada y
+>    etiquetada [Fast en Short (Film es solo 16:9); piezas:
+>    componentes autorados]
+> 3) Blueprint — plano técnico azul con piezas y medidas [Fast en
+>    Short (Film es solo 16:9); piezas: componentes autorados]
+> 4) Data Storytelling — gráficas y números grandes [Fast en Short
+>    (Film es solo 16:9); piezas: no, solo datos y etiquetas]
+> 5) Auto — escoge tú el que mejor pegue
+> Piezas técnicas: en Film 16:9 las dibujo a medida para este video;
+> en Fast solo las prometo con componentes autorados (Exploded
+> Teardown, Line-Art Cutaway, Blueprint; Data Storytelling solo datos
+> y etiquetas). Lo demás va recomendado: Short vertical, Fast,
+> subtítulos visibles, música Auto.
+>
+> **User:** Auto.
+>
+> **AI:** Perfecto: 1 Short de cómo funciona un mouse por dentro,
+> estilo Line-Art Cutaway (Auto resuelto a un estilo de componentes
+> para que sí se vean las piezas), Fast, subtítulos visibles, música
+> Auto. Empiezo ahora — adapto las ilustraciones a cada pieza sin
+> preguntarte; solo te preguntaría si hubiera que cambiar estilo o
+> formato, o si necesitara material real tuyo.
+
+Had the user asked for that Short in Crayon World Fast, intake stops
+before creating the project with the style+topic+mode conflict:
+
+> **User:** Hazme un Short de cómo funciona un mouse por dentro, en
+> Crayon World, Fast.
+>
+> **AI:** Ese estilo para este tema solo sale bien en Film, no en
+> Fast: con Crayon World 3D en Fast no puedo mostrar las piezas por
+> dentro correctamente. Antes de crear el proyecto, escoge:
+> 1. Cambiar a Film con el mismo estilo Crayon World 3D (horizontal
+>    16:9, más tiempo de agente)
+> 2. Cambiar a un estilo Fast que sí puede mostrar las piezas:
+>    Line-Art Cutaway (componentes autorados), Exploded Teardown
+>    (componentes autorados), Blueprint (componentes autorados),
+>    Whiteboard Explainer (diagrama autorado esquemático con
+>    etiquetas) — recomendado (mantiene el Short vertical)
+> 3. Seguir en Fast con Crayon World 3D esquemático, aceptando la
+>    limitación (sin promesa de piezas)
+
+In long-form the same conflict marks option 1 recommended instead
+("mantiene tu estilo"), because Film keeps both the 16:9 format and
+the style the user chose.
+
 ## Internal engine (the user never runs or sees this)
 
 `scripts/chat_queue.py` is the internal queue you operate from chat.
@@ -112,10 +209,14 @@ most (see `dashboard.md`). Never send the user there.
 
 - Author and produce **every** video in the batch without asking the
   user anything between videos. Schematic/material decisions (structure,
-  staging, Auto bed choice, caption font, composition) are yours.
-- Ask the user **only** for a decision that is theirs alone: real
-  documentary material only they can supply (footage, photos, data,
-  credited evidence — never invent it), accepting terms/licenses,
+  staging, Auto bed choice, caption font, composition) are yours, and
+  **illustrations are adapted automatically** to the narration —
+  including the actual components of a technical topic — without
+  asking per scene or per video.
+- Ask the user **only** for a decision that is theirs alone: adapting
+  would require changing the chosen style or format, real documentary
+  material only they can supply (footage, photos, data, credited
+  evidence — never invent it), accepting terms/licenses,
   identity/voice-profile choices, or a genuine conflict with the request.
 - While one video waits on that answer, **keep producing the others** in
   the batch whenever possible, and say in chat which video is paused and

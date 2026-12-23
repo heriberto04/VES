@@ -199,6 +199,254 @@ class IntakeTests(unittest.TestCase):
         self.assertIn('dark-documentary',
                       [rec['slug'] for rec in plan['recommendedStyles']])
 
+    def test_mouse_short_recommends_component_styles_by_format(self):
+        plan = chat_queue.plan_intake({
+            'topic': 'Cómo funciona un mouse por dentro',
+            'format': 'short', 'language': 'es'})
+        self.assertFalse(plan['complete'])  # style still to pick
+        recs = plan['recommendedStyles']
+        # Cutaway stacks vertically in 9:16; teardown needs width;
+        # dataviz is last and honestly marked data/labels only.
+        self.assertEqual([rec['slug'] for rec in recs],
+                         ['hardcore-info', 'teardown', 'blueprint',
+                          'dataviz'])
+        self.assertEqual([rec['canShowComponents'] for rec in recs],
+                         [True, True, True, False])
+        self.assertEqual(recs[0]['componentCapability'],
+                         'authored-components')
+        self.assertEqual(recs[3]['componentCapability'],
+                         'data-labels-only')
+        self.assertIn('piezas: componentes autorados',
+                      plan['questions'][0])
+        self.assertIn('piezas: no, solo datos y etiquetas',
+                      plan['questions'][0])
+        cap = plan['semanticCapability']
+        self.assertTrue(cap['needsComponents'])
+        self.assertIn('mouse', cap['detectedTerms'])
+        self.assertEqual(cap['componentStyles'],
+                         ['hardcore-info', 'teardown', 'blueprint',
+                          'dataviz'])
+        self.assertEqual(cap['recommendedComponentStyle'], 'hardcore-info')
+        self.assertFalse(cap['promiseComponents'])  # nothing picked yet
+        # One line only: Film 16:9 bespoke vs Fast authored components.
+        self.assertNotIn('\n', cap['capabilityLine'])
+        self.assertIn('Film 16:9', cap['capabilityLine'])
+        self.assertIn('Fast', cap['capabilityLine'])
+        self.assertIn('componentes autorados', cap['capabilityLine'])
+        self.assertIn(cap['capabilityLine'], plan['questions'][0])
+        self.assertEqual(plan['normalized']['semanticCapability'], cap)
+        # Illustrations adapt automatically; ask only about a
+        # style/format change or real material.
+        self.assertEqual(cap['illustrationAdaptation'], 'automatic')
+        self.assertFalse(cap['askUserAboutIllustrations'])
+        self.assertEqual(cap['askOnlyFor'],
+                         ['style-or-format-change', 'real-material'])
+
+    def test_mouse_long_film_teardown_leads(self):
+        plan = chat_queue.plan_intake({
+            'topic': 'Cómo funciona un mouse por dentro',
+            'format': 'long', 'mode': 'film', 'language': 'es'})
+        recs = plan['recommendedStyles']
+        self.assertEqual([rec['slug'] for rec in recs],
+                         ['teardown', 'hardcore-info', 'blueprint',
+                          'dataviz'])
+        self.assertTrue(all(rec['filmVerified'] for rec in recs))
+        self.assertTrue(all(rec['canShowComponents'] for rec in recs))
+        self.assertEqual(plan['semanticCapability']
+                         ['recommendedComponentStyle'], 'teardown')
+
+    def test_mouse_auto_resolves_to_component_style_and_promises(self):
+        plan = chat_queue.plan_intake({
+            'topic': 'Cómo funciona un mouse por dentro',
+            'format': 'short', 'style': 'auto', 'language': 'es'})
+        self.assertTrue(plan['complete'])
+        self.assertEqual(plan['questions'], [])
+        self.assertEqual(plan['normalized']['style'], 'hardcore-info')
+        cap = plan['semanticCapability']
+        self.assertEqual(cap['autoResolvedStyle'], 'hardcore-info')
+        self.assertTrue(cap['canShowComponents'])
+        self.assertTrue(cap['promiseComponents'])
+        self.assertIn(cap['capabilityLine'], plan['summary'])
+        request = plan['normalized']['requests'][0]
+        self.assertTrue(request['needs_components'])
+        self.assertTrue(request['promise_components'])
+
+    def test_mouse_generic_fast_style_conflict_before_project(self):
+        # Heriberto's rule: say the style for this topic only works in
+        # Film, not Fast, then ask numbered 1 Film same style /
+        # 2 Fast style that can / 3 Fast schematic, recommended marked.
+        plan = chat_queue.plan_intake({
+            'topic': 'Cómo funciona un mouse por dentro',
+            'format': 'short', 'style': 'lemo:crayon-world',
+            'language': 'es'})
+        self.assertFalse(plan['complete'])
+        cap = plan['semanticCapability']
+        self.assertEqual(cap['selectedStyleCapability'], 'generic-only')
+        self.assertFalse(cap['canShowComponents'])
+        self.assertFalse(cap['promiseComponents'])  # never promise parts
+        self.assertTrue(cap['filmCanShowComponents'])
+        conflict = plan['conflicts'][0]
+        self.assertEqual(conflict['type'],
+                         'semantic-component-capability')
+        self.assertEqual(cap['alternative'], conflict)
+        options = conflict['options']
+        self.assertEqual([option['number'] for option in options],
+                         [1, 2, 3])
+        self.assertEqual([option['id'] for option in options],
+                         ['film-same-style',
+                          'switch-fast-component-style',
+                          'keep-fast-schematic'])
+        film, fast, keep = options
+        self.assertEqual((film['style'], film['format'], film['mode']),
+                         ('lemo:crayon-world', 'long-form', 'film'))
+        self.assertTrue(film['sameStyle'])
+        self.assertTrue(film['canShowComponents'])
+        # Short: the Fast component style is recommended because Film
+        # would change the vertical format.
+        self.assertFalse(film['recommended'])
+        self.assertTrue(fast['recommended'])
+        self.assertEqual(fast['style'], 'hardcore-info')
+        self.assertGreaterEqual(len(fast['styles']), 4)
+        self.assertEqual([alt['slug'] for alt in fast['styles']],
+                         ['hardcore-info', 'teardown', 'blueprint',
+                          'whiteboard'])
+        self.assertTrue(all(alt['canShowComponents']
+                            for alt in fast['styles']))
+        self.assertFalse(keep['promiseComponents'])
+        self.assertTrue(keep['schematicOnly'])
+        question = plan['questions'][0]
+        self.assertIn('Ese estilo para este tema solo sale bien en '
+                      'Film, no en Fast', question)
+        self.assertIn('Antes de crear el proyecto, escoge:', question)
+        self.assertIn('1. Cambiar a Film con el mismo estilo '
+                      'Crayon World 3D (horizontal 16:9, más tiempo '
+                      'de agente)', question)
+        self.assertIn('2. Cambiar a un estilo Fast que sí puede '
+                      'mostrar las piezas:', question)
+        self.assertIn('Line-Art Cutaway', question)
+        self.assertIn('Whiteboard Explainer', question)
+        self.assertIn('— recomendado (mantiene el Short vertical)',
+                      question)
+        self.assertIn('3. Seguir en Fast con Crayon World 3D '
+                      'esquemático, aceptando la limitación', question)
+
+    def test_mouse_long_generic_fast_recommends_film_same_style(self):
+        plan = chat_queue.plan_intake({
+            'topic': 'Cómo funciona un mouse por dentro',
+            'format': 'long', 'style': 'lemo:crayon-world',
+            'language': 'es'})
+        self.assertFalse(plan['complete'])
+        film, fast, _keep = plan['conflicts'][0]['options']
+        # Long-form: Film keeps both the format and the chosen style.
+        self.assertTrue(film['recommended'])
+        self.assertFalse(fast['recommended'])
+        self.assertEqual([alt['slug'] for alt in fast['styles']],
+                         ['teardown', 'hardcore-info', 'blueprint',
+                          'instruction-manual'])
+        self.assertTrue(all(alt['canShowComponents']
+                            for alt in fast['styles']))
+        self.assertIn('— recomendado (mantiene tu estilo)',
+                      plan['questions'][0])
+
+    def test_mouse_dataviz_fast_is_partial_not_parts(self):
+        plan = chat_queue.plan_intake({
+            'topic': 'How a computer mouse works inside',
+            'format': 'long', 'style': 'lemo:dataviz', 'language': 'en'})
+        self.assertFalse(plan['complete'])
+        cap = plan['semanticCapability']
+        self.assertEqual(cap['selectedStyleCapability'],
+                         'data-labels-only')
+        self.assertFalse(cap['promiseComponents'])
+        self.assertIn('That style for this topic only works well in '
+                      'Film, not in Fast', plan['questions'][0])
+        self.assertIn('Before creating the project, pick:',
+                      plan['questions'][0])
+        film, fast, _keep = plan['conflicts'][0]['options']
+        self.assertEqual(film['style'], 'lemo:dataviz')
+        self.assertTrue(film['recommended'])
+        self.assertEqual(fast['style'], 'teardown')
+        self.assertGreaterEqual(len(fast['styles']), 4)
+
+    def test_mouse_ported_style_conflict_is_single_and_honest(self):
+        plan = chat_queue.plan_intake({
+            'topic': 'Cómo funciona un mouse por dentro',
+            'format': 'long', 'style': 'lemo:halftone-dossier',
+            'mode': 'film', 'language': 'es'})
+        self.assertFalse(plan['complete'])
+        # One numbered question, not film-ported + component duplicates.
+        self.assertEqual(len(plan['conflicts']), 1)
+        self.assertEqual(len(plan['questions']), 1)
+        cap = plan['semanticCapability']
+        self.assertFalse(cap['filmCanShowComponents'])
+        film, fast, _keep = plan['conflicts'][0]['options']
+        self.assertFalse(film['sameStyle'])  # ported: not film-verified
+        self.assertEqual(film['style'], 'teardown')
+        self.assertTrue(fast['recommended'])
+        self.assertIn('aún no está verificado en Film',
+                      plan['questions'][0])
+
+    def test_mouse_film_short_conflict_is_single_numbered_question(self):
+        plan = chat_queue.plan_intake({
+            'topic': 'Cómo funciona un mouse por dentro',
+            'format': 'short', 'style': 'lemo:crayon-world',
+            'mode': 'film', 'language': 'es'})
+        self.assertFalse(plan['complete'])
+        self.assertEqual([c['type'] for c in plan['conflicts']],
+                         ['semantic-component-capability'])
+        film, fast, keep = plan['conflicts'][0]['options']
+        self.assertEqual((film['format'], film['mode']),
+                         ('long-form', 'film'))
+        self.assertEqual((fast['format'], fast['mode']),
+                         ('short-form', 'fast'))
+        self.assertEqual((keep['format'], keep['mode']),
+                         ('short-form', 'fast'))
+
+    def test_mouse_diagram_styles_can_show_parts_schematically(self):
+        for style, fmt in (('lemo:whiteboard', 'short'),
+                           ('lemo:instruction-manual', 'long')):
+            plan = chat_queue.plan_intake({
+                'topic': 'Cómo funciona un mouse por dentro',
+                'format': fmt, 'style': style, 'language': 'es'})
+            self.assertTrue(plan['complete'], style)
+            cap = plan['semanticCapability']
+            self.assertEqual(cap['selectedStyleCapability'],
+                             'authored-diagram-components')
+            self.assertTrue(cap['canShowComponents'])
+            self.assertTrue(cap['promiseComponents'])
+
+    def test_mouse_generic_style_film_long_can_author_parts(self):
+        plan = chat_queue.plan_intake({
+            'topic': 'Cómo funciona un mouse por dentro',
+            'format': 'long', 'style': 'lemo:crayon-world',
+            'mode': 'film', 'language': 'es'})
+        self.assertTrue(plan['complete'])
+        cap = plan['semanticCapability']
+        self.assertEqual(cap['selectedStyleCapability'],
+                         'film-bespoke-components')
+        self.assertTrue(cap['canShowComponents'])
+        self.assertTrue(cap['promiseComponents'])
+
+    def test_non_technical_topic_has_no_component_requirement(self):
+        plan = chat_queue.plan_intake({
+            'topic': 'Por qué el cielo es azul', 'format': 'short',
+            'language': 'es'})
+        cap = plan['semanticCapability']
+        self.assertFalse(cap['needsComponents'])
+        self.assertEqual(cap['componentStyles'], [])
+        self.assertEqual(cap['capabilityLine'], '')
+        self.assertFalse(cap['promiseComponents'])
+        self.assertNotIn('piezas:', plan['questions'][0])
+        self.assertNotIn('teardown',
+                         [rec['slug'] for rec in plan['recommendedStyles']])
+
+    def test_explicit_component_flag_triggers_capability(self):
+        plan = chat_queue.plan_intake({
+            'topic': 'Un reloj mecánico', 'format': 'long',
+            'style': 'auto', 'needs_components': True, 'language': 'es'})
+        self.assertTrue(plan['complete'])
+        self.assertEqual(plan['normalized']['style'], 'teardown')
+        self.assertTrue(plan['semanticCapability']['promiseComponents'])
+
 
 class BatchTests(unittest.TestCase):
     def setUp(self):
@@ -244,6 +492,18 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(statuses, ['queued', 'failed', 'failed'])
         self.assertIn('cannot create Bad', result['jobs'][1]['error'])
         self.assertTrue(result['jobs'][2]['questions'])
+
+    def test_component_conflict_creates_no_project(self):
+        # Honest intake: a Fast style that cannot show the mouse parts
+        # is stopped with alternatives before any job/project exists.
+        result, calls = self.make_batch({
+            'topic': 'Cómo funciona un mouse por dentro',
+            'format': 'short', 'style': 'lemo:crayon-world',
+            'language': 'es'})
+        self.assertEqual(calls, [])
+        self.assertEqual(result['jobs'][0]['status'], 'failed')
+        self.assertEqual(result['jobs'][0]['conflicts'][0]['type'],
+                         'semantic-component-capability')
 
     def test_run_batch_sequential_events_and_output(self):
         result, _ = self.make_batch(

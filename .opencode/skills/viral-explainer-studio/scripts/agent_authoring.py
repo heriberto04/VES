@@ -307,24 +307,44 @@ def storyboard_requirements(fmt, style, project=None, script=None):
                        'the storyboard from them on resume.',
     }
     if style in lemo_styles.SCENE_AUTHORING_STYLES:
+        from lemo_contracts import (SEMANTIC_COMPONENT_EXEMPT_STYLES,
+                                    semantic_component_contract)
         spec = style_authoring_spec(style, fmt, script, project)
+        components = (None if style in SEMANTIC_COMPONENT_EXEMPT_STYLES
+                      else semantic_component_contract())
         base.update({
             'style': style,
             'styleLabel': spec['label'],
             'direction': spec['direction'],
             'exampleModel': spec['example'],
             'context': spec['context'],
+            **({'components': components} if components else {}),
             'styleSceneShape': {
                 'title': 'viewer-facing title up to 54 characters, distinct for this beat',
                 'setting': 'visible setting', 'subject': 'visible subject',
                 'action': 'visible action', 'background': 'visible background',
                 'model': 'scene model object following the direction and example above',
+                **({'components': 'required whenever the narration names a '
+                                  'real part of an object: one drawn, '
+                                  'labelled entry per named part, each '
+                                  'exactly {id, label, kind, x, y, scale, '
+                                  'layer, highlight} (see the components '
+                                  'contract and mouse example); omit only '
+                                  'when the beat names no part'}
+                   if components else {}),
             },
             'rules': [
                 'One styleScene per script section, matching its narration beat.',
                 'Keep section narration at most 23 words (short-form) or 30 words '
                 '(long-form) per scene, or split the section.',
-            ],
+            ] + ([
+                'Every component named in the narration (English or Spanish: '
+                'scroll wheel/rueda de desplazamiento, optical sensor/sensor '
+                'óptico, battery/batería, ...) must appear drawn and labelled '
+                'in styleScene.components[]; validation blocks a scene whose '
+                'named parts are missing or replaced by a generic symbol '
+                '(gear, bolt, circle) as the central element.',
+            ] + components['rules'] if components else []),
         })
     elif style.startswith('lemo:'):
         base['rules'] = ['This style renders from the script sections; a storyboard file '
@@ -512,6 +532,7 @@ def write_brief(project, job, errors=None, warnings=None):
             'storyboard': str(SKILL / 'schemas' / 'storyboard.schema.json'),
         },
         'playbooks': [
+            str(SKILL / 'references' / 'semantic-scene-planning.md'),
             str(SKILL / 'references' / 'story-structure.md'),
             str(SKILL / 'references' / 'scriptwriting.md'),
             str(SKILL / 'references' / 'retention-engineering.md'),
@@ -596,6 +617,21 @@ def render_brief_md(brief):
         if board.get('context'):
             lines += ['Context:', '', '```json',
                       json.dumps(board['context'], ensure_ascii=False, indent=2), '```', '']
+    if board.get('components'):
+        components = board['components']
+        lines += ['### Semantic components — `styleScene.components[]`', '',
+                  'Real parts named in the narration are drawn and labelled, '
+                  'never replaced by a generic symbol. Location: '
+                  f"`{components['where']}`.", '']
+        lines += [f"- `{field}`: {spec}"
+                  for field, spec in components['fields'].items()]
+        lines += ['', f"Example — {components['exampleSubject']}. Copy the "
+                  'shape, not the parts: include every part THIS beat '
+                  'names, highlight the one it is about, and label in the '
+                  'narration language.', '',
+                  '```json',
+                  json.dumps(components['exampleComponents'],
+                             ensure_ascii=False, indent=2), '```', '']
     lines += [f'- {rule}' for rule in board.get('rules', [])]
     if brief.get('film'):
         film = brief['film']

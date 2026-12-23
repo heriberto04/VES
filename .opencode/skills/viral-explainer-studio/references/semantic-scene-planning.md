@@ -44,6 +44,71 @@ task; for an operation, show an appropriate operating-room environment.
 These are planning examples, not templates to reuse irrespective of context.
 Avoid inventing identities, statistics, procedures or other factual details.
 
+## Semantic components: named parts are drawn and labelled
+
+When a beat's narration names a real part of an object or machine, the scene
+carries that part in `styleScene.components[]` (sibling of `styleScene.model`;
+validation copies it to `scene.components` in the storyboard). Each entry is
+exactly `{id, label, kind, x, y, scale, layer, highlight}`:
+
+- `id`: stable slug naming the part (`scroll-wheel`).
+- `label`: the part name in the narration language, drawn beside the part.
+- `kind`: the part kind to draw (`scroll-wheel`, `optical-sensor`,
+  `circuit-board`, ...; a custom slug is allowed, a generic symbol kind —
+  circle, gear, bolt, star — is not).
+- `x`, `y`: part centre in 0–100 stage coordinates, y down.
+- `scale`: relative part size 0.2–3.0 (1 = natural size in the layout).
+- `layer`: stacking order, integer 0 (top/back) to 20
+  (bottom/front); parts sharing a layer sit side by side on one plate.
+- `highlight`: `true` only for the part this beat is about.
+
+Every component named in the narration appears drawn and labelled — in
+English or Spanish (`scroll wheel`/`rueda de desplazamiento`, `optical
+sensor`/`sensor óptico`, `battery`/`batería`, `circuit board`/`placa de
+circuito`, ...). Validation detects the named parts and blocks the job when
+one has no component entry, when an entry is malformed, or when the scene's
+central model element is only a generic symbol standing in for undrawn
+parts; a generic central symbol next to valid components, and highlight
+misuse, are warnings. Model `elements` are context and plates, never a
+substitute: a gear labelled "Mechanism" or a bolt labelled "Battery" is the
+failure this contract exists to stop (the mouse Teardown/Hardcore case).
+Scenes whose narration names no part omit `components`. Prepared packages
+are exempt from the named-part demand so they keep validating unchanged;
+components they do carry are still shape-checked.
+
+Worked example — a complete wireless mouse, exploded for a teardown (copy
+the shape, not the parts; include every part the beat names):
+
+```json
+[
+  {"id": "top-shell", "label": "Top shell", "kind": "shell",
+   "x": 50, "y": 18, "scale": 1.5, "layer": 0, "highlight": false},
+  {"id": "left-button", "label": "Left button", "kind": "left-button",
+   "x": 37, "y": 32, "scale": 0.8, "layer": 1, "highlight": false},
+  {"id": "right-button", "label": "Right button", "kind": "right-button",
+   "x": 63, "y": 32, "scale": 0.8, "layer": 1, "highlight": false},
+  {"id": "scroll-wheel", "label": "Scroll wheel", "kind": "scroll-wheel",
+   "x": 50, "y": 32, "scale": 0.7, "layer": 1, "highlight": true},
+  {"id": "click-switch", "label": "Click switch", "kind": "switch",
+   "x": 37, "y": 47, "scale": 0.6, "layer": 2, "highlight": false},
+  {"id": "encoder", "label": "Encoder", "kind": "encoder",
+   "x": 63, "y": 47, "scale": 0.6, "layer": 2, "highlight": false},
+  {"id": "circuit-board", "label": "Circuit board", "kind": "circuit-board",
+   "x": 50, "y": 62, "scale": 1.4, "layer": 3, "highlight": false},
+  {"id": "optical-sensor", "label": "Optical sensor",
+   "kind": "optical-sensor", "x": 50, "y": 66, "scale": 0.6, "layer": 3,
+   "highlight": false},
+  {"id": "battery", "label": "Battery", "kind": "battery",
+   "x": 32, "y": 82, "scale": 0.9, "layer": 4, "highlight": false},
+  {"id": "usb-receiver", "label": "USB receiver", "kind": "receiver",
+   "x": 68, "y": 82, "scale": 0.6, "layer": 4, "highlight": false}
+]
+```
+
+Lay parts out as the real object (exploded along one axis for a
+teardown/cutaway), keep labels readable and clear of title/caption zones,
+and never invent internal parts the narration does not name.
+
 Build each multi-part object as a unified primitive or a grouped vector object.
 Use slightly exaggerated, motivated motion that is plainly visible at normal
 playback speed, without losing visual clarity, causing motion sickness, inventing

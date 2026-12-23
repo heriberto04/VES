@@ -122,11 +122,14 @@ def retention_notes(result, narration):
     return notes
 
 
-def authored_style_storyboard(script, project, fmt, selection):
+def authored_style_storyboard(script, project, fmt, selection, prepared=False):
     """Validate agent-authored styleScene direction and build the storyboard.
 
     The agent embeds one styleScene per script section (or writes a
-    storyboard file instead); nothing is generated here.
+    storyboard file instead); nothing is generated here. Semantic
+    components are enforced per beat: parts named in the narration must
+    be drawn and labelled in styleScene.components[] (prepared packages
+    are exempt from that demand so they keep validating unchanged).
     """
     from agent_authoring import style_authoring_spec
     from lemo_direction import chart_model, validate_brick_assembly, validate_model
@@ -182,7 +185,12 @@ def authored_style_storyboard(script, project, fmt, selection):
             '(see authoring/AUTHORING.md) or write the storyboard file, then resume.')
     spec=style_authoring_spec(style,fmt,script,project)
     context=spec['context']
+    from lemo_contracts import (SEMANTIC_COMPONENT_EXEMPT_STYLES,
+                                validate_semantic_components)
     plans={unit['id']:unit['styleScene'] for unit in units if 'styleScene' in unit}
+    narration_by_id={unit['id']:unit['narration'] for unit in units}
+    components_by_id={}
+    semantic_warnings=[]
     planned=[]
     for beat_id,plan in plans.items():
         if not isinstance(plan,dict) or not all(
@@ -193,6 +201,18 @@ def authored_style_storyboard(script, project, fmt, selection):
         model=plan.get('model')
         if not isinstance(model,dict):
             raise NeedsPreparation(f'Beat {beat_id}: styleScene needs a model object.')
+        try:
+            components,warnings=validate_semantic_components(
+                plan.get('components'),narration=narration_by_id[beat_id],
+                model=model,required=not prepared
+                and style not in SEMANTIC_COMPONENT_EXEMPT_STYLES)
+        except ValueError as exc:
+            raise NeedsPreparation(f'Beat {beat_id}: {exc}') from exc
+        if components is not None:
+            plan['components']=components
+            components_by_id[beat_id]=components
+        semantic_warnings.extend(
+            f'Beat {beat_id}: {warning}' for warning in warnings)
         if style=='lemo:pictogram-motion':
             model={**model,'index':context['cardNumbers'][beat_id],'total':context['totalCards']}
             plan['model']=model
@@ -217,9 +237,56 @@ def authored_style_storyboard(script, project, fmt, selection):
     # Deliberately authored scenes stay intact; unplanned narration was split above.
     storyboard=build(script,project.name,fmt,max(len(unit['narration'].split()) for unit in units),selection)
     validate_documents(script,storyboard,fmt)
+    # Carry the validated components into the storyboard so the renderer
+    # draws and labels the real parts. Scene-level only: the lemo model
+    # validator rejects unknown model fields at render time.
+    for scene in storyboard['scenes']:
+        components=components_by_id.get(scene.get('sectionId'))
+        if components is not None:
+            scene['components']=deepcopy(components)
+    if semantic_warnings:
+        storyboard['semanticWarnings']=semantic_warnings
     scene_media(project,storyboard['scenes'])
     scene_artwork(project,storyboard['scenes'])
     return storyboard
+
+
+def validate_storyboard_components(storyboard, prepared=False):
+    """Semantic-components check for a storyboard file written directly.
+
+    Same contract as styleScene.components[], read from scene.components
+    (or a nested styleScene). Prepared packages are exempt from the
+    named-part demand; malformed components still fail.
+    """
+    from lemo_contracts import (SEMANTIC_COMPONENT_EXEMPT_STYLES,
+                                validate_semantic_components)
+    warnings=[]
+    scenes=storyboard.get('scenes') if isinstance(storyboard,dict) else None
+    if not isinstance(scenes,list):
+        return warnings
+    for scene in scenes:
+        if not isinstance(scene,dict):
+            continue
+        components=scene.get('components')
+        if components is None and isinstance(scene.get('styleScene'),dict):
+            components=scene['styleScene'].get('components')
+        try:
+            normalized,scene_warnings=validate_semantic_components(
+                components,narration=scene.get('narration') or '',
+                model=scene.get('lemo'),required=not prepared
+                and (scene.get('lemo') or {}).get('style')
+                not in SEMANTIC_COMPONENT_EXEMPT_STYLES)
+        except ValueError as exc:
+            raise NeedsPreparation(
+                f"Scene {scene.get('id')}: {exc}") from exc
+        if normalized is not None:
+            scene['components']=normalized
+        warnings.extend(
+            f"Scene {scene.get('id')}: {warning}"
+            for warning in scene_warnings)
+    if warnings:
+        storyboard['semanticWarnings']=warnings
+    return warnings
 
 
 def needs_authoring(topic, fmt, style, project):
@@ -354,6 +421,8 @@ def validate_authored_job(project, job):
         try:
             storyboard=lemo_styles.read_json(storyboard_path)
             validate_documents(script,storyboard,fmt)
+            validate_storyboard_components(
+                storyboard,prepared=prepared is not None)
             scene_media(project,storyboard['scenes'])
             scene_artwork(project,storyboard['scenes'])
         except (NeedsPreparation,) :
@@ -361,7 +430,9 @@ def validate_authored_job(project, job):
         except (ValueError,TypeError,KeyError,OSError,AttributeError) as exc:
             raise NeedsPreparation(f'{storyboard_path.name} is invalid: {exc}') from exc
     elif style in lemo_styles.SCENE_AUTHORING_STYLES:
-        storyboard=authored_style_storyboard(script,project,fmt,{'primary':style,'styles':[style]})
+        storyboard=authored_style_storyboard(
+            script,project,fmt,{'primary':style,'styles':[style]},
+            prepared=prepared is not None)
     elif style in STYLES and prepared is None:
         missing=[unit['id'] for unit in units if 'artwork' not in unit or 'visualBrief' not in unit]
         if missing:
@@ -377,6 +448,26 @@ def validate_authored_job(project, job):
             validate_documents(script,storyboard,fmt)
         except (ValueError,TypeError,KeyError) as exc:
             raise NeedsPreparation(f'Authored vector scenes are invalid: {exc}') from exc
+    # Semantic warnings (generic central symbol, highlight misuse) ride
+    # the story-warnings channel: advice the agent sees on validate,
+    # never a blocker by themselves.
+    if isinstance(storyboard,dict) and storyboard.get('semanticWarnings'):
+        merged=list(script.get('storyWarnings') or [])
+        for warning in storyboard['semanticWarnings']:
+            if warning not in merged:
+                merged.append(warning)
+        script['storyWarnings']=merged
+        try:
+            lemo_styles.store(
+                script_path,
+                json.dumps(script,ensure_ascii=False,indent=2).encode('utf-8'))
+            warnings_path=project/'authoring'/'story-warnings.json'
+            warnings_path.parent.mkdir(parents=True,exist_ok=True)
+            warnings_path.write_text(json.dumps(
+                {'warnings':merged},ensure_ascii=False,indent=2),
+                encoding='utf-8')
+        except Exception:
+            pass  # warnings must never break validation or production
     return script,storyboard
 
 
