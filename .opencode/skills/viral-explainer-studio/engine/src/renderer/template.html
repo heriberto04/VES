@@ -173,7 +173,7 @@ html,body{margin:0;padding:0;overflow:hidden;background:#000}
     const family=spec?`'${spec.family}', Arial, sans-serif`:'Arial, sans-serif';
     const weight=spec?.weight||700;
     if(spec?.uppercase) text=String(text).toUpperCase();
-    let fontSize=Math.max(8,Math.floor(H*(vertical?0.029:0.034)*(spec?.sizeScale||1)));
+    let fontSize=Math.min(Math.floor(H*(vertical?0.036:0.042)),Math.max(8,Math.floor(H*(vertical?0.029:0.030)*(spec?.sizeScale||1))));
     ctx.save(); ctx.setTransform(1,0,0,1,0,0);
     let lines;
     do {
@@ -182,25 +182,25 @@ html,body{margin:0;padding:0;overflow:hidden;background:#000}
       lines=[]; let line='';
       for(const word of String(text).trim().split(/\s+/)){
         const next=line?line+' '+word:word;
-        if(line && ctx.measureText(next).width>W*0.78){ lines.push(line); line=word; }
+        if(line && ctx.measureText(next).width>W*(vertical?0.78:0.82)){ lines.push(line); line=word; }
         else line=next;
       }
       if(line) lines.push(line);
       // A single word wider than the caption zone must shrink too, not clip.
       const widest=lines.reduce((max,l)=>Math.max(max,ctx.measureText(l).width),0);
-      if((lines.length<=3 && widest<=W*0.78) || fontSize<=8) break;
+      if((lines.length<=2 && widest<=W*(vertical?0.78:0.82)) || fontSize<=8) break;
       fontSize=Math.max(8,Math.floor(fontSize*0.85));
     } while(true);
     const lh=fontSize*(spec?.lineHeight||1.25), pad=fontSize*0.45;
-    const height=lines.length*lh+pad*2, bottom=H*(vertical?0.81:0.91);
+    const height=lines.length*lh+pad*2, bottom=H*(vertical?0.81:0.94);
     const top=bottom-height;
     ctx.textAlign='center'; ctx.textBaseline='middle';ctx.lineJoin='round';
     ctx.strokeStyle='rgba(0,0,0,0.95)';ctx.lineWidth=Math.max(2,fontSize*(spec?.outline??0.13));
     ctx.shadowColor='rgba(0,0,0,0.75)';ctx.shadowBlur=fontSize*(spec?.shadow??0.18);ctx.shadowOffsetY=fontSize*.045;
-    lines.forEach((line,i)=>ctx.strokeText(line,W*0.5,top+pad+lh*(i+0.5),W*0.78));
+    lines.forEach((line,i)=>ctx.strokeText(line,W*0.5,top+pad+lh*(i+0.5),W*(vertical?0.78:0.82)));
     ctx.shadowColor='transparent';ctx.fillStyle='#fff';
-    lines.forEach((line,i)=>ctx.fillText(line,W*0.5,top+pad+lh*(i+0.5),W*0.78));
-    const halfWidth=lines.reduce((max,line)=>Math.max(max,Math.min(ctx.measureText(line).width,W*.78)/2),0);
+    lines.forEach((line,i)=>ctx.fillText(line,W*0.5,top+pad+lh*(i+0.5),W*(vertical?0.78:0.82)));
+    const halfWidth=lines.reduce((max,line)=>Math.max(max,Math.min(ctx.measureText(line).width,W*(vertical?.78:.82))/2),0);
     const margin=ctx.lineWidth/2+fontSize*.22;
     window.__VES_SUBTITLE_BOUNDS__={x:W/2-halfWidth-margin,y:top+pad-margin,
       w:2*(halfWidth+margin),h:lines.length*lh+2*margin};

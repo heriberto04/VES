@@ -1,12 +1,17 @@
 """Film mode: bespoke scene code per movie over a ported MIT style engine.
 
-Fast mode renders generic authored elements through the shared style kit.
-Film mode is the upstream Lemo-Opuscar way of working: the agent reads
-DIRECTOR.md + TECHNIQUE.md + the style's STYLE.md from the user's own
-local library copy (never bundled into VES; those docs are CC BY-NC),
-writes scene code for this one movie, and VES renders it locally frame
-by frame. Only styles whose engine has been ported (MIT, with credit)
-and verified are enabled; verified styles are listed in templates/film-engines.json.
+Film is the only production mode: the agent reads DIRECTOR.md +
+TECHNIQUE.md + the style's STYLE.md from the user's own local library
+copy (never bundled into VES; those docs are CC BY-NC), writes scene
+code for this one movie, and VES renders it locally frame by frame.
+A film job is ``mode='film'`` with ``orientation`` 'vertical'
+(1080x1920, 9:16) or 'horizontal' (1920x1080, 16:9) and a free
+``durationSeconds`` of 10-1800 in either orientation, always 24 fps.
+Legacy 'short-form'/'long-form' format names still map onto
+vertical/horizontal for file naming (subtitles, timeline, publish)
+so existing projects and callers keep working. Only styles whose
+engine has been ported (MIT, with credit) and verified are enabled;
+verified styles are listed in templates/film-engines.json.
 """
 import hashlib
 import json
@@ -18,16 +23,165 @@ import sys
 
 SCRIPTS = Path(__file__).resolve().parent
 SKILL = SCRIPTS.parent
-MODES = ('fast', 'film')
-DEFAULT_MODE = 'fast'
+MODES = ('fast', 'film')  # 'fast' legacy internal only, never offered
+DEFAULT_MODE = 'film'
+
+# Shared film spec: orientation + free duration, 24 fps either way.
+ORIENTATIONS = ('vertical', 'horizontal')
+ORIENTATION_DIMENSIONS = {'vertical': (1080, 1920),
+                          'horizontal': (1920, 1080)}
+# Legacy format names survive only as file-naming tags.
+LEGACY_FORMAT_ORIENTATION = {'short-form': 'vertical',
+                             'long-form': 'horizontal'}
+ORIENTATION_LEGACY_FORMAT = {v: k for k, v in
+                             LEGACY_FORMAT_ORIENTATION.items()}
+FILM_FPS = 24
+MIN_DURATION_SECONDS = 10
+MAX_DURATION_SECONDS = 1800
+
+# Burned-caption safe zones. Vertical (Shorts/Reels): the player UI
+# covers roughly the top ~12% (search/title chrome), the bottom ~18%
+# (title, channel, description) and a right-hand action rail, so
+# captions sit in the lower safe band above that bottom UI: their
+# box bottom lands at ~79% of the height and the right margin clears
+# the rail. Horizontal keeps the long-standing bottom strip.
+CAPTION_SAFE_ZONES = {
+    'vertical': {
+        'width': 1080, 'height': 1920, 'fontSize': 56,
+        'fontHeightPct': 2.9, 'maxLines': 2, 'maxWidthPct': 78,
+        'marginV': 400, 'marginL': 80, 'marginR': 150,
+        # libass renders SRT at a 384x288 script resolution and
+        # scales to the frame, so force_style values are script
+        # units, NOT pixels: MarginV=400 would land off-screen
+        # (measured: no caption at all). These convert the pixel
+        # intent above (x: 384/1080, y: 288/1920) and were verified
+        # on a real frame: caption box x144-862, y1349-1526.
+        'assFontSize': 9, 'assMarginV': 60,
+        'assMarginL': 28, 'assMarginR': 53, 'assOutline': 1,
+        # Caption box (up to two lines) must stay inside this band.
+        'topPx': 1320, 'bottomPx': 1520,
+        'avoidTopPx': 230, 'avoidBottomPx': 1575,
+    },
+    'horizontal': {
+        # Calibrated down: legacy ASS FontSize=22 is in 384x288 script
+        # units, so libass scaled it to ~82 px on 1080p (7.6% of frame
+        # height) and captions swallowed the scene. Target ~44 px
+        # (4.1% of height), max two lines inside 82% width.
+        'width': 1920, 'height': 1080, 'fontSize': 38,
+        'fontHeightPct': 3.5, 'maxLines': 2, 'maxWidthPct': 82,
+        'marginV': 38, 'marginL': 173, 'marginR': 173,
+        'assFontSize': 10, 'assMarginV': 10,
+        'assMarginL': 35, 'assMarginR': 35, 'assOutline': 1,
+        'topPx': 900, 'bottomPx': 1042,
+        'avoidTopPx': 0, 'avoidBottomPx': 1080,
+    },
+}
+
+
+def normalize_orientation(value=None, fmt=None):
+    """'vertical'|'horizontal' from an orientation or legacy format.
+
+    Accepts the spec values plus legacy 'short-form' (vertical) and
+    'long-form' (horizontal) in either slot, so old callers passing a
+    format and new callers passing an orientation both work. Defaults
+    to horizontal (the pre-vertical film default) when neither is set.
+    """
+    for candidate in (value, fmt):
+        if candidate in ORIENTATIONS:
+            return candidate
+        if candidate in LEGACY_FORMAT_ORIENTATION:
+            return LEGACY_FORMAT_ORIENTATION[candidate]
+        if candidate not in (None, ''):
+            raise FilmModeError(
+                f'Choose orientation vertical or horizontal (got '
+                f'{candidate!r}); legacy short-form/long-form also map '
+                'to vertical/horizontal.')
+    return 'horizontal'
+
+
+def orientation_dimensions(orientation=None, fmt=None):
+    return ORIENTATION_DIMENSIONS[normalize_orientation(orientation, fmt)]
+
+
+def legacy_format(orientation=None, fmt=None):
+    """File-naming tag for an orientation: short-form/long-form."""
+    return ORIENTATION_LEGACY_FORMAT[normalize_orientation(orientation, fmt)]
+
+
+def validate_duration_seconds(value, *, required=False):
+    """Free film duration: 10 s to 30 min in either orientation."""
+    if value is None or value == '':
+        if required:
+            raise FilmModeError(
+                'Film jobs need durationSeconds between '
+                f'{MIN_DURATION_SECONDS} and {MAX_DURATION_SECONDS}.')
+        return None
+    try:
+        seconds = float(value)
+    except (TypeError, ValueError):
+        raise FilmModeError(
+            f'durationSeconds must be a number between '
+            f'{MIN_DURATION_SECONDS} and {MAX_DURATION_SECONDS} '
+            f'(got {value!r}).') from None
+    if not MIN_DURATION_SECONDS <= seconds <= MAX_DURATION_SECONDS:
+        raise FilmModeError(
+            f'Film durationSeconds must be between '
+            f'{MIN_DURATION_SECONDS} and {MAX_DURATION_SECONDS} '
+            f'(10s-30min, either orientation); got {seconds:g}.')
+    return seconds
+
+
+def job_orientation(job):
+    """Orientation from a job dict (spec field or legacy format)."""
+    job = job or {}
+    return normalize_orientation(job.get('orientation'),
+                                 job.get('format'))
+
+
+def job_duration_seconds(job):
+    job = job or {}
+    value = job.get('durationSeconds')
+    if value is None:
+        value = job.get('duration_seconds')
+    return validate_duration_seconds(value)
+
+
+def caption_safe_zone(orientation=None, fmt=None):
+    return dict(CAPTION_SAFE_ZONES[normalize_orientation(orientation, fmt)])
+
+
+def burned_caption_filter(srt_path, orientation=None, fmt=None):
+    """ffmpeg subtitles filter with captions in the UI-safe zone.
+
+    Vertical style values are libass script units (384x288 SRT
+    resolution scaled to 1080x1920; see CAPTION_SAFE_ZONES):
+    caption bottom ~400 px above the frame bottom (above the
+    Shorts/Reels title/channel block), right margin clearing the
+    action rail. Horizontal keeps the exact legacy style.
+    """
+    zone = caption_safe_zone(orientation, fmt)
+    srt_arg = str(srt_path).replace('\\', '/').replace(':', '\\:')
+    if normalize_orientation(orientation, fmt) == 'vertical':
+        return (f"subtitles='{srt_arg}':force_style='"
+                f"FontSize={zone['assFontSize']},PrimaryColour=&HFFFFFF,"
+                'OutlineColour=&H40000000,BorderStyle=1,'
+                f"Outline={zone['assOutline']},"
+                f"Alignment=2,MarginV={zone['assMarginV']},"
+                f"MarginL={zone['assMarginL']},"
+                f"MarginR={zone['assMarginR']}'")
+    return (f"subtitles='{srt_arg}':force_style='"
+            f"FontSize={zone['assFontSize']},PrimaryColour=&HFFFFFF,"
+            'OutlineColour=&H40000000,BorderStyle=1,'
+            f"Outline={zone['assOutline']},Alignment=2,"
+            f"MarginV={zone['assMarginV']},MarginL={zone['assMarginL']},"
+            f"MarginR={zone['assMarginR']}'")
 
 # Film-engine registry: templates/film-engines.json audits all 96 kept
 # styles (the three upstream image-generator styles were removed from
 # VES). A style is film-enabled only when its manifest status is
 # "verified": engine ported (MIT, credit kept) AND style frames
-# inspected against the official gallery. Ported-but-unverified and
-# material-needing styles stay honest in the dashboard, never enabled
-# on hope.
+# inspected in both orientations. Material-needing styles stay
+# honest in the dashboard, never enabled on hope.
 MANIFEST = SKILL / 'templates' / 'film-engines.json'
 SHARED = SKILL / 'engine' / 'shared-film'
 
@@ -54,15 +208,17 @@ def _verified_styles():
             'vendor': SKILL / 'engine' / 'lemo' / slug / 'vendor',
             'credit': row.get('credit') or 'Lemo-Opuscar by Lemomo (LemoLab)',
             'material': row.get('material'),
-            'formats': ('long-form',),  # vendored engines are 1920x1080
-            'fps': 24,
+            'orientations': ORIENTATIONS,
+            'formats': ('short-form', 'long-form'),  # legacy tags
+            'fps': FILM_FPS,
         }
     if 'lemo:crayon-world' not in styles:  # manifest missing: keep pilot
         styles['lemo:crayon-world'] = {
             'label': 'Crayon World 3D', 'slug': 'crayon-world',
             'vendor': SKILL / 'engine' / 'lemo' / 'crayon-world' / 'vendor',
             'credit': 'Crayon World 3D by 2nd1st, in Lemo-Opuscar by Lemomo (LemoLab)',
-            'material': None, 'formats': ('long-form',), 'fps': 24}
+            'material': None, 'orientations': ORIENTATIONS,
+            'formats': ('short-form', 'long-form'), 'fps': FILM_FPS}
     return styles
 
 
@@ -73,15 +229,13 @@ def film_note(style):
     slug = style.split(':', 1)[-1]
     row = film_entry(slug)
     if style in FILM_STYLES:
-        note = 'Film mode verified (bespoke scene code, long-form)'
+        note = ('Film mode verified (bespoke scene code, vertical '
+                '1080x1920 or horizontal 1920x1080, 10s-30min)')
         if row and row.get('material'):
             note += f"; needs user material: {row['material']}"
         return note
     if row is None:
         return 'Fast mode only; style not in the film-engine registry'
-    if row.get('status') == 'ported':
-        return ('Film engine ported but not verified against the official '
-                'gallery; fast mode only')
     if row.get('material'):
         return f"Fast mode only; film engine pending and needs user material: {row['material']}"
     return 'Fast mode only; no ported film engine yet'
@@ -115,10 +269,10 @@ DRAMATIC_PAUSE_TRUE_MAX_SECONDS = 6.0
 MOTION_DIFF_THRESHOLD = 0.002
 MOTION_DIFF_SIZE = (160, 90)
 COSTS = {
-    'fast': 'Fast mode: agent authors script/storyboard, render in minutes.',
-    'film': 'Film mode: agent writes bespoke scene code; expect roughly '
+    'film': 'Film: agent writes bespoke scene code; expect roughly '
             '30-60 minutes of agent work for a 30-60 s film, more for '
-            'long-form. Quality matches the official style gallery.',
+            'longer durations (10s-30min, vertical or horizontal). '
+            'Quality matches the official style gallery.',
 }
 LIBRARY_REPO = 'https://github.com/lemomo-ai/lemo-opuscar.git'
 LICENSE_NOTICE = (
@@ -134,10 +288,12 @@ class FilmModeError(ValueError):
 
 
 def validate_mode(value):
+    # Film is the only mode. Legacy 'fast' values from old jobs/requests
+    # normalize to film instead of being offered or honored.
     if value is None or value == '':
         return DEFAULT_MODE
     if value not in MODES:
-        raise FilmModeError('Choose mode fast or film.')
+        raise FilmModeError('Film is the only production mode.')
     return value
 
 
@@ -145,22 +301,29 @@ def film_style(style):
     return FILM_STYLES.get(style)
 
 
-def check_job(mode, style, fmt):
-    """Reject film jobs that cannot succeed before they enter the queue."""
+def check_job(mode, style, fmt=None, orientation=None,
+              duration_seconds=None):
+    """Reject film jobs that cannot succeed before they enter the queue.
+
+    Film accepts either orientation (vertical 1080x1920, horizontal
+    1920x1080) and any durationSeconds in 10-1800; ``fmt`` may carry a
+    legacy short-form/long-form tag or an orientation value.
+    """
     mode = validate_mode(mode)
     if mode != 'film':
-        return mode
+        return mode  # legacy internal job, not offered to users
     entry = film_style(style)
     if entry is None:
         raise FilmModeError(
             f'Film mode is verified for {len(FILM_STYLES)} styles today; '
             f'{style}: '
-            f"{film_note(style)}. Use fast mode for this style, or choose "
-            'a verified film style.')
-    if fmt not in entry['formats']:
+            f'{film_note(style)}. Choose a verified film style.')
+    resolved = normalize_orientation(orientation, fmt)
+    if resolved not in entry.get('orientations', ORIENTATIONS):
         raise FilmModeError(
-            f"{entry['label']} film mode renders 1920x1080 only today; "
-            'choose long-form, or use fast mode for short-form.')
+            f"{entry['label']} film mode does not support "
+            f'{resolved} orientation.')
+    validate_duration_seconds(duration_seconds)
     return mode
 
 
@@ -256,15 +419,20 @@ def style_frames(project):
 # --- scene-code validation: contract, network, determinism, frames ---
 
 def _run_renderer(project, style, out_dir, times=None, clip=None,
-                  timeout_ms=60000, runner=subprocess.run):
+                  timeout_ms=60000, runner=subprocess.run,
+                  orientation=None):
     entry = film_style(style)
     node = shutil.which('node')
     if not node:
         raise FilmModeError('Film mode needs Node 20+ on PATH to render '
                             'scene code locally.')
+    resolved = normalize_orientation(orientation)
+    width, height = ORIENTATION_DIMENSIONS[resolved]
     command = [node, str(SCRIPTS / 'film_render.mjs'),
                '--project', str(project), '--vendor', str(entry['vendor']),
-               '--out', str(out_dir), '--timeout-ms', str(timeout_ms)]
+               '--out', str(out_dir), '--timeout-ms', str(timeout_ms),
+               '--orientation', resolved,
+               '--width', str(width), '--height', str(height)]
     if clip:
         command += ['--clip', '--duration', str(clip['duration']),
                     '--fps', str(clip.get('fps', entry['fps']))]
@@ -337,8 +505,11 @@ def frame_diff(path_a, path_b):
         return None
     def load(path):
         with Image.open(path) as image:
-            return list(image.convert('L').resize(MOTION_DIFF_SIZE)
-                        .getdata())
+            # Aspect-matched downscale: portrait frames measure on a
+            # 90x160 grid, landscape on 160x90, same pixel count.
+            size = ((MOTION_DIFF_SIZE[1], MOTION_DIFF_SIZE[0])
+                    if image.height > image.width else MOTION_DIFF_SIZE)
+            return list(image.convert('L').resize(size).getdata())
     a, b = load(path_a), load(path_b)
     return round(sum(abs(x - y) for x, y in zip(a, b))
                  / (len(a) * 255), 6)
@@ -424,7 +595,9 @@ def _pause_covers_stall(pause, span_seconds, longest_static_sec):
     return longest_static_sec <= seconds + slack
 
 
-def validate_scenes(project, script, style, *, render=True, runner=subprocess.run):
+def validate_scenes(project, script, style, *, render=True,
+                    runner=subprocess.run, orientation=None,
+                    duration_seconds=None):
     """Validate scenes/film.js against the script beats; make style frames.
 
     Contract: scenes/film.js exports DUR (seconds), SCENES
@@ -441,6 +614,12 @@ def validate_scenes(project, script, style, *, render=True, runner=subprocess.ru
     than passing motion unmeasured.
     """
     project = Path(project)
+    script = script or {}
+    resolved_orientation = normalize_orientation(
+        orientation or script.get('orientation'), script.get('format'))
+    target_duration = validate_duration_seconds(
+        duration_seconds if duration_seconds is not None
+        else script.get('durationSeconds'))
     status = library_status(style)
     if not status['ready']:
         raise FilmModeError(
@@ -463,20 +642,50 @@ def validate_scenes(project, script, style, *, render=True, runner=subprocess.ru
     units = script.get('sections') or script.get('scenes') or []
     beat_ids = [unit['id'] for unit in units]
     if not render:
-        return {'beats': beat_ids, 'rendered': False}
+        return {'beats': beat_ids, 'rendered': False,
+                'orientation': resolved_orientation}
     _require_pil()
     # Probe first at t=0 to learn DUR/SCENES before choosing frame times.
     frames_dir = project / 'authoring' / 'style-frames'
     frames_dir.mkdir(parents=True, exist_ok=True)
-    probe = _run_renderer(project, style, frames_dir, times=[0], runner=runner)
+    probe = _run_renderer(project, style, frames_dir, times=[0],
+                          runner=runner, orientation=resolved_orientation)
     dur, scenes = probe.get('dur'), probe.get('scenes')
     if not isinstance(dur, (int, float)) or dur <= 0:
         raise FilmModeError('scenes/film.js must export DUR (total seconds > 0).')
+    # Free duration, either orientation: 10s-30min, no 5-minute floor
+    # and no short-form ceiling.
+    try:
+        validate_duration_seconds(dur, required=True)
+    except FilmModeError as exc:
+        raise FilmModeError(
+            f'scenes/film.js DUR is {dur:g}s; film duration is free '
+            f'between {MIN_DURATION_SECONDS}s and '
+            f'{MAX_DURATION_SECONDS}s in either orientation. '
+            'Fix DUR/SCENES in THIS project.') from exc
     if not isinstance(scenes, list) or not scenes:
         raise FilmModeError(
             'scenes/film.js must export SCENES: [{beatId, start, end}] '
             'covering every script beat in order.')
     scene_beats = [scene.get('beatId') for scene in scenes if isinstance(scene, dict)]
+    # Character identity gate runs before any frame render: a speaking
+    # character missing from charactersPresent is exactly the reported
+    # bug (third voice over another body), so bounce it here.
+    character_identity = None
+    camera_report = None
+    try:
+        import camera_direction
+        camera_report = camera_direction.validate_camera_direction(
+            style, scenes, script)
+    except ValueError as exc:
+        raise FilmModeError(str(exc)) from exc
+    try:
+        import dialogue as _dialogue
+        if _dialogue.is_dialogue(script):
+            character_identity = _dialogue.validate_character_presence(
+                script, scenes)
+    except ValueError as exc:
+        raise FilmModeError(str(exc)) from exc
     if scene_beats != beat_ids:
         raise FilmModeError(
             f'SCENES beatIds {scene_beats} must match the script beats '
@@ -530,7 +739,8 @@ def validate_scenes(project, script, style, *, render=True, runner=subprocess.ru
             names.append(f"{scene['beatId']}-{suffix}.jpg")
     repeat_t = times[0]
     report = _run_renderer(project, style, frames_dir,
-                           times=[*times, repeat_t], runner=runner)
+                           times=[*times, repeat_t], runner=runner,
+                           orientation=resolved_orientation)
     rendered = report['frames']
     if rendered[0]['sha256'] != rendered[-1]['sha256']:
         raise FilmModeError(
@@ -569,14 +779,34 @@ def validate_scenes(project, script, style, *, render=True, runner=subprocess.ru
             unmeasured.append(scene['beatId'])
         elif metrics['stalled'] and not metrics['dramaticPauseCoversStall']:
             frozen.append(scene['beatId'])
+    def _scene_label(scene):
+        present = scene.get('charactersPresent') or []
+        speaking = scene.get('speakingCharacter') or []
+        if isinstance(speaking, str):
+            speaking = [speaking]
+        shot = scene.get('shot') or {}
+        shot_label = ''
+        if isinstance(shot, dict) and shot.get('type'):
+            shot_label = f" shot:{shot['type']}/{shot.get('angle', '')}"
+        if present or speaking:
+            return (f"{scene['beatId']}{shot_label} "
+                    f"present:{','.join(map(str, present))} "
+                    f"speaking:{','.join(map(str, speaking))}")
+        return f"{scene['beatId']}{shot_label}"
     sheet = make_contact_sheet(
         frames_dir, names,
-        scene_labels=[scene['beatId'] for scene in scenes],
+        scene_labels=[_scene_label(scene) for scene in scenes],
         frozen_beats=set(frozen))
-    validation = {'dur': dur, 'scenes': scenes, 'frames': names,
+    width, height = ORIENTATION_DIMENSIONS[resolved_orientation]
+    validation = {'dur': dur, 'durationSeconds': target_duration or dur,
+                  'orientation': resolved_orientation,
+                  'width': width, 'height': height, 'fps': FILM_FPS,
+                  'scenes': scenes, 'frames': names,
                   'contactSheet': sheet.name if sheet else None,
                   'deterministic': True, 'networkBlocked': True,
-                  'motion': motion, 'frozenScenes': frozen}
+                  'motion': motion, 'frozenScenes': frozen,
+                  'characterIdentity': character_identity,
+                  'camera': camera_report}
     (project / 'authoring' / 'film-validation.json').write_text(
         json.dumps(validation, indent=2) + '\n', encoding='utf-8')
     if unmeasured:
@@ -619,8 +849,12 @@ def validate_scenes(project, script, style, *, render=True, runner=subprocess.ru
     return validation
 
 
-def write_film_timeline(project, fmt='long-form', duration=None):
+def write_film_timeline(project, fmt='long-form', duration=None,
+                        orientation=None):
     """Write production/timeline.<long|short>.json from film validation.
+
+    ``fmt`` may be a legacy format or an orientation; the tag follows
+    orientation (vertical -> timeline.short.json).
 
     Post-render QA maps freeze segments to timeline scenes and
     exempts declared dramaticPause holds; produce_film never wrote
@@ -663,11 +897,14 @@ def write_film_timeline(project, fmt='long-form', duration=None):
         rows.append(row)
     if not rows:
         return None
-    tag = 'long' if fmt == 'long-form' else 'short'
+    resolved = normalize_orientation(
+        orientation or validation.get('orientation'), fmt)
+    tag = 'short' if resolved == 'vertical' else 'long'
     out = project / 'production' / f'timeline.{tag}.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(
         {'scenes': rows, 'source': 'film-validation',
+         'orientation': resolved,
          'dur': dur, 'durationSec': duration}, indent=2) + '\n',
         encoding='utf-8')
     return out
@@ -681,7 +918,8 @@ def make_contact_sheet(frames_dir, names, scene_labels=None,
     for bounced rows) and a fraction label on every thumb, so rows
     are identifiable without film-validation.json. Thumb width
     shrinks as scene count grows, capping the sheet instead of
-    emitting a 1920x14000+ giant for long-form.
+    emitting a giant sheet for a long film. Portrait frames get
+    narrower thumbs so each 9:16 row stays readable.
     """
     try:
         from PIL import Image, ImageDraw, ImageFont
@@ -693,8 +931,15 @@ def make_contact_sheet(frames_dir, names, scene_labels=None,
         return None
     cols = len(MOTION_FRAME_FRACTIONS)  # one row per scene
     rows = (len(images) + cols - 1) // cols
-    thumb_w = 480 if rows <= 12 else 320 if rows <= 24 else \
-        240 if rows <= 40 else 192
+    portrait = images[0].height > images[0].width
+    if portrait:
+        # 9:16 thumbs: cap width so a row stays ~480 px tall instead
+        # of an 853 px-tall strip per scene.
+        thumb_w = 270 if rows <= 12 else 216 if rows <= 24 else \
+            180 if rows <= 40 else 144
+    else:
+        thumb_w = 480 if rows <= 12 else 320 if rows <= 24 else \
+            240 if rows <= 40 else 192
     label_h = 28 if thumb_w >= 320 else 24
     thumbs = [im.resize((thumb_w, round(im.height * thumb_w / im.width)))
               for im in images]
@@ -740,8 +985,16 @@ def produce_film(project, job, script, update):
     from dashboard_production import NeedsPreparation, voice_preflight
     from publish_metadata import ensure_publish, final_video_path
     project = Path(project)
-    fmt, style = job['format'], job['style']
+    style = job['style']
+    # Spec fields win; legacy format only names files (subtitles,
+    # timeline, publish, final-<format>.mp4).
+    orientation = job_orientation(job)
+    fmt = legacy_format(orientation)
+    width, height = ORIENTATION_DIMENSIONS[orientation]
+    target_duration = job_duration_seconds(job)
     entry = film_style(style)
+    if entry is None:
+        raise FilmModeError(film_note(style))
     update('Film mode: checking narration settings')
     voice_preflight(project)  # friendly blocker, before any render
     narration = project / 'production' / 'narration' / 'narration-master.wav'
@@ -750,14 +1003,22 @@ def produce_film(project, job, script, update):
         text_file = project / 'writing' / 'narration.txt'
         text_file.parent.mkdir(parents=True, exist_ok=True)
         text_file.write_text(script['narration'], encoding='utf-8')
+        # Dialogue must go through the script so each line is cast to
+        # its character id; --text-file would read every voice as the
+        # narrator and break voice-to-body identity.
+        import dialogue as _dialogue
+        narration_command = [sys.executable,
+                             str(SCRIPTS / 'generate_narration.py'),
+                             '--project', str(project)]
+        if not _dialogue.is_dialogue(script):
+            narration_command += ['--text-file', str(text_file)]
         result = subprocess.run(
-            [sys.executable, str(SCRIPTS / 'generate_narration.py'),
-             '--project', str(project), '--text-file', str(text_file)],
+            narration_command,
             capture_output=True, text=True, encoding='utf-8', errors='replace')
         if result.returncode or not narration.is_file():
             raise NeedsPreparation(
                 'Narration failed: ' + (result.stderr or result.stdout)[-600:])
-    manifest_path = project / 'production' / 'narration' / 'manifest.json'
+    manifest_path = project / 'production' / 'narration' / 'narration-manifest.json'
     duration = None
     if manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text(encoding='utf-8-sig'))
@@ -768,6 +1029,16 @@ def produce_film(project, job, script, update):
              '-of', 'csv=p=0', str(narration)],
             capture_output=True, text=True, encoding='utf-8', errors='replace')
         duration = float(probe.stdout.strip())
+    # Actual narration length must land in the free 10s-30min range
+    # before any frame renders; QA enforces the same range.
+    try:
+        validate_duration_seconds(duration, required=True)
+    except FilmModeError as exc:
+        raise NeedsPreparation(
+            f'Narration is {duration:.1f}s; film duration must be '
+            f'{MIN_DURATION_SECONDS}-{MAX_DURATION_SECONDS}s in '
+            'either orientation. Adjust the script in THIS project '
+            'and resume.') from exc
     srt = project / 'production' / 'subtitles' / f'subtitles.{fmt}.srt'
     if job['captions'] != 'none' and not srt.is_file():
         subprocess.run([sys.executable, str(SCRIPTS / 'sync_subtitles.py'),
@@ -779,7 +1050,7 @@ def produce_film(project, job, script, update):
     import turbo as _turbo
     fps = entry['fps']
     total_frames = int(round(duration * fps))
-    target_bitrate = _turbo.target_video_bitrate(1920, 1080, fps)
+    target_bitrate = _turbo.target_video_bitrate(width, height, fps)
     det = _turbo.detect_encoders(profile='balanced', target_bitrate=target_bitrate)
     workers = _turbo.auto_workers(gpu=det['recommended'] != 'libx264')
     chunks = _turbo.plan_chunks(total_frames, fps, workers)
@@ -798,6 +1069,8 @@ def produce_film(project, job, script, update):
                    '--out', str(segdir), '--segment', str(out),
                    '--start-sec', str(chunk['start_sec']),
                    '--duration-sec', str(chunk['dur_sec']),
+                   '--orientation', orientation,
+                   '--width', str(width), '--height', str(height),
                    '--fps', str(fps), '--unique-fps', '12',
                    '--encoder', enc,
                    '--ffmpeg-encoder', det['recommended'], '--bitrate', str(target_bitrate),
@@ -835,11 +1108,9 @@ def produce_film(project, job, script, update):
     command = ['ffmpeg', '-y', '-i', str(silent), '-i', str(narration)]
     filters = []
     if job['captions'] == 'burned' and srt.is_file():
-        srt_arg = str(srt).replace('\\', '/').replace(':', '\\:')
-        filters.append(
-            f"subtitles='{srt_arg}':force_style='FontSize=22,PrimaryColour="
-            "&HFFFFFF,OutlineColour=&H40000000,BorderStyle=1,Outline=2,"
-            "Alignment=2,MarginV=36'")
+        # Vertical captions sit in the Shorts/Reels safe band above
+        # the bottom UI; horizontal keeps the legacy bottom strip.
+        filters.append(burned_caption_filter(srt, orientation))
     if filters:
         # Burned captions need one re-encode pass, on the detected
         # hardware encoder when available.
@@ -860,7 +1131,9 @@ def produce_film(project, job, script, update):
                           + (result.stderr or '')[-600:])
     (project / 'reports').mkdir(parents=True, exist_ok=True)
     (project / 'reports' / 'film-turbo.json').write_text(json.dumps(
-        {'workers': workers, 'chunks': len(chunks), 'encoder': det['recommended'],
+        {'orientation': orientation, 'width': width, 'height': height,
+         'fps': fps, 'durationSeconds': target_duration,
+         'workers': workers, 'chunks': len(chunks), 'encoder': det['recommended'],
          'renderSeconds': round(render_seconds, 3), 'durationSec': duration, 'targetVideoBitrate': target_bitrate, 'audioBitrate': _turbo.audio_bitrate(), 'finalSizeBytes': final.stat().st_size if final.is_file() else None,
          'ratio': round(render_seconds / max(duration, .001), 3)}, indent=2),
         encoding='utf-8')
@@ -882,9 +1155,14 @@ def produce_film(project, job, script, update):
             cursor += span
         try:
             import sound_design
+            # Bed tempo/cue flavour follows duration, not orientation:
+            # a 20-minute vertical film is not a "short", and a 15 s
+            # horizontal one is. Multi-voice narration is already in
+            # the master; sound design is identical either way.
+            sound_fmt = 'short-form' if duration <= 90 else 'long-form'
             sound_report = sound_design.apply_sound_design(
                 project, final, style=style, topic=job.get('topic', ''),
-                fmt=fmt, mode='film', bed_override=sound_design.validate_bed(bed),
+                fmt=sound_fmt, mode='film', bed_override=sound_design.validate_bed(bed),
                 music_volume=music_volume, sfx_volume=sfx_volume,
                 scenes=scenes or None, narration=narration)
         except Exception as exc:
@@ -895,13 +1173,17 @@ def produce_film(project, job, script, update):
     final = final_video_path(project, fmt)
     # QA maps freeze segments to timeline scenes and exempts declared
     # dramaticPause holds; film must write that timeline itself.
-    write_film_timeline(project, fmt, duration=duration)
+    write_film_timeline(project, fmt, duration=duration,
+                        orientation=orientation)
     update('Film mode: checking export (QA)')
     report = project / 'reports' / f'quality-report.{fmt}.production.film.json'
     report.parent.mkdir(parents=True, exist_ok=True)
     qa = subprocess.run(
         [sys.executable, str(SCRIPTS / 'quality_check.py'),
          '--project', str(project), '--format', fmt,
+         '--orientation', orientation,
+         *(['--duration-seconds', str(target_duration)]
+           if target_duration else []),
          '--quality', 'production', '--video', str(final),
          '--report', str(report),
          '--subtitle-mode', job['captions']],

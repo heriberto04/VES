@@ -3,9 +3,15 @@
 // blocks every non-loopback request, and captures deterministic
 // render(t) frames. No network at render time, ever.
 //
-// Usage (style frames / legacy clip, unchanged):
+// Orientation: --orientation vertical (1080x1920) | horizontal
+// (1920x1080, default), or explicit --width/--height matching it.
+// The canvas, window and device metrics all use those dimensions and
+// scene code can read window.__VES_ORIENTATION / __VES_WIDTH /
+// __VES_HEIGHT (or the #gl canvas size) to compose for the frame.
+//
+// Usage (style frames / legacy clip):
 //   node film_render.mjs --project <dir> --vendor <dir> --out <dir>
-//        --times 1.2,3.4 [--timeout-ms 60000]
+//        --times 1.2,3.4 [--orientation vertical] [--timeout-ms 60000]
 //   node film_render.mjs --project <dir> --vendor <dir> --out <dir>
 //        --clip --duration 12 --fps 24
 // Prints one JSON line: {dur, scenes, frames:[{t,file,sha256,ms}], blocked, gpu}
@@ -47,6 +53,8 @@ if (process.argv.includes('--help') || process.argv.includes('-h')) {
   console.log(`film_render.mjs - local film-mode frame/segment renderer
   --project <dir> --vendor <dir> --out <dir> --times 1.2,3.4   style frames
   --project <dir> --vendor <dir> --out <dir> --clip --duration S --fps 24
+  --orientation vertical|horizontal   1080x1920 | 1920x1080 (default)
+  --width N --height N                must match the orientation
   --project <dir> --vendor <dir> --segment <out.mp4> --start-sec S
       --duration-sec D [--fps 24] [--unique-fps 12]
       [--encoder auto|webcodecs|jpeg]
@@ -70,7 +78,30 @@ const SHARED = resolve(args.shared || fileURLToPath(new URL('../engine/shared-fi
 const outDir = resolve(args.out || 'film-frames');
 const timeoutMs = Number(args['timeout-ms'] || 60000);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
-const WIDTH = 1920, HEIGHT = 1080;
+const ORIENTATION_DIMS = { vertical: [1080, 1920], horizontal: [1920, 1080] };
+const orientationArg = args.orientation === undefined ? null : String(args.orientation);
+if (orientationArg !== null && !(orientationArg in ORIENTATION_DIMS)) {
+  console.error('Error: --orientation must be vertical or horizontal');
+  process.exit(2);
+}
+const widthArg = args.width === undefined ? null : Number(args.width);
+const heightArg = args.height === undefined ? null : Number(args.height);
+if ((widthArg !== null && !(widthArg > 0)) || (heightArg !== null && !(heightArg > 0))) {
+  console.error('Error: --width/--height must be positive numbers');
+  process.exit(2);
+}
+// Explicit dims can imply the orientation; when both are given they
+// must agree, so a vertical job can never silently render landscape.
+const implied = Object.entries(ORIENTATION_DIMS)
+  .find(([, [w, h]]) => w === widthArg && h === heightArg)?.[0] || null;
+if (orientationArg && widthArg !== null && heightArg !== null && implied !== orientationArg) {
+  console.error(`Error: --width ${widthArg} --height ${heightArg} does not match --orientation ${orientationArg} `
+    + `(${ORIENTATION_DIMS[orientationArg].join('x')})`);
+  process.exit(2);
+}
+const ORIENTATION = orientationArg || implied || 'horizontal';
+const [WIDTH, HEIGHT] = (widthArg !== null && heightArg !== null && !orientationArg)
+  ? [widthArg, heightArg] : ORIENTATION_DIMS[ORIENTATION];
 
 // ---- turbo segment options -------------------------------------------
 if (args.segment === true) { console.error('Error: --segment needs an output .mp4 path'); process.exit(2); }
@@ -83,7 +114,8 @@ const seg = segmentPath ? {
   encoder: String(args.encoder ?? 'auto'),
   ffmpegEncoder: String(args['ffmpeg-encoder'] ?? 'auto'),
   // Compact capped-VBR target (turbo.target_video_bitrate):
-  // 1920x1080x24x0.030bpp = 1.49 Mbps. Was 16 Mbps fixed, which made
+  // WIDTHxHEIGHTx24x0.030bpp = 1.49 Mbps in either orientation
+  // (same pixel count). Was 16 Mbps fixed, which made
   // a 424.6 s film 855 MB. Production passes --bitrate explicitly.
   bitrate: Number(args.bitrate ?? Math.round(WIDTH * HEIGHT * 24 * 0.030)),
   jpegQuality: Number(args['jpeg-quality'] ?? 0.92),
@@ -255,9 +287,12 @@ window.__vesTurbo = (() => {
 const HARNESS = `<!doctype html><html><head><meta charset="utf-8">
 <script type="importmap">{"imports":{"three":"/shared/three/three.module.js","three/addons/":"/shared/three/addons/"}}</script>
 <style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
-</head><body><canvas id="gl" width="1920" height="1080"></canvas>
+</head><body><canvas id="gl" width="${WIDTH}" height="${HEIGHT}"></canvas>
 <script>${TURBO}</script>
 <script type="module">
+window.__VES_ORIENTATION = '${ORIENTATION}';
+window.__VES_WIDTH = ${WIDTH};
+window.__VES_HEIGHT = ${HEIGHT};
 try {
   const M = await import('/scenes/film.js');
   if (M.init) await M.init();
@@ -540,7 +575,8 @@ try {
       for (let i = 0; i < times.length; i++)
         await shot(times[i], `frame-${String(i).padStart(3, '0')}.jpg`);
     }
-    console.log(JSON.stringify({ dur, scenes, frames, blocked, gpu }));
+    console.log(JSON.stringify({ dur, scenes, frames, blocked, gpu,
+      orientation: ORIENTATION, width: WIDTH, height: HEIGHT }));
     exitCode = blocked.length ? 4 : 0;
   } else {
     exitCode = await runSegment(dur, scenes);
@@ -689,7 +725,7 @@ async function runSegment(dur, scenes) {
     actualDurationSec: outputCount / seg.fps,
     fps: seg.fps, uniqueFps: seg.uniqueFps,
     uniqueFrames: pageStats.uniqueFrames, outputFrames: pageStats.outputFrames,
-    width: WIDTH, height: HEIGHT, pixFmt: 'yuv420p',
+    width: WIDTH, height: HEIGHT, orientation: ORIENTATION, pixFmt: 'yuv420p',
     route,
     encoder: route === 'webcodecs'
       ? `webcodecs ${webcodecs.codec} (${webcodecs.hardwareAcceleration})`
@@ -706,7 +742,8 @@ async function runSegment(dur, scenes) {
     await unlink(segmentTemp).catch(() => {});
     segmentTemp = null;
     segment.file = null;
-    console.log(JSON.stringify({ dur, scenes, segment, blocked, gpu }));
+    console.log(JSON.stringify({ dur, scenes, segment, blocked, gpu,
+      orientation: ORIENTATION, width: WIDTH, height: HEIGHT }));
     return 4;
   }
   await rename(segmentTemp, segmentPath);

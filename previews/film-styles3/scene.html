@@ -1,0 +1,258 @@
+<!doctype html>
+<!-- Verification scenes for the three film engines (halftone-dossier,
+     vintage-collage, colored-pencil). Deterministic in ?t= (seconds);
+     ?style=&w=&h= pick engine + orientation (1920x1080 / 1080x1920).
+     Rendered by render_frames.py; no network, system fonts only. -->
+<meta charset="utf-8">
+<style>html,body{margin:0;padding:0;overflow:hidden;background:#888}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const W = +q.get('w') || 1920, H = +q.get('h') || 1080;
+const t = parseFloat(q.get('t') || '2.6');
+const style = q.get('style') || 'halftone-dossier';
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const ctx = cv.getContext('2d');
+const P = W < H; // portrait
+const SANS = "'DejaVu Sans',Arial,sans-serif";
+const SERIF = "'DejaVu Serif',Georgia,serif";
+const MONO = "'DejaVu Sans Mono','Courier New',monospace";
+
+// Procedural grayscale "author material" stand-ins (no archive asset).
+function subjectCanvas(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = '#e8e2d2'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#2a2a30';
+  g.beginPath(); g.ellipse(w/2, h*.34, w*.17, h*.2, 0, 0, 7); g.fill(); // head
+  g.fillRect(w*.28, h*.16, w*.44, h*.07);                              // hat brim
+  g.fillRect(w*.36, h*.02, w*.28, h*.15);                              // hat crown
+  g.beginPath();                                                        // shoulders
+  g.moveTo(w*.12, h); g.quadraticCurveTo(w*.16, h*.58, w*.38, h*.54);
+  g.lineTo(w*.62, h*.54); g.quadraticCurveTo(w*.84, h*.58, w*.88, h);
+  g.closePath(); g.fill();
+  g.fillStyle = '#cfc8b4';                                              // shirt V
+  g.beginPath(); g.moveTo(w*.44, h*.55); g.lineTo(w*.56, h*.55);
+  g.lineTo(w*.5, h*.78); g.closePath(); g.fill();
+  g.fillStyle = '#55555e'; g.fillRect(w*.485, h*.6, w*.03, h*.3);      // tie
+  return c;
+}
+function printCanvas(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ece5d2'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#22222a'; g.lineCap = 'round';
+  for (let i = 0; i < 15; i++) {
+    g.lineWidth = 7 - i * .25; g.globalAlpha = .92 - i * .035;
+    g.beginPath();
+    g.ellipse(w/2, h*.58, w*.06 + i*w*.028, h*.09 + i*h*.03, -.25, Math.PI*.95, Math.PI*2.05);
+    g.stroke();
+  }
+  return c;
+}
+function lighthouseCanvas(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#d8d2c0'); grad.addColorStop(1, '#8f887a');
+  g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#33302a';
+  g.beginPath(); g.moveTo(0, h); g.lineTo(w*.3, h*.72); g.lineTo(w*.75, h*.8);
+  g.lineTo(w, h); g.closePath(); g.fill();                              // rocks
+  for (let i = 0; i < 5; i++) {                                         // tower bands
+    g.fillStyle = i % 2 ? '#e6dfca' : '#33302a';
+    const y0 = h*.24 + i*h*.1, inset = i*w*.008;
+    g.beginPath();
+    g.moveTo(w*.42+inset, y0+h*.1); g.lineTo(w*.45+inset, y0);
+    g.lineTo(w*.58-inset, y0); g.lineTo(w*.61-inset, y0+h*.1);
+    g.closePath(); g.fill();
+  }
+  g.fillStyle = '#22201c'; g.fillRect(w*.44, h*.17, w*.15, h*.07);      // lamp
+  g.beginPath(); g.moveTo(w*.42, h*.17); g.lineTo(w*.515, h*.09);
+  g.lineTo(w*.61, h*.17); g.closePath(); g.fill();                      // roof
+  g.fillStyle = 'rgba(240,235,215,.55)';                                // beam
+  g.beginPath(); g.moveTo(w*.59, h*.2); g.lineTo(w, h*.05);
+  g.lineTo(w, h*.3); g.closePath(); g.fill();
+  return c;
+}
+
+if (style === 'halftone-dossier') {
+  const M = await import('/vendor/halftone-dossier/halftone.js');
+  M.paper(ctx, W, H);
+  M.halftone(ctx, { x0: 0, y0: 0, w: W, h: H, step: 26, color: M.C.blue,
+    f: M.edge(Math.hypot(W, H) * .52), alpha: .35 });
+  M.halftone(ctx, { x0: 0, y0: 0, w: W, h: H, step: 24, angle: -12, color: M.C.pink,
+    f: M.radial(W * .88, H * .1, Math.min(W, H) * .75), alpha: .55 });
+  const subj = subjectCanvas(560, 640), print = printCanvas(520, 520);
+  if (!P) {
+    M.folderTab(ctx, { x: 90, y: 44, w: 760, label: 'EXPEDIENTE · CASO 07', family: SANS });
+    M.chars(ctx, 'EL EXPEDIENTE', { x: 96, y: 252, size: 148, family: SANS,
+      fill: M.C.navy, shadow: { fill: M.C.pink, dx: 7, dy: 7 }, t, t0: .1, stagger: .045 });
+    M.exhibit(ctx, { x: 120, y: 320, w: 700, h: 600, rot: -.02, t, t0: .5,
+      numeral: '07', label: 'PRUEBA A — SUJETO', family: MONO, field: M.C.pink,
+      draw: (g, w, h) => {
+        M.heightChart(g, { x: 0, y: 0, w, h, family: MONO });
+        M.screenImage(g, subj, { x: w*.16, y: h*.04, w: w*.68, h: h*.96,
+          ink: M.C.navy, ink2: M.C.red, step: 10, paper: 'rgba(0,0,0,0)' });
+      }});
+    M.exhibit(ctx, { x: 1030, y: 360, w: 540, h: 500, rot: .025, t, t0: .8,
+      numeral: '12', label: 'PRUEBA B — HUELLA', family: MONO, field: M.C.blue,
+      draw: (g, w, h) => M.screenImage(g, print,
+        { x: w*.08, y: h*.03, w: w*.84, h: h*.94, ink: M.C.navy, step: 9, paper: 'rgba(0,0,0,0)' }) });
+    M.stringPin(ctx, 470, 330, 1300, 370, { t, sag: 74 });
+    M.burst(ctx, { x: 1700, y: 300, r: 150, t, t0: 1.1, rot: .2 + M.drift(t, .02, 9) });
+    ctx.save(); ctx.translate(1700, 300); ctx.rotate(-.12);
+    ctx.font = `900 92px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = M.C.navy; ctx.fillText('¡07!', 0, 4); ctx.restore();
+    M.stamp(ctx, 'VERIFICADO', { x: 470, y: 975, size: 62, family: SANS, t, t0: 1.5, rot: -9 });
+    M.caption(ctx, [['El sujeto ', M.C.cream], ['nunca', M.C.yellow], [' estuvo allí.', M.C.cream]],
+      { x: 1330, y: 985, size: 44, family: SANS, t, t0: 1.2 });
+  } else {
+    M.folderTab(ctx, { x: 70, y: 60, w: 700, label: 'EXPEDIENTE · CASO 07', family: SANS });
+    M.chars(ctx, 'EL', { x: 84, y: 300, size: 170, family: SANS, fill: M.C.navy,
+      shadow: { fill: M.C.pink, dx: 8, dy: 8 }, t, t0: .1 });
+    M.chars(ctx, 'EXPEDIENTE', { x: 80, y: 470, size: 128, family: SANS, fill: M.C.navy,
+      shadow: { fill: M.C.pink, dx: 7, dy: 7 }, t, t0: .25, stagger: .04 });
+    M.exhibit(ctx, { x: 110, y: 560, w: 860, h: 760, rot: -.015, t, t0: .5,
+      numeral: '07', label: 'PRUEBA A — SUJETO', family: MONO, field: M.C.pink,
+      draw: (g, w, h) => {
+        M.heightChart(g, { x: 0, y: 0, w, h, family: MONO });
+        M.screenImage(g, subj, { x: w*.17, y: h*.03, w: w*.66, h: h*.97,
+          ink: M.C.navy, ink2: M.C.red, step: 11, paper: 'rgba(0,0,0,0)' });
+      }});
+    M.exhibit(ctx, { x: 300, y: 1400, w: 500, h: 430, rot: .03, t, t0: .9,
+      numeral: '12', label: 'PRUEBA B — HUELLA', family: MONO, field: M.C.blue,
+      draw: (g, w, h) => M.screenImage(g, print,
+        { x: w*.08, y: h*.03, w: w*.84, h: h*.94, ink: M.C.navy, step: 9, paper: 'rgba(0,0,0,0)' }) });
+    M.stringPin(ctx, 540, 570, 550, 1410, { t, sag: 40 });
+    M.burst(ctx, { x: 880, y: 1420, r: 130, t, t0: 1.1, rot: .2 + M.drift(t, .02, 9) });
+    ctx.save(); ctx.translate(880, 1420); ctx.rotate(-.12);
+    ctx.font = `900 78px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = M.C.navy; ctx.fillText('¡07!', 0, 4); ctx.restore();
+    M.stamp(ctx, 'VERIFICADO', { x: 400, y: 1352, size: 60, family: SANS, t, t0: 1.5, rot: -9 });
+    M.caption(ctx, [['El sujeto ', M.C.cream], ['nunca', M.C.yellow], [' estuvo allí.', M.C.cream]],
+      { x: 540, y: 1872, size: 42, family: SANS, t, t0: 1.2 });
+  }
+}
+
+if (style === 'vintage-collage') {
+  const M = await import('/vendor/vintage-collage/collage.js');
+  M.ground(ctx, W, H);
+  const light = lighthouseCanvas(640, 760);
+  if (!P) {
+    M.flatPaper(ctx, { x: 60, y: 120, w: 900, h: 820, color: M.PAL.teal, seed: 21, rot: -.03 + M.flutter(t, .014) });
+    M.flatPaper(ctx, { x: 1080, y: 90, w: 760, h: 640, color: M.PAL.mustard, seed: 22, rot: .035 });
+    M.flatPaper(ctx, { x: 980, y: 760, w: 880, h: 240, color: M.PAL.ochre, seed: 23, rot: -.015 });
+    M.stamp(ctx, { x: 150, y: 210, w: 720, h: 640, rot: -.02 + M.flutter(t, .012, 9, .3),
+      frame: M.PAL.red, seed: 5,
+      drawInner: (g, w, h) => M.engravedPlate(g, { x: 0, y: 0, w, h, t }) });
+    M.screenedCutout(ctx, light, { x: 1160, y: 170, w: 520, h: 560, ink: M.PAL.blue,
+      mode: 'engrave', step: 6, rot: .02 });
+    M.ransom(ctx, 'ARCHIVO', { x: 120, y: 108, size: 96, seed: 3,
+      families: [SERIF, SANS, MONO], inks: [M.PAL.ink, M.PAL.red, M.PAL.blue] });
+    M.tape(ctx, { x: 150, y: 240, w: 280, rot: -.7, seed: 4 });
+    M.tape(ctx, { x: 1660, y: 160, w: 280, rot: .55, seed: 5 });
+    M.postmark(ctx, { x: 905, y: 300, r: 118, text: 'CORREO · PUERTO · 1927 · ',
+      family: SERIF, t, t0: 1.2 });
+    M.label(ctx, 'PLACA Nº 4 — EL PUERTO, 1927', { x: 1040, y: 830, size: 40, family: MONO, rot: -.02 });
+    M.seal(ctx, { x: 1790, y: 965, r: 74, letter: 'A', family: SERIF, t, t0: 1.6 });
+  } else {
+    M.flatPaper(ctx, { x: 50, y: 300, w: 980, h: 860, color: M.PAL.teal, seed: 21, rot: -.025 + M.flutter(t, .014) });
+    M.flatPaper(ctx, { x: 90, y: 1230, w: 900, h: 560, color: M.PAL.mustard, seed: 22, rot: .03 });
+    M.flatPaper(ctx, { x: 60, y: 1700, w: 960, h: 190, color: M.PAL.ochre, seed: 23, rot: -.012 });
+    M.ransom(ctx, 'ARCHIVO', { x: 110, y: 150, size: 118, seed: 3,
+      families: [SERIF, SANS, MONO], inks: [M.PAL.ink, M.PAL.red, M.PAL.blue] });
+    M.stamp(ctx, { x: 130, y: 380, w: 820, h: 720, rot: -.018 + M.flutter(t, .012, 9, .3),
+      frame: M.PAL.red, seed: 5,
+      drawInner: (g, w, h) => M.engravedPlate(g, { x: 0, y: 0, w, h, t }) });
+    M.screenedCutout(ctx, light, { x: 250, y: 1280, w: 560, h: 480, ink: M.PAL.blue,
+      mode: 'engrave', step: 6, rot: .02 });
+    M.tape(ctx, { x: 190, y: 370, w: 320, rot: -.7, seed: 4 });
+    M.tape(ctx, { x: 830, y: 1270, w: 300, rot: .55, seed: 5 });
+    M.postmark(ctx, { x: 845, y: 1060, r: 120, text: 'CORREO · PUERTO · 1927 · ',
+      family: SERIF, t, t0: 1.2 });
+    M.label(ctx, 'PLACA Nº 4 — EL PUERTO, 1927', { x: 170, y: 1760, size: 38, family: MONO, rot: -.02 });
+    M.seal(ctx, { x: 910, y: 1800, r: 80, letter: 'A', family: SERIF, t, t0: 1.6 });
+  }
+}
+
+if (style === 'colored-pencil') {
+  const M = await import('/vendor/colored-pencil/ves.js');
+  M.paper(ctx, W, H, 2);
+  const prog = Math.min(1, t / 2.2);
+  const tree = (cx, groundY, s) => {
+    // soil strata
+    const bands = [['#a9805a', '#8a6544'], ['#7d5a3a', '#64452c'], ['#5b4636', '#463527']];
+    bands.forEach(([a, b], i) => {
+      const y0 = groundY + i * 78 * s;
+      M.hatch(ctx, [[70, y0], [W - 70, y0 + 14 * s], [W - 70, y0 + 92 * s], [70, y0 + 78 * s]],
+        { col: a, ang: .06, gap: 6, alpha: .55, seed: 30 + i, progress: prog });
+      M.hatch(ctx, [[70, y0 + 30 * s], [W - 70, y0 + 44 * s], [W - 70, y0 + 92 * s], [70, y0 + 78 * s]],
+        { col: b, ang: -.5, gap: 8, alpha: .4, seed: 40 + i, progress: prog });
+    });
+    M.groundShadow(ctx, cx, groundY + 16 * s, 300 * s, { progress: prog });
+    // roots then trunk/branches
+    M.branch(ctx, cx, groundY, Math.PI / 2, 88 * s, 14 * s, { col: '#6b4a2f', seed: 7, depth: 3 });
+    M.branch(ctx, cx, groundY + 6, -Math.PI / 2, 250 * s, 30 * s, { col: '#6b4a2f', seed: 11, depth: 3, hairs: false });
+    // canopy blobs with idle sway
+    const sw = M.sway(t, 11 * s);
+    M.scribbleBlob(ctx, cx - 190 * s + sw, groundY - 430 * s, 185 * s, { seed: 3, progress: prog, n: 680 });
+    M.scribbleBlob(ctx, cx + 200 * s + sw, groundY - 450 * s, 195 * s, { seed: 5, progress: prog, n: 700 });
+    M.scribbleBlob(ctx, cx + sw, groundY - 580 * s, 215 * s, { seed: 8, progress: prog, n: 760 });
+    // acorns
+    ctx.save(); ctx.fillStyle = '#b5522e';
+    for (const [ax, ay] of [[-260, -380], [90, -640], [300, -400], [-60, -470], [210, -560]]) {
+      ctx.globalAlpha = .9; ctx.beginPath();
+      ctx.ellipse(cx + ax * s + sw, groundY + ay * s, 13 * s, 18 * s, .3, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  };
+  if (!P) {
+    // sun + hills
+    M.shade(ctx, M.ellipsePoly(300, 250, 105, 105), { cols: ['#e8b64c', '#d99a35', '#b57a28'],
+      ang: -.7, gap: 6, seed: 13, progress: prog });
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2, r0 = 128, r1 = 168 + (i % 2) * 26;
+      M.outline(ctx, [[300 + Math.cos(a) * r0, 250 + Math.sin(a) * r0],
+                      [300 + Math.cos(a) * r1, 250 + Math.sin(a) * r1]],
+        { col: '#b57a28', w: 3, seed: 60 + i, progress: prog });
+    }
+    M.shade(ctx, [[70, 700], [420, 520], [760, 660], [1080, 540], [1420, 680], [1850, 580], [1850, 760], [70, 760]],
+      { cols: ['#a8c686', '#86ad63', '#67894c'], ang: -.45, gap: 8, seed: 17, progress: prog, outline: false });
+    tree(1180, 748, .88);
+    // foreground leaf sprig
+    M.leaf(ctx, 250, 880, 300, -.85, { seed: 21, progress: prog });
+    M.leaf(ctx, 270, 900, 260, -.35, { seed: 22, progress: prog });
+    M.leaf(ctx, 240, 860, 220, -1.35, { seed: 23, progress: prog });
+    M.label(ctx, 'copa', 1540, 240, 1360, 280, { size: 38, family: SERIF });
+    M.label(ctx, 'bellotas', 1560, 430, 1420, 415, { size: 38, family: SERIF });
+    M.label(ctx, 'tronco', 1520, 650, 1205, 640, { size: 38, family: SERIF });
+    M.label(ctx, 'raíces', 1520, 880, 1270, 865, { size: 38, family: SERIF });
+    M.label(ctx, 'suelo', 620, 830, 520, 845, { size: 38, family: SERIF });
+    M.scaleBar(ctx, 240, 985, 220, { unit: '2 m', family: SERIF });
+    M.plate(ctx, { x: 56, y: 46, w: W - 112, h: H - 92, number: 'PL. VII',
+      caption: 'Quercus robur — el roble común', family: SERIF });
+  } else {
+    M.shade(ctx, M.ellipsePoly(230, 280, 95, 95), { cols: ['#e8b64c', '#d99a35', '#b57a28'],
+      ang: -.7, gap: 6, seed: 13, progress: prog });
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2, r0 = 116, r1 = 152 + (i % 2) * 24;
+      M.outline(ctx, [[230 + Math.cos(a) * r0, 280 + Math.sin(a) * r0],
+                      [230 + Math.cos(a) * r1, 280 + Math.sin(a) * r1]],
+        { col: '#b57a28', w: 3, seed: 60 + i, progress: prog });
+    }
+    M.shade(ctx, [[70, 1310], [340, 1150], [620, 1270], [860, 1170], [1010, 1250], [1010, 1430], [70, 1430]],
+      { cols: ['#a8c686', '#86ad63', '#67894c'], ang: -.45, gap: 8, seed: 17, progress: prog, outline: false });
+    tree(520, 1400, 1.02);
+    M.leaf(ctx, 190, 1600, 280, -.85, { seed: 21, progress: prog });
+    M.leaf(ctx, 210, 1620, 240, -.35, { seed: 22, progress: prog });
+    M.label(ctx, 'copa', 820, 620, 690, 660, { size: 40, family: SERIF });
+    M.label(ctx, 'tronco', 820, 1200, 565, 1180, { size: 40, family: SERIF });
+    M.label(ctx, 'raíces', 820, 1540, 620, 1520, { size: 40, family: SERIF });
+    M.scaleBar(ctx, 160, 1700, 220, { unit: '2 m', family: SERIF });
+    M.plate(ctx, { x: 46, y: 46, w: W - 92, h: H - 92, number: 'PL. VII',
+      caption: 'Quercus robur — el roble común', family: SERIF });
+  }
+}
+document.title = 'done';
+</script>

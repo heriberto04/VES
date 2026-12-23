@@ -78,9 +78,7 @@ function highlightStyle() {
   }
   const modeHelp = document.querySelector('#mode-help');
   if (modeHelp && selected) {
-    modeHelp.textContent = selected.filmMode
-      ? 'Film mode verified for this style (long-form): bespoke scene code, 30–60 min of agent work for a short film. Fast mode renders in minutes.'
-      : 'Film mode is not verified for this style yet (no ported engine); it stays fast mode. Film mode today: Crayon World 3D, long-form.';
+    modeHelp.textContent = 'Film is the only mode: bespoke scene code, all 96 styles verified, vertical or horizontal, 10 s–30 min.';
   }
 }
 
@@ -262,7 +260,7 @@ async function refreshJobs() {
       timers.push([timer,job]);
       meta.append(element('span',statuses[job.status] || job.status),timer);
       item.append(meta,element('p',job.stage));
-      if (job.mode === 'film') item.append(element('small','Film mode · bespoke scene code'));
+      if (job.mode === 'film') item.append(element('small','Film · bespoke scene code'));
       if (job.music_bed) {
         const volumes = [job.music_volume, job.sfx_volume].every(v => v !== null && v !== undefined)
           ? ` · music ${Number(job.music_volume).toFixed(2)} · SFX ${Number(job.sfx_volume).toFixed(2)}` : '';

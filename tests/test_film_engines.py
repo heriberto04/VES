@@ -34,9 +34,16 @@ class FilmEnginesRegistryTests(unittest.TestCase):
             self.assertTrue(entry['credit'], style)
             self.assertEqual(entry['fps'], 24)
 
-    def test_unverified_film_job_rejected_with_reason(self):
-        with self.assertRaises(film_mode.FilmModeError):
-            film_mode.check_job('film', 'lemo:colored-pencil', 'long-form')
+    def test_all_96_styles_film_verified(self):
+        rows = json.loads((SKILL / 'templates' / 'film-engines.json')
+                          .read_text())['styles']
+        self.assertEqual({r['status'] for r in rows}, {'verified'})
+        self.assertEqual(len(film_mode.FILM_STYLES), 96)
+        for slug in ('halftone-dossier', 'vintage-collage',
+                     'colored-pencil'):
+            self.assertEqual(
+                film_mode.check_job('film', f'lemo:{slug}', 'long-form'),
+                'film', slug)
 
     def test_material_note_is_honest(self):
         note = film_mode.film_note('lemo:caption-news')

@@ -553,15 +553,20 @@
    "label": "Colored-Pencil Science Illustration",
    "category": "Painting & Illustration",
    "engineDir": false,
-   "modules": [],
-   "moduleKB": 0,
+   "modules": [
+    {
+     "file": "ves.js",
+     "kb": 13.3
+    }
+   ],
+   "moduleKB": 13.3,
    "deps": [
-    "three"
+    "/shared/lib.js"
    ],
    "material": null,
-   "status": "ported",
+   "status": "verified",
    "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
-   "note": "ves.js: paper/hatch/outline/scribbleBlob/branch/label, seeded, progress reveal. Imports mulberry/clamp from /shared/lib.js."
+   "note": "Original VES film engine (upstream monolithic, nothing separable): paper, hatch/shade layered colour, outline, scribbleBlob, branch, leaf, plate, scale bar, labels; seeded, progress reveal, continuous sway. Frames inspected 1920x1080 + 1080x1920 (previews/film-styles3/)."
   },
   {
    "slug": "countdown",
@@ -1082,18 +1087,18 @@
    "engineDir": false,
    "modules": [
     {
-     "file": "fetch_fonts.mjs",
-     "kb": 2.0
+     "file": "halftone.js",
+     "kb": 13.4
     }
    ],
-   "moduleKB": 2.0,
+   "moduleKB": 13.4,
    "deps": [
-    "playwright-core"
+    "/shared/lib.js"
    ],
    "material": null,
-   "status": "ported",
+   "status": "verified",
    "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
-   "note": "No separable upstream engine: minimal honest layer marked in code/CREDITS. Frames read as dossier (halftone fields, giant numeral, burst, caption bar, stamp) but status stays ported."
+   "note": "VES film engine (no separable upstream engine): paper, halftone fields, screenImage duotone exhibits, height chart, exhibit cards, evidence string, folder tab, burst, caption bar, stamp; deterministic, continuous drift. Frames inspected 1920x1080 + 1080x1920 (previews/film-styles3/)."
   },
   {
    "slug": "hardcore-info",
@@ -3258,13 +3263,20 @@
    "label": "Vintage Engraving Collage",
    "category": "Print & Printmaking",
    "engineDir": false,
-   "modules": [],
-   "moduleKB": 0,
-   "deps": [],
+   "modules": [
+    {
+     "file": "collage.js",
+     "kb": 18.5
+    }
+   ],
+   "moduleKB": 18.5,
+   "deps": [
+    "/shared/lib.js"
+   ],
    "material": "archive engravings/photos supplied by the author (required; test used a procedural stand-in plate, no archive asset)",
-   "status": "ported",
+   "status": "verified",
    "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
-   "note": "No separable upstream JS engine (parts baked offline in Python): minimal honest layer marked in code/CREDITS, material note above. Frames read as vintage collage but status stays ported."
+   "note": "VES film engine (upstream parts baked offline): torn papers, perforated stamp, screenedCutout of author archive material, engravedPlate procedural stand-in, ransom letters, tape, postmark, wax seal; deterministic, continuous flutter. Frames inspected 1920x1080 + 1080x1920 (previews/film-styles3/)."
   },
   {
    "slug": "visual-investigation",

@@ -310,7 +310,7 @@ export const SCENES = [
   { beatId: "bench-1", start: 0, end: __HALF__ },
   { beatId: "bench-2", start: __HALF__, end: __DUR__ },
 ];
-const W = 1920, H = 1080;
+const W = __W__, H = __H__;
 // Fixed-seed LCG stars: identical on every machine and run.
 let seed = 123456789;
 const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -402,15 +402,18 @@ def build_film_project(project, fmt, seconds):
     scenes_dir = project / "scenes"
     scenes_dir.mkdir(parents=True, exist_ok=True)
     half = round(seconds / 2, 3)
+    width, height = DIMS[fmt]
     source = (FILM_JS.replace("__DUR__", repr(float(seconds)))
-              .replace("__HALF__", repr(half)))
+              .replace("__HALF__", repr(half))
+              .replace("__W__", str(width)).replace("__H__", str(height)))
     (scenes_dir / "film.js").write_text(source, encoding="utf-8")
     write_srt(project / "production" / "subtitles"
               / f"subtitles.{fmt}.srt", seconds)
     write_silent_wav(project / "production" / "narration"
                      / "narration-master.wav", seconds)
     return {"style": "synthetic canvas2d film.js (deterministic)",
-            "scenes": 2, "width": 1920, "height": 1080, "fps": FILM_FPS,
+            "scenes": 2, "width": width, "height": height, "fps": FILM_FPS,
+            "orientation": "vertical" if fmt == "short-form" else "horizontal",
             "captions": "burned (synthetic SRT, film_mode filter)",
             "audio": "silent WAV"}
 
@@ -651,8 +654,10 @@ def run_film(root, fmt, seconds, workers, turbo, semantics, args):
                                      "needs Node 20+ (see film_mode.py)")
     sys.path.insert(0, str(SCRIPTS))
     import turbo as _turbo
+    width, height = DIMS[fmt]
+    orientation = "vertical" if fmt == "short-form" else "horizontal"
     detected = _turbo.detect_encoders(profile="balanced",
-        target_bitrate=_turbo.target_video_bitrate(1920, 1080, FILM_FPS))
+        target_bitrate=_turbo.target_video_bitrate(width, height, FILM_FPS))
     attempt["encoderDetection"] = {
         "available": detected.get("available"),
         "recommended": detected.get("recommended")}
@@ -671,10 +676,12 @@ def run_film(root, fmt, seconds, workers, turbo, semantics, args):
                    "--segment", str(out),
                    "--start-sec", f"{seg_start:.3f}",
                    "--duration-sec", f"{seg_dur:.3f}",
+                   "--orientation", orientation,
+                   "--width", str(width), "--height", str(height),
                    "--fps", str(FILM_FPS), "--unique-fps", "12",
                    "--encoder", "auto",
                    "--ffmpeg-encoder", detected["recommended"],
-                   "--bitrate", str(_turbo.target_video_bitrate(1920, 1080, FILM_FPS)),
+                   "--bitrate", str(_turbo.target_video_bitrate(width, height, FILM_FPS)),
                    "--timeout-ms", "120000"]
         attempt["commands"].append([str(c) for c in command])
         kwargs = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
@@ -752,11 +759,9 @@ def run_film(root, fmt, seconds, workers, turbo, semantics, args):
     final = output_dir / f"final-{fmt}.mp4"
     encoder, encoder_opts = film_encoder_options(args, detected)
     attempt["encoderUsed"] = encoder
-    srt_arg = str(srt).replace("\\", "/").replace(":", "\\:")
+    import film_mode as _film_mode
     command = ["ffmpeg", "-y", "-i", str(silent), "-i", str(narration),
-               "-vf", f"subtitles='{srt_arg}':force_style='FontSize=22,"
-                      "PrimaryColour=&HFFFFFF,OutlineColour=&H40000000,"
-                      "BorderStyle=1,Outline=2,Alignment=2,MarginV=36'",
+               "-vf", _film_mode.burned_caption_filter(srt, orientation),
                "-map", "0:v", "-map", "1:a", "-c:v", encoder,
                *encoder_opts, "-pix_fmt", "yuv420p",
                "-c:a", "aac", "-b:a", str(_turbo.audio_bitrate()), "-shortest", str(final)]
@@ -928,7 +933,7 @@ def main(argv=None):
                         help="JSON report path")
     parser.add_argument("--quality", choices=["preview", "production"],
                         default="production",
-                        help="fast-mode quality (film is always 1920x1080)")
+                        help="fast-mode quality (film 1920x1080/1080x1920 by --format)")
     parser.add_argument("--encoder",
                         choices=["auto", "libx264", "h264_nvenc"],
                         default="auto",
@@ -961,17 +966,6 @@ def main(argv=None):
     results, any_failed = [], False
     try:
         for mode in modes:
-            if mode == "film" and args.format == "short-form":
-                # film_mode only verifies 1920x1080 long-form today; do
-                # not fake a short-form film number.
-                for workers in args.workers:
-                    results.append({
-                        "mode": mode, "workers": workers, "turbo": False,
-                        "status": "skipped", "attempts": [],
-                        "summary": None,
-                        "note": "film mode is 1920x1080 long-form only "
-                                "today (film_mode.check_job)"})
-                continue
             turbo = bool(detection[mode]["available"])
             plan = [(w, True) for w in args.workers] if turbo else \
                 [(1, False)] + [(w, False) for w in args.workers if w != 1]

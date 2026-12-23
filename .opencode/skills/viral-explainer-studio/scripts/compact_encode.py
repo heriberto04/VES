@@ -7,8 +7,9 @@ Usage:
 Default output is ``<stem>-compact.mp4`` beside the input; the original
 is never touched unless ``--replace`` is given, and even then only after
 the compact file probes valid (same duration/resolution/fps, size under
-budget).  Target: turbo.target_video_bitrate (1080p24 ~1.49 Mbps video
-+ 128 kbps AAC, ~86 MB at 424.6 s).  ``--codec auto`` probes real
+budget).  Target: turbo.target_video_bitrate by probed dimensions (1920x1080
+and 1080x1920 at 24 fps both ~1.49 Mbps video + 128 kbps AAC,
+~86 MB at 424.6 s; same pixel count, same compact budget).  ``--codec auto`` probes real
 encodes in order AV1 NVENC > HEVC NVENC > H.264 NVENC > libx265 >
 libsvtav1 > libx264; note the production/dashboard default stays
 H.264 because browser preview of AV1/HEVC MP4 is not universal --
@@ -128,6 +129,9 @@ def main(argv=None):
           and out_info['height'] == info['height']
           and out_info['size'] <= budget * 1.10)
     report = {'input': str(source), 'output': str(dest),
+              'orientation': ('vertical' if info['height'] > info['width']
+                              else 'horizontal'),
+              'width': info['width'], 'height': info['height'],
               'encoder': encoder, 'codec': out_info['codec'],
               'targetVideoBitrate': target,
               'audioBitrate': turbo.audio_bitrate(),

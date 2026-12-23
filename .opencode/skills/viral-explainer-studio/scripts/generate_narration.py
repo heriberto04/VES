@@ -1,6 +1,7 @@
 import json, os, sys, math, argparse, subprocess, datetime, re, uuid, urllib.request, shutil, tempfile, hashlib
 from narration_text import split_text, split_lines
-from local_settings import voice_name, voice_url
+from local_settings import DEFAULT_VOICE_ES, voice_name, voice_name_es, voice_url
+import voice_casting
 
 parser=argparse.ArgumentParser()
 parser.add_argument('--project', required=True)
@@ -8,28 +9,42 @@ parser.add_argument('--text-file', default=None)
 parser.add_argument('--text', default=None)
 parser.add_argument('--max-chars', type=int, default=900)
 parser.add_argument('--segment-lines', action='store_true', help='Synthesize each nonempty text line separately')
+parser.add_argument('--language', default=None, help='Narration language: es or en (default: script.json language, else en)')
+parser.add_argument('--voice-name', default=None, help='Explicit VoiceStudio profile name for single-voice narration')
+parser.add_argument('--allow-voice-language-mismatch', action='store_true',
+                    help='Explicit user confirmation: use the named voice even if its profile language differs')
 args=parser.parse_args()
 proj=os.path.abspath(args.project)
+_script=None
+_sj=os.path.join(proj,'writing','script.json')
+if os.path.exists(_sj):
+    try: _script=json.load(open(_sj,'r',encoding='utf-8-sig'))
+    except Exception: _script=None
 text=args.text
 if args.text_file:
     text=open(args.text_file,'r',encoding='utf-8-sig').read()
-if not text:
-    sj=os.path.join(proj,'writing','script.json')
-    if os.path.exists(sj):
-        data=json.load(open(sj,'r',encoding='utf-8-sig'))
-        text=data.get('narration','')
-        if not text:
-            units=data.get('scenes') or data.get('sections') or []
-            text=' '.join(str(unit.get('narration') or '') for unit in units if isinstance(unit,dict)).strip()
+if not text and isinstance(_script,dict):
+    text=_script.get('narration','')
+    if not text:
+        units=_script.get('scenes') or _script.get('sections') or []
+        text=' '.join(str(unit.get('narration') or '') for unit in units if isinstance(unit,dict)).strip()
 if not text or not text.strip():
     print('ERROR: no narration text provided/found', file=sys.stderr); sys.exit(2)
+
+# Language es|en for the whole narration stage: CLI wins, then the
+# script's declared language, then English (the historical default).
+_lang_raw=args.language or (isinstance(_script,dict) and (_script.get('language') or _script.get('idioma'))) or 'en'
+LANG_CODE=voice_casting.normalize_language(_lang_raw)
+if LANG_CODE not in ('es','en'):
+    raise SystemExit(f'Unsupported narration language {_lang_raw!r}: use es or en.')
+LANG=voice_casting.LANGUAGE_LABELS[LANG_CODE]
 
 try:
     BASE=voice_url()
 except ValueError as exc:
     raise SystemExit(f'Narration settings need fixing: {exc}')
-VOICE_NAME=voice_name()
-LANG='English'
+VOICE_NAME=args.voice_name or (voice_name_es() if LANG_CODE=='es' else None) or voice_name()
+VOICE_NAME_EXPLICIT=bool(args.voice_name or (LANG_CODE=='es' and voice_name_es()))
 INSTRUCT='elderly'
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -41,12 +56,12 @@ opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect)
 def get_json(url):
     with opener.open(url, timeout=10) as r: return json.loads(r.read().decode('utf-8'))
 
-def post_generate(text, profile_id):
+def post_generate(text, profile_id, instruct=INSTRUCT):
     boundary='----VES'+uuid.uuid4().hex
     def part(name,value):
         return (f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n').encode('utf-8')
     body=b''
-    for k,v in [('text',text),('profile_id',profile_id),('language',LANG),('instruct',INSTRUCT),('speed','1.0'),('steps','16'),('format','wav'),('trim_engine_silence','true'),('paragraph_gap_ms','220')]:
+    for k,v in [('text',text),('profile_id',profile_id),('language',LANG),('instruct',instruct),('speed','1.0'),('steps','16'),('format','wav'),('trim_engine_silence','true'),('paragraph_gap_ms','220')]:
         body+=part(k,v)
     body+=(f'--{boundary}--\r\n').encode('utf-8')
     req=urllib.request.Request(BASE+'/generate', data=body, headers={'Content-Type':f'multipart/form-data; boundary={boundary}'})
@@ -62,30 +77,28 @@ def post_generate(text, profile_id):
     raise RuntimeError('Unexpected generate response: '+str(ct)+' '+data[:200].decode('utf-8','ignore'))
 
 # --- multi-voice dialogue -------------------------------------------------
-_script=None
-_sj=os.path.join(proj,'writing','script.json')
-if os.path.exists(_sj):
-    try: _script=json.load(open(_sj,'r',encoding='utf-8-sig'))
-    except Exception: _script=None
 import dialogue as _dialogue
 if _script and _dialogue.is_dialogue(_script) and not args.text and not args.text_file:
     characters, lines = _dialogue.validate_dialogue(_script)
-    # Narrator lines cast to the reserved narrator voice.
+    # Narrator lines cast to the narrator voice in the video language:
+    # English keeps the reserved profile, Spanish casts a Spanish narrator
+    # (never El Narrador - Ingles).
     if any(l['speaker']=='narrator' for l in lines) and not any(c['id']=='narrator' for c in characters):
-        characters=[{'id':'narrator','name':'Narrator','role':'narrator'}]+characters
+        characters=[{'id':'narrator','name':'Narrador' if LANG_CODE=='es' else 'Narrator','role':'narrator','language':LANG_CODE,'isNarrator':True,'appearsOnScreen':False}]+characters
     try:
         health=get_json(BASE+'/health')
     except Exception:
         raise SystemExit(f'VoiceStudio is not reachable at {BASE}. Start VoiceStudio, then run this again.')
     if health.get('status')!='ok': raise SystemExit('VoiceStudio health not ok: '+str(health))
     profiles=get_json(BASE+'/profiles')
-    import voice_casting
     overrides=_script.get('voiceOverrides') or _script.get('castingOverrides')
     try:
         casting=voice_casting.cast_voices(characters, profiles, overrides=overrides,
-                                          narrator_name=VOICE_NAME, default_language='en')
+                                          narrator_name=VOICE_NAME, default_language=LANG_CODE)
     except voice_casting.CastingError as exc:
-        raise SystemExit('Voice casting needs your choice in chat: '+str(exc)+' Options: '+json.dumps(exc.details.get('options',[]),ensure_ascii=False))
+        raise SystemExit('Voice casting needs your choice in chat (needs-confirmation): '+str(exc)
+                         +' Options: '+json.dumps(exc.details.get('options',[]),ensure_ascii=False)
+                         +' Voice creation proposal: '+json.dumps(exc.details.get('voice_creation',[]),ensure_ascii=False))
     by_char={a['character_id']:a for a in casting['assignments']}
     print('CASTING', '; '.join(f"{a['character_name']}: {a['profile_name']}" for a in casting['assignments']))
     out_dir=os.path.join(proj,'production','narration')
@@ -95,9 +108,20 @@ if _script and _dialogue.is_dialogue(_script) and not args.text and not args.tex
     manifest_path=os.path.join(out_dir,'narration-manifest.json')
     if os.path.exists(master) or os.path.exists(manifest_path):
         raise SystemExit('Refusing to overwrite existing narration: '+master)
-    manifest={'project':os.path.basename(proj),'voiceName':VOICE_NAME,'language':LANG,
+    _narrator_assignment=by_char.get('narrator')
+    manifest={'project':os.path.basename(proj),
+              'voiceName':_narrator_assignment['profile_name'] if _narrator_assignment else VOICE_NAME,
+              'language':LANG,'languageCode':LANG_CODE,
               'provider':'voicestudio-local-backend-http','multiVoice':True,
               'casting':casting,'characters':characters,
+              'characterCount':len([c for c in characters if not c.get('isNarrator') and c.get('appearsOnScreen',True)]),
+              'voiceAssignments':{a['character_id']:{
+                  'characterName':a['character_name'],
+                  'gender':next((c.get('gender') for c in characters if c['id']==a['character_id']),None),
+                  'age':next((c.get('age') for c in characters if c['id']==a['character_id']),None),
+                  'appearance':next((c.get('appearance') for c in characters if c['id']==a['character_id']),None),
+                  'voiceName':a['profile_name'],'voiceId':a['profile_id']}
+                  for a in casting['assignments']},
               'generatedAt':datetime.datetime.now().isoformat(),'segments':[],'master':None}
     seg_files=[]; gaps=[]; cursor=0.0; prev_speaker=None
     for i,line in enumerate(lines,1):
@@ -108,7 +132,9 @@ if _script and _dialogue.is_dialogue(_script) and not args.text and not args.tex
         if os.path.exists(cache_path):
             shutil.copyfile(cache_path,seg_path); cached=True
         else:
-            audio_bytes,ct=post_generate(line['text'],a['profile_id'])
+            _raw=next((p for p in profiles if str(p.get('id'))==str(a['profile_id'])),{})
+            _instruct=_raw.get('instruct') or (INSTRUCT if line['speaker']=='narrator' else '')
+            audio_bytes,ct=post_generate(line['text'],a['profile_id'],instruct=_instruct)
             open(cache_path,'wb').write(audio_bytes); shutil.copyfile(cache_path,seg_path); cached=False
         probe=subprocess.run(['ffprobe','-v','error','-print_format','json','-show_format','-show_streams',seg_path],capture_output=True,text=True,encoding='utf-8',errors='replace')
         info=json.loads(probe.stdout); fmt=info.get('format',{}); stream=next((x for x in info.get('streams',[]) if x.get('codec_type')=='audio'),{})
@@ -163,19 +189,55 @@ except Exception:
     raise SystemExit(f'VoiceStudio is not reachable at {BASE}. Start VoiceStudio, then run this again. Narration runs locally; nothing was uploaded.')
 if health.get('status')!='ok': raise SystemExit('VoiceStudio health not ok: '+str(health))
 profiles=get_json(BASE+'/profiles')
-voice=next((p for p in profiles if p.get('name')==VOICE_NAME and p.get('language')==LANG), None)
-if not voice: raise SystemExit(f'English VoiceStudio profile {VOICE_NAME!r} not found. Set VES_VOICE_NAME to an installed English profile, or run scripts/install_bundled_voice.py to install the bundled narrator voice.')
+# Single-voice resolution by language. English keeps the configured
+# profile; Spanish casts a Spanish narrator (the Spanish default profile
+# when it exists, else the best Spanish hombre) and never falls back to
+# El Narrador - Ingles. An explicitly named voice is honored only when its
+# classified language matches, unless the user confirmed the mismatch.
+if LANG_CODE=='en' or VOICE_NAME_EXPLICIT:
+    voice=next((p for p in profiles if p.get('name')==VOICE_NAME), None)
+    if not voice:
+        hint=('Set VES_VOICE_NAME to an installed English profile, or run scripts/install_bundled_voice.py to install the bundled narrator voice.'
+              if LANG_CODE=='en' else
+              'Create it in VoiceStudio or unset VES_VOICE_NAME_ES/--voice-name to cast a Spanish narrator from installed profiles.')
+        raise SystemExit(f'{LANG} VoiceStudio profile {VOICE_NAME!r} not found. '+hint)
+    _classified=voice_casting.classify_profile(voice)
+    if _classified['language']!=LANG_CODE and not args.allow_voice_language_mismatch:
+        proposal=voice_casting.propose_voice_creation(
+            {'id':'narrator','name':'Narrador' if LANG_CODE=='es' else 'Narrator',
+             'role':'narrator','gender':'hombre','age_group':'adult','language':LANG_CODE})
+        raise SystemExit(
+            f'Voice {VOICE_NAME!r} is classified language={_classified["language"] or "unknown"}, not {LANG_CODE}; '
+            'refusing to narrate in the wrong language silently. Needs-confirmation options: '
+            'pick/create a matching profile (proposal: '+json.dumps(proposal,ensure_ascii=False)+
+            '), or rerun with --allow-voice-language-mismatch only after explicit user confirmation in chat.')
+    if _classified['language']!=LANG_CODE:
+        print(f'WARNING: using {VOICE_NAME!r} (language={_classified["language"]}) for {LANG} narration by explicit confirmation.')
+else:
+    try:
+        casting=voice_casting.cast_voices(
+            [{'id':'narrator','name':'Narrador','role':'narrator','gender':'hombre',
+              'age_group':'adult','language':'es'}],
+            profiles, narrator_name=DEFAULT_VOICE_ES, default_language='es')
+    except voice_casting.CastingError as exc:
+        raise SystemExit('Spanish narrator casting needs your choice in chat (needs-confirmation): '+str(exc)
+                         +' Options: '+json.dumps(exc.details.get('options',[]),ensure_ascii=False)
+                         +' Voice creation proposal: '+json.dumps(exc.details.get('voice_creation',[]),ensure_ascii=False))
+    _assignment=casting['assignments'][0]
+    voice=next(p for p in profiles if str(p.get('id'))==str(_assignment['profile_id']))
+    VOICE_NAME=_assignment['profile_name']
+    print('CASTING', f"Narrador: {VOICE_NAME} (Spanish)")
 voice_id=voice['id']
-manifest={'project':os.path.basename(proj),'voiceName':VOICE_NAME,'voiceId':voice_id,'language':LANG,'provider':'voicestudio-local-backend-http','generatedAt':datetime.datetime.now().isoformat(),'segments':[],'master':None}
+manifest={'project':os.path.basename(proj),'voiceName':VOICE_NAME,'voiceId':voice_id,'language':LANG,'languageCode':LANG_CODE,'provider':'voicestudio-local-backend-http','generatedAt':datetime.datetime.now().isoformat(),'segments':[],'master':None}
 seg_files=[]
 for i,chunk in enumerate(chunks, start=1):
     seg_id=f'seg-{i:02d}'
     seg_path=os.path.join(seg_dir,f'narration-{seg_id}.wav')
     profiles=get_json(BASE+'/profiles')
-    voice=next((p for p in profiles if p.get('name')==VOICE_NAME and p.get('language')==LANG), None)
+    voice=next((p for p in profiles if str(p.get('id'))==str(voice_id)), None)
     if not voice: raise SystemExit('Voice missing before segment '+seg_id)
-    if LANG!='English' or voice.get('language') != LANG: raise SystemExit('Required English voice language unavailable before segment '+seg_id)
-    if voice['id'] != voice_id: raise SystemExit('Required voice profile changed during narration')
+    if voice_casting.classify_profile(voice)['language'] != LANG_CODE and not args.allow_voice_language_mismatch:
+        raise SystemExit(f'Required {LANG} voice language unavailable before segment '+seg_id)
     try:
         audio_bytes, ct = post_generate(chunk, voice['id'])
         open(seg_path,'wb').write(audio_bytes)

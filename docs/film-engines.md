@@ -5,8 +5,8 @@ text-flash-cuts, comic-history — were removed from VES by owner decision;
 verified upstream: only those three carry `needs: image-generation`).
 Engine code is MIT with credit; STYLE.md guides are CC BY-NC and live
 only in the user local library, never in this repo. A style is
-film-enabled only at status `verified` (ported + style frames inspected
-against official stills).
+film-enabled only at status `verified` (engine in repo + style frames
+inspected in both orientations).
 
 | Style | Category | Upstream modules | KB | Material needed | Status |
 |---|---|---|---|---|---|
@@ -24,7 +24,7 @@ against official stills).
 | chalkboard | Sketch & Board | 10 | 89.9 | — | verified |
 | circuit-board | Light & Lines | 13 | 117.7 | author board data (world object) + sourced labels | verified |
 | city-symphony | Edit & Documentary | 0 | 0 | real city footage/photos | verified |
-| colored-pencil | Painting & Illustration | 0 | 0 | — | ported |
+| colored-pencil | Painting & Illustration | 1 | 13.3 | — | verified |
 | countdown | Edit & Documentary | 0 | 0 | real event/footage material | verified |
 | crayon-book | Painting & Illustration | 10 | 98.5 | — | verified |
 | crayon-world | 3D & Miniature | 3 | 42.9 | — | verified |
@@ -41,7 +41,7 @@ against official stills).
 | game-show | Games | 3 | 167.2 | — | verified |
 | gilded-illumination | Traditional Crafts | 2 | 70.7 | — | verified |
 | glass-product | 3D & Miniature | 2 | 23.0 | real product reference | verified |
-| halftone-dossier | Print & Printmaking | 1 | 2.0 | — | ported |
+| halftone-dossier | Print & Printmaking | 1 | 13.4 | — | verified |
 | hardcore-info | Line Diagrams | 0 | 0 | real product reference required for real objects | verified |
 | hd-2d | Games | 10 | 132.7 | — | verified |
 | hologram-hud | Screens & Interfaces | 6 | 69.2 | user model/data | verified |
@@ -100,7 +100,7 @@ against official stills).
 | transit-map | Data & Maps | 3 | 64.5 | real transit network data with credit required; never trace an operator official map | verified |
 | ukiyoe | Traditional Crafts | 5 | 85.0 | — | verified |
 | urban-sketch | Painting & Illustration | 6 | 91.7 | — | verified |
-| vintage-collage | Print & Printmaking | 0 | 0 | archive engravings/photos supplied by the author (required; test used a procedural stand-in plate, no archive asset) | ported |
+| vintage-collage | Print & Printmaking | 1 | 18.5 | archive engravings/photos supplied by the author (required for real plates; engravedPlate is the procedural stand-in) | verified |
 | visual-investigation | Edit & Documentary | 0 | 0 | real documents/evidence material | verified |
 | watercolor | Painting & Illustration | 5 | 49.0 | — | verified |
 | white-model | Data & Maps | 3 | 25.3 | real model/scan/building data with credit required | verified |
@@ -112,10 +112,11 @@ three@0.170.0 + used addons subset, once for all styles).
 
 ## Wave 2 result (2026-12-23)
 
-Final count: **93 verified / 3 ported / 0 port-pending** of 96 kept
-styles. Ported (Fast-only, exact reasons in registry): halftone-dossier,
-vintage-collage, colored-pencil — no separable upstream engine and the
-honest layer did not reach gallery standard. Documentary/instruments
+Final count: **96 verified / 0 unverified** of 96 kept styles.
+halftone-dossier, vintage-collage and colored-pencil (no separable
+upstream engine) reached verified on 2026-12-23 with original VES film
+engines; frames in both orientations inspected in
+`previews/film-styles3/` (scene + render script + report there). Documentary/instruments
 family polished to v2 after owner feedback (before/after in
 `previews/family-doc-polish/`); screen family untouched (owner: perfect).
 
@@ -129,8 +130,8 @@ if repo size matters.
 
 Integration notes: this branch merged main content through PR #16
 (compact encode, story structure, README) — only conflict was
-README.md, resolved to main's version updated to 96 styles / 93
-verified. Expected conflicts with `feat/sound-design`: legacy dashboard
+README.md, resolved to main's version updated to 96 styles /
+96 verified (count updated 2026-12-23; README itself is integration-owned). Expected conflicts with `feat/sound-design`: legacy dashboard
 files, film_mode.py, agent_authoring.py brief text, README counts/images.
 README images (hero, gallery, contact sheet, figures) still show
 pre-engine adapter previews; regenerate from `previews/family-*/`

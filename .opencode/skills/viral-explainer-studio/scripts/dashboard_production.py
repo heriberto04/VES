@@ -13,6 +13,7 @@ import subprocess
 import sys
 
 import lemo_styles
+import story_structure
 from publish_metadata import normalize_publish
 from solar_showcase import BEATS, build_scene, write
 from visual_styles import STYLES, recommend
@@ -69,7 +70,13 @@ def supported_style(topic, format):
 def production_style(topic, fmt, style):
     if style != 'auto':
         return style
-    return supported_style(topic,fmt) or recommend(topic)[0]['id']
+    # Film-only: Auto always resolves to a Film-verified Lemo style,
+    # never a legacy built-in adapter style.
+    for candidate in (supported_style(topic, fmt),
+                      recommend(topic)[0]['id']):
+        if candidate and candidate.startswith('lemo:'):
+            return candidate
+    return 'lemo:crayon-world'
 
 
 def prepared_script(topic, fmt, style):
@@ -97,7 +104,7 @@ def package(title, fmt, beats, sources):
     narration=' '.join(beat['narration'] for beat in beats)
     return {'title':title,'format':fmt,'language':'English','targetAudience':'Curious general audience',
             'hook':beats[0]['narration'],'narration':narration,'sections':beats,'sources':sources,
-            'estimatedDurationSec':len(narration.split())/2.5}
+            'estimatedDurationSec':len(narration.split())/2.4}
 
 
 def retention_notes(result, narration):
@@ -157,7 +164,8 @@ def authored_style_storyboard(script, project, fmt, selection, prepared=False):
             return False
         return True
 
-    word_limit=23 if fmt=='short-form' else 30
+    _seconds=story_structure.resolve_duration(None,fmt,script)
+    word_limit=23 if _seconds and _seconds<=90 else 30
     units=[]
     used_ids={unit['id'] for unit in original_units}
     for unit in original_units:
@@ -254,8 +262,24 @@ def authored_style_storyboard(script, project, fmt, selection, prepared=False):
     except (KeyError,TypeError,ValueError,OSError) as exc:
         raise NeedsPreparation(f'{label} scene assets are invalid: {exc}') from exc
     # Deliberately authored scenes stay intact; unplanned narration was split above.
+    import dialogue as dialogue_mod
+    character_identity=None
+    if dialogue_mod.is_dialogue(script):
+        try:
+            character_identity=dialogue_mod.validate_character_presence(
+                script,units)
+        except ValueError as exc:
+            raise NeedsPreparation(str(exc)) from exc
     storyboard=build(script,project.name,fmt,max(len(unit['narration'].split()) for unit in units),selection)
     validate_documents(script,storyboard,fmt)
+    if character_identity is not None:
+        storyboard['characterIdentity']=character_identity
+        presence={row['beatId']:row for row in character_identity['scenes']}
+        for scene in storyboard['scenes']:
+            row=presence.get(scene.get('sectionId'))
+            if row:
+                scene['charactersPresent']=row['charactersPresent']
+                scene['speakingCharacter']=row['speakingCharacter']
     # Carry the validated components into the storyboard so the renderer
     # draws and labels the real parts. Scene-level only: the lemo model
     # validator rejects unknown model fields at render time.
@@ -273,7 +297,7 @@ def authored_style_storyboard(script, project, fmt, selection, prepared=False):
     return storyboard
 
 
-def validate_storyboard_components(storyboard, prepared=False):
+def validate_storyboard_components(storyboard, prepared=False, script=None):
     """Semantic-components + motion-cue check for a storyboard file.
 
     Same contracts as styleScene.components[]/cueAt, read from
@@ -325,6 +349,47 @@ def validate_storyboard_components(storyboard, prepared=False):
         warnings.extend(
             f"Scene {scene.get('id')}: {warning}"
             for warning in motion_warnings)
+    if script is not None:
+        import camera_direction
+        style = ((storyboard.get('scenes') or [{}])[0].get('lemo') or {}).get('style') or script.get('style') or ''
+        try:
+            storyboard['camera']=camera_direction.validate_camera_direction(
+                style, storyboard.get('scenes') or [], script)
+        except ValueError as exc:
+            raise NeedsPreparation(str(exc)) from exc
+        import dialogue as dialogue_mod
+        if dialogue_mod.is_dialogue(script):
+            # Presence alone does not prove coverage: a storyboard that
+            # omits (or merges away) the beat where the third character
+            # speaks would pass while their voice plays over a scene
+            # they are not drawn in. Every script beat needs at least
+            # one scene, in beat order (split shots may repeat a beat).
+            units=script.get('sections') or script.get('scenes') or []
+            beat_ids=[unit.get('id') for unit in units
+                      if isinstance(unit,dict)]
+            covered=[]
+            for scene in storyboard.get('scenes') or []:
+                if not isinstance(scene,dict):
+                    continue
+                beat=(scene.get('beatId') or scene.get('sectionId')
+                      or scene.get('id'))
+                if beat not in covered:
+                    covered.append(beat)
+            if covered!=beat_ids:
+                missing=[beat for beat in beat_ids if beat not in covered]
+                raise NeedsPreparation(
+                    'Storyboard scenes must cover every script beat in '
+                    f'order; missing beat(s): {missing or "none"} '
+                    f'(scene beats: {covered}, script beats: {beat_ids}). '
+                    'Add a scene with that sectionId declaring '
+                    'charactersPresent/speakingCharacter so every '
+                    'speaking character is drawn in their own scene.')
+            try:
+                storyboard['characterIdentity']=(
+                    dialogue_mod.validate_character_presence(
+                        script, storyboard.get('scenes') or []))
+            except ValueError as exc:
+                raise NeedsPreparation(str(exc)) from exc
     if warnings:
         storyboard['semanticWarnings']=warnings
     return warnings
@@ -362,9 +427,22 @@ def validate_authored_job(project, job):
         raise NeedsPreparation(f'writing/script.json is not readable JSON: {exc}') from exc
     if not isinstance(script,dict):
         raise NeedsPreparation('writing/script.json must contain a JSON object.')
+    # Duration scales everything: 10 s to 30 min in either
+    # orientation. Job duration wins, then the script's own, then the
+    # legacy format default (short-form 45 s, long-form 7 min).
+    try:
+        duration_seconds=story_structure.resolve_duration(None,fmt,job,script)
+    except ValueError as exc:
+        raise NeedsPreparation(str(exc))
+    plan=story_structure.duration_plan(duration_seconds, (job or {}).get('language') or script.get('language') or 'en')
     units=script.get('sections') or script.get('scenes')
-    if not isinstance(units,list) or not 1<=len(units)<=80:
-        raise NeedsPreparation('The script needs a "sections" list of 1-80 beats.')
+    max_beats=max(80,plan['beatRange'][1])
+    if not isinstance(units,list) or not 1<=len(units)<=max_beats:
+        raise NeedsPreparation(
+            f'The script needs a "sections" list of '
+            f"{plan['beatRange'][0]}-{plan['beatRange'][1]} beats "
+            f'for a {duration_seconds}s video (about '
+            f"{plan['targetBeats']}, one per ~9s).")
     for index,unit in enumerate(units,1):
         if not isinstance(unit,dict) or any(
                 not isinstance(unit.get(key),str) or not unit[key].strip()
@@ -388,22 +466,43 @@ def validate_authored_job(project, job):
     script['narration']=narration
     script.setdefault('title',topic)
     script.setdefault('format',fmt)
-    script.setdefault('language','English')
+    job_language=str(job.get('language') or '').lower()
+    script.setdefault('language',
+                      'Spanish' if job_language in ('es','español','spanish')
+                      else 'English')
+    if job_language in ('es','en'):
+        script['languageCode']=job_language
+    script['durationSeconds']=duration_seconds
+    script['orientation']=job.get('orientation') or (
+        'vertical' if fmt=='short-form' else 'horizontal')
     script.setdefault('sources',[])
-    script.setdefault('estimatedDurationSec',len(narration.split())/2.5)
+    script['estimatedDurationSec']=len(narration.split())/2.4
     words=len(narration.split())
-    # Authored word counts match the authoring brief exactly. The old wider
-    # range let a 651-word long-form script through validation; it rendered
-    # 268 s and failed the 300-900 s production QA only after the render.
-    lo,hi=(95,130) if fmt=='short-form' else (900,1100)
+    # Authored word/beat counts scale with durationSeconds and match
+    # the authoring brief: words = duration x 2.4 (+/-15%), beats
+    # about one per 9 s. A 10 s script (~24 words, 1 beat) and a
+    # 30-minute plan (~4320 words, ~200 beats) are both valid; there
+    # is no fixed long-form word range or 5-minute floor.
+    lo,hi=plan['wordRange']
     if prepared is None and not lo<=words<=hi:
         delta=(f'add at least {lo-words} more words' if words<lo
                else f'cut at least {words-hi} words')
         raise NeedsPreparation(
-            f'The authored script is {words} words; {fmt} requires {lo}-{hi} '
-            f'words, so {delta} in writing/script.json of THIS job/project '
+            f'The authored script is {words} words; a '
+            f'{duration_seconds}s video requires {lo}-{hi} words '
+            f"(about {plan['targetWords']} at 2.4 words/second), so "
+            f'{delta} in writing/script.json of THIS job/project '
             'and resume the same job. Never create a -v2, a copy of the '
             'project, or a new job to fix length.')
+    beats_lo,beats_hi=plan['beatRange']
+    if prepared is None and not beats_lo<=len(units)<=beats_hi:
+        raise NeedsPreparation(
+            f'The authored script has {len(units)} beats; a '
+            f'{duration_seconds}s video requires {beats_lo}-{beats_hi} '
+            f"beats (about {plan['targetBeats']}, one per ~9s), so "
+            'split or merge sections in writing/script.json of THIS '
+            'job/project and resume the same job. Never create a -v2, '
+            'a copy of the project, or a new job to fix length.')
     if prepared is None or script.get('retention'):
         script['retention']=retention_notes(script,narration)
         script['hook']=script['retention']['hook']
@@ -434,8 +533,8 @@ def validate_authored_job(project, job):
     # Story-structure warnings are advice, never blockers: persist them on
     # the script, in authoring/story-warnings.json, and in the brief so the
     # authoring agent can fix real weaknesses in this same project.
-    import story_structure
-    script['storyWarnings']=story_structure.script_warnings(script,fmt)
+    script['storyWarnings']=story_structure.script_warnings(
+        script,fmt,duration_seconds=duration_seconds)
     # Persist normalized script (publish block, joined narration) for produce.
     lemo_styles.store(script_path,json.dumps(script,ensure_ascii=False,indent=2).encode('utf-8'))
     try:
@@ -455,8 +554,15 @@ def validate_authored_job(project, job):
         # renders style frames + contact sheet and bounces exact errors.
         import film_mode
         try:
-            film_mode.check_job('film',style,fmt)
-            validation=film_mode.validate_scenes(project,script,style)
+            # Spec orientation/durationSeconds win; legacy fmt maps
+            # short-form->vertical, long-form->horizontal.
+            orientation=film_mode.job_orientation(job)
+            duration=film_mode.job_duration_seconds(job)
+            film_mode.check_job('film',style,fmt,orientation=orientation,
+                                duration_seconds=duration)
+            validation=film_mode.validate_scenes(
+                project,script,style,orientation=orientation,
+                duration_seconds=duration)
         except film_mode.FilmModeError as exc:
             raise NeedsPreparation(str(exc)) from exc
         return script,{'film':validation}
@@ -472,7 +578,7 @@ def validate_authored_job(project, job):
             storyboard=lemo_styles.read_json(storyboard_path)
             validate_documents(script,storyboard,fmt)
             validate_storyboard_components(
-                storyboard,prepared=prepared is not None)
+                storyboard,prepared=prepared is not None,script=script)
             scene_media(project,storyboard['scenes'])
             scene_artwork(project,storyboard['scenes'])
         except (NeedsPreparation,) :
@@ -498,6 +604,24 @@ def validate_authored_job(project, job):
             validate_documents(script,storyboard,fmt)
         except (ValueError,TypeError,KeyError) as exc:
             raise NeedsPreparation(f'Authored vector scenes are invalid: {exc}') from exc
+        # Built-in vector scenes get the same presence gate as the
+        # styleScene/storyboard paths: without it a dialogue script
+        # renders with no charactersPresent at all, so a speaking
+        # character can be missing from their scene unchecked.
+        if dialogue_mod.is_dialogue(script):
+            try:
+                character_identity=dialogue_mod.validate_character_presence(
+                    script,units)
+            except ValueError as exc:
+                raise NeedsPreparation(str(exc)) from exc
+            storyboard['characterIdentity']=character_identity
+            presence={row['beatId']:row
+                      for row in character_identity['scenes']}
+            for scene in storyboard['scenes']:
+                row=presence.get(scene.get('sectionId'))
+                if row:
+                    scene['charactersPresent']=row['charactersPresent']
+                    scene['speakingCharacter']=row['speakingCharacter']
     # Semantic warnings (generic central symbol, highlight misuse) ride
     # the story-warnings channel: advice the agent sees on validate,
     # never a blocker by themselves.
@@ -629,6 +753,13 @@ def run_job(job, update, project):
              '--music-volume',str(job['music_volume'] if job.get('music_volume') is not None else 1),
              '--sfx-volume',str(job['sfx_volume'] if job.get('sfx_volume') is not None else 1),
              '--style',style,'--topic',topic]
+    _duration=story_structure.resolve_duration(None,fmt,job)
+    if _duration:
+        command+=['--duration-seconds',str(_duration)]
+    if job.get('orientation') in ('vertical','horizontal'):
+        command+=['--orientation',job['orientation']]
+    if str(job.get('language') or '').lower() in ('es','en'):
+        command+=['--language',str(job['language']).lower()]
     with log_path.open('a',encoding='utf-8') as log, subprocess.Popen(
         command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace',
         env={**os.environ,'PYTHONUNBUFFERED':'1','PYTHONIOENCODING':'utf-8','VES_DASHBOARD_PROGRESS':'1'}

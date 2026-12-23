@@ -375,8 +375,7 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(200,{'cards':[official[key] for key in recommended],
                           'builtInCards':builtin[:3],
                           'styles':[{'id':key,'label':value['label']} for key,value in STYLES.items()]+list(official.values()),
-                          'modes':[{'id':'fast','label':'Fast','cost':film_mode.COSTS['fast']},
-                                   {'id':'film','label':'Film','cost':film_mode.COSTS['film']}],
+                          'modes':[{'id':'film','label':'Film','cost':film_mode.COSTS['film']}],
                           'captionFonts':[{'id':'auto','label':'Auto — match the visual style'}]+
                               [{'id':row['id'],'label':row['label']} for row in caption_fonts.fonts()],
                           'musicBeds':sound_design.bed_choices(),

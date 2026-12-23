@@ -24,10 +24,23 @@ Selection rules:
 
 * Auto-selection is deterministic (same inputs, same cast, regardless of the
   order profiles arrive in) and globally optimal: profiles are distinct per
-  character, gender must match exactly, and among gender-correct profiles the
-  closest age group and matching language win.
+  character, gender must match exactly, language must match exactly when one
+  is requested (a Spanish video never silently gets an English -- or
+  unknown-language -- voice), and among matching profiles the closest age
+  group wins.
 * ``El Narrador - Ingles`` is reserved for the narrator character and is never
-  auto-assigned to anyone else.
+  auto-assigned to anyone else.  A Spanish narrator is cast from Spanish
+  profiles instead (a Spanish default such as ``El Narrador - Espanol`` when
+  it exists), never from the English narrator.
+* When no profile fits, casting fails with a ``voice_creation`` proposal per
+  uncast character: the exact options to select in VoiceStudio's voice
+  creator / default voices (language, gender, age, description, name) and
+  the choices to offer in chat.  The repo-verified local API only creates
+  clone profiles (``POST /profiles`` multipart ``name`` + ``language`` +
+  ``kind=clone`` + ``ref_audio``; see ``install_bundled_voice.py``) -- there
+  is no documented designed-voice creation by gender/age/language options,
+  so VES never guess-creates one; creation is a confirmed user step in
+  VoiceStudio, verified afterwards by re-listing ``GET /profiles``.
 * An explicit override (per character or via the ``overrides`` mapping) always
   wins, including over the narrator reservation and gender matching.  An
   override naming a profile that does not exist is an error, never a silent
@@ -68,7 +81,9 @@ from urllib.parse import urlsplit
 __all__ = [
     'AGE_GROUPS',
     'GENDERS',
+    'LANGUAGE_LABELS',
     'NARRATOR_NAME',
+    'NARRATOR_NAME_ES',
     'CastingError',
     'cast_voices',
     'classify_profile',
@@ -78,9 +93,15 @@ __all__ = [
     'normalize_age_group',
     'normalize_gender',
     'normalize_language',
+    'propose_voice_creation',
+    'tts_language_name',
 ]
 
 NARRATOR_NAME = 'El Narrador - Ingles'
+NARRATOR_NAME_ES = 'El Narrador - Espanol'
+# VoiceStudio profile/TTS language labels for the supported pipeline
+# languages (the ``language`` field value, e.g. on POST /generate).
+LANGUAGE_LABELS = {'es': 'Spanish', 'en': 'English'}
 DEFAULT_BASE_URL = 'http://127.0.0.1:3900'
 GENDERS = ('hombre', 'mujer', 'neutro')
 AGE_GROUPS = ('child', 'young', 'adult', 'elderly')
@@ -375,6 +396,106 @@ def normalize_language(value):
         if _has_phrase(folded, term):
             return code
     return None
+
+
+def tts_language_name(value):
+    """VoiceStudio language label (``Spanish``/``English``) for es|en input.
+
+    Accepts codes and names (``es``, ``Español``, ``en-US``...).  Returns
+    ``None`` for anything outside the supported pipeline languages.
+    """
+    return LANGUAGE_LABELS.get(normalize_language(value))
+
+
+_GENDER_LABELS = {'hombre': 'hombre (male)', 'mujer': 'mujer (female)',
+                  'neutro': 'neutro (neutral)'}
+_AGE_LABELS = {'child': 'child (niño/niña)', 'young': 'young (joven)',
+               'adult': 'adult (adulto/a)', 'elderly': 'elderly (mayor)'}
+_LANGUAGE_NATIVE = {'es': 'español', 'en': 'English'}
+
+
+def propose_voice_creation(request):
+    """Needs-confirmation proposal for creating the missing voice.
+
+    ``request`` is a character dict (or an internal request with
+    name/gender/age_group/language/is_narrator).  Nothing is created here:
+    the local API verified in this repo only clones from reference audio,
+    so a designed/default voice is created by the user in VoiceStudio with
+    these exact selections, then verified by re-listing profiles.  The chat
+    agent presents ``chat_options`` and waits for the user's choice.
+    """
+    name = str(request.get('name') or request.get('id') or 'Personaje')
+    gender = normalize_gender(request.get('gender'))
+    age_group = normalize_age_group(
+        request.get('age_group') or request.get('age'))
+    language = normalize_language(request.get('language')) or 'es'
+    label = LANGUAGE_LABELS.get(language, language)
+    native = _LANGUAGE_NATIVE.get(language, label)
+    is_narrator = bool(request.get('is_narrator')
+                       or _fold(request.get('role') or '') in _NARRATOR_ROLES
+                       or 'narrador' in _tokens(name)
+                       or 'narradora' in _tokens(name))
+    if is_narrator and language == 'es':
+        proposed_name = NARRATOR_NAME_ES
+    elif is_narrator and language == 'en':
+        proposed_name = NARRATOR_NAME
+    else:
+        proposed_name = '%s - %s' % (name, 'Espanol' if language == 'es'
+                                     else 'English')
+    description_bits = [b for b in (
+        _GENDER_LABELS.get(gender), _AGE_LABELS.get(age_group),
+        'voz en %s' % native if language == 'es'
+        else '%s voice' % label) if b]
+    description = ', '.join(description_bits)
+    gender_step = ('género %s' % _GENDER_LABELS[gender]) if gender else \
+        'el género que prefieras'
+    age_step = ('edad %s' % _AGE_LABELS[age_group]) if age_group else \
+        'la edad que prefieras'
+    return {
+        'character': name,
+        'character_id': request.get('id', name),
+        'needs_confirmation': True,
+        'reason': ('no VoiceStudio profile matches %s (gender=%s, age=%s, '
+                   'language=%s); another-language voice is never assigned '
+                   'silently' % (name, gender, age_group, language)),
+        'proposed_profile': {
+            'name': proposed_name,
+            'language': label,
+            'language_code': language,
+            'gender': gender,
+            'age_group': age_group,
+            'description': description,
+        },
+        'api': {
+            'supported': False,
+            'evidence': (
+                'repo-verified local API creates clone profiles only: '
+                'POST /profiles multipart name+language+kind=clone+'
+                'ref_audio(+ref_text) (scripts/install_bundled_voice.py); '
+                'no documented kind/gender/age/design options exist, so '
+                'VES does not guess-create a designed profile'),
+        },
+        'voicestudio_steps': [
+            'Abre VoiceStudio y entra al creador/diseñador de voces (o a '
+            'las voces por defecto) para crear un perfil nuevo.',
+            'Selecciona idioma %s (%s), %s y %s.'
+            % (label, native, gender_step, age_step),
+            'Si pide descripción/instruct, escribe: "%s".' % description,
+            'Guarda el perfil con el nombre exacto "%s".' % proposed_name,
+            'Dime "listo" en el chat: vuelvo a listar GET /profiles, '
+            'verifico que el perfil existe en %s y reintento el casting '
+            'sin cambiar ninguna otra voz.' % label,
+        ],
+        'chat_options': [
+            'Crear la voz en VoiceStudio con estas opciones y decir '
+            '"listo" para verificarla y seguir.',
+            'Escoger explícitamente un perfil existente de la lista de '
+            'opciones (override consciente, aunque su idioma/género no '
+            'sea el pedido).',
+            'Cambiar el idioma del video o las características del '
+            'personaje y volver a castear.',
+        ],
+    }
 
 
 # --------------------------------------------------------------------------
@@ -888,6 +1009,12 @@ def _score(request, profile):
     profile_tokens = set(_tokens(profile['name']))
     if char_tokens and char_tokens[0] in profile_tokens:
         score += 12
+    # A narrator character prefers a profile that presents itself as the
+    # narrator in the requested language (e.g. a Spanish default narrator),
+    # over an equally matching character voice.
+    if request.get('is_narrator') and profile_tokens & {
+            'narrador', 'narradora', 'narrator'}:
+        score += 25
     return score
 
 
@@ -968,6 +1095,9 @@ def _assign_auto(requests, profiles, narrator_folded):
             if (request['gender'] is not None
                     and profile['gender'] != request['gender']):
                 continue  # never auto-assign the wrong/unknown gender
+            if (request['language'] is not None
+                    and profile['language'] != request['language']):
+                continue  # never auto-assign another/unknown language
             # Primary: maximize score.  Secondary (the rank term): among
             # equal scores prefer the lexicographically smallest profile
             # tuple in character order, so results are input-order stable.
@@ -1083,7 +1213,9 @@ def cast_voices(characters, profiles=None, *, profiles_fetcher=None,
     if not classified:
         raise CastingError(
             'no usable VoiceStudio profiles were returned by /profiles',
-            {'options': []})
+            {'options': [], 'needs_confirmation': True,
+             'voice_creation': [propose_voice_creation(r)
+                                for r in requests]})
 
     narrator_folded = _fold(narrator_name)
     assignments = {}
@@ -1101,6 +1233,17 @@ def cast_voices(characters, profiles=None, *, profiles_fetcher=None,
         profile = _resolve_override(value, classified, request)
         assignments[index] = (profile, 'override')
         used_ids.add(str(profile['id']))
+        # An explicit override may cross gender/language, but never
+        # silently: surface the mismatch for the chat announcement.
+        for attribute in ('gender', 'language'):
+            if (request[attribute] is not None
+                    and profile[attribute] != request[attribute]):
+                warnings.append(
+                    'override for %s: profile %r has %s=%s, requested %s; '
+                    'kept only because it was explicitly chosen'
+                    % (request['name'], profile['name'], attribute,
+                       profile[attribute] or 'unknown',
+                       request[attribute]))
 
     # 2. The narrator character gets the reserved narrator voice, unless the
     #    request explicitly conflicts with it (e.g. a female narrator), in
@@ -1125,11 +1268,14 @@ def cast_voices(characters, profiles=None, *, profiles_fetcher=None,
             auto.append(index)
             continue
         if not narrator_profiles:
+            proposal = propose_voice_creation(request)
             raise CastingError(
-                'narrator profile %r not found in VoiceStudio; install it '
-                'or override the narrator character explicitly'
-                % (narrator_name,),
+                'narrator profile %r not found in VoiceStudio; install it, '
+                'create it with the proposed options, or override the '
+                'narrator character explicitly' % (narrator_name,),
                 {'character': request['name'],
+                 'needs_confirmation': True,
+                 'voice_creation': [proposal],
                  'options': [_profile_option(p, 'available profile')
                              for p in classified]})
         narrator_profiles.sort(key=lambda p: (
@@ -1141,9 +1287,10 @@ def cast_voices(characters, profiles=None, *, profiles_fetcher=None,
             request['gender'] is not None
             and profile['gender'] is not None
             and profile['gender'] != request['gender'])
+        # Language is strict for the narrator too: a Spanish narrator is
+        # never the English (or unknown-language) reserved profile.
         language_conflict = (
             request['language'] is not None
-            and profile['language'] is not None
             and profile['language'] != request['language'])
         if gender_conflict or language_conflict:
             request['exclude_narrator'] = True
@@ -1162,31 +1309,70 @@ def cast_voices(characters, profiles=None, *, profiles_fetcher=None,
             problems = []
             for index in auto:
                 request = requests[index]
-                correct = [
-                    p for p in available
-                    if _fold(p['name']) != narrator_folded
-                    and (request['gender'] is None
-                         or p['gender'] == request['gender'])]
+
+                def eligible(p, request=request):
+                    return not (
+                        _fold(p['name']) == narrator_folded
+                        and (not request['is_narrator']
+                             or request.get('exclude_narrator')))
+
+                def gender_ok(p, request=request):
+                    return (request['gender'] is None
+                            or p['gender'] == request['gender'])
+
+                def language_ok(p, request=request):
+                    return (request['language'] is None
+                            or p['language'] == request['language'])
+
+                correct = [p for p in available
+                           if eligible(p) and gender_ok(p) and language_ok(p)]
                 if correct:
                     options = [_profile_option(
-                        p, 'gender-correct but there are not enough '
-                           'distinct profiles for every character')
+                        p, 'matching gender/language but there are not '
+                           'enough distinct profiles for every character')
                         for p in correct]
-                    reason = 'not enough distinct gender-correct profiles'
+                    reason = ('not enough distinct profiles matching '
+                              'gender %r and language %r'
+                              % (request['gender'], request['language']))
                 else:
                     # Offer only non-opposite options for a manual override;
-                    # the opposite gender is never presented as a fix.
+                    # the opposite gender is never presented as a fix, and
+                    # a wrong/unknown-language profile is offered only as
+                    # an explicit conscious override, never auto-assigned.
                     opposite = {'hombre': 'mujer', 'mujer': 'hombre'}.get(
                         request['gender'])
-                    options = [_profile_option(
-                        p, 'not auto-assigned: gender is %s, not %s; '
-                           'explicit override required'
-                           % (p['gender'] or 'unknown', request['gender']))
-                        for p in available
-                        if _fold(p['name']) != narrator_folded
-                        and p['gender'] != opposite]
-                    reason = ('no profile with gender %r is available'
-                              % (request['gender'],))
+                    options = []
+                    for p in available:
+                        if not eligible(p) or p['gender'] == opposite:
+                            continue
+                        notes = []
+                        if not gender_ok(p):
+                            notes.append('gender is %s, not %s'
+                                         % (p['gender'] or 'unknown',
+                                            request['gender']))
+                        if not language_ok(p):
+                            notes.append('language is %s, not %s'
+                                         % (p['language'] or 'unknown',
+                                            request['language']))
+                        options.append(_profile_option(
+                            p, 'not auto-assigned: %s; explicit override '
+                               'required' % '; '.join(notes)))
+                    if any(gender_ok(p) and eligible(p) for p in available):
+                        reason = ('no profile with language %r and gender '
+                                  '%r is available'
+                                  % (request['language'],
+                                     request['gender']))
+                    elif any(language_ok(p) and eligible(p)
+                             for p in available):
+                        reason = ('no profile with gender %r and language '
+                                  '%r is available'
+                                  % (request['gender'],
+                                     request['language']))
+                    else:
+                        reason = ('no profile with gender %r and language '
+                                  '%r is available'
+                                  % (request['gender'],
+                                     request['language']))
                 problems.append({
                     'character': request['name'],
                     'character_id': request['id'],
@@ -1195,14 +1381,18 @@ def cast_voices(characters, profiles=None, *, profiles_fetcher=None,
                     'requested_language': request['language'],
                     'reason': reason,
                     'options': options,
+                    'voice_creation': propose_voice_creation(request),
                 })
             summary = '; '.join(
                 '%s: %s' % (p['character'], p['reason']) for p in problems)
             raise CastingError(
                 'cannot cast every character without assigning the wrong '
-                'gender (%s). Add a matching VoiceStudio profile or set an '
-                'explicit override.' % summary,
+                'gender or language (%s). Create the proposed VoiceStudio '
+                'voice (needs confirmation in chat), add a matching '
+                'profile, or set an explicit override.' % summary,
                 {'problems': problems,
+                 'needs_confirmation': True,
+                 'voice_creation': [p['voice_creation'] for p in problems],
                  'options': [option for p in problems
                              for option in p['options']]})
         for position, index in enumerate(auto):

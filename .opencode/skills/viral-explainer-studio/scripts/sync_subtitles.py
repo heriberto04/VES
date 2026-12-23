@@ -1,5 +1,8 @@
 import json, os, argparse, re, math, datetime, shutil, subprocess, wave
 
+from story_structure import normalize_language
+from subtitle_cues import speaker_label
+
 # Sentence/segment-level subtitle sync using actual narration manifest durations.
 # Preserves exact narration text. Word-level mode is supported via whisperx if installed,
 # but this script defaults to manifest-segment timing (local, no model download).
@@ -13,14 +16,32 @@ def vtt_time(sec):
     return f"{h:02d}:{m:02d}:{s:02d}.{ms:03d}"
 
 def split_words(text, max_words=10):
+    """Chunk caption text, preserving accents and ¿¡ exactly.
+
+    A punctuation-only token (a stray closing ? or ») never starts a
+    chunk; it is pulled into the previous one.
+    """
     words=text.strip().split()
     if not words: return []
-    chunks=[]
-    for i in range(0,len(words),max_words):
-        chunks.append(' '.join(words[i:i+max_words]))
+    chunks=[]; i=0
+    while i<len(words):
+        chunk=words[i:i+max_words]; i+=len(chunk)
+        while i<len(words) and not any(c.isalnum() for c in words[i]):
+            chunk.append(words[i]); i+=1
+        chunks.append(' '.join(chunk))
     return chunks
 
+def _manifest_language(manifest):
+    try:
+        return normalize_language(manifest.get('language'))
+    except ValueError:
+        return 'en'
+
 def from_manifest(manifest, max_words=10, gap_sec=None):
+    # Spanish words run longer: cap cues at 8 words so a burned line
+    # stays readable at the same font size as English 10-word cues.
+    if _manifest_language(manifest)=='es':
+        max_words=min(max_words,8)
     cues=[]; t=0.0; idx=1
     segments = [seg for seg in manifest.get('segments',[]) if seg.get('status') == 'ok']
     master=float((manifest.get('master') or {}).get('durationSec') or 0)
@@ -44,7 +65,10 @@ def from_manifest(manifest, max_words=10, gap_sec=None):
         for c,w in zip(chunks,weights):
             cdur=dur*(w/total)
             speaker=seg.get('speakerName') or seg.get('speaker')
-            label=(f"{speaker}: " if speaker and speaker not in ('narrator','Narrator') and c==chunks[0] else '')
+            # Character label on the segment's first cue only; the
+            # narrator (Narrator/Narrador/Narradora) is never labelled.
+            label=(speaker_label(seg.get('speaker'), seg.get('speakerName'))
+                   if c==chunks[0] else '')
             cues.append({'index':idx,'startSec':cur,'endSec':min(t+dur, cur+cdur),'text':label+c,'speaker':speaker,'source':'manifest-segment-weighted'})
             idx+=1; cur+=cdur
         t += dur + gap_sec
@@ -80,8 +104,12 @@ def from_pcm_segments(manifest, max_words=12):
             pcm=f.readframes(frames)
         if not frames or master_pcm[cursor*frame_bytes:(cursor+frames)*frame_bytes]!=pcm:
             raise ValueError('Narration segment does not match master audio')
+        label=speaker_label(segment.get('speaker'),
+                            segment.get('speakerName'))
         cues.append({'index':index+1,'startSec':cursor/rate,'endSec':(cursor+frames)/rate,
-                     'text':text,'source':'segment-audio-bounds'})
+                     'text':label+text,
+                     'speaker':segment.get('speakerName') or segment.get('speaker'),
+                     'source':'segment-audio-bounds'})
         cursor+=frames
         if index<len(segments)-1:
             gap=master_pcm[cursor*frame_bytes:(cursor+gap_frames)*frame_bytes]
@@ -100,34 +128,55 @@ def from_alignment(manifest, alignment, max_words=8):
     duration = float((manifest.get('master') or {}).get('durationSec') or 0)
     if not words or not duration or max_words < 1:
         raise ValueError('Invalid alignment, duration, or max-words')
-    phrases=[]; group=[]
+    # Speaker of each expected word, from the manifest segments, so a
+    # multi-voice cue can carry its character label (narrator: none).
+    word_speakers=[]
+    for seg in manifest.get('segments', []):
+        if seg.get('status')=='ok':
+            word_speakers.extend(
+                [(seg.get('speaker'), seg.get('speakerName'))]
+                * len(str(seg.get('text') or '').split()))
+    phrases=[]; group=[]; group_start=0
     for i,word in enumerate(words):
         start=float(word['startSec']); end=float(word['endSec'])
         if not math.isfinite(start) or not math.isfinite(end) or start<0 or end<start or end>duration+0.05:
             raise ValueError('Invalid word timestamp')
         if i and start<float(words[i-1]['startSec']):
             raise ValueError('Word timestamps are out of order')
-        if group and start-float(group[-1]['endSec'])>0.45:
-            phrases.append(group); group=[]
+        if group and (start-float(group[-1]['endSec'])>0.45
+                      or (i < len(word_speakers)
+                          and word_speakers[i] != word_speakers[group_start])):
+            phrases.append((group_start, group)); group=[]
+        if not group: group_start=i
         group.append(word)
-        if re.search(r'''[.!?]["')\]]*$''',word['text']):
-            phrases.append(group); group=[]
-    if group: phrases.append(group)
+        if re.search(r'''[.!?…]["'”’)\]]*$''',word['text']):
+            phrases.append((group_start, group)); group=[]
+    if group: phrases.append((group_start, group))
     groups=[]
-    for phrase in phrases:
+    for start_index, phrase in phrases:
         while len(phrase)>max_words:
             count=max_words if len(phrase)>=max_words+max_words//2 else (len(phrase)+1)//2
-            groups.append(phrase[:count]); phrase=phrase[count:]
-        if phrase: groups.append(phrase)
+            groups.append((start_index, phrase[:count]))
+            start_index+=count; phrase=phrase[count:]
+        if phrase: groups.append((start_index, phrase))
     cues = []
     last_end = 0.0
-    for group in groups:
+    previous_speaker=None
+    for start_index, group in groups:
         start = max(last_end, float(group[0]['startSec']))
         end = min(duration, float(group[-1]['endSec']))
         if start >= end:
             raise ValueError('Invalid or overlapping alignment timestamps')
+        speaker = (word_speakers[start_index]
+                   if start_index < len(word_speakers) else (None, None))
+        # Label only the first cue of each speaker turn.
+        label = (speaker_label(*speaker)
+                 if speaker != previous_speaker else '')
+        previous_speaker=speaker
         cues.append({'index': len(cues)+1, 'startSec': start, 'endSec': end,
-                     'text': ' '.join(word['text'] for word in group), 'source': alignment.get('method'),
+                     'text': label + ' '.join(word['text'] for word in group),
+                     'speaker': speaker[1] or speaker[0],
+                     'source': alignment.get('method'),
                      'interpolated':any(word.get('matched') is False for word in group)})
         last_end = end
     return cues
@@ -197,7 +246,7 @@ def cues_from_whisperx_json(json_path, max_words=8):
                 if start is None: start=word_start
                 end=word_end
                 buf.append(token)
-                if len(buf)>=max_words or token.endswith(('.', '?', '!')):
+                if len(buf)>=max_words or token.endswith(('.', '?', '!', '…', '»')):
                     cues.append({'index':idx,'startSec':start,'endSec':end,'text':' '.join(buf).strip(),'source':'whisperx-word-aligned'})
                     idx+=1; buf=[]; start=None; end=None
             if buf:

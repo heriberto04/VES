@@ -52,7 +52,7 @@
         <p class="hint" id="preview-note">Original previews from Lemo-Opuscar. Check each style’s local rendering status before choosing it.</p>
         <div id="recommendations" class="previews"></div>
         <div class="custom-style">
-          <a href="https://github.com/lemomo-ai/lemo-opuscar#the-styles" target="_blank" rel="noopener noreferrer">Browse all 99 Lemo-Opuscar styles ↗</a>
+          <a href="https://github.com/lemomo-ai/lemo-opuscar#the-styles" target="_blank" rel="noopener noreferrer">Browse all 96 styles ↗</a>
           <label for="style">Style name</label>
           <input id="style" list="style-list" value="auto" maxlength="160" required autocomplete="off" aria-describedby="style-help">
           <datalist id="style-list"></datalist>
@@ -60,12 +60,11 @@
         </div>
       </section>
       <fieldset>
-        <legend><span>04</span> Production mode</legend>
+        <legend><span>04</span> Production</legend>
         <div class="options formats">
-          <label><input type="radio" name="mode" value="fast" checked><span><strong>Fast</strong><small>Style adapters · render in minutes</small></span></label>
-          <label><input type="radio" name="mode" value="film"><span><strong>Film</strong><small>Bespoke scene code · 30–60 min of agent work (short)</small></span></label>
+          <label><input type="radio" name="mode" value="film" checked><span><strong>Film</strong><small>Bespoke scene code · all 96 styles · vertical or horizontal · 10 s–30 min</small></span></label>
         </div>
-        <p class="hint" id="mode-help">Film mode matches the official style gallery. Verified today only for Crayon World 3D, long-form; other styles stay fast mode until their engine is ported.</p>
+        <p class="hint" id="mode-help">Film is the only mode. Chat intake asks one question at a time; this dashboard is legacy.</p>
       </fieldset>
       <fieldset>
         <legend><span>05</span> Captions</legend>

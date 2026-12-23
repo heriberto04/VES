@@ -37,12 +37,13 @@ def script_text(script):
     return ' '.join(str(unit.get('narration') or '') for unit in units if isinstance(unit,dict)).strip()
 
 
-# Narration pace of the bundled English narrator, measured on real exports
-# (651 words -> 268 s, 789 words -> 330 s). The preflight estimates duration
-# from word count so a script that cannot land in the QA production range
-# fails in seconds, before narration or rendering spend anything.
-WORDS_PER_SECOND = 2.45
-QA_DURATION_RANGE = {'long-form': (300, 900), 'short-form': (30, 90)}
+# Shared Film planning pace: ~2.4 words/second, any duration from
+# 10 s to 30 min in either orientation. The preflight estimates
+# duration from word count so a script that cannot land in the QA
+# range (or near its target durationSeconds) fails in seconds,
+# before narration or rendering spend anything.
+WORDS_PER_SECOND = 2.4
+QA_DURATION_RANGE = (10, 1800)
 
 
 def is_prepared_script(script, fmt, text):
@@ -71,23 +72,51 @@ def is_prepared_script(script, fmt, text):
     return False
 
 
-def duration_preflight(script, fmt, text):
+def duration_preflight(script, fmt, text, duration_seconds=None):
     """Fail early when the script cannot reach the QA duration range.
 
-    Returns an error message, or None when production may proceed. A 5%
-    margin inside the QA range absorbs narrator pace variance.
+    QA accepts 10-1800 s in either orientation (vertical has no
+    5-minute floor, horizontal may be 30 s). When the job/script
+    carries a target durationSeconds, words must also land within
+    +/-15% of duration x 2.4. Returns an error message, or None when
+    production may proceed.
     """
     if is_prepared_script(script, fmt, text):
         return None
     words = len(text.split())
     estimate = words / WORDS_PER_SECOND
-    low, high = QA_DURATION_RANGE[fmt]
-    if low * 1.05 <= estimate <= high * 0.95:
+    low, high = QA_DURATION_RANGE
+    target = duration_seconds
+    if target is None and isinstance(script, dict):
+        target = script.get('durationSeconds') \
+            or script.get('targetDurationSec')
+    if target is not None:
+        try:
+            target = int(round(float(target)))
+        except (TypeError, ValueError):
+            target = None
+    if target is not None and low <= target <= high:
+        word_low = round(target * WORDS_PER_SECOND * 0.85)
+        word_high = round(target * WORDS_PER_SECOND * 1.15)
+        if word_low <= words <= word_high:
+            return None
+        direction = 'Add' if words < word_low else 'Cut'
+        return (
+            f'Script is {words} words, about {estimate:.0f} s of '
+            f'narration; a {target}s video requires {word_low}-'
+            f'{word_high} words (about '
+            f'{round(target * WORDS_PER_SECOND)} at 2.4 '
+            f'words/second), so this render would miss its target '
+            f'duration. {direction} narration in THIS project '
+            '(writing/script.json) until it lands in that range, '
+            'then resume the same job/project. Never create a -v2 or '
+            'copy of the project to fix length.')
+    if low <= estimate <= high:
         return None
     direction = 'Add' if estimate < low else 'Cut'
     return (
         f'Script is {words} words, about {estimate:.0f} s of narration; '
-        f'{fmt} production QA requires {low}-{high} s, so this render would '
+        f'production QA requires {low}-{high} s, so this render would '
         f'fail QA after rendering. {direction} narration in THIS project '
         f'(writing/script.json) until it estimates inside {low}-{high} s, '
         'then resume the same job/project. Never create a -v2 or copy of '
@@ -106,8 +135,8 @@ def validate_documents(script, storyboard, fmt):
             error=errors[0]
             location='/'.join(str(part) for part in error.absolute_path) or name
             raise ValueError(f'{name} schema error at {location}: {error.message}')
-    if script.get('format')!=fmt or storyboard.get('format')!=fmt or script.get('language')!='English':
-        raise ValueError('Script and storyboard must match the requested format and English language')
+    if script.get('format')!=fmt or storyboard.get('format')!=fmt or script.get('language') not in ('English','Spanish','en','es'):
+        raise ValueError('Script and storyboard must match the requested format and language (English or Spanish)')
     scenes=storyboard.get('scenes') or []
     ids=[scene.get('id') for scene in scenes]
     if len(ids)!=len(set(ids)):
@@ -273,6 +302,10 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--project',required=True)
     parser.add_argument('--format',required=True,choices=['long-form','short-form'])
+    parser.add_argument('--duration-seconds',type=float,default=None,
+                        help='Target duration 10-1800s for QA preflight')
+    parser.add_argument('--orientation',choices=['vertical','horizontal'],default=None)
+    parser.add_argument('--language',choices=['es','en'],default=None)
     parser.add_argument('--quality',choices=['preview','production'],default='production')
     parser.add_argument('--director',choices=['off','deterministic'],default='deterministic')
     parser.add_argument('--encoder',choices=['auto','libx264','h264_nvenc'],default='auto')
@@ -309,7 +342,9 @@ def main():
         script.get('format') and script['format']!=args.format):
         raise SystemExit('Use a separately adapted script matching the requested format')
     if args.quality=='production':
-        preflight_error=duration_preflight(script,args.format,text)
+        preflight_error=duration_preflight(
+            script,args.format,text,
+            duration_seconds=args.duration_seconds)
         if preflight_error:
             raise SystemExit(preflight_error)
     tag='long' if args.format=='long-form' else 'short'

@@ -16,12 +16,13 @@
     "narration":{"type":"string"},
     "sections":{"type":"array","items":{"type":"object","required":["id","heading","objective","narration"],"properties":{
       "id":{"type":"string"},"heading":{"type":"string"},"objective":{"type":"string"},"narration":{"type":"string"},
-      "speaker":{"type":"string"},"lines":{"type":"array","items":{"type":"object","required":["speaker","text"],"properties":{"speaker":{"type":"string"},"text":{"type":"string"}}}},"visualOpportunity":{"type":"string"},"keyFacts":{"type":"array","items":{"type":"string"}}}}},
+      "speaker":{"type":"string"},"charactersPresent":{"type":"array","items":{"type":"string"}},"speakingCharacter":{"anyOf":[{"type":"string"},{"type":"array","items":{"type":"string"}}]},"lines":{"type":"array","items":{"type":"object","required":["speaker","text"],"properties":{"speaker":{"type":"string"},"charactersPresent":{"type":"array","items":{"type":"string"}},"speakingCharacter":{"anyOf":[{"type":"string"},{"type":"array","items":{"type":"string"}}]},"text":{"type":"string"}}}},"visualOpportunity":{"type":"string"},"keyFacts":{"type":"array","items":{"type":"string"}}}}},
     "sources":{"type":"array","items":{"type":"object","required":["claim","sourceUrl"],"properties":{"claim":{"type":"string"},"sourceUrl":{"type":"string"},"sourceTitle":{"type":"string"}}}},
     "uncertainties":{"type":"array","items":{"type":"string"}},
     "ending":{"type":"string"},
     "cta":{"type":"string"},
-    "characters":{"type":"array","items":{"type":"object","required":["id","name"],"properties":{"id":{"type":"string"},"name":{"type":"string"},"gender":{"type":"string"},"age":{},"role":{"type":"string"}}}},
+    "characterCount":{"type":"integer","minimum":0,"description":"On-screen characters, narrator excluded; must equal non-narrator characters[] count"},
+    "characters":{"type":"array","items":{"type":"object","required":["id","name","gender","appearance"],"properties":{"id":{"type":"string"},"name":{"type":"string"},"gender":{"type":"string","enum":["hombre","mujer","neutro"]},"age":{},"role":{"type":"string"},"appearsOnScreen":{"type":"boolean"},"appearance":{"type":"object","description":"Distinctive visual identity, identical in every scene","properties":{"silhouette":{"type":"string"},"clothing":{"type":"string"},"hair":{"type":"string"},"accessory":{"type":"string"},"colors":{"type":"string"},"position":{"type":"string"},"signature":{"type":"string"}}}}}},
     "voiceOverrides":{"type":"object"}
   }
 }

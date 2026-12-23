@@ -8,7 +8,7 @@ An [Agent Skills](https://agentskills.io/) skill you use by **talking to your
 AI agent**: describe the video you want, answer only the questions that matter,
 approve a short summary, and ask **“¿cómo va?”** (“how's it going?”) whenever
 you want progress. It has a persistent production queue, **96 visual styles**,
-two production modes (**Fast** adapters and bespoke **Film** mode),
+**Film as the only production mode** (bespoke scene code per movie), vertical or horizontal, 10 seconds to 30 minutes, Spanish or English,
 style-matched caption fonts, a turbo local render engine and compact encodes.
 Every final video is **24 fps**. The only external piece is the AI model that
 writes the script, storyboard and scene code; narration, animation, rendering,
@@ -34,7 +34,7 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
 - [✨ Features](#-features)
 - [🚀 Quickstart: just ask in chat](#-quickstart-just-ask-in-chat)
 - [🎨 The 96 styles](#-the-96-styles)
-- [🎥 Production modes: Fast vs Film](#-production-modes-fast-vs-film)
+- [🎥 Film: the only mode](#-film-the-only-mode)
 - [🧠 How it works](#-how-it-works)
 - [⚡ Render performance and file size](#-render-performance-and-file-size)
 - [💬 Queue and progress in chat](#-queue-and-progress-in-chat)
@@ -55,42 +55,20 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
 
 - **💬 Chat-first creation** — tell your AI agent the idea in plain language
   (or ask it to suggest ideas from live search trends, evergreen explainers
-  and, when configured, the regional YouTube popular-video chart). It asks
-  only the necessary questions — destination/format, length, style or mood,
-  Fast vs Film, captions, voice and sound — proposes sensible defaults for
-  the rest, and shows a short summary before production starts. Ask for one
+  and, when configured, the regional YouTube popular-video chart). It asks **one question at a time** — topic, vertical/horizontal, duration, style (4+ recommended **with photos** plus a link to all 96 styles), language, captions, sound, characters if a story — skipping anything you already gave, then shows a short summary before production starts. Ask for one
   video or a batch of several; the persistent queue keeps their order and
   state, and you can ask **“¿cómo va?”** at any time instead of watching a
   page. There is no silent waiting state: the agent reports each phase and
   any blocker in the conversation.
-- **🎨 96 visual styles** — every style in the Lemo-Opuscar catalog has a working
-  local adapter: original Canvas 2D renderers on a shared procedural style kit,
-  authored scene contracts and validators. Fast mode supports both
-  orientations (9:16 and 16:9) with caption-safe layouts; Film mode is
-  verified in 16:9.
-- **🔩 Honest technical-parts intake** — ask how a mouse, motor or circuit
-  works inside and intake checks, before creating any project, whether the
-  chosen style/mode can actually show the parts. It recommends the component
-  styles first, ordered by format (16:9: Exploded Teardown, Line-Art Cutaway,
-  Blueprint, Data Storytelling; 9:16: Cutaway first), marks each option's
-  component capability, and states it in one line: Film 16:9 draws parts
-  bespoke for that movie, Fast only promises them with authored components
-  (Teardown/Cutaway/Blueprint; Data Storytelling is data and labels only).
-  A style that cannot show parts in Fast but could in Film is never
-  promised as if it could — intake says so plainly ("that style for this
-  topic only works in Film, not Fast") and asks, numbered with the
-  recommended option marked: 1) Film with the same style (16:9, more agent
-  time), 2) a Fast style that can show the parts (at least four), or
-  3) Fast schematic accepting the limitation. Illustrations are then
-  adapted to the narration
-  automatically; the agent asks only about a style/format change or real
-  material only you can supply.
+- **🎨 96 visual styles** — **all 96 Film-verified** with style frames in both orientations; engines ship in this repo, no engine-creation wait.
+- **🔩 Technical parts shown honestly** — component styles lead for inside-how-it-works topics and Film draws the parts bespoke, labeled, in any style/orientation; illustrations adapt automatically.
+- **🇪🇸 Spanish or English** — script, captions, scene labels, SEO and voices in your language; Spanish casting uses Spanish VoiceStudio voices, and if none exists the agent proposes creating one in VoiceStudio's voice creator, confirmed by you first.
 - **🔤 Caption fonts that match the style** — 10 bundled open-license fonts,
   auto-selected per style (pixel retro for Pixel RPG, handwritten marker for
   Chalkboard, elegant script for Watercolor…). Want a different one? Just
   ask in chat — “use the typewriter caption font” — and the agent applies it
   to that video. No web fonts are ever loaded at render time.
-- **🎙️ Local narration** — English narration is synthesized by your local
+- **🎙️ Local narration** — Spanish or English narration is synthesized by your local
   [VoiceStudio](#-narration-and-voice) backend, and the edit is timed to the
   measured audio. An optional synthetic narrator voice ships with the skill.
 - **🎞️ Fully local turbo rendering** — WebCodecs capture with
@@ -104,19 +82,7 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
   in testing), H.264 by default for browser-preview compatibility, with
   AV1/HEVC opt-in when re-encoding for upload. A QA size-budget check warns
   if an export grows past budget; it never fails the job for size alone.
-- **🎬 Film mode (93 styles verified)** — bespoke scene code per movie over
-  the style engines that ship in this repo (ported MIT upstream engines,
-  attributed per style), directed from the upstream guides in your own
-  local library copy, with style frames and a contact sheet shown to you in
-  chat before the full render. This is the mode that matches the official
-  style gallery; fast mode (adapters, minutes) remains for all 96 styles.
-  Film mode costs roughly 30–60 minutes of agent work for a short film,
-  more for long-form. **93 of 96 styles are film-verified** with style
-  frames inspected against the official gallery; 3 are ported but not
-  verified (halftone-dossier, vintage-collage, colored-pencil) and stay
-  Fast-only; if you ask for one in Film mode, the agent explains why in chat
-  and offers the Fast route or a verified alternative. The three upstream styles
-  that need a separate image generator were removed from VES entirely.
+- **🎬 Film, the only mode (96/96 verified)** — bespoke scene code per movie over the style engines in this repo (ported MIT upstream engines, attributed), directed from upstream guides in your local library, style frames + contact sheet in chat before the full render, vertical 9:16 or horizontal 16:9, 10 s–30 min. The three upstream styles needing a separate image generator were removed entirely.
 - **📖 Measured story structure** — the authoring brief carries a beat map
   adapted from measured retention structure: premise in the first seconds,
   central question with an open loop, three causal blocks that close on a
@@ -166,9 +132,7 @@ Open this repository folder in your AI agent (OpenCode, Claude Code, Codex,
 Hermes…) and talk to it like a person. On first use, ask it to set VES up
 and check your machine; it runs the checks itself and only asks you about
 choices that are really yours (for example, whether to install the bundled
-narrator voice or use your own). Narration and captions are generated in
-**English** by default, whatever language you chat in — the agent will say
-so in the summary if that matters for your video.
+narrator voice or use your own). The agent asks **one question at a time**: topic → vertical/horizontal → duration (10 s–30 min) → style with photos → language (Spanish/English) → captions → sound → characters if a story.
 
 ### One video
 
@@ -176,21 +140,7 @@ so in the summary if that matters for your video.
 > Ask me only the questions you need, propose defaults for the rest,
 > show me a short summary before you start, and keep me posted.
 
-The agent asks only what changes the result — for example where the video
-will be published (vertical Short or widescreen long-form), roughly how
-long, Fast or Film, captions on or off, and whether you have real
-photos, footage or data it should use. **If you didn't name a style, it
-always asks, showing at least 4 recommended styles for your topic** —
-numbered, with a one-line description of how each looks and whether it
-is Film-verified or Fast-only — plus an Auto option if you'd rather it
-choose. For a technical topic that needs its parts shown ("how a mouse
-works inside"), those recommendations lead with the component styles
-for your format, each marked with whether it can show parts, and the
-agent will not promise parts a Fast style cannot draw — it offers the
-alternative at intake, before any project exists. For everything else,
-if you don't care, say so and it picks a sensible default. Then it shows a short summary
-(topic, format, style, mode, captions, voice, sound) and starts authoring
-as soon as you approve it. You never copy instructions between tools and
+Answer each question as it comes — or give everything up front and it asks nothing. Style recommendations come with a photo of each style plus a link to the contact sheet of all 96. Then a brief summary and it starts authoring. You never copy instructions between tools and
 nothing waits silently: the agent reports authoring, narration, rendering
 and QA as they happen, and tells you immediately if something blocks.
 
@@ -202,17 +152,7 @@ Prefer to specify everything up front? That works too:
 > produce it locally, and report the publish title, the MP4 path and its
 > final size. One job = one project, never create a `-v2`.
 
-Or Film mode (any of the 93 verified styles, 16:9 — e.g. Crayon World 3D):
-
-> Use the viral-explainer-studio skill in FILM MODE for "Why most coasts
-> get two high tides per day", long-form 16:9, style lemo:crayon-world,
-> burned captions. If the local guide library is missing, set it up as
-> the brief describes (never copy the guides into VES). Write the
-> treatment, script (900–1100 words, with the SEO publish block) and
-> bespoke scene code, render style frames, inspect the contact sheet,
-> fix scenes until each beat shows what the narration says, then render.
-> Report progress as you go, and finish with the publish title, MP4 path,
-> size and total render time. One job = one project, never a `-v2`.
+> Hazme un video vertical de 45 segundos en español de cómo funciona un mouse por dentro, estilo Line-Art Cutaway, subtítulos visibles, música Auto. Empieza y repórtame el progreso.
 
 ### A batch of videos
 
@@ -286,13 +226,7 @@ profile, or set `VES_VOICE_NAME` yourself (see
 
 ## 🎨 The 96 styles
 
-All 96 entries of the Lemo-Opuscar catalog render locally today
-(**96 Limited / 0 unavailable**). "Limited" is an honest label, not a broken
-one: each style renders end to end, and its `adapter.json` documents the exact
-subset that is implemented — for example, a style whose reference look needs
-licensed footage, character artwork, style-specific audio/foley or a true 3D
-camera pass keeps a local workflow for user-supplied assets instead of faking
-those inputs procedurally. No style claims "Ready" where that would be untrue.
+All 96 styles are **Film-verified** (style frames inspected in both orientations) and render locally. Documentary styles are verified as treatments over labelled material — a real film needs your real footage/photos/documents, requested honestly, never invented.
 
 ![Styles gallery](docs/images/styles-gallery.jpg)
 
@@ -334,39 +268,30 @@ stick figure, game-show contestant, HD-2D hero, midcentury stride).
 
 </details>
 
-## 🎥 Production modes: Fast vs Film
+## 🎥 Film: the only mode
 
-Your agent recommends a production mode in the summary before you commit,
-with the expected cost stated up front — or just name the mode you want:
+There is no mode to choose. Every video is Film: bespoke scene code
+written per movie by your AI agent over the style engine that ships in
+this repo, directed from the upstream guides in your own local library
+copy (`~/lemo-opuscar`, CC BY-NC, never bundled into VES), validated
+locally for determinism, no network and continuous motion, with style
+frames + contact sheet in chat before the full render.
 
-| | **Fast** | **Film** |
-|---|---|---|
-| How scenes are made | Parameterized style adapters on a shared procedural kit | Bespoke scene code written per movie by your AI agent |
-| Styles | All 96, honestly labeled **Limited** | **93 verified** with style frames vs the official gallery; 3 ported, Fast-only |
-| Format | 9:16 Short or 16:9 long-form | 16:9 (the verified orientation) |
-| Agent time | Minutes | ~30–60 min for a short film, more for long-form |
-| Look | Recognizable style approximation | Matches the official style gallery material: real wax-crayon tracing over a 3D world, fixed paper sheet, camera direction |
-| Review gate | Export QA + your editorial review | Style frames + contact sheet shown in chat, correction round, then full render |
+| | **Film** |
+|---|---|
+| Styles | **96/96 verified** with style frames, both orientations |
+| Orientation | Vertical 9:16 (1080×1920) or horizontal 16:9 (1920×1080) |
+| Duration | **10 seconds to 30 minutes**, either orientation |
+| Language | Spanish or English (script, captions, labels, SEO, voices) |
+| Intake | One question at a time; style picks come with photos + all-styles contact sheet |
+| Agent time | Scales with duration; long films reuse the world between beats |
+| Look | Matches the official style gallery material |
 
-Film mode exists because a parameterized adapter cannot reproduce a style
-whose look is a material and a camera, not a set of shapes. The engines in
-this repo are the upstream MIT demo engines, ported family by family with
-attribution (e.g. **Crayon World 3D by 2nd1st** and **Memphis Diorama by
+Engines are the upstream MIT demo engines, ported family by family with
+attribution (e.g. **Crayon World 3D by 2nd1st**, **Memphis Diorama by
 EianLu**, in Lemo-Opuscar by Lemomo (LemoLab)); shared core/three/fonts
-ship once in `engine/shared-film/`. The
-upstream direction guides (`DIRECTOR.md`, `TECHNIQUE.md`, `STYLE.md`) are
-CC BY-NC and are **never bundled into VES**: the brief points your agent at
-your own local library copy (`~/lemo-opuscar`, downloaded only on explicit
-setup), and scene code is validated locally for determinism, no network
-access and per-frame timeouts before anything renders. Errors bounce back
-to the agent on the same job — one job, one project, never a `-v2` copy.
-
-Every kept style's engine ships with the repo, so Film mode needs no
-engine-creation wait. A style is film-enabled only at status `verified`
-in `templates/film-engines.json`; the 3 ported-but-unverified styles stay
-Fast-only and your agent explains why in chat if you ask for one.
-Documentary styles are verified as treatments over labelled test material — a real film still needs your
-real footage/photos/documents, requested honestly, never invented.
+ship once in `engine/shared-film/`. Errors bounce back on the same job —
+one job, one project, never a `-v2` copy.
 
 ## 🧠 How it works
 
@@ -400,12 +325,12 @@ flowchart LR
    error; soft story-structure warnings advise without blocking. Film
    style frames and the contact sheet are shown in chat before the full
    render.
-3. **Script → narration.** VoiceStudio synthesizes the English narration
+3. **Script → narration.** VoiceStudio synthesizes the narration in the chosen language
    locally; the timeline is built from the measured audio, not estimates.
    Scripts are word-count checked *before* rendering, so a script that
    cannot meet the duration target is fixed in the same project instead of
    rendering a doomed video.
-4. **Scenes → frames.** Fast adapters or the Film engine render in headless
+4. **Scenes → frames.** The Film engine renders in headless
    Chromium — no remote assets, no web fonts, no network requests. Turbo
    capture encodes in-page via WebCodecs and parallel chunks are joined
    without re-encoding.
@@ -423,12 +348,12 @@ below 1.0 means faster than realtime.
 
 | Where | Mode | Result |
 |---|---|---|
-| 4-core VM, no GPU | Fast, 12 s 1080p, captions burned | **9.0 s, ratio 0.75** (was 24.8 s / 2.06 before turbo) |
-| Creator PC, NVENC | Fast, 12 s 1080p | **ratio 0.42–0.45**, 68–71 effective fps, `h264_nvenc` |
+| 4-core VM, no GPU | Adapter-era benchmark (historical), 12 s 1080p | **9.0 s, ratio 0.75** (was 24.8 s / 2.06 before turbo) |
+| Creator PC, NVENC | Adapter-era benchmark (historical), 12 s 1080p | **ratio 0.42–0.45**, 68–71 effective fps, `h264_nvenc` |
 | Creator PC | Film benchmark, 12 s | ratio 1.29 before the film-route fix; re-measurement pending |
 | Creator PC | First real Film long-form, 424.6 s narration | render 717.5 s, **ratio 1.69** — looks great, not yet faster than realtime |
 
-Fast mode is faster than realtime even without a GPU. Film mode's cost is
+Historical adapter benchmarks were faster than realtime; Film's cost is
 the crayon engine drawing and capturing each unique frame (12 drawings per
 second at 24 fps); closing that gap on GPU hardware is active work, and
 this README will not claim it until it is measured.
@@ -455,21 +380,13 @@ need controls for is now something you simply ask for:
 
 - **Idea** — describe your own, or ask the agent to suggest ideas from
   trend-backed and evergreen topics.
-- **Format** — vertical Short (9:16) or widescreen long-form (16:9); each
-  format gets its own adapted script and storyboard. Film mode is verified
-  in 16:9.
-- **Visual style** — name one of the 96 Lemo-Opuscar styles, describe a
-  mood (“warm paper collage”, “retro game”) and let the agent propose, or
-  ask what fits your topic. The agent states each style's honest status:
-  Fast for all 96, Film for the 93 verified, and why the 3 ported styles
-  stay Fast-only.
-- **Production mode** — **Fast** (style adapters, render in minutes) or
-  **Film** (bespoke scene code, 30–60 min of agent work for a short), with
-  the expected cost in the summary before you commit.
+- **Orientation + duration** — vertical 9:16 or horizontal 16:9, 10 s–30 min either way, asked one at a time.
+- **Visual style** — 4+ recommended with a photo of each, plus a link to all 96 styles; pick a number or write a name.
+- **Language** — Spanish or English for script, captions, labels, SEO and voices.
 - **Captions** — burned in, selectable subtitles + SRT, or none; the
   caption font auto-matches the style, and you can ask in chat for a
   different one.
-- **Multi-voice dialogue** — cartoon/story characters each get a distinct VoiceStudio voice auto-cast by gender/age/language, lines placed in turn order with speaker captions; casting announced in chat and overridable there.
+- **Multi-voice dialogue** — one character registry (count, gender, age, distinctive appearance; narrator separate) ties each distinct VoiceStudio voice to its character id and body: every scene declares who is present and who is speaking, and validation blocks a voice sounding while its character is missing from the render or on another character. Lines placed in turn order with speaker captions; casting announced in chat and overridable there. Narrative/cartoon/documentary/3D styles also get film camera direction — a shot list per beat (wide, medium, close-up, over-shoulder, reverse, reaction, detail, travelling/zoom), with camera monotony rejected; diagram/data styles are exempt.
 - **Sound** — music bed auto-picked by style family and topic, a specific
   bed if you ask for one, or music off; SFX cues follow the storyboard and
   everything ducks under narration at −14 LUFS. Ask in chat to change
@@ -623,7 +540,7 @@ for the long version.
 ```text
 VES/
 ├── install_skill.py                  # Install the skill into your agent client
-├── tests/                            # Offline Python unit tests (172)
+├── tests/                            # Offline Python unit tests (345)
 ├── docs/                             # Turbo/compact-encode notes + README images
 └── .opencode/skills/viral-explainer-studio/
     ├── SKILL.md                      # Agent skill definition
@@ -656,7 +573,7 @@ cd .opencode/skills/viral-explainer-studio/engine
 npm test
 ```
 
-Current suite: **172 Python tests** (1 skip where Playwright is absent) and
+Current suite: **345 Python tests** (1 skip where Playwright is absent) and
 **24 engine Node tests**. CI runs both on every push and pull request.
 Useful audits while developing styles:
 
@@ -670,29 +587,11 @@ python .opencode/skills/viral-explainer-studio/scripts/check_environment.py
 
 ## ⚠️ Limitations
 
-- **Styles are "Limited", honestly.** All 96 render end to end in Fast mode,
-  but subsets are documented per adapter. Styles whose reference look depends
-  on licensed footage/photography, character artwork, datasets, style
-  audio/foley or true 3D/camera passes are only as good as the local assets
-  you supply; VES implements the workflow and procedural fallbacks instead
-  of faking them.
-- **Film mode: 93 verified, 3 ported.** halftone-dossier, vintage-collage
-  and colored-pencil have no separable upstream engine and their honest
-  layers did not reach gallery standard, so they stay Fast-only. Film
-  long-form costs real agent time (hours if every beat is a new bespoke
-  scene) and its render is not yet faster than realtime. Film verification
-  is 16:9; a vertical Film video is not claimed as verified — Fast mode
-  covers 9:16 for all 96 styles. Some engines need author-supplied fonts or material (noted per style in
-  `docs/film-engines.md`); some display fonts fall back to system glyphs,
-  and verification frames were rendered with SwiftShader software WebGL in
-  a VM, so per-engine GPU render times on real hardware are not yet
-  measured for every style.
+- **Film costs agent time.** Bespoke scenes scale with duration (long films reuse the world between beats); render is not yet faster than realtime for every style. Documentary styles need your real material; some engines need author-supplied fonts (noted in `docs/film-engines.md`); verification frames used SwiftShader in a VM, so per-engine GPU times are not measured for every style.
 - **Trend suggestions are the one online extra.** Asking the agent for
   ideas can query live trend sources; production itself — authoring brief,
   narration, render, captions, encode — stays local.
-- **English narration.** The bundled narrator and the production defaults are
-  English; caption fonts cover Latin/Latin-1 (including Spanish), and other
-  scripts fall back to system glyphs.
+- **Spanish/English narration.** Spanish needs a Spanish VoiceStudio voice (default collection or one you create in its voice creator, confirmed in chat); caption fonts cover Latin/Latin-1, other scripts fall back to system glyphs.
 - **Windows is the tested platform.** Other platforms need compatible local
   dependencies and have not been verified end to end.
 - **VoiceStudio is not included.** You supply the local backend and any voice

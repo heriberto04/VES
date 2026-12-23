@@ -1,6 +1,6 @@
 Vintage Engraving Collage (vintage-collage) — film engine vendor/
 Copied/adapted from https://github.com/lemomo-ai/lemo-opuscar
-(styles/vintage-collage/demo/): collage.js — MINIMAL LAYER (upstream parts are baked offline by Python src/collage_lib.py; no separable JS engine). MATERIAL REQUIRED: archive engravings/photos supplied by the author; none bundled..
+(styles/vintage-collage/demo/): collage.js — film engine (upstream parts are baked offline by Python src/collage_lib.py; no separable JS engine) plus original VES cutting-table extras (tape/postmark/seal/engravedPlate). MATERIAL REQUIRED: archive engravings/photos supplied by the author; none bundled..
 Import paths adapted only (/core/lib.js -> /shared/lib.js; three stays bare).
 Vintage Engraving Collage in Lemo-Opuscar by Lemomo (LemoLab).
 Copyright (c) 2026 Lemomo (LemoLab). MIT License: see

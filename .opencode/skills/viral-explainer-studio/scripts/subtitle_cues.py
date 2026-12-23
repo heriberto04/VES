@@ -1,6 +1,46 @@
-"""Minimal SRT parsing for synchronized, locally burned captions."""
+"""Minimal SRT parsing and speaker labels for burned captions.
+
+Caption text is narration text: Spanish accents, ñ and opening ¿¡ are
+preserved exactly as authored (UTF-8 in, UTF-8 out) and never folded --
+folding is only for filenames (see publish_metadata.slugify).
+"""
 import re
 from pathlib import Path
+
+# The narrator is the default voice and gets no caption label, in either
+# language. Character speakers keep their name label ("María: …") so a
+# multi-voice Spanish video reads correctly with the sound off.
+NARRATOR_LABELS = {
+    'narrator', 'narrador', 'narradora', 'el narrador', 'la narradora',
+    'voz en off', 'voiceover', 'voice-over',
+}
+
+
+def is_narrator_label(speaker):
+    return str(speaker or '').strip().casefold() in NARRATOR_LABELS
+
+
+def speaker_label(speaker, speaker_name=None):
+    """Caption prefix for one speaker: 'Name: ' or '' for the narrator.
+
+    ``speaker_name`` (the character's display name, accents intact)
+    wins over the raw speaker id; an id-only label is tidied
+    ('maria-jose' -> 'Maria jose' -- display names should be supplied
+    when the accent matters). The narrator, however named in Spanish
+    or English ('narrator', 'Narrador', 'La Narradora'), gets no label.
+    """
+    name = str(speaker_name or '').strip()
+    if is_narrator_label(speaker) or is_narrator_label(name):
+        return ''
+    if not name:
+        name = re.sub(r'[-_]+', ' ', str(speaker or '').strip())
+        name = name[:1].upper() + name[1:] if name else ''
+    return f'{name}: ' if name else ''
+
+
+def cue_text(text, speaker=None, speaker_name=None):
+    """One caption cue's text with its speaker label, text untouched."""
+    return speaker_label(speaker, speaker_name) + str(text or '').strip()
 
 
 def read_srt(path):

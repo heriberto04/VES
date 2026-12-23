@@ -1,0 +1,587 @@
+{
+ "version": 1,
+ "note": "Style photos for chat intake: attach photo/rawUrl per recommended style and link contactSheet.url to show all 96 styles. Photos are real Film-engine frames rendered by VES (no upstream stills). Regenerate entries when the catalog changes; tests/test_style_previews.py verifies coverage.",
+ "contactSheet": {
+  "path": "docs/images/styles-contact-sheet.jpg",
+  "url": "https://github.com/heriberto04/VES/blob/main/docs/images/styles-contact-sheet.jpg",
+  "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/docs/images/styles-contact-sheet.jpg"
+ },
+ "styles": {
+  "archive-lighttable": {
+   "label": "Archive Light Table",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/archive-lighttable.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/archive-lighttable.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/archive-lighttable.jpg"
+  },
+  "art-deco": {
+   "label": "Art Deco",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/art-deco.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/art-deco.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/art-deco.jpg"
+  },
+  "ascii-crt": {
+   "label": "CRT ASCII Terminal",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/ascii-crt.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/ascii-crt.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/ascii-crt.jpg"
+  },
+  "assembly-line-diagram": {
+   "label": "Assembly-Line Diagram",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/assembly-line-diagram.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/assembly-line-diagram.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/assembly-line-diagram.jpg"
+  },
+  "backrooms": {
+   "label": "Liminal Found Footage",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/backrooms.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/backrooms.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/backrooms.jpg"
+  },
+  "bauhaus-shapes": {
+   "label": "Bauhaus Shapes",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/bauhaus-shapes.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/bauhaus-shapes.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/bauhaus-shapes.jpg"
+  },
+  "blueprint": {
+   "label": "Blueprint",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/blueprint.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/blueprint.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/blueprint.jpg"
+  },
+  "brick-toy": {
+   "label": "Brick Toy",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/brick-toy.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/brick-toy.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/brick-toy.jpg"
+  },
+  "briefing-board": {
+   "label": "Engineering Briefing Board",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/briefing-board.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/briefing-board.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/briefing-board.jpg"
+  },
+  "caption-news": {
+   "label": "Caption News",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/caption-news.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/caption-news.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/caption-news.jpg"
+  },
+  "cel-anime-80s": {
+   "label": "80s Cel Anime",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/cel-anime-80s.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/cel-anime-80s.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/cel-anime-80s.jpg"
+  },
+  "chalkboard": {
+   "label": "Chalkboard",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/chalkboard.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/chalkboard.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/chalkboard.jpg"
+  },
+  "circuit-board": {
+   "label": "Circuit Board",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/circuit-board.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/circuit-board.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/circuit-board.jpg"
+  },
+  "city-symphony": {
+   "label": "City Symphony",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/city-symphony.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/city-symphony.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/city-symphony.jpg"
+  },
+  "colored-pencil": {
+   "label": "Colored-Pencil Science Illustration",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/colored-pencil.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/colored-pencil.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/colored-pencil.jpg"
+  },
+  "countdown": {
+   "label": "Live Countdown Split-screen",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/countdown.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/countdown.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/countdown.jpg"
+  },
+  "crayon-book": {
+   "label": "Crayon Picture Book",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/crayon-book.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/crayon-book.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/crayon-book.jpg"
+  },
+  "crayon-world": {
+   "label": "Crayon World 3D",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/crayon-world.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/crayon-world.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/crayon-world.jpg"
+  },
+  "dark-documentary": {
+   "label": "Radar Sweep Documentary",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/dark-documentary.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/dark-documentary.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/dark-documentary.jpg"
+  },
+  "dark-keynote": {
+   "label": "Dark Tech Keynote",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/dark-keynote.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/dark-keynote.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/dark-keynote.jpg"
+  },
+  "data-physical": {
+   "label": "Data Physicalization",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/data-physical.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/data-physical.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/data-physical.jpg"
+  },
+  "dataviz": {
+   "label": "Data Storytelling",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/dataviz.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/dataviz.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/dataviz.jpg"
+  },
+  "desktop-flythrough": {
+   "label": "Tabletop App Flythrough",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/desktop-flythrough.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/desktop-flythrough.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/desktop-flythrough.jpg"
+  },
+  "double-exposure": {
+   "label": "Double Exposure",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/double-exposure.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/double-exposure.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/double-exposure.jpg"
+  },
+  "engraving": {
+   "label": "Copperplate Engraving",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/engraving.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/engraving.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/engraving.jpg"
+  },
+  "firefly-pointillism": {
+   "label": "Firefly Pointillism",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/firefly-pointillism.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/firefly-pointillism.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/firefly-pointillism.jpg"
+  },
+  "flat-space-explainer": {
+   "label": "Scale Zoom Explainer",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/flat-space-explainer.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/flat-space-explainer.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/flat-space-explainer.jpg"
+  },
+  "flow-field": {
+   "label": "Flow-field Wind Lines",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/flow-field.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/flow-field.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/flow-field.jpg"
+  },
+  "game-show": {
+   "label": "Rhythm Game Show",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/game-show.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/game-show.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/game-show.jpg"
+  },
+  "gilded-illumination": {
+   "label": "Gilded Illumination",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/gilded-illumination.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/gilded-illumination.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/gilded-illumination.jpg"
+  },
+  "glass-product": {
+   "label": "Glass Product Render",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/glass-product.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/glass-product.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/glass-product.jpg"
+  },
+  "halftone-dossier": {
+   "label": "Halftone Dossier",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/halftone-dossier.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/halftone-dossier.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/halftone-dossier.jpg"
+  },
+  "hardcore-info": {
+   "label": "Line-Art Cutaway",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/hardcore-info.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/hardcore-info.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/hardcore-info.jpg"
+  },
+  "hd-2d": {
+   "label": "2.5D Pixel Art",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/hd-2d.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/hd-2d.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/hd-2d.jpg"
+  },
+  "hologram-hud": {
+   "label": "Sci-fi Hologram HUD",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/hologram-hud.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/hologram-hud.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/hologram-hud.jpg"
+  },
+  "impasto": {
+   "label": "Impasto Oil Painting",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/impasto.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/impasto.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/impasto.jpg"
+  },
+  "ink-wash": {
+   "label": "Chinese Ink Wash",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/ink-wash.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/ink-wash.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/ink-wash.jpg"
+  },
+  "instruction-manual": {
+   "label": "Instruction Manual Art",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/instruction-manual.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/instruction-manual.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/instruction-manual.jpg"
+  },
+  "ipad-sketch": {
+   "label": "Tablet Sketch Explainer",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/ipad-sketch.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/ipad-sketch.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/ipad-sketch.jpg"
+  },
+  "iso-infographic": {
+   "label": "Isometric Infographic",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/iso-infographic.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/iso-infographic.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/iso-infographic.jpg"
+  },
+  "isometric-picture-book": {
+   "label": "Isometric People Scene",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/isometric-picture-book.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/isometric-picture-book.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/isometric-picture-book.jpg"
+  },
+  "kino-montage": {
+   "label": "Constructivist Montage",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/kino-montage.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/kino-montage.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/kino-montage.jpg"
+  },
+  "lidar-survey": {
+   "label": "LiDAR Survey",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/lidar-survey.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/lidar-survey.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/lidar-survey.jpg"
+  },
+  "living-screencast": {
+   "label": "Mascot Screencast",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/living-screencast.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/living-screencast.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/living-screencast.jpg"
+  },
+  "lowpoly-island": {
+   "label": "Low-poly Isometric Island",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/lowpoly-island.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/lowpoly-island.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/lowpoly-island.jpg"
+  },
+  "map-explainer": {
+   "label": "3D Map Explainer",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/map-explainer.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/map-explainer.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/map-explainer.jpg"
+  },
+  "marker-paper": {
+   "label": "Marker on Paper",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/marker-paper.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/marker-paper.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/marker-paper.jpg"
+  },
+  "memphis-diorama": {
+   "label": "Memphis Diorama",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/memphis-diorama.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/memphis-diorama.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/memphis-diorama.jpg"
+  },
+  "microgame": {
+   "label": "Microgame Frenzy",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/microgame.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/microgame.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/microgame.jpg"
+  },
+  "microscope": {
+   "label": "Under the Microscope",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/microscope.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/microscope.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/microscope.jpg"
+  },
+  "midcentury-toon": {
+   "label": "Mid-century Cartoon",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/midcentury-toon.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/midcentury-toon.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/midcentury-toon.jpg"
+  },
+  "neon-tubes": {
+   "label": "Neon Tubes",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/neon-tubes.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/neon-tubes.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/neon-tubes.jpg"
+  },
+  "news-package": {
+   "label": "Broadcast News Package",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/news-package.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/news-package.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/news-package.jpg"
+  },
+  "newsreel": {
+   "label": "1920s Newsreel",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/newsreel.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/newsreel.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/newsreel.jpg"
+  },
+  "one-bit-dither": {
+   "label": "1-bit Dither",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/one-bit-dither.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/one-bit-dither.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/one-bit-dither.jpg"
+  },
+  "one-line": {
+   "label": "One-line Drawing",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/one-line.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/one-line.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/one-line.jpg"
+  },
+  "oscilloscope-math": {
+   "label": "Oscilloscope Math",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/oscilloscope-math.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/oscilloscope-math.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/oscilloscope-math.jpg"
+  },
+  "paper-lantern": {
+   "label": "Paper-cut Lightbox",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/paper-lantern.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/paper-lantern.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/paper-lantern.jpg"
+  },
+  "paper-popup": {
+   "label": "Paper Pop-up Book",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/paper-popup.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/paper-popup.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/paper-popup.jpg"
+  },
+  "papercut-red": {
+   "label": "Red Paper-cut",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/papercut-red.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/papercut-red.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/papercut-red.jpg"
+  },
+  "pen-plotter": {
+   "label": "Pen Plotter",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/pen-plotter.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/pen-plotter.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/pen-plotter.jpg"
+  },
+  "pictogram-motion": {
+   "label": "Pictogram Motion",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/pictogram-motion.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/pictogram-motion.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/pictogram-motion.jpg"
+  },
+  "pip-simulation": {
+   "label": "Blob Simulation",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/pip-simulation.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/pip-simulation.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/pip-simulation.jpg"
+  },
+  "pixel-rpg": {
+   "label": "16-bit Pixel RPG",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/pixel-rpg.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/pixel-rpg.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/pixel-rpg.jpg"
+  },
+  "pop-art": {
+   "label": "Pop Art",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/pop-art.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/pop-art.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/pop-art.jpg"
+  },
+  "precise-mechanism": {
+   "label": "Color-Coded Mechanism",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/precise-mechanism.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/precise-mechanism.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/precise-mechanism.jpg"
+  },
+  "printed-long-take": {
+   "label": "Scratchboard Long Take",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/printed-long-take.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/printed-long-take.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/printed-long-take.jpg"
+  },
+  "risograph": {
+   "label": "Risograph Print",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/risograph.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/risograph.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/risograph.jpg"
+  },
+  "rubber-hose": {
+   "label": "1930s Rubber Hose Cartoon",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/rubber-hose.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/rubber-hose.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/rubber-hose.jpg"
+  },
+  "satellite-briefing": {
+   "label": "Satellite Briefing",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/satellite-briefing.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/satellite-briefing.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/satellite-briefing.jpg"
+  },
+  "scifi-toon": {
+   "label": "Sci-Fi Sitcom Toon",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/scifi-toon.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/scifi-toon.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/scifi-toon.jpg"
+  },
+  "scratch-film": {
+   "label": "Scratch Film",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/scratch-film.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/scratch-film.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/scratch-film.jpg"
+  },
+  "security-xray": {
+   "label": "Security X-ray",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/security-xray.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/security-xray.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/security-xray.jpg"
+  },
+  "shadow-puppet": {
+   "label": "Shadow Puppetry",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/shadow-puppet.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/shadow-puppet.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/shadow-puppet.jpg"
+  },
+  "silent-film": {
+   "label": "1920s Silent Film",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/silent-film.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/silent-film.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/silent-film.jpg"
+  },
+  "silhouette-rhythm": {
+   "label": "Silhouette Rhythm",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/silhouette-rhythm.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/silhouette-rhythm.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/silhouette-rhythm.jpg"
+  },
+  "silkscreen-poster": {
+   "label": "Silkscreen Travel Poster",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/silkscreen-poster.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/silkscreen-poster.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/silkscreen-poster.jpg"
+  },
+  "sketchnote": {
+   "label": "Sketchnote",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/sketchnote.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/sketchnote.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/sketchnote.jpg"
+  },
+  "spreadsheet": {
+   "label": "Spreadsheet Film",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/spreadsheet.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/spreadsheet.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/spreadsheet.jpg"
+  },
+  "spy-titles": {
+   "label": "60s Spy Title Sequence",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/spy-titles.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/spy-titles.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/spy-titles.jpg"
+  },
+  "stained-glass": {
+   "label": "Stained Glass",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/stained-glass.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/stained-glass.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/stained-glass.jpg"
+  },
+  "stick-explainer": {
+   "label": "Stick-figure Explainer",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/stick-explainer.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/stick-explainer.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/stick-explainer.jpg"
+  },
+  "swiss-motion": {
+   "label": "Swiss Motion Graphics",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/swiss-motion.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/swiss-motion.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/swiss-motion.jpg"
+  },
+  "teardown": {
+   "label": "Exploded Teardown",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/teardown.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/teardown.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/teardown.jpg"
+  },
+  "telestrator": {
+   "label": "Sports Telestrator",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/telestrator.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/telestrator.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/telestrator.jpg"
+  },
+  "thermal-camera": {
+   "label": "Thermal Camera",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/thermal-camera.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/thermal-camera.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/thermal-camera.jpg"
+  },
+  "tilt-shift": {
+   "label": "Tilt-Shift Miniature",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/tilt-shift.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/tilt-shift.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/tilt-shift.jpg"
+  },
+  "transit-map": {
+   "label": "Transit Map",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/transit-map.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/transit-map.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/transit-map.jpg"
+  },
+  "ukiyoe": {
+   "label": "Ukiyo-e",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/ukiyoe.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/ukiyoe.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/ukiyoe.jpg"
+  },
+  "urban-sketch": {
+   "label": "Urban Sketch · Pen & Wash",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/urban-sketch.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/urban-sketch.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/urban-sketch.jpg"
+  },
+  "vintage-collage": {
+   "label": "Vintage Engraving Collage",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/vintage-collage.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/vintage-collage.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/vintage-collage.jpg"
+  },
+  "visual-investigation": {
+   "label": "Visual Investigation",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/visual-investigation.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/visual-investigation.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/visual-investigation.jpg"
+  },
+  "watercolor": {
+   "label": "Watercolor Brush",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/watercolor.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/watercolor.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/watercolor.jpg"
+  },
+  "white-model": {
+   "label": "Projection-Mapped Model",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/white-model.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/white-model.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/white-model.jpg"
+  },
+  "whiteboard": {
+   "label": "Whiteboard Explainer",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/whiteboard.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/whiteboard.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/whiteboard.jpg"
+  },
+  "woodcut": {
+   "label": "Woodcut Print",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/woodcut.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/woodcut.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/woodcut.jpg"
+  }
+ }
+}
