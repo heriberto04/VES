@@ -17,17 +17,19 @@ def probe_nvenc():
     return result.returncode == 0, result.stderr.strip()[-500:]
 
 
-def select_encoder(requested, quality, nvenc_probe=probe_nvenc):
-    crf = 28 if quality == 'preview' else 20
-    preset = 'veryfast' if quality == 'preview' else 'medium'
-    # CPU is the reliable default; GPU is opt-in and actually tested, not
-    # merely checked against ffmpeg's compiled encoder list.
+def select_encoder(requested, quality, nvenc_probe=probe_nvenc,
+                   width=1920, height=1080, fps=24):
+    # Compact capped VBR (turbo.target_video_bitrate); legacy uncapped
+    # cq/crf 20 made ~16 Mbps files.  CPU is the reliable default; GPU
+    # is opt-in and actually tested, not merely listed by ffmpeg.
+    import turbo
+    target = turbo.target_video_bitrate(width, height, fps, quality)
     if requested == 'libx264' or requested == 'auto':
-        return 'libx264', ['-preset', preset, '-crf', str(crf)], None
+        return 'libx264', turbo.encoder_options('libx264', 'balanced', target), None
     available, reason = nvenc_probe()
     if available:
-        return 'h264_nvenc', ['-preset', 'p4', '-cq', str(crf), '-b:v', '0'], None
-    return 'libx264', ['-preset', preset, '-crf', str(crf)], reason or 'NVENC probe failed'
+        return 'h264_nvenc', turbo.encoder_options('h264_nvenc', 'balanced', target), None
+    return 'libx264', turbo.encoder_options('libx264', 'balanced', target), reason or 'NVENC probe failed'
 
 
 def should_retry_nvenc(returncode, stderr):

@@ -385,7 +385,8 @@ def produce_film(project, job, script, update):
     import turbo as _turbo
     fps = entry['fps']
     total_frames = int(round(duration * fps))
-    det = _turbo.detect_encoders(profile='balanced')
+    target_bitrate = _turbo.target_video_bitrate(1920, 1080, fps)
+    det = _turbo.detect_encoders(profile='balanced', target_bitrate=target_bitrate)
     workers = _turbo.auto_workers(gpu=det['recommended'] != 'libx264')
     chunks = _turbo.plan_chunks(total_frames, fps, workers)
     segdir = Path(tempfile.mkdtemp(prefix='ves-film-turbo-',
@@ -405,7 +406,7 @@ def produce_film(project, job, script, update):
                    '--duration-sec', str(chunk['dur_sec']),
                    '--fps', str(fps), '--unique-fps', '12',
                    '--encoder', enc,
-                   '--ffmpeg-encoder', det['recommended'],
+                   '--ffmpeg-encoder', det['recommended'], '--bitrate', str(target_bitrate),
                    '--timeout-ms', '120000']
         result = subprocess.run(command, capture_output=True, text=True,
                                 encoding='utf-8', errors='replace',
@@ -450,14 +451,14 @@ def produce_film(project, job, script, update):
         # hardware encoder when available.
         command += ['-vf', ','.join(filters), '-map', '0:v', '-map', '1:a',
                     '-c:v', det['recommended'], *det['options'],
-                    '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', str(final)]
+                    '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', str(_turbo.audio_bitrate()), '-shortest', str(final)]
     elif job['captions'] == 'selectable' and srt.is_file():
         command += ['-i', str(srt), '-map', '0:v', '-map', '1:a',
-                    '-map', '2:s', '-c:v', 'copy', '-c:a', 'aac',
+                    '-map', '2:s', '-c:v', 'copy', '-c:a', 'aac', '-b:a', str(_turbo.audio_bitrate()),
                     '-c:s', 'mov_text', '-shortest', str(final)]
     else:
         command += ['-map', '0:v', '-map', '1:a', '-c:v', 'copy',
-                    '-c:a', 'aac', '-shortest', str(final)]
+                    '-c:a', 'aac', '-b:a', str(_turbo.audio_bitrate()), '-shortest', str(final)]
     result = subprocess.run(command, capture_output=True, text=True,
                             encoding='utf-8', errors='replace')
     if result.returncode or not final.is_file():
@@ -466,7 +467,7 @@ def produce_film(project, job, script, update):
     (project / 'reports').mkdir(parents=True, exist_ok=True)
     (project / 'reports' / 'film-turbo.json').write_text(json.dumps(
         {'workers': workers, 'chunks': len(chunks), 'encoder': det['recommended'],
-         'renderSeconds': round(render_seconds, 3), 'durationSec': duration,
+         'renderSeconds': round(render_seconds, 3), 'durationSec': duration, 'targetVideoBitrate': target_bitrate, 'audioBitrate': _turbo.audio_bitrate(), 'finalSizeBytes': final.stat().st_size if final.is_file() else None,
          'ratio': round(render_seconds / max(duration, .001), 3)}, indent=2),
         encoding='utf-8')
     ensure_publish(project, job['topic'], fmt, script)

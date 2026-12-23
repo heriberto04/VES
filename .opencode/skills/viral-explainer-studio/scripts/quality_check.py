@@ -58,6 +58,23 @@ else:
             except: fpsv=0
             add('video.fps','video','pass' if abs(fpsv-24)<0.001 else 'fail','critical',f'FPS {fpsv:.2f}',fps)
             add('video.codec','video','pass' if v.get('codec_name')=='h264' else 'fail','critical',f"Codec {v.get('codec_name')}")
+            # Compact-encode budget: warn (never fail) when the MP4 is
+            # far above the capped-VBR budget for its duration/resolution
+            # (~86 MB expected at 424.6 s 1080p24; budget upper ~98 MB).
+            try:
+                sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+                import turbo as _turbo
+                size=os.path.getsize(video)
+                budget=_turbo.size_budget_bytes(dur,w,h,24,args.quality)
+                mb=size/1e6; per_min=mb/max(dur/60,0.001)
+                over=size>budget*1.10
+                add('video.size_budget','video','warn' if over else 'pass','medium',
+                    f'File size {mb:.1f} MB ({per_min:.1f} MB/min); compact budget ~{budget/1e6:.1f} MB for {dur:.0f}s',
+                    'capped-VBR target %.2f Mbps video + %d kbps AAC'%(_turbo.target_video_bitrate(w,h,24,args.quality)/1e6,_turbo.audio_bitrate(args.quality)//1000),
+                    'Re-encode compact (scripts/compact_encode.py) without re-rendering' if over else '')
+                report['fileSizeBytes']=size; report['sizeBudgetBytes']=budget
+            except Exception as exc:
+                add('video.size_budget','video','warn','medium','Size budget check unavailable',str(exc))
             frames=v.get('nb_frames')
             if frames and fpsv:
                 expected=round(float(v.get('duration') or dur)*fpsv)

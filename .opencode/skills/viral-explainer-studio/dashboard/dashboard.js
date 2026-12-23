@@ -266,6 +266,8 @@ async function refreshJobs() {
         }
       }
       if (job.authoring?.instruction) item.append(authoringBlock(job.authoring));
+      if (job.videoSizeBytes) item.append(element('small',
+        'Final MP4 · ' + (job.videoSizeBytes / 1e6).toFixed(1) + ' MB'));
       if (job.publish?.title) item.append(publishBlock(job.publish));
       if (['blocked','failed','interrupted','waiting-agent','authoring'].includes(job.status)) {
         const retry = element('button',job.authoring ? 'Validate & resume' : 'Retry job');

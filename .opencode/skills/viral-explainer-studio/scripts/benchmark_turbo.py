@@ -581,7 +581,8 @@ def film_encoder_options(args, detected=None):
         return encoder, list(detected.get("options") or [])
     sys.path.insert(0, str(SCRIPTS))
     import turbo as _turbo
-    return encoder, _turbo.encoder_options(encoder, "balanced")
+    return encoder, _turbo.encoder_options(encoder, "balanced",
+        _turbo.target_video_bitrate(1920, 1080, 24))
 
 
 def parse_capture_evidence(stdout, report=None):
@@ -650,7 +651,8 @@ def run_film(root, fmt, seconds, workers, turbo, semantics, args):
                                      "needs Node 20+ (see film_mode.py)")
     sys.path.insert(0, str(SCRIPTS))
     import turbo as _turbo
-    detected = _turbo.detect_encoders(profile="balanced")
+    detected = _turbo.detect_encoders(profile="balanced",
+        target_bitrate=_turbo.target_video_bitrate(1920, 1080, FILM_FPS))
     attempt["encoderDetection"] = {
         "available": detected.get("available"),
         "recommended": detected.get("recommended")}
@@ -672,6 +674,7 @@ def run_film(root, fmt, seconds, workers, turbo, semantics, args):
                    "--fps", str(FILM_FPS), "--unique-fps", "12",
                    "--encoder", "auto",
                    "--ffmpeg-encoder", detected["recommended"],
+                   "--bitrate", str(_turbo.target_video_bitrate(1920, 1080, FILM_FPS)),
                    "--timeout-ms", "120000"]
         attempt["commands"].append([str(c) for c in command])
         kwargs = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
@@ -756,7 +759,7 @@ def run_film(root, fmt, seconds, workers, turbo, semantics, args):
                       "BorderStyle=1,Outline=2,Alignment=2,MarginV=36'",
                "-map", "0:v", "-map", "1:a", "-c:v", encoder,
                *encoder_opts, "-pix_fmt", "yuv420p",
-               "-c:a", "aac", "-shortest", str(final)]
+               "-c:a", "aac", "-b:a", str(_turbo.audio_bitrate()), "-shortest", str(final)]
     attempt["commands"].append([str(c) for c in command])
     encode = run_timed(command, args.timeout)
     attempt["phases"]["encodeSeconds"] = encode["wallSeconds"]

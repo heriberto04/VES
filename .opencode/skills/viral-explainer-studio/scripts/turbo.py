@@ -25,6 +25,10 @@ Design notes
   scale aimed at the same ~crf-20 visual target; they are not bit-identical
   to libx264 crf, and VideoToolbox ``-q:v`` (1-100, higher is better) is the
   roughest mapping of the set.
+* Compact encode: production passes a capped-VBR target bitrate
+  (``target_video_bitrate``) instead of uncapped cq/crf 20 / WebCodecs
+  16-20 Mbps, which produced ~16 Mbps / 855 MB for a 424.6 s Film video.
+  1080p24 targets ~1.49 Mbps video + 128 kbps AAC (~86 MB at 424.6 s).
 * Dedup: hand-drawn styles (e.g. Crayon at 12 drawings/sec shown at 24/30
   fps) and static scenes only need each unique drawing rendered once; the
   repeat counts say how many output frames each drawing covers.
@@ -50,6 +54,10 @@ __all__ = [
     'detect_encoders',
     'clear_encoder_cache',
     'encoder_options',
+    'target_video_bitrate',
+    'audio_bitrate',
+    'size_budget_bytes',
+    'COMPACT_BPP',
     'unique_frame_times',
     'unique_frame_plan',
     'dedup_plan',
@@ -287,17 +295,97 @@ def auto_workers(cores=None, mem_gb=None, gpu=False, env=None,
 # Encoder detection
 # --------------------------------------------------------------------------
 
-def encoder_options(encoder, profile='balanced'):
+# Compact-encode budget: bits per pixel per output frame.  Explainer
+# content is mostly static with large flat areas; Film unique drawings run
+# at 12/s shown at 24 fps, so the effective budget per unique drawing is
+# double.  0.030 bpp at 1920x1080x24 = 1.49 Mbps video; +128 kbps AAC
+# gives ~86 MB for 424.6 s (goal: <100 MB, ~85-95 MB).
+COMPACT_BPP = 0.030
+PREVIEW_BPP = 0.018
+AUDIO_BITRATE = 128_000
+
+
+def target_video_bitrate(width, height, fps=24, quality='production'):
+    """Capped-VBR video target (bit/s) scaled by resolution and fps.
+
+    Formula: ``width * height * fps * bpp`` clamped to [350k, 2.5M], so
+    1920x1080 and 1080x1920 at 24 fps both target ~1.49 Mbps and 720p
+    targets ~0.66 Mbps.  Duration does not change the rate; it only
+    multiplies into file size (see :func:`size_budget_bytes`).
+    """
+    width, height, fps = float(width), float(height), float(fps)
+    if width <= 0 or height <= 0 or fps <= 0:
+        raise ValueError('width, height and fps must be > 0')
+    bpp = PREVIEW_BPP if quality == 'preview' else COMPACT_BPP
+    return int(max(350_000, min(2_500_000, width * height * fps * bpp)))
+
+
+def audio_bitrate(quality='production'):
+    """AAC narration bitrate: 128 kbps production, 96 kbps preview."""
+    return 96_000 if quality == 'preview' else AUDIO_BITRATE
+
+
+def size_budget_bytes(duration_sec, width, height, fps=24,
+                      quality='production'):
+    """Expected upper file size: (video target x1.15 VBV headroom +
+    audio) x duration / 8.  QA warns above this x1.10; it never fails a
+    job on size alone."""
+    duration_sec = float(duration_sec)
+    if duration_sec < 0:
+        raise ValueError('duration_sec must be >= 0')
+    rate = target_video_bitrate(width, height, fps, quality) * 1.15 \
+        + audio_bitrate(quality)
+    return int(rate * duration_sec / 8)
+
+
+def encoder_options(encoder, profile='balanced', target_bitrate=None):
     """ffmpeg quality options for ``encoder`` under a production profile.
 
-    See the module docstring for the quality-equivalence rationale:
-    ``balanced`` = cq/crf 20 with a fast preset, ``fast`` = same cq/crf 20
-    with a faster preset (larger file, same quality target), ``quality`` =
-    cq/crf 18 with a slower preset.
+    Without ``target_bitrate`` this is the legacy constant-quality set
+    (cq/crf 20; kept for probes/back-compat).  Production passes
+    ``target_bitrate`` (see :func:`target_video_bitrate`) and gets
+    capped VBR: average = target, ``maxrate`` 1.4x, ``bufsize`` 2.8x,
+    quality preset (NVENC p6 + AQ + multipass, libx264 medium), so file
+    size is predictable instead of grain-driven.  AV1/HEVC encoders are
+    supported here for opt-in re-encode; the production default stays
+    H.264 for dashboard/browser preview compatibility.
     """
     if profile not in PROFILES:
         raise ValueError('profile must be one of %r' % (PROFILES,))
     cq = 18 if profile == 'quality' else 20
+    if target_bitrate:
+        target = int(target_bitrate)
+        if target <= 0:
+            raise ValueError('target_bitrate must be > 0')
+        maxrate, bufsize = int(target * 1.4), int(target * 2.8)
+        capped = ['-b:v', str(target), '-maxrate', str(maxrate),
+                  '-bufsize', str(bufsize)]
+        if encoder in ('h264_nvenc', 'hevc_nvenc', 'av1_nvenc'):
+            preset = {'quality': 'p7', 'balanced': 'p6', 'fast': 'p4'}[profile]
+            return ['-preset', preset, '-tune', 'hq', '-rc', 'vbr', *capped,
+                    '-multipass', 'fullres', '-rc-lookahead', '32',
+                    '-spatial-aq', '1', '-temporal-aq', '1']
+        if encoder in ('h264_qsv', 'hevc_qsv', 'av1_qsv'):
+            preset = {'quality': 'slow', 'balanced': 'medium',
+                      'fast': 'veryfast'}[profile]
+            return ['-preset', preset, *capped, '-look_ahead', '1']
+        if encoder in ('h264_amf', 'hevc_amf', 'av1_amf'):
+            quality = {'quality': 'quality', 'balanced': 'balanced',
+                       'fast': 'speed'}[profile]
+            return ['-quality', quality, '-rc', 'vbr_peak', *capped]
+        if encoder in ('h264_videotoolbox', 'hevc_videotoolbox'):
+            return capped
+        if encoder in ('libx264', 'libx265'):
+            preset = {'quality': 'slow', 'balanced': 'medium',
+                      'fast': 'veryfast'}[profile]
+            opts = ['-preset', preset, *capped]
+            if encoder == 'libx265':
+                opts += ['-tag:v', 'hvc1']
+            return opts
+        if encoder == 'libsvtav1':
+            preset = {'quality': '5', 'balanced': '6', 'fast': '8'}[profile]
+            return ['-preset', preset, '-b:v', str(target)]
+        raise ValueError('unknown encoder: %r' % (encoder,))
     if encoder == 'h264_nvenc':
         preset = {'quality': 'p5', 'balanced': 'p4', 'fast': 'p2'}[profile]
         return ['-preset', preset, '-tune', 'hq', '-rc', 'vbr',
@@ -376,7 +464,7 @@ def clear_encoder_cache():
 
 
 def detect_encoders(runner=None, platform=None, profile='balanced',
-                    ffmpeg='ffmpeg', use_cache=True):
+                    ffmpeg='ffmpeg', use_cache=True, target_bitrate=None):
     """Probe encoders by really encoding 3 synthetic frames with each.
 
     Hardware encoders are tried in platform order (Windows/Linux:
@@ -394,7 +482,7 @@ def detect_encoders(runner=None, platform=None, profile='balanced',
     if profile not in PROFILES:
         raise ValueError('profile must be one of %r' % (PROFILES,))
     plat = _normalize_platform(platform)
-    cache_key = (ffmpeg, plat, profile,
+    cache_key = (ffmpeg, plat, profile, target_bitrate,
                  id(runner) if runner is not None else 'default')
     if use_cache:
         with _encoder_cache_lock:
@@ -428,9 +516,9 @@ def detect_encoders(runner=None, platform=None, profile='balanced',
         'available': available,
         'recommended': recommended,
         'encoder': recommended,
-        'options': encoder_options(recommended, profile),
-        'ffmpeg_options': encoder_options(recommended, profile),
-        'options_by_encoder': {e: encoder_options(e, profile)
+        'options': encoder_options(recommended, profile, target_bitrate),
+        'ffmpeg_options': encoder_options(recommended, profile, target_bitrate),
+        'options_by_encoder': {e: encoder_options(e, profile, target_bitrate)
                                for e in candidates},
         'probes': probes,
         'profile': profile,
