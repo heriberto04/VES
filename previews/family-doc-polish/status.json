@@ -1,0 +1,271 @@
+{
+ "family": "Edit & Documentary + Instruments & Evidence (polish pass)",
+ "branch": "family/doc-polish",
+ "base": "ab3f73d (family/screen integrated; screen family untouched)",
+ "ownerFeedback": "first photo (family-doc) styles can be better; second photo (family-screen) perfect, not touched",
+ "contactSheetV2": "previews/family-doc-polish/contact-sheet-v2.jpg",
+ "beforeAfter": "previews/family-doc-polish/before-after.jpg",
+ "caveats": [
+  "All 16 still need real user material for a real film; verified = treatment reads as the style over clearly labelled synthetic test material. No material invented, MATERIAL requests unchanged.",
+  "briefing-board and microscope render slowly under SwiftShader in this VM (canvas blur/clip raster); expect GPU raster on user hardware.",
+  "security-xray test solids are modelled shapes, not a scan; thermal false-colour is labelled not-a-measurement."
+ ],
+ "styles": [
+  {
+   "slug": "caption-news",
+   "status": "verified",
+   "polish": "Full-bleed split evidence with bottom scrim and large caption over it (was panels ending at a caption bar); bigger figures with notes, divider stops above caption.",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/caption-news/frame-000.jpg",
+    "previews/family-doc-polish/caption-news/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "93b51cd202ad331912a2118d46f64d29049c5d43cbc0db46991a192ffcbda24e",
+   "deterministic": true
+  },
+  {
+   "slug": "city-symphony",
+   "status": "verified",
+   "polish": "Single full-bleed city shot (was 3 vertical strips); thin census figure bottom-left, light trails low, small rhythm bars bottom-right.",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/city-symphony/frame-000.jpg",
+    "previews/family-doc-polish/city-symphony/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "51c332dae690893bcfecdbf6f8dc2c375b00433a5838b021d4d93f46e906c61a",
+   "deterministic": true
+  },
+  {
+   "slug": "countdown",
+   "status": "verified",
+   "polish": "Main feed + 2 stacked side feeds (was 6 equal feeds); comparison bars under main, orange T- clock, checklist right.",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/countdown/frame-000.jpg",
+    "previews/family-doc-polish/countdown/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "27383bb0efb978581a311aac0211756e98ac2e78d129059476b603ae62cd6565",
+   "deterministic": true
+  },
+  {
+   "slug": "kino-montage",
+   "status": "verified",
+   "polish": "Stacked black/red figures with units, halftone paper, tilted archive photo card over panel, black date strip, thinner red banner.",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/kino-montage/frame-000.jpg",
+    "previews/family-doc-polish/kino-montage/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "26f0bbedf47fedbc7540fb2fb34d8c76cae880dae62a5ad589f130ab0fcd1287",
+   "deterministic": true
+  },
+  {
+   "slug": "news-package",
+   "status": "verified",
+   "polish": "Ranked 01-04 story list with yellow number blocks and date block left (was line chart + stats); slash tag top-right.",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/news-package/frame-000.jpg",
+    "previews/family-doc-polish/news-package/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "6b572fbc045c38d56c479a215365f2bfa406c8792eb1d214e006c38ea30fb72f",
+   "deterministic": true
+  },
+  {
+   "slug": "newsreel",
+   "status": "verified",
+   "polish": "One large sepia archive plate with newspaper-column texture and hand-drawn circle (was 2 dark panels); intertitle below.",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/newsreel/frame-000.jpg",
+    "previews/family-doc-polish/newsreel/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "f11b2fb4ad167e2045ccd3d04fa06f51fd121e098e9f5dda9221233608756b73",
+   "deterministic": true
+  },
+  {
+   "slug": "telestrator",
+   "status": "verified",
+   "polish": "Perspective pitch with mowing stripes, depth-scaled players with shadows, ball, glowing dashed trajectory; centred score bug.",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/telestrator/frame-000.jpg",
+    "previews/family-doc-polish/telestrator/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "99e3fe337d80cf89267409055bb853b456c2c78d44e9287d079831f775063aa3",
+   "deterministic": true
+  },
+  {
+   "slug": "visual-investigation",
+   "status": "verified",
+   "polish": "One large evidence plate + inset left, title/checks right column (was cluttered 6-widget dashboard).",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/visual-investigation/frame-000.jpg",
+    "previews/family-doc-polish/visual-investigation/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "58aea9d9f2d036043c833b1abc96e4498355558861004fb8f7b42375a98f778e",
+   "deterministic": true
+  },
+  {
+   "slug": "archive-lighttable",
+   "status": "verified",
+   "polish": "One large sepia plate with sprocket strips, analyst circle/leader-line/label, smaller offset loupe (was film strip + giant green loupe).",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/archive-lighttable/frame-000.jpg",
+    "previews/family-doc-polish/archive-lighttable/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "cd566b9a2c4d2b4dc83dc219aafd076793fee5413977e5dfe494ded2ff75ea32",
+   "deterministic": true
+  },
+  {
+   "slug": "briefing-board",
+   "status": "verified",
+   "polish": "Denser board spread to edges: twin-peak span diagram, elevation sketch, ring annotation, 2 cards; magnets moved to corners so title is clear.",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/briefing-board/frame-000.jpg",
+    "previews/family-doc-polish/briefing-board/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "ce8343ef297557c65589462bb36d156390dcdbe19452d93ab2d89eb517d96260",
+   "deterministic": true
+  },
+  {
+   "slug": "dark-documentary",
+   "status": "verified",
+   "polish": "Solid rim-lit dish silhouette with feed arm, pedestal truss, milky-way band (was wireframe half-dish + radar wedge).",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/dark-documentary/frame-000.jpg",
+    "previews/family-doc-polish/dark-documentary/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "df09962658fbf673c0b6f3d9d2922d0c9b9a9d3a6b5974976d74bb2dee09f01c",
+   "deterministic": true
+  },
+  {
+   "slug": "lidar-survey",
+   "status": "verified",
+   "polish": "Dense perspective point plane in green/white with scan band and backed orange readout (was sparse gold hills).",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/lidar-survey/frame-000.jpg",
+    "previews/family-doc-polish/lidar-survey/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "e9a955905a2ba3a8a00424e8ad5ac2fa02ced6fe05446b453a669eeeb9c5f472",
+   "deterministic": true
+  },
+  {
+   "slug": "microscope",
+   "status": "verified",
+   "polish": "Bright-field slide: cream ground, one irregular stained specimen with cells/veins/nuclei, ticked scale bar (was full-bleed pink blobs).",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/microscope/frame-000.jpg",
+    "previews/family-doc-polish/microscope/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "b7e0e291df6cf3f909eff1c92b3ebff7c7aa78da7b9822377e66a22e00292ba4",
+   "deterministic": true
+  },
+  {
+   "slug": "satellite-briefing",
+   "status": "verified",
+   "polish": "Planet-limb composition: black space, curved surface, atmosphere rim, serif title left (was grey blobs + black ellipses).",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/satellite-briefing/frame-000.jpg",
+    "previews/family-doc-polish/satellite-briefing/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "a3e081369279a048977e89709b6fe7a93f732918b572a63cd2eaeff354a60fd8",
+   "deterministic": true
+  },
+  {
+   "slug": "security-xray",
+   "status": "verified",
+   "polish": "Scanner HUD: x-ray panel left, legend/density/status panels right, camera pulled back so solids fit (was full-frame green blob).",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/security-xray/frame-000.jpg",
+    "previews/family-doc-polish/security-xray/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "c0a50a3997158417b4889e797d1e86b00195a0f94bbb530e87bcca6b45a0321d",
+   "deterministic": true
+  },
+  {
+   "slug": "thermal-camera",
+   "status": "verified",
+   "polish": "One building facade with balconies, entrance, lamps, cars; diagonal thermal/visible split (was abstract window grid).",
+   "shared": "Structured labelled test plate (layered silhouettes, lit detail, grain) replaces blurry bokeh placeholder; material request/honesty unchanged.",
+   "frames": [
+    "previews/family-doc-polish/thermal-camera/frame-000.jpg",
+    "previews/family-doc-polish/thermal-camera/frame-001.jpg"
+   ],
+   "frameTimes": [
+    2.0,
+    5.0
+   ],
+   "t5PngSha256": "03e1659b3e6288fa017cd305a3edbbd71c7732254eade9543b2c418d306e660a",
+   "deterministic": true
+  }
+ ]
+}

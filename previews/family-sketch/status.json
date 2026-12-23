@@ -1,0 +1,267 @@
+{
+  "family": "sketch",
+  "category": "Sketch & Board",
+  "branch": "family/sketch",
+  "portCommit": "40e9d09e3d04fe50da9fde4216ddf9d0739d915f",
+  "date": "2026-12-23",
+  "renderer": "scripts/film_render.mjs --times 1.2,3.4,1.2 (SwiftShader on this VM; repeat t=1.2 for determinism)",
+  "contactSheet": "previews/family-sketch/contact-sheet.jpg",
+  "styles": [
+    {
+      "slug": "chalkboard",
+      "name": "Chalkboard",
+      "category": "Sketch & Board",
+      "status": "verified",
+      "vendor": ".opencode/skills/viral-explainer-studio/engine/lemo/chalkboard/vendor",
+      "vendorKB": 62.6,
+      "modules": [
+        "chalk.js",
+        "r2d.js",
+        "stage.js",
+        "props.js",
+        "post.js",
+        "hand.js (ported, not exercised: glyph/SVG-font data is author-supplied, none bundled)"
+      ],
+      "excluded": "demo story (film.js/app.js/lab.js), hz.js character data, ancient.js, voices/music/foley, subtitle fonts",
+      "material": null,
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab), upstream film with Claude Opus 5.5; https://github.com/lemomo-ai/lemo-opuscar",
+      "license": "MIT (engine code; see engine/lemo/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC not included",
+      "scene": "Original Moon-phases lesson: baked slate + chalk strokes (author segment lettering), sun/orbit/Earth/moons, dust/front/motes, WebGL post grade. Wall/clock are scene dressing; stage.bakeWall() was not used in the test scene (bakeSlate/paintGrid were).",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-sketch/chalkboard/frame-000.jpg",
+          "sha256": "389d5393e1f10f6042e65ec84ba8905bfc786769d04a0ab57b13b6071c255d6a"
+        },
+        {
+          "t": 3.4,
+          "file": "previews/family-sketch/chalkboard/frame-001.jpg",
+          "sha256": "0af3dfa970bc1177147ff8e65301d50c29885290e0e5440b026e1ed26a6c9ffe"
+        }
+      ],
+      "evidence": {
+        "determinism_repeat_t": 1.2,
+        "determinism_repeat_sha256": "389d5393e1f10f6042e65ec84ba8905bfc786769d04a0ab57b13b6071c255d6a",
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "note": "Frames read as upstream poster/styleframe: deep-green slate in wood frame, clock above, grainy coloured chalk diagram + annotation."
+    },
+    {
+      "slug": "ipad-sketch",
+      "name": "Tablet Sketch Explainer",
+      "category": "Sketch & Board",
+      "status": "verified",
+      "vendor": ".opencode/skills/viral-explainer-studio/engine/lemo/ipad-sketch/vendor",
+      "vendorKB": 6.9,
+      "modules": [
+        "ves.js (original VES layer; 0 upstream modules)"
+      ],
+      "excluded": "upstream single index.html (no separable module), story/objects, fonts, voices/music; no tablet/OS UI or brand marks",
+      "material": null,
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab), upstream film with Claude Opus 5.5; https://github.com/lemomo-ai/lemo-opuscar",
+      "license": "MIT (engine code; see engine/lemo/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC not included ; ves.js is original VES code, no upstream code ported",
+      "scene": "Original seed-to-sprout process page: cream pencil paper, re-traced sketch strokes, colour washes, swatch row, hand labels, process arrows, generic unbranded stylus.",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-sketch/ipad-sketch/frame-000.jpg",
+          "sha256": "bb02fea10c30483ca6789f376f806b1ee0f054eadde7da118412ddf7a98df3be"
+        },
+        {
+          "t": 3.4,
+          "file": "previews/family-sketch/ipad-sketch/frame-001.jpg",
+          "sha256": "50f388e757d8496a4c396fe868a1fc6b6ef2e0ba55783c78e44311f83fd3f7a1"
+        }
+      ],
+      "evidence": {
+        "determinism_repeat_t": 1.2,
+        "determinism_repeat_sha256": "bb02fea10c30483ca6789f376f806b1ee0f054eadde7da118412ddf7a98df3be",
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "note": "No upstream code ported. Frames truly read as the style vs poster/stills (cream page, swatches, coloured pencil objects, labels, stylus), so verified on the honest layer."
+    },
+    {
+      "slug": "marker-paper",
+      "name": "Marker on Paper",
+      "category": "Sketch & Board",
+      "status": "verified",
+      "vendor": ".opencode/skills/viral-explainer-studio/engine/lemo/marker-paper/vendor",
+      "vendorKB": 22.5,
+      "modules": [
+        "pen.js"
+      ],
+      "excluded": "demo film.js story, glyphs.json skeleton data, Kalam/LXGW fonts, voices/music",
+      "material": null,
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab), upstream film with Claude Opus 5.5; https://github.com/lemomo-ai/lemo-opuscar",
+      "license": "MIT (engine code; see engine/lemo/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC not included",
+      "scene": "Original sunset-shadow worked problem: felt-marker strokes, ink-density layers, paper bake/compose, hatch, measure arrow, layout/write lettering (shared-film italic font substituted for unbundled Kalam; no glyph skeletons, finished-glyph fill path).",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-sketch/marker-paper/frame-000.jpg",
+          "sha256": "50703fa07b4e93bebbff0630da34a2909d89a429a27945ef3b38a0f27255fe1a"
+        },
+        {
+          "t": 3.4,
+          "file": "previews/family-sketch/marker-paper/frame-001.jpg",
+          "sha256": "54531b651fcda0c297325158096be545485ba0a3bd8be10559fabe3ac841c637"
+        }
+      ],
+      "evidence": {
+        "determinism_repeat_t": 1.2,
+        "determinism_repeat_sha256": "50703fa07b4e93bebbff0630da34a2909d89a429a27945ef3b38a0f27255fe1a",
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "note": "Frames read as upstream: white paper, black/red/blue marker, hand lettering, stick figure + geometry + circled conclusion forming."
+    },
+    {
+      "slug": "one-line",
+      "name": "One-line Drawing",
+      "category": "Sketch & Board",
+      "status": "verified",
+      "vendor": ".opencode/skills/viral-explainer-studio/engine/lemo/one-line/vendor",
+      "vendorKB": 29.3,
+      "modules": [
+        "geom.js",
+        "ink.js",
+        "paper.js",
+        "hands.js",
+        "cam.js"
+      ],
+      "excluded": "demo face.js portrait path, shots/story/subs/main, fonts, voices/music",
+      "material": null,
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab), upstream film with Claude Opus 5.5; https://github.com/lemomo-ai/lemo-opuscar",
+      "license": "MIT (engine code; see engine/lemo/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC not included",
+      "scene": "Original continuous line (lighthouse, lamp, beam, waves, keeper profile, gull) via buildPath connectors, ink ribbon/blot, procedural paper (baked once and cached in test; per-frame soft-light paper compositing is minutes-slow on SwiftShader), head-following camera, pen/hand shadows.",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-sketch/one-line/frame-000.jpg",
+          "sha256": "4691320a6826cb6549b87021e4215b36e70f8696719498c9ea2723abbda29280"
+        },
+        {
+          "t": 3.4,
+          "file": "previews/family-sketch/one-line/frame-001.jpg",
+          "sha256": "cd34000593dc916cb837241c415b6bef6e422d3432e1fe52474700b8d423475d"
+        }
+      ],
+      "evidence": {
+        "determinism_repeat_t": 1.2,
+        "determinism_repeat_sha256": "4691320a6826cb6549b87021e4215b36e70f8696719498c9ea2723abbda29280",
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "note": "Frames read as upstream: warm paper, single unbroken ink line, pen/hand shadow only. Frame cost on SwiftShader was high (17-34s/frame reported under load)."
+    },
+    {
+      "slug": "sketchnote",
+      "name": "Sketchnote",
+      "category": "Sketch & Board",
+      "status": "verified",
+      "vendor": ".opencode/skills/viral-explainer-studio/engine/lemo/sketchnote/vendor",
+      "vendorKB": 6.9,
+      "modules": [
+        "ves.js (original VES layer; 0 upstream modules; step-flag widened during verification so step text fits)"
+      ],
+      "excluded": "upstream single index.html (no separable module), story/doodles, fonts, voices/music",
+      "material": null,
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab), upstream film with Claude Opus 5.5; https://github.com/lemomo-ai/lemo-opuscar",
+      "license": "MIT (engine code; see engine/lemo/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC not included ; ves.js is original VES code, no upstream code ported",
+      "scene": "Original water-cycle poster: dot-grid page, ribbon banner, numbered step boxes with author icons, chunky arrows, marker highlight, stat callout, doodles.",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-sketch/sketchnote/frame-000.jpg",
+          "sha256": "7ce808059808ce531548dc8beb734c3fad84770c9050028b36fdecf25cfe899e"
+        },
+        {
+          "t": 3.4,
+          "file": "previews/family-sketch/sketchnote/frame-001.jpg",
+          "sha256": "990abdff450bef5cedb979484d85d50ffc40cc35f261a8a81f739f92aa56b817"
+        }
+      ],
+      "evidence": {
+        "determinism_repeat_t": 1.2,
+        "determinism_repeat_sha256": "7ce808059808ce531548dc8beb734c3fad84770c9050028b36fdecf25cfe899e",
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "note": "No upstream code ported. Frames truly read as the style vs poster/stills (banner, flagged boxes in speaking order, arrows, highlight, stat), so verified on the honest layer."
+    },
+    {
+      "slug": "stick-explainer",
+      "name": "Stick-figure Explainer",
+      "category": "Sketch & Board",
+      "status": "verified",
+      "vendor": ".opencode/skills/viral-explainer-studio/engine/lemo/stick-explainer/vendor",
+      "vendorKB": 18.0,
+      "modules": [
+        "stick.js (rig extracted from demo index.html + generic helpers)"
+      ],
+      "excluded": "demo scenes, full.js film timeline/story/voices, Jost/Noto fonts (shared-film font substituted for Jost in test)",
+      "material": null,
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab), upstream film with Claude Opus 5.5; https://github.com/lemomo-ai/lemo-opuscar",
+      "license": "MIT (engine code; see engine/lemo/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC not included",
+      "scene": "Original signal-wave row: spring simulate() + rowTarget() wave, red hero figure, ground wire with pulse/nodes, HUD text.",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-sketch/stick-explainer/frame-000.jpg",
+          "sha256": "28a6938ee7aa6f0d5cff914b4ce0becd42b11a2e45c7adf87f555896eb56d7d3"
+        },
+        {
+          "t": 3.4,
+          "file": "previews/family-sketch/stick-explainer/frame-001.jpg",
+          "sha256": "3bdca562851f982f3314d3c3fd82ea13b25a3e7d78d03e08b65473e393df421c"
+        }
+      ],
+      "evidence": {
+        "determinism_repeat_t": 1.2,
+        "determinism_repeat_sha256": "28a6938ee7aa6f0d5cff914b4ce0becd42b11a2e45c7adf87f555896eb56d7d3",
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "note": "Frames read as upstream poster/stills: cream paper, hose stick row, red hero, ground system line, numbered nodes, bold two-colour headline."
+    },
+    {
+      "slug": "whiteboard",
+      "name": "Whiteboard Explainer",
+      "category": "Sketch & Board",
+      "status": "verified",
+      "vendor": ".opencode/skills/viral-explainer-studio/engine/lemo/whiteboard/vendor",
+      "vendorKB": 71.5,
+      "modules": [
+        "wb.js",
+        "fonts/EMSTech.json (OFL)",
+        "fonts/OFL-ArchitectsDaughter.txt"
+      ],
+      "excluded": "demo film.js/test.js story, lines/voices/music, subtitle font",
+      "material": null,
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab), upstream film with Claude Opus 5.5; https://github.com/lemomo-ai/lemo-opuscar",
+      "license": "MIT (engine code; see engine/lemo/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC not included",
+      "scene": "Original thunder-delay lesson: dry-marker strokes, EMS Tech single-line text, Timeline pens (floating markers), Camera, Board with ghost lesson, pin magnet.",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-sketch/whiteboard/frame-000.jpg",
+          "sha256": "cca55a4e819599204d52b41408628a60cf71bc2efec8b189f78f14f87b3776d8"
+        },
+        {
+          "t": 3.4,
+          "file": "previews/family-sketch/whiteboard/frame-001.jpg",
+          "sha256": "ca673d629abe855e5ccbd541b9a77d41e9c9f1c35c12664a3d1732ffdb86af74"
+        }
+      ],
+      "evidence": {
+        "determinism_repeat_t": 1.2,
+        "determinism_repeat_sha256": "cca55a4e819599204d52b41408628a60cf71bc2efec8b189f78f14f87b3776d8",
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "note": "Frames read as upstream poster/stills: glossy board, single-line hand lettering, floating dry-erase markers, clocks/diagram, ghost of old lesson."
+    }
+  ]
+}

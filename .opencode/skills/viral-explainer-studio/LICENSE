@@ -19,3 +19,13 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Ported film-engine modules under engine/lemo/<slug>/vendor/ (briefing-board
+board.js; satellite-briefing engine.js and overlay.js; security-xray xr.js;
+thermal-camera util.js) are from Lemo-Opuscar by Lemomo (LemoLab),
+https://github.com/lemomo-ai/lemo-opuscar, MIT License, Copyright (c) 2026
+SecondFirst Pty Ltd, trading as LemoLab. Only generic engine code is ported;
+no STYLE.md guides (CC BY-NC), demo story, footage, data, voices, brands,
+likeness or third-party demo material is included.

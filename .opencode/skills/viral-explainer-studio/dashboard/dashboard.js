@@ -7,6 +7,9 @@ const suggest = document.querySelector('#suggest');
 const trendEvidence = document.querySelector('#trend-evidence');
 const previews = document.querySelector('#recommendations');
 const captionFont = document.querySelector('#caption-font');
+const musicBed = document.querySelector('#music-bed');
+const musicVolume = document.querySelector('#music-volume');
+const sfxVolume = document.querySelector('#sfx-volume');
 const connection = document.querySelector('#connection');
 const queue = document.querySelector('#jobs');
 const clearFinished = document.querySelector('#clear-finished');
@@ -98,6 +101,16 @@ function renderOptions() {
       return entry;
     }));
     captionFont.value = options.captionFonts.some(item => item.id === chosen) ? chosen : 'auto';
+  }
+  if (options.musicBeds && musicBed) {
+    const chosen = musicBed.value || 'auto';
+    musicBed.replaceChildren(...options.musicBeds.map(item => {
+      const entry = document.createElement('option');
+      entry.value = item.id;
+      entry.textContent = item.label;
+      return entry;
+    }));
+    musicBed.value = options.musicBeds.some(item => item.id === chosen) ? chosen : 'auto';
   }
   document.querySelector('#authoring').textContent =
     'Your AI agent authors the script and storyboard; narration and rendering run here. ' +
@@ -250,6 +263,11 @@ async function refreshJobs() {
       meta.append(element('span',statuses[job.status] || job.status),timer);
       item.append(meta,element('p',job.stage));
       if (job.mode === 'film') item.append(element('small','Film mode · bespoke scene code'));
+      if (job.music_bed) {
+        const volumes = [job.music_volume, job.sfx_volume].every(v => v !== null && v !== undefined)
+          ? ` · music ${Number(job.music_volume).toFixed(2)} · SFX ${Number(job.sfx_volume).toFixed(2)}` : '';
+        item.append(element('small',`Music bed: ${job.music_bed}${volumes}`));
+      }
       if (job.film?.phase) {
         const phases = element('p',null,'film-phases');
         phases.textContent = job.film.phase.phases.map((name,i) =>
@@ -394,6 +412,7 @@ document.querySelector('#new-video').addEventListener('click',() => {
   selectedTrend = null;
   trendEvidence.hidden = true;
   form.reset();
+  syncSoundOutputs();
   message.textContent = '';
   document.querySelector('main').scrollIntoView({block:'start',behavior:'smooth'});
   idea.focus();
@@ -409,8 +428,12 @@ form.addEventListener('submit',async event => {
     await api('/api/jobs',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({topic:idea.value,format:choice('format'),style:style.value,captions:choice('captions'),mode:choice('mode'),
         captionFont:captionFont.value || 'auto',
+        musicBed:musicBed?.value || 'auto',
+        musicVolume:Number(musicVolume?.value ?? 1),
+        sfxVolume:Number(sfxVolume?.value ?? 1),
         trendEvidence:selectedTrend?.topic === idea.value ? selectedTrend.evidence : null})});
     form.reset();
+    syncSoundOutputs();
     selectedTrend = null;
     trendEvidence.hidden = true;
     message.textContent = 'Video added. If it is waiting for your AI agent, paste the instruction on its card.';
@@ -422,6 +445,17 @@ form.addEventListener('submit',async event => {
     start.disabled = false;
   }
 });
+
+function syncSoundOutputs() {
+  for (const [slider,output] of [[musicVolume,'#music-volume-value'],[sfxVolume,'#sfx-volume-value']]) {
+    const label = document.querySelector(output);
+    if (slider && label) label.textContent = Number(slider.value).toFixed(2);
+  }
+}
+for (const slider of [musicVolume,sfxVolume]) {
+  slider?.addEventListener('input',syncSoundOutputs);
+}
+syncSoundOutputs();
 
 refreshOptions();
 refreshJobs();

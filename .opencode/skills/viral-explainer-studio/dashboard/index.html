@@ -82,6 +82,21 @@
           <p class="hint" id="caption-font-help">For burned-in captions. Auto picks a bundled font that fits the chosen style; pick one to override.</p>
         </div>
       </fieldset>
+      <fieldset>
+        <legend><span>06</span> Sound</legend>
+        <div class="custom-style">
+          <label for="music-bed">Music bed</label>
+          <select id="music-bed" aria-describedby="music-bed-help">
+            <option value="auto" selected>Auto — match style and topic</option>
+            <option value="off">Off — narration only</option>
+          </select>
+          <p class="hint" id="music-bed-help">Synthesized locally, ducked under the narration, mixed to −14 LUFS with tasteful SFX cues. Auto picks the bed from the visual style and topic; a manual choice always wins.</p>
+          <label for="music-volume">Music volume <output id="music-volume-value" for="music-volume">1.00</output></label>
+          <input type="range" id="music-volume" min="0" max="1.5" step="0.05" value="1">
+          <label for="sfx-volume">SFX volume <output id="sfx-volume-value" for="sfx-volume">1.00</output></label>
+          <input type="range" id="sfx-volume" min="0" max="1.5" step="0.05" value="1">
+        </div>
+      </fieldset>
       <footer class="actions">
         <p id="form-message" role="status"></p>
         <button type="submit" id="start" class="primary">Start creating <span aria-hidden="true">→</span></button>

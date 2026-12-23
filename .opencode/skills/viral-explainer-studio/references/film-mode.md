@@ -4,7 +4,7 @@ Two production modes share the dashboard queue:
 
 - **Fast mode** (default): the agent authors a script and storyboard
   against a style adapter's scene contract; rendering takes minutes.
-  All 99 catalog styles work this way, honestly labeled Limited.
+  All 96 catalog styles work this way, honestly labeled Limited.
 - **Film mode**: the agent writes bespoke scene code for this one movie,
   following the upstream Lemo-Opuscar guides, over a ported MIT style
   engine. This is how the official gallery films are made, and it is

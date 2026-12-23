@@ -1,0 +1,9 @@
+Scratchboard Long Take (printed-long-take) — film engine vendor/
+Copied/adapted from https://github.com/lemomo-ai/lemo-opuscar
+(styles/printed-long-take/demo/): look.js, textures.js (demo world.js/props.js/timeline.js scene excluded); three via /shared.
+Import paths adapted only (/core/lib.js -> /shared/lib.js; three stays bare).
+Scratchboard Long Take in Lemo-Opuscar by Lemomo (LemoLab).
+Copyright (c) 2026 Lemomo (LemoLab). MIT License: see
+../../LEMO-OPUSCAR-MIT.txt.
+No photos/footage upstream; narration voice excluded; fonts not bundled.
+STYLE.md guide is CC BY-NC and is not included.

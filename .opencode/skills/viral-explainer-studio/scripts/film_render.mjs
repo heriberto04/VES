@@ -41,6 +41,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
   console.log(`film_render.mjs - local film-mode frame/segment renderer
@@ -65,6 +66,7 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const project = resolve(args.project || '.');
 const vendor = resolve(args.vendor || '.');
+const SHARED = resolve(args.shared || fileURLToPath(new URL('../engine/shared-film', import.meta.url)));
 const outDir = resolve(args.out || 'film-frames');
 const timeoutMs = Number(args['timeout-ms'] || 60000);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
@@ -251,7 +253,7 @@ window.__vesTurbo = (() => {
 `;
 
 const HARNESS = `<!doctype html><html><head><meta charset="utf-8">
-<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"/shared/three/three.module.js","three/addons/":"/shared/three/addons/"}}</script>
 <style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
 </head><body><canvas id="gl" width="1920" height="1080"></canvas>
 <script>${TURBO}</script>
@@ -346,6 +348,7 @@ const server = createServer(async (req, res) => {
   let root = null, rel = null;
   if (url.startsWith('/scenes/')) { root = join(project, 'scenes'); rel = url.slice(8); }
   else if (url.startsWith('/vendor/')) { root = vendor; rel = url.slice(8); }
+  else if (url.startsWith('/shared/')) { root = SHARED; rel = url.slice(8); }
   if (!root) { res.writeHead(404).end(); return; }
   const path = normalize(join(root, decodeURIComponent(rel)));
   if (!path.startsWith(normalize(root))) { res.writeHead(403).end(); return; }

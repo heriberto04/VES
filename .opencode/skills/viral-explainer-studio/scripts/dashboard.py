@@ -22,6 +22,7 @@ from publish_metadata import final_video_path, read_publish
 import caption_fonts
 import film_mode
 import lemo_styles
+import sound_design
 from trend_ideas import discover, evidence_from_form
 from visual_styles import STYLES, recommend, resolve_style
 from local_settings import workspace_root
@@ -45,10 +46,14 @@ def brief(data):
     if fmt not in FORMATS or captions not in CAPTIONS:
         raise ValueError('Choose the format and caption mode.')
     mode=film_mode.validate_mode(data.get('mode'))
+    music_bed=sound_design.validate_bed(data.get('musicBed',data.get('music_bed')))
+    music_volume=sound_design.validate_volume(data.get('musicVolume',data.get('music_volume',1)))
+    sfx_volume=sound_design.validate_volume(data.get('sfxVolume',data.get('sfx_volume',1)))
     resolved=resolve_style(style)
     # Film jobs never wait on a prepared package: the agent authors them.
     film_mode.check_job(mode, production_style(topic.strip(),fmt,resolved), fmt)
-    return topic.strip(),fmt,resolved,captions,caption_fonts.validate(data.get('captionFont')),mode
+    return (topic.strip(),fmt,resolved,captions,caption_fonts.validate(data.get('captionFont')),mode,
+            music_bed,music_volume,sfx_volume)
 
 
 class Queue:
@@ -64,7 +69,10 @@ class Queue:
                 captions TEXT NOT NULL, project TEXT NOT NULL, status TEXT NOT NULL,
                 stage TEXT NOT NULL, created REAL NOT NULL, started REAL, finished REAL,
                 caption_font TEXT NOT NULL DEFAULT 'auto',
-                mode TEXT NOT NULL DEFAULT 'fast'
+                mode TEXT NOT NULL DEFAULT 'fast',
+                music_bed TEXT DEFAULT 'auto',
+                music_volume REAL DEFAULT 1,
+                sfx_volume REAL DEFAULT 1
             )''')
             # Queues created before caption fonts keep their jobs; they read
             # back as 'auto' (font matched to the style at render time).
@@ -73,6 +81,11 @@ class Queue:
                 db.execute("ALTER TABLE jobs ADD COLUMN caption_font TEXT NOT NULL DEFAULT 'auto'")
             if 'mode' not in columns:
                 db.execute("ALTER TABLE jobs ADD COLUMN mode TEXT NOT NULL DEFAULT 'fast'")
+            for column,ddl in (('music_bed',"ALTER TABLE jobs ADD COLUMN music_bed TEXT DEFAULT 'auto'"),
+                               ('music_volume',"ALTER TABLE jobs ADD COLUMN music_volume REAL DEFAULT 1"),
+                               ('sfx_volume',"ALTER TABLE jobs ADD COLUMN sfx_volume REAL DEFAULT 1")):
+                if column not in columns:
+                    db.execute(ddl)
             db.execute('''CREATE TABLE IF NOT EXISTS job_research (
                 job_id TEXT PRIMARY KEY, evidence TEXT NOT NULL,
                 FOREIGN KEY(job_id) REFERENCES jobs(id)
@@ -86,7 +99,7 @@ class Queue:
         return db
 
     def add(self, data):
-        topic,fmt,style,captions,caption_font,mode=brief(data)
+        topic,fmt,style,captions,caption_font,mode,music_bed,music_volume,sfx_volume=brief(data)
         evidence=evidence_from_form(data.get('trendEvidence'))
         job_id=uuid4().hex
         slug=re.sub(r'[^a-z0-9]+','-',topic.lower()).strip('-')[:48].strip('-') or 'video'
@@ -95,19 +108,21 @@ class Queue:
         waiting=mode=='film' or needs_authoring(topic,fmt,resolved,self.projects/project)
         with closing(self.connect()) as db, db:
             db.execute("""INSERT INTO jobs (id,topic,format,style,captions,project,status,stage,
-                          created,started,finished,caption_font,mode)
-                          VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,?,?)""",
+                          created,started,finished,caption_font,mode,music_bed,music_volume,sfx_volume)
+                          VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,?,?,?,?,?)""",
                        (job_id,topic,fmt,style,captions,project,
                         'waiting-agent' if waiting else 'queued',
                         WAITING_STAGE if waiting else 'Waiting in queue',
-                        time.time(),caption_font,mode))
+                        time.time(),caption_font,mode,music_bed,music_volume,sfx_volume))
             if evidence:
                 db.execute('INSERT INTO job_research VALUES(?,?)',(job_id,json.dumps(evidence,ensure_ascii=False)))
         if waiting:
             folder=self.projects/project
             folder.mkdir(parents=True,exist_ok=True)
             write_brief(folder,{'id':job_id,'topic':topic,'format':fmt,'style':resolved,
-                                'captions':captions,'caption_font':caption_font,'mode':mode})
+                                'captions':captions,'caption_font':caption_font,'mode':mode,
+                                'music_bed':music_bed,'music_volume':music_volume,
+                                'sfx_volume':sfx_volume})
         self.wake.set()
         return job_id
 
@@ -346,9 +361,7 @@ class Handler(BaseHTTPRequestHandler):
                 'limitation':row.get('limitation'),
                 'authoring':lemo_styles.DASHBOARD_AUTHORING.get(style),
                 'filmMode': bool(film_mode.film_style(style)),
-                'filmNote': ('Film mode verified (bespoke scene code, long-form)'
-                             if film_mode.film_style(style) else
-                             'Fast mode only; no ported film engine yet'),
+                'filmNote': film_mode.film_note(style),
                 'preview':(f'/preview/{style}' if self.preview(style) else None),
             }
         ranked=[row['id'] for row in picks if row['id'] in items and items[row['id']]['status'] in ('Ready','Limited')]
@@ -366,6 +379,7 @@ class Handler(BaseHTTPRequestHandler):
                                    {'id':'film','label':'Film','cost':film_mode.COSTS['film']}],
                           'captionFonts':[{'id':'auto','label':'Auto — match the visual style'}]+
                               [{'id':row['id'],'label':row['label']} for row in caption_fonts.fonts()],
+                          'musicBeds':sound_design.bed_choices(),
                           })
 
     def style_frame(self, job_id, name):

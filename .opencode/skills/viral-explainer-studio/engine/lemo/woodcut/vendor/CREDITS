@@ -1,0 +1,9 @@
+Woodcut Print (woodcut) — film engine vendor/
+Copied/adapted from https://github.com/lemomo-ai/lemo-opuscar
+(styles/woodcut/demo/): engine/filter.js, engine/hatch.js, engine/index.js, engine/knife.js, engine/print.js, rig.js, trans.js (demo chars/fx/hands/interior/shots/sheet/stage/test/views/world excluded).
+Import paths adapted only (/core/lib.js -> /shared/lib.js; three stays bare).
+Woodcut Print in Lemo-Opuscar by Lemomo (LemoLab).
+Copyright (c) 2026 Lemomo (LemoLab). MIT License: see
+../../LEMO-OPUSCAR-MIT.txt.
+Everything drawn in code upstream; CC0 photo/texture assets not copied. Fonts not bundled.
+STYLE.md guide is CC BY-NC and is not included.

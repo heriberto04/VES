@@ -106,6 +106,31 @@ else:
         add('video.black','video','pass' if len(blacks)==0 else 'warn','medium',f'Black segments detected: {len(blacks)}','\n'.join(blacks[:3]))
         add('video.freeze','video','pass' if len(freezes)==0 else 'warn','medium',f'Freeze segments detected: {len(freezes)}','\n'.join(freezes[:3]))
         add('audio.silence','audio','pass' if len(silences)==0 else 'warn','medium',f'Silence segments detected: {len(silences)}','\n'.join(silences[:3]))
+        # Loudness: warn-only (never fail the job on loudness alone).
+        # Sound design mixes to -14 LUFS / -1 dBTP; narration-only
+        # exports may sit outside and just get flagged for review.
+        measured=None
+        if a:
+            try:
+                sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+                from sound_design import measure_loudness
+                measured=measure_loudness(video)
+            except Exception:
+                measured=None
+        if measured:
+            lufs=measured['integratedLufs']; tp=measured['truePeakDb']
+            add('audio.loudness','audio','pass' if -16<=lufs<=-12 else 'warn','medium',
+                f'Integrated loudness {lufs:.1f} LUFS','Target -14 LUFS (warn outside -16..-12)',
+                'Re-mix sound design or normalize to -14 LUFS' if not -16<=lufs<=-12 else '')
+            add('audio.true_peak','audio','pass' if tp<=-1 else 'warn','medium',
+                f'True peak {tp:.1f} dBTP','Ceiling -1 dBTP',
+                'Limit true peak to -1 dBTP' if tp>-1 else '')
+            report['loudness']=measured
+        elif a:
+            add('audio.loudness','audio','warn','medium','Loudness could not be measured',
+                'ffmpeg loudnorm analysis unavailable')
+            add('audio.true_peak','audio','warn','medium','True peak could not be measured',
+                'ffmpeg loudnorm analysis unavailable')
         peaks=re.findall(r'Peak level dB:\s*(-?(?:\d+(?:\.\d+)?|inf))',txt)
         if peaks:
             peak=max(float(value) for value in peaks)

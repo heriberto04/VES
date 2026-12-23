@@ -1,0 +1,237 @@
+{
+ "family": "graphic",
+ "categories": [
+  "Graphic & Type"
+ ],
+ "branch": "family/graphic",
+ "date": "2026-12-23",
+ "credit": "Lemo-Opuscar by Lemomo (LemoLab); engine code MIT, STYLE.md CC BY-NC never in repo",
+ "renderer": "scripts/film_render.mjs --times 1.2,3.4,1.2 (SwiftShader fallback on this VM)",
+ "contactSheet": "previews/family-graphic/contact-sheet.jpg",
+ "totalVendorKB": 166.0,
+ "styles": [
+  {
+   "slug": "art-deco",
+   "category": "Graphic & Type",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "vendorKB": 50.7,
+   "modules": [
+    "deco.js",
+    "type.js",
+    "bulbs.js",
+    "cam.js"
+   ],
+   "excluded": [
+    "chars.js",
+    "scenes/",
+    "shots_*.js",
+    "frames.js",
+    "timeline.js",
+    "lines/voices/music"
+   ],
+   "material": null,
+   "evidence": {
+    "frames": [
+     "previews/family-graphic/art-deco/frame-000.jpg",
+     "previews/family-graphic/art-deco/frame-001.jpg"
+    ],
+    "sha256": {
+     "1.2": "dd11c9a0d7889a45d7c50ea1b2864f7a847b65a03b4c921b829fdbd33323b775",
+     "3.4": "94c4d52e8bd3ee2a554ff5b187ac89e172ec53f4ffd24d721f26c4e67d5c3a99",
+     "1.2_repeat": "dd11c9a0d7889a45d7c50ea1b2864f7a847b65a03b4c921b829fdbd33323b775"
+    },
+    "determinism_repeat_match": true,
+    "blocked": []
+   },
+   "notes": "Upstream demo 2.0MB; generic engine only (49KB). OFL fonts not in upstream git, not bundled; serif fallback in frames."
+  },
+  {
+   "slug": "bauhaus-shapes",
+   "category": "Graphic & Type",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "vendorKB": 4.3,
+   "modules": [
+    "kit.js (extracted from index.html)"
+   ],
+   "excluded": [
+    "film.js demo story",
+    "index.html still layouts",
+    "cues.mjs",
+    "voices/music"
+   ],
+   "material": null,
+   "evidence": {
+    "frames": [
+     "previews/family-graphic/bauhaus-shapes/frame-000.jpg",
+     "previews/family-graphic/bauhaus-shapes/frame-001.jpg"
+    ],
+    "sha256": {
+     "1.2": "2f6b46650b1a4b0b98c28f07c93bb2e7de2662c6eaeff093d175e2c3204da42b",
+     "3.4": "bbeda87a1d4b3a1250125fac0cc47ac7d40658b8fe6013385b3fbfe7021bb080",
+     "1.2_repeat": "2f6b46650b1a4b0b98c28f07c93bb2e7de2662c6eaeff093d175e2c3204da42b"
+    },
+    "determinism_repeat_match": true,
+    "blocked": []
+   },
+   "notes": "No separable upstream module; kit extracted. Jost/Noto OFL not in git; sans fallback."
+  },
+  {
+   "slug": "flat-space-explainer",
+   "category": "Graphic & Type",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "vendorKB": 22.6,
+   "modules": [
+    "flat.js",
+    "orbi.js",
+    "galaxy.js (extracted from index.html)"
+   ],
+   "excluded": [
+    "film.js/scenes.js demo timeline",
+    "heroes.js/sheet.js mascot sheet (eye/mouth/tear/capsule helpers kept in orbi.js)",
+    "shoot.mjs",
+    "voices/music"
+   ],
+   "material": null,
+   "evidence": {
+    "frames": [
+     "previews/family-graphic/flat-space-explainer/frame-000.jpg",
+     "previews/family-graphic/flat-space-explainer/frame-001.jpg"
+    ],
+    "sha256": {
+     "1.2": "de00ab3337b08145af7669f026e4084fc96a54ef57ea3a8df402d7fdab27164d",
+     "3.4": "b06e5ff32d8ccf1db78046e69efa0ef9aaba39e719ff70120768b703019fbbfe",
+     "1.2_repeat": "de00ab3337b08145af7669f026e4084fc96a54ef57ea3a8df402d7fdab27164d"
+    },
+    "determinism_repeat_match": true,
+    "blocked": []
+   },
+   "notes": "SVG engine; initFlat(svg) per frame, serialize to #gl. Jost/Noto OFL not in git; sans fallback."
+  },
+  {
+   "slug": "pictogram-motion",
+   "category": "Graphic & Type",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "vendorKB": 18.5,
+   "modules": [
+    "engine.js"
+   ],
+   "excluded": [
+    "film.js demo story",
+    "voice/cues.js",
+    "voices/music"
+   ],
+   "material": null,
+   "evidence": {
+    "frames": [
+     "previews/family-graphic/pictogram-motion/frame-000.jpg",
+     "previews/family-graphic/pictogram-motion/frame-001.jpg"
+    ],
+    "sha256": {
+     "1.2": "49117e9f57a43541494b45f92ba1f4fa9cfade9809da2b3f2ddbce9df3620c1e",
+     "3.4": "284a025976c574302d68fd614abd5852241abf88340dd0eb5afec79b9a2ba94a",
+     "1.2_repeat": "49117e9f57a43541494b45f92ba1f4fa9cfade9809da2b3f2ddbce9df3620c1e"
+    },
+    "determinism_repeat_match": true,
+    "blocked": []
+   },
+   "notes": "Inter Tight/DM Mono/Noto OFL not in git; sans/mono fallback."
+  },
+  {
+   "slug": "silhouette-rhythm",
+   "category": "Graphic & Type",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "vendorKB": 29.3,
+   "modules": [
+    "shapes.js",
+    "sky.js"
+   ],
+   "excluded": [
+    "film.js demo timeline/poses",
+    "voices/music/events"
+   ],
+   "material": null,
+   "evidence": {
+    "frames": [
+     "previews/family-graphic/silhouette-rhythm/frame-000.jpg",
+     "previews/family-graphic/silhouette-rhythm/frame-001.jpg"
+    ],
+    "sha256": {
+     "1.2": "797375f9e5b3d34de8dce209130a48446ce6bd0e1eed03ac53ca6e6301ee0a00",
+     "3.4": "e296c5628ef4c9c73fe2b155869eb9ea3d97bcf9fb36c6069e57bb4087c2c8b8",
+     "1.2_repeat": "797375f9e5b3d34de8dce209130a48446ce6bd0e1eed03ac53ca6e6301ee0a00"
+    },
+    "determinism_repeat_match": true,
+    "blocked": []
+   },
+   "notes": "WebGL sky shader; ~32-53s/frame on SwiftShader VM. Anton/Barlow/Noto OFL not in git."
+  },
+  {
+   "slug": "spy-titles",
+   "category": "Graphic & Type",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "vendorKB": 35.8,
+   "modules": [
+    "paper.js",
+    "chars.js",
+    "glyph.js"
+   ],
+   "excluded": [
+    "title.js demo letterforms",
+    "scenes.js/frames.js/sheet.js/story.js/film.js",
+    "vendor/opentype.min.js (167KB third-party)",
+    "voices/music"
+   ],
+   "material": null,
+   "evidence": {
+    "frames": [
+     "previews/family-graphic/spy-titles/frame-000.jpg",
+     "previews/family-graphic/spy-titles/frame-001.jpg"
+    ],
+    "sha256": {
+     "1.2": "ad7edd75557ae7b09523e4b0093cb7ef63b18836f51c409ab0f46e39965c722b",
+     "3.4": "81856a2484d92eebe99a70a7c3e3564e8e751e6332b2adc42a9e89fbcca4fd8f",
+     "1.2_repeat": "ad7edd75557ae7b09523e4b0093cb7ef63b18836f51c409ab0f46e39965c722b"
+    },
+    "determinism_repeat_match": true,
+    "blocked": []
+   },
+   "notes": "Upstream demo 1.2MB; generic engine only. glyph.js needs author-supplied opentype global + OFL font (League Gothic TTF not in git); paper/chars verified in frames, glyph not exercised. No Bond marks. ~22-41s/frame on VM."
+  },
+  {
+   "slug": "swiss-motion",
+   "category": "Graphic & Type",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "vendorKB": 4.8,
+   "modules": [
+    "ease.js",
+    "grid.js (original VES layer)"
+   ],
+   "excluded": [
+    "film.js/main.js demo story/score",
+    "lines/voices/music"
+   ],
+   "material": null,
+   "evidence": {
+    "frames": [
+     "previews/family-graphic/swiss-motion/frame-000.jpg",
+     "previews/family-graphic/swiss-motion/frame-001.jpg"
+    ],
+    "sha256": {
+     "1.2": "0825bc86471b8bd90ba3d0170ead03545cf841d8c28e6ddb194dca13ec0fef61",
+     "3.4": "79e3775de5271f56d23023d94be14c5c1b6a9822d88b7319347e03bb36cd4186",
+     "1.2_repeat": "0825bc86471b8bd90ba3d0170ead03545cf841d8c28e6ddb194dca13ec0fef61"
+    },
+    "determinism_repeat_match": true,
+    "blocked": []
+   },
+   "notes": "Archivo OFL not in git; sans fallback."
+  }
+ ]
+}

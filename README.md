@@ -5,7 +5,7 @@
 **Turn one idea into a narrated, captioned explainer video — rendered entirely on your machine.**
 
 An [Agent Skills](https://agentskills.io/) skill with a local dashboard, a persistent
-production queue, **99 visual styles**, two production modes (**Fast** adapters
+production queue, **96 visual styles**, two production modes (**Fast** adapters
 and bespoke **Film** mode), style-matched caption fonts, a turbo local render
 engine and compact encodes. Every final video is **24 fps**. The only external
 piece is the AI model that writes the script, storyboard and scene code;
@@ -28,7 +28,7 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
 ## Table of contents
 
 - [✨ Features](#-features)
-- [🎨 The 99 styles](#-the-99-styles)
+- [🎨 The 96 styles](#-the-96-styles)
 - [🎥 Production modes: Fast vs Film](#-production-modes-fast-vs-film)
 - [🧠 How it works](#-how-it-works)
 - [⚡ Render performance and file size](#-render-performance-and-file-size)
@@ -55,7 +55,7 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
   format, choose a style and caption mode, and queue more videos while the
   current one renders. The queue is persistent: closing the tab does not stop
   production, and jobs survive a server restart.
-- **🎨 99 visual styles** — every style in the Lemo-Opuscar catalog has a working
+- **🎨 96 visual styles** — every style in the Lemo-Opuscar catalog has a working
   local adapter: original Canvas 2D renderers on a shared procedural style kit,
   authored scene contracts for the dashboard, and validators. Both orientations
   (9:16 and 16:9) are supported, with caption-safe layouts.
@@ -77,20 +77,31 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
   in testing), H.264 by default for browser-preview compatibility, with
   AV1/HEVC opt-in when re-encoding for upload. A QA size-budget check warns
   if an export grows past budget; it never fails the job for size alone.
-- **🎬 Film mode (Crayon World 3D)** — bespoke scene code per movie over
-  the ported MIT crayon engine, directed from the upstream guides in your
-  own local library copy, with style frames and a contact sheet on the job
+- **🎬 Film mode (93 styles verified)** — bespoke scene code per movie over
+  the style engines that ship in this repo (ported MIT upstream engines,
+  attributed per style), directed from the upstream guides in your own
+  local library copy, with style frames and a contact sheet on the job
   card before the full render. This is the mode that matches the official
-  style gallery; fast mode (adapters, minutes) remains for all 99 styles.
+  style gallery; fast mode (adapters, minutes) remains for all 96 styles.
   Film mode costs roughly 30–60 minutes of agent work for a short film,
-  more for long-form. Today it is verified for **Crayon World 3D
-  long-form only**; porting more style engines is in progress, not shipped.
+  more for long-form. **93 of 96 styles are film-verified** with style
+  frames inspected against the official gallery; 3 are ported but not
+  verified (halftone-dossier, vintage-collage, colored-pencil) and stay
+  Fast-only, with the reason on the dashboard. The three upstream styles
+  that need a separate image generator were removed from VES entirely.
 - **📖 Measured story structure** — the authoring brief carries a beat map
   adapted from measured retention structure: premise in the first seconds,
   central question with an open loop, three causal blocks that close on a
   result, payoff reserved for 75–90%, consequence at the end, short
   sentences, sourced numbers only. Soft warnings flag a long hook, runaway
   sentences or an early payoff without blocking a good script.
+- **🎧 Synthesized sound design** — 47 professional SFX (platform-UI,
+  game-menu, transition, data and material families) and 12 generative
+  music beds in different keys/tempos, all made in code: no samples, no
+  licenses, no downloads. The bed auto-selects by style family and topic
+  (manual override and Off in the dashboard), cues follow the storyboard,
+  music ducks under narration, and the mix lands at −14 LUFS. See
+  `references/sound-design.md` in the skill.
 - **🔎 SEO publish package** — every finished video gets a keyword-first
   publish title, short description and tags in `output/publish.json`, with
   copy buttons on the job card; the single MP4 is named after the title.
@@ -108,10 +119,10 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
   without an agent; see the
   [user guide](.opencode/skills/viral-explainer-studio/docs/USER_GUIDE.md).
 
-## 🎨 The 99 styles
+## 🎨 The 96 styles
 
-All 99 entries of the Lemo-Opuscar catalog render locally today
-(**99 Limited / 0 unavailable**). "Limited" is an honest label, not a broken
+All 96 entries of the Lemo-Opuscar catalog render locally today
+(**96 Limited / 0 unavailable**). "Limited" is an honest label, not a broken
 one: each style renders end to end, and its `adapter.json` documents the exact
 subset that is implemented — for example, a style whose reference look needs
 licensed footage, character artwork, style-specific audio/foley or a true 3D
@@ -140,9 +151,9 @@ python .opencode/skills/viral-explainer-studio/scripts/lemo_styles.py coverage
 ```
 
 <details>
-<summary><strong>🖼️ Full contact sheet — all 99 styles, landscape</strong></summary>
+<summary><strong>🖼️ Full contact sheet — all 96 styles, landscape</strong></summary>
 
-![All 99 styles](docs/images/styles-contact-sheet.jpg)
+![All 96 styles](docs/images/styles-contact-sheet.jpg)
 
 </details>
 
@@ -166,15 +177,17 @@ expected cost shown before you commit:
 | | **Fast** | **Film** |
 |---|---|---|
 | How scenes are made | Parameterized style adapters on a shared procedural kit | Bespoke scene code written per movie by your AI agent |
-| Styles | All 99, honestly labeled **Limited** | **Crayon World 3D long-form only** (verified today) |
+| Styles | All 96, honestly labeled **Limited** | **93 verified** with style frames vs the official gallery; 3 ported, Fast-only |
 | Agent time | Minutes | ~30–60 min for a short film, more for long-form |
 | Look | Recognizable style approximation | Matches the official style gallery material: real wax-crayon tracing over a 3D world, fixed paper sheet, camera direction |
 | Review gate | Export QA + your editorial review | Style frames + contact sheet on the job card, correction round, then full render |
 
 Film mode exists because a parameterized adapter cannot reproduce a style
-whose look is a material and a camera, not a set of shapes. The crayon
-engine in this repo is the upstream MIT demo engine, ported with attribution
-(**Crayon World 3D by 2nd1st, in Lemo-Opuscar by Lemomo (LemoLab)**). The
+whose look is a material and a camera, not a set of shapes. The engines in
+this repo are the upstream MIT demo engines, ported family by family with
+attribution (e.g. **Crayon World 3D by 2nd1st** and **Memphis Diorama by
+EianLu**, in Lemo-Opuscar by Lemomo (LemoLab)); shared core/three/fonts
+ship once in `engine/shared-film/`. The
 upstream direction guides (`DIRECTOR.md`, `TECHNIQUE.md`, `STYLE.md`) are
 CC BY-NC and are **never bundled into VES**: the brief points your agent at
 your own local library copy (`~/lemo-opuscar`, downloaded only on explicit
@@ -182,9 +195,12 @@ setup), and scene code is validated locally for determinism, no network
 access and per-frame timeouts before anything renders. Errors bounce back
 to the agent on the same job — one job, one project, never a `-v2` copy.
 
-Porting the remaining style engines so they ship with the repo is
-**in progress**; until a style is verified with style frames against the
-official gallery, the dashboard keeps it Fast-only and says so.
+Every kept style's engine ships with the repo, so Film mode needs no
+engine-creation wait. A style is film-enabled only at status `verified`
+in `templates/film-engines.json`; the 3 ported-but-unverified styles stay
+Fast-only and the dashboard says why. Documentary styles are verified as
+treatments over labelled test material — a real film still needs your
+real footage/photos/documents, requested honestly, never invented.
 
 ## 🧠 How it works
 
@@ -315,7 +331,7 @@ AI agent (OpenCode, Claude Code, Codex…), and just ask. For example, Fast:
 > "Exported · review needed". Report the publish title, the MP4 path and
 > its final size. One job = one project, never create a `-v2`.
 
-Or Film mode (Crayon World 3D, long-form):
+Or Film mode (any verified style, e.g. Crayon World 3D long-form):
 
 > Use the viral-explainer-studio skill in FILM MODE to create the video
 > "Why most coasts get two high tides per day", long-form 16:9, style
@@ -360,15 +376,18 @@ default; `--port` and `--workspace` are supported):
    evergreen topics.
 2. **Video format** — vertical Short (9:16) or widescreen long-form (16:9).
    Each format gets its own adapted script and storyboard.
-3. **Visual style** — browse the 99 Lemo-Opuscar styles with local preview
+3. **Visual style** — browse the 96 Lemo-Opuscar styles with local preview
    images and their rendering status, or use the VES built-in styles.
 4. **Production mode** — **Fast** (style adapters, render in minutes) or
    **Film** (bespoke scene code, 30–60 min of agent work for a short).
-   Film is enabled only where an engine is verified — today Crayon World
-   3D long-form — and the card says so honestly for every other style.
+   Film is enabled for the 93 verified styles; the 3 ported-but-unverified
+   styles stay Fast-only and the card says why.
 5. **Captions** — burned in, selectable subtitles + SRT, or none; plus the
    caption-font picker (**Auto** matches the font to the style).
-6. **Queue** — jobs run in a persistent queue with states (waiting for AI
+6. **Sound** — music bed **Auto** (picked by style family and topic), a
+   manual bed, or **Off**, plus music/SFX volume sliders. SFX cues follow
+   the storyboard and everything ducks under narration at −14 LUFS.
+7. **Queue** — jobs run in a persistent queue with states (waiting for AI
    agent, queued, running, blocked, failed, done), retry, per-job logs and
    output links. Film cards show phases
    (treatment → style frames → scenes → correction → render), the style
@@ -398,10 +417,10 @@ rendering never loads a web font and works fully offline.
 | Stencil industrial | Black Ops One | Teardowns, industrial |
 | Elegant script | Dancing Script | Watercolor, paper lantern |
 | Pixel retro | VT323 | Pixel RPG, ASCII/CRT |
-| Handwritten marker | Permanent Marker | Chalkboard, manga, sketchnotes |
+| Handwritten marker | Permanent Marker | Chalkboard, sketchnotes |
 | Clean minimal | Inter | Dataviz, transit maps, UI |
 
-Every one of the 99 styles (plus the built-ins) is mapped to a matching font in
+Every one of the 96 styles (plus the built-ins) is mapped to a matching font in
 `templates/caption-fonts.json`, and the skill picks it automatically. Override
 per job with the dashboard's **Caption font** picker, or on the command line
 with `--caption-font <id>` (`auto` is the default). Size, weight, outline and
@@ -501,7 +520,7 @@ VES/
     ├── SKILL.md                      # Agent skill definition
     ├── dashboard/                    # Local dashboard UI + style previews
     ├── engine/                       # Animation/render engine
-    │   └── lemo/                     # 99 style adapters; crayon-world/vendor = MIT film engine
+    │   └── lemo/                     # 96 style adapters + film engines in lemo/<style>/vendor (MIT, attributed)
     ├── scripts/                      # Dashboard, agent authoring, turbo render, QA, benchmarks
     ├── templates/                    # Style catalog, caption-font mapping, config
     ├── assets/
@@ -542,17 +561,22 @@ python .opencode/skills/viral-explainer-studio/scripts/check_environment.py
 
 ## ⚠️ Limitations
 
-- **Styles are "Limited", honestly.** All 99 render end to end in Fast mode,
+- **Styles are "Limited", honestly.** All 96 render end to end in Fast mode,
   but subsets are documented per adapter. Styles whose reference look depends
   on licensed footage/photography, character artwork, datasets, style
   audio/foley or true 3D/camera passes are only as good as the local assets
   you supply; VES implements the workflow and procedural fallbacks instead
   of faking them.
-- **Film mode is one style today.** Crayon World 3D long-form is verified;
-  the other 98 styles are Fast-only until their engines are ported and
-  verified against the official gallery. That porting work is in progress.
-  Film long-form also costs real agent time (hours if every beat is a new
-  bespoke scene) and its render is not yet faster than realtime.
+- **Film mode: 93 verified, 3 ported.** halftone-dossier, vintage-collage
+  and colored-pencil have no separable upstream engine and their honest
+  layers did not reach gallery standard, so they stay Fast-only. Film
+  long-form costs real agent time (hours if every beat is a new bespoke
+  scene) and its render is not yet faster than realtime. Some engines
+  need author-supplied fonts or material (noted per style in
+  `docs/film-engines.md`); some display fonts fall back to system glyphs,
+  and verification frames were rendered with SwiftShader software WebGL in
+  a VM, so per-engine GPU render times on real hardware are not yet
+  measured for every style.
 - **Trend suggestions are the one online extra.** **Suggest an idea** can
   query live trend sources; production itself — authoring brief, narration,
   render, captions, encode — stays local.
@@ -570,9 +594,8 @@ python .opencode/skills/viral-explainer-studio/scripts/check_environment.py
 
 ## 🛣️ Roadmap and contributing
 
-Directions the project is heading (not promises): porting the remaining
-style engines into the repo family by family so Film mode needs no waiting
-(**in progress**), closing Film render time toward faster-than-realtime on
+Directions the project is heading (not promises): closing Film render
+time toward faster-than-realtime on
 GPU hardware, richer style-native characters, and broader platform
 verification.
 
@@ -596,7 +619,7 @@ style involved and, if possible, a frame showing the problem.
 ## 📄 License
 
 Original code and documentation are under the [MIT License](LICENSE).
-Ported upstream engine code (today: the Crayon World film engine) is MIT
+Ported upstream engine code (the film engines in `engine/lemo/*/vendor/`) is MIT
 with its notice preserved in
 [`engine/LEMO-OPUSCAR-MIT.txt`](.opencode/skills/viral-explainer-studio/engine/LEMO-OPUSCAR-MIT.txt).
 Third-party components and media retain their own terms — see the
@@ -647,7 +670,7 @@ VES is built by Heriberto with AI collaborators. Official accounts:
 
 ## 🙏 Acknowledgements
 
-- **Lemo-Opuscar by Lemomo (LemoLab)** — the 99-style catalog and style
+- **Lemo-Opuscar by Lemomo (LemoLab)** — the 96-style catalog and style
   definitions this project adapts. **Crayon World 3D by 2nd1st**, in
   Lemo-Opuscar by Lemomo (LemoLab) — its MIT demo engine is ported for
   Film mode with attribution. Adapted easing code retains its original

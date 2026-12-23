@@ -1,0 +1,226 @@
+{
+  "family": "crafts",
+  "category": "Traditional Crafts",
+  "branch": "family/crafts",
+  "base": "ab3f73d627013124f7bda1b8bf4bf5cdda1017c2",
+  "date": "2026-12-23",
+  "credit": "Film engines ported from Lemo-Opuscar by Lemomo (LemoLab), https://github.com/lemomo-ai/lemo-opuscar (MIT engine code; STYLE.md guides CC BY-NC, kept only in the user's local library, never in this repo)",
+  "renderer": "node scripts/film_render.mjs --project <bespoke-scene> --vendor engine/lemo/<slug>/vendor --out <out> --times 1.2,3.4,1.2 (SwiftShader fallback on this VM; blocked=[] for every style)",
+  "contactSheet": "previews/family-crafts/contact-sheet.jpg",
+  "sharedAdditions": [],
+  "styles": [
+    {
+      "slug": "gilded-illumination",
+      "category": "Traditional Crafts",
+      "status": "verified",
+      "vendorKB": 43.7,
+      "modules": [
+        "lib.js",
+        "manuscript.js"
+      ],
+      "excluded": "Demo layout/figure/plaque/story, voices/music/fonts, STYLE.md",
+      "material": "MIT engine code ported generic; STYLE.md (CC BY-NC) not in repo",
+      "evidence": [
+        {
+          "t": 1.2,
+          "file": "previews/family-crafts/gilded-illumination/frame-000.jpg",
+          "sha256": "7b4deba7fdae2edc655e05786310c081ae6b5169240f637bff98ea85a18139aa"
+        },
+        {
+          "t": 3.4,
+          "file": "previews/family-crafts/gilded-illumination/frame-001.jpg",
+          "sha256": "09c897e0eccdaa2bf5752fdf54da1dd2bc732c4f8fcfed16b058dc40464b259f"
+        }
+      ],
+      "sha256_t1.2_repeat": "7b4deba7fdae2edc655e05786310c081ae6b5169240f637bff98ea85a18139aa",
+      "determinism_repeat_match": true,
+      "blocked": [],
+      "notes": "Gold leaf, ultramarine ground, pastel spires, patterned border; bespoke manuscript valley with sun, shrine, river and path."
+    },
+    {
+      "slug": "ink-wash",
+      "category": "Traditional Crafts",
+      "status": "verified",
+      "vendorKB": 38.6,
+      "modules": [
+        "comp.js",
+        "ink.js",
+        "land.js",
+        "seal.js",
+        "wave.js"
+      ],
+      "excluded": "Hero/face/glyph/climax/shots/story, voices/music/fonts, STYLE.md",
+      "material": "MIT engine code ported generic; STYLE.md (CC BY-NC) not in repo",
+      "evidence": [
+        {
+          "t": 1.2,
+          "file": "previews/family-crafts/ink-wash/frame-000.jpg",
+          "sha256": "b2d58a3dfb0d80d6b538c2f3fdcfd07151e0621f712c8a110e9db7ef619b901d"
+        },
+        {
+          "t": 3.4,
+          "file": "previews/family-crafts/ink-wash/frame-001.jpg",
+          "sha256": "31e650f095c90ce8510a48dbfedb372e3dd7211e0b4db31a93eff1065cfe23f7"
+        }
+      ],
+      "sha256_t1.2_repeat": "b2d58a3dfb0d80d6b538c2f3fdcfd07151e0621f712c8a110e9db7ef619b901d",
+      "determinism_repeat_match": true,
+      "blocked": [],
+      "notes": "Xuan-paper compositor, wet/dry ink mountains, dry-brush wave, pines, reeds and cinnabar seal; bespoke 'INK AND MIST' landscape."
+    },
+    {
+      "slug": "paper-lantern",
+      "category": "Traditional Crafts",
+      "status": "verified",
+      "vendorKB": 30.9,
+      "modules": [
+        "paper.js",
+        "post.js",
+        "stage.js",
+        "world.js"
+      ],
+      "excluded": "Demo scene/shots/sign strip, subtitles, voices/music/fonts, STYLE.md",
+      "material": "MIT engine code ported generic; STYLE.md (CC BY-NC) not in repo",
+      "evidence": [
+        {
+          "t": 1.2,
+          "file": "previews/family-crafts/paper-lantern/frame-000.jpg",
+          "sha256": "103f38ce5adefe0340fd401bf9271034589f5c598e4f4a47630a841e80eb4124"
+        },
+        {
+          "t": 3.4,
+          "file": "previews/family-crafts/paper-lantern/frame-001.jpg",
+          "sha256": "c3a40885f84405b05cfea63b18d97ce5fe1255de7e36977377751b37096aeea2"
+        }
+      ],
+      "sha256_t1.2_repeat": "103f38ce5adefe0340fd401bf9271034589f5c598e4f4a47630a841e80eb4124",
+      "determinism_repeat_match": true,
+      "blocked": [],
+      "notes": "Layered paper-cut sheets in a lightbox (three.js, shared), pale peaks, firs, viaduct and warm-window train under moon; Pipe SSAA s=1 in verification scene (upstream default 2)."
+    },
+    {
+      "slug": "papercut-red",
+      "category": "Traditional Crafts",
+      "status": "verified",
+      "vendorKB": 48.7,
+      "modules": [
+        "light.js",
+        "motifs.js",
+        "paper.js",
+        "rig.js",
+        "tuanhua.js",
+        "village.js"
+      ],
+      "excluded": "Girl/beast/climax/fold/story/HUD, voices/music/fonts, STYLE.md",
+      "material": "MIT engine code ported generic; STYLE.md (CC BY-NC) not in repo",
+      "evidence": [
+        {
+          "t": 1.2,
+          "file": "previews/family-crafts/papercut-red/frame-000.jpg",
+          "sha256": "b9d569e373ac7051d99018dff5e4c5f02ed8f10d69d6841843798238bfb49170"
+        },
+        {
+          "t": 3.4,
+          "file": "previews/family-crafts/papercut-red/frame-001.jpg",
+          "sha256": "b8796946917d65ba666e5a952e96fc116b6aa4a84dfa3e2949d75a93e409304c"
+        }
+      ],
+      "sha256_t1.2_repeat": "b9d569e373ac7051d99018dff5e4c5f02ed8f10d69d6841843798238bfb49170",
+      "determinism_repeat_match": true,
+      "blocked": [],
+      "notes": "Red-paper houses with carved roofs, glowing lattice windows and round tuanhua medallion, lanterns, plum trees and snow on indigo night."
+    },
+    {
+      "slug": "shadow-puppet",
+      "category": "Traditional Crafts",
+      "status": "verified",
+      "vendorKB": 57.4,
+      "modules": [
+        "backstage.js",
+        "carve.js",
+        "gl.js",
+        "scenery.js",
+        "stage.js",
+        "suns.js"
+      ],
+      "excluded": "Archer/poses/story/HUD, voices/music/fonts, STYLE.md",
+      "material": "MIT engine code ported generic; STYLE.md (CC BY-NC) not in repo",
+      "evidence": [
+        {
+          "t": 1.2,
+          "file": "previews/family-crafts/shadow-puppet/frame-000.jpg",
+          "sha256": "05c3c530177ba805b05b94537e3bdacf9f009f43b1fdd2cf19722e6d1d205342"
+        },
+        {
+          "t": 3.4,
+          "file": "previews/family-crafts/shadow-puppet/frame-001.jpg",
+          "sha256": "f43ab2f7dec76881c3f5d71246b38ecd73ed1fad326d72a7b147493b1d5a8878"
+        }
+      ],
+      "sha256_t1.2_repeat": "05c3c530177ba805b05b94537e3bdacf9f009f43b1fdd2cf19722e6d1d205342",
+      "determinism_repeat_match": true,
+      "blocked": [],
+      "notes": "Carved hide suns/crow and scenery on a warm lit cloth screen with wooden stage frame and audience silhouettes; rods visible."
+    },
+    {
+      "slug": "stained-glass",
+      "category": "Traditional Crafts",
+      "status": "verified",
+      "vendorKB": 53.5,
+      "modules": [
+        "comp.js",
+        "glass.js",
+        "scene.js",
+        "window.js"
+      ],
+      "excluded": "Knight/dragon/story/frames/subs, voices/music/fonts, STYLE.md",
+      "material": "MIT engine code ported generic; STYLE.md (CC BY-NC) not in repo",
+      "evidence": [
+        {
+          "t": 1.2,
+          "file": "previews/family-crafts/stained-glass/frame-000.jpg",
+          "sha256": "c08fdc39694667e9d4d30c3d258a54fea92c44cd8d9a8993670656b07916839a"
+        },
+        {
+          "t": 3.4,
+          "file": "previews/family-crafts/stained-glass/frame-001.jpg",
+          "sha256": "374755cf449025eed4d8777173e5734cc1f6b1400f47de1ad9fe27cf950a19b4"
+        }
+      ],
+      "sha256_t1.2_repeat": "c08fdc39694667e9d4d30c3d258a54fea92c44cd8d9a8993670656b07916839a",
+      "determinism_repeat_match": true,
+      "blocked": [],
+      "notes": "Stone interior, four lancets and rose in cobalt/ruby/gold with lead lines, sun band, light shafts and coloured floor patch. Inscription font name Cinzel falls back to serif unless author loads it."
+    },
+    {
+      "slug": "ukiyoe",
+      "category": "Traditional Crafts",
+      "status": "verified",
+      "vendorKB": 57.5,
+      "modules": [
+        "nature.js",
+        "print.js",
+        "traveler.js",
+        "wave.js"
+      ],
+      "excluded": "Demo views/story composition, subtitles, voices/music/fonts, STYLE.md",
+      "material": "MIT engine code ported generic; STYLE.md (CC BY-NC) not in repo",
+      "evidence": [
+        {
+          "t": 1.2,
+          "file": "previews/family-crafts/ukiyoe/frame-000.jpg",
+          "sha256": "f969e6764f6fd05b5d19272cc9d8db40b1fa2e9fff14e9099f117ac9a031115f"
+        },
+        {
+          "t": 3.4,
+          "file": "previews/family-crafts/ukiyoe/frame-001.jpg",
+          "sha256": "763a61b025c9b8c9f920c6947af277034157760005d0e3b57d1eb3dccc1721db"
+        }
+      ],
+      "sha256_t1.2_repeat": "f969e6764f6fd05b5d19272cc9d8db40b1fa2e9fff14e9099f117ac9a031115f",
+      "determinism_repeat_match": true,
+      "blocked": [],
+      "notes": "Woodblock print frame/cartouche/seal, bokashi sky, indigo wave with foam claws, snow mountain, pines and traveller; print grain."
+    }
+  ]
+}
