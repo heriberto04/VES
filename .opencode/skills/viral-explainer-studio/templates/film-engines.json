@@ -1,0 +1,3463 @@
+{
+ "version": 1,
+ "styles": [
+  {
+   "slug": "archive-lighttable",
+   "label": "Archive Light Table",
+   "category": "Instruments & Evidence",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "timeline.js",
+     "kb": 4.3
+    }
+   ],
+   "moduleKB": 4.3,
+   "deps": [],
+   "material": "archive photos/documents",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "timeline.js excluded (demo voice/subs timeline); minimal treatment layer"
+  },
+  {
+   "slug": "art-deco",
+   "label": "Art Deco",
+   "category": "Graphic & Type",
+   "engineDir": true,
+   "modules": [
+    {
+     "file": "chars.js",
+     "kb": 43.5
+    },
+    {
+     "file": "engine/bulbs.js",
+     "kb": 10.5
+    },
+    {
+     "file": "engine/cam.js",
+     "kb": 1.7
+    },
+    {
+     "file": "engine/deco.js",
+     "kb": 21.0
+    },
+    {
+     "file": "engine/type.js",
+     "kb": 16.5
+    },
+    {
+     "file": "frames.js",
+     "kb": 13.6
+    },
+    {
+     "file": "scenes/lobby.js",
+     "kb": 21.0
+    },
+    {
+     "file": "scenes/roof.js",
+     "kb": 7.1
+    },
+    {
+     "file": "scenes/stairs.js",
+     "kb": 8.1
+    },
+    {
+     "file": "scenes/tower.js",
+     "kb": 8.9
+    },
+    {
+     "file": "shots_kitchen.js",
+     "kb": 11.5
+    },
+    {
+     "file": "shots_lobby.js",
+     "kb": 5.5
+    },
+    {
+     "file": "shots_misc.js",
+     "kb": 12.5
+    },
+    {
+     "file": "shots_out.js",
+     "kb": 3.1
+    },
+    {
+     "file": "shots_roof.js",
+     "kb": 14.5
+    },
+    {
+     "file": "shots_stairs.js",
+     "kb": 3.6
+    },
+    {
+     "file": "timeline.js",
+     "kb": 3.3
+    }
+   ],
+   "moduleKB": 205.9,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Upstream demo 2.0MB; generic engine only (49KB). OFL fonts not in upstream git, not bundled; serif fallback in frames."
+  },
+  {
+   "slug": "ascii-crt",
+   "label": "CRT ASCII Terminal",
+   "category": "Film & Tape",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "art.js",
+     "kb": 13.1
+    },
+    {
+     "file": "crt.js",
+     "kb": 9.1
+    },
+    {
+     "file": "term.js",
+     "kb": 6.8
+    }
+   ],
+   "moduleKB": 29.0,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "assembly-line-diagram",
+   "label": "Assembly-Line Diagram",
+   "category": "Line Diagrams",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "body.js",
+     "kb": 50.4
+    },
+    {
+     "file": "lib.js",
+     "kb": 18.8
+    },
+    {
+     "file": "overlays.js",
+     "kb": 10.1
+    },
+    {
+     "file": "paper.js",
+     "kb": 17.9
+    },
+    {
+     "file": "runner.js",
+     "kb": 18.0
+    }
+   ],
+   "moduleKB": 115.2,
+   "deps": [],
+   "material": "none",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "backrooms",
+   "label": "Liminal Found Footage",
+   "category": "Film & Tape",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "figures.js",
+     "kb": 5.1
+    },
+    {
+     "file": "osd.js",
+     "kb": 4.9
+    },
+    {
+     "file": "sheet.js",
+     "kb": 4.5
+    },
+    {
+     "file": "subs.js",
+     "kb": 3.3
+    },
+    {
+     "file": "tex.js",
+     "kb": 10.5
+    },
+    {
+     "file": "thing2d.js",
+     "kb": 4.8
+    },
+    {
+     "file": "vhs.js",
+     "kb": 6.4
+    },
+    {
+     "file": "world.js",
+     "kb": 24.0
+    }
+   ],
+   "moduleKB": 63.5,
+   "deps": [
+    "/core/lib.js",
+    "/core/three/post.js",
+    "three",
+    "three/addons/postprocessing/ShaderPass.js"
+   ],
+   "material": "user photo/video may be composited; liminal space itself is procedural",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "bauhaus-shapes",
+   "label": "Bauhaus Shapes",
+   "category": "Graphic & Type",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "cues.mjs",
+     "kb": 1.4
+    }
+   ],
+   "moduleKB": 1.4,
+   "deps": [
+    "../../../core/render/page.mjs",
+    "/core/lib.js"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "No separable upstream module; kit extracted. Jost/Noto OFL not in git; sans fallback."
+  },
+  {
+   "slug": "blueprint",
+   "label": "Blueprint",
+   "category": "Line Diagrams",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "draw.js",
+     "kb": 14.1
+    },
+    {
+     "file": "machine.js",
+     "kb": 24.4
+    },
+    {
+     "file": "paper.js",
+     "kb": 8.5
+    },
+    {
+     "file": "sheet.js",
+     "kb": 20.5
+    }
+   ],
+   "moduleKB": 67.5,
+   "deps": [],
+   "material": "none",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "brick-toy",
+   "label": "Brick Toy",
+   "category": "3D & Miniature",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "actors.js",
+     "kb": 4.1
+    },
+    {
+     "file": "bricks.js",
+     "kb": 4.8
+    },
+    {
+     "file": "rockets.js",
+     "kb": 19.4
+    },
+    {
+     "file": "set.js",
+     "kb": 7.6
+    }
+   ],
+   "moduleKB": 35.9,
+   "deps": [
+    "/core/lib.js",
+    "/core/three/post.js",
+    "three",
+    "three/addons/geometries/RoundedBoxGeometry.js",
+    "three/addons/lights/RectAreaLightUniformsLib.js",
+    "three/addons/loaders/GLTFLoader.js",
+    "three/addons/loaders/RGBELoader.js",
+    "three/addons/utils/BufferGeometryUtils.js"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Generic interlocking-brick builder + brick-built astronaut robot (cylindrical arms, visor, antenna; no LEGO brand, logos or minifigure silhouette). Test scene: own tower/lighthouse build on baseplate, astronaut walking, shared three-post DOF."
+  },
+  {
+   "slug": "briefing-board",
+   "label": "Engineering Briefing Board",
+   "category": "Instruments & Evidence",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "kit/batch.mjs",
+     "kb": 2.0
+    },
+    {
+     "file": "kit/board.js",
+     "kb": 47.1
+    }
+   ],
+   "moduleKB": 49.1,
+   "deps": [],
+   "material": "real engineering documents/data",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "kit/board.js ported (generic board engine); kit/batch.mjs excluded (needs upstream core/render)"
+  },
+  {
+   "slug": "caption-news",
+   "label": "Caption News",
+   "category": "Edit & Documentary",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [],
+   "material": "real footage/photos/documents with sources",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "none separable (demo main.js is story/edit); minimal treatment layer"
+  },
+  {
+   "slug": "cel-anime-80s",
+   "label": "80s Cel Anime",
+   "category": "Cartoons",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "bg.js",
+     "kb": 16.3
+    },
+    {
+     "file": "cel.js",
+     "kb": 5.7
+    },
+    {
+     "file": "fx.js",
+     "kb": 5.9
+    },
+    {
+     "file": "hands.js",
+     "kb": 2.5
+    },
+    {
+     "file": "head80.js",
+     "kb": 23.6
+    },
+    {
+     "file": "hud.js",
+     "kb": 1.7
+    },
+    {
+     "file": "pal.js",
+     "kb": 3.1
+    },
+    {
+     "file": "post.js",
+     "kb": 10.2
+    },
+    {
+     "file": "rider.js",
+     "kb": 11.5
+    },
+    {
+     "file": "scenes1.js",
+     "kb": 13.7
+    },
+    {
+     "file": "scenes2.js",
+     "kb": 18.6
+    },
+    {
+     "file": "scenes3.js",
+     "kb": 26.4
+    },
+    {
+     "file": "scenes4.js",
+     "kb": 17.3
+    },
+    {
+     "file": "shots.js",
+     "kb": 7.4
+    },
+    {
+     "file": "test.js",
+     "kb": 2.3
+    }
+   ],
+   "moduleKB": 166.2,
+   "deps": [],
+   "material": "fonts not bundled (fallback sans)",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+   "note": "neon night street/skyline plates, rider cel, rain/speed lines, videotape post; matches poster CITY LIGHTS grammar (generic sign words only)"
+  },
+  {
+   "slug": "chalkboard",
+   "label": "Chalkboard",
+   "category": "Sketch & Board",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "js/ancient.js",
+     "kb": 3.7
+    },
+    {
+     "file": "js/app.js",
+     "kb": 14.1
+    },
+    {
+     "file": "js/chalk.js",
+     "kb": 26.0
+    },
+    {
+     "file": "js/hand.js",
+     "kb": 11.7
+    },
+    {
+     "file": "js/hz.js",
+     "kb": 9.2
+    },
+    {
+     "file": "js/lab.js",
+     "kb": 1.6
+    },
+    {
+     "file": "js/post.js",
+     "kb": 3.2
+    },
+    {
+     "file": "js/props.js",
+     "kb": 7.3
+    },
+    {
+     "file": "js/r2d.js",
+     "kb": 4.3
+    },
+    {
+     "file": "js/stage.js",
+     "kb": 8.8
+    }
+   ],
+   "moduleKB": 89.9,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), upstream film with Claude Opus 5.5; https://github.com/lemomo-ai/lemo-opuscar",
+   "note": "Frames read as upstream poster/styleframe: deep-green slate in wood frame, clock above, grainy coloured chalk diagram + annotation."
+  },
+  {
+   "slug": "circuit-board",
+   "label": "Circuit Board",
+   "category": "Light & Lines",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "src/charger.js",
+     "kb": 7.7
+    },
+    {
+     "file": "src/city.js",
+     "kb": 4.8
+    },
+    {
+     "file": "src/font.js",
+     "kb": 9.3
+    },
+    {
+     "file": "src/geo.js",
+     "kb": 3.6
+    },
+    {
+     "file": "src/hanzi.js",
+     "kb": 9.5
+    },
+    {
+     "file": "src/house.js",
+     "kb": 6.8
+    },
+    {
+     "file": "src/levels.js",
+     "kb": 3.0
+    },
+    {
+     "file": "src/loss.js",
+     "kb": 2.0
+    },
+    {
+     "file": "src/palette.js",
+     "kb": 1.0
+    },
+    {
+     "file": "src/parts.js",
+     "kb": 10.7
+    },
+    {
+     "file": "src/post.js",
+     "kb": 3.9
+    },
+    {
+     "file": "src/render.js",
+     "kb": 28.0
+    },
+    {
+     "file": "src/world.js",
+     "kb": 27.4
+    }
+   ],
+   "moduleKB": 117.7,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": "author board data (world object) + sourced labels",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "city-symphony",
+   "label": "City Symphony",
+   "category": "Edit & Documentary",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [],
+   "material": "real city footage/photos",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "none separable (demo is edit/tools); minimal treatment layer"
+  },
+  {
+   "slug": "colored-pencil",
+   "label": "Colored-Pencil Science Illustration",
+   "category": "Painting & Illustration",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [
+    "three"
+   ],
+   "material": null,
+   "status": "ported",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "ves.js: paper/hatch/outline/scribbleBlob/branch/label, seeded, progress reveal. Imports mulberry/clamp from /shared/lib.js."
+  },
+  {
+   "slug": "countdown",
+   "label": "Live Countdown Split-screen",
+   "category": "Edit & Documentary",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [],
+   "material": "real event/footage material",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "none separable (demo index.html is story); minimal treatment layer"
+  },
+  {
+   "slug": "crayon-book",
+   "label": "Crayon Picture Book",
+   "category": "Painting & Illustration",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "chars.js",
+     "kb": 31.3
+    },
+    {
+     "file": "crayon.js",
+     "kb": 13.0
+    },
+    {
+     "file": "end.js",
+     "kb": 14.8
+    },
+    {
+     "file": "gl.js",
+     "kb": 12.1
+    },
+    {
+     "file": "pal.js",
+     "kb": 0.9
+    },
+    {
+     "file": "rig.js",
+     "kb": 2.8
+    },
+    {
+     "file": "sheet.js",
+     "kb": 7.8
+    },
+    {
+     "file": "subs.mjs",
+     "kb": 0.7
+    },
+    {
+     "file": "test.js",
+     "kb": 2.6
+    },
+    {
+     "file": "world.js",
+     "kb": 12.5
+    }
+   ],
+   "moduleKB": 98.5,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "crayon.js /core/lib.js import repointed to /shared/lib.js. BOIL.step=floor(t*12); paper-tooth adhesion + wash resist via makeComp. Test scene prebuilds pressure layers once, boils via goff."
+  },
+  {
+   "slug": "crayon-world",
+   "label": "Crayon World 3D",
+   "category": "3D & Miniature",
+   "engineDir": true,
+   "modules": [
+    {
+     "file": "engine/crayon.js",
+     "kb": 17.1
+    },
+    {
+     "file": "engine/gl.js",
+     "kb": 18.3
+    },
+    {
+     "file": "engine/npr.js",
+     "kb": 7.5
+    }
+   ],
+   "moduleKB": 42.9,
+   "deps": [
+    "/core/lib.js",
+    "three"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Crayon World 3D by 2nd1st, in Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "dark-documentary",
+   "label": "Radar Sweep Documentary",
+   "category": "Instruments & Evidence",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "scenes2.js",
+     "kb": 27.9
+    },
+    {
+     "file": "tvart.js",
+     "kb": 9.2
+    }
+   ],
+   "moduleKB": 37.1,
+   "deps": [
+    "three",
+    "three/addons/geometries/ConvexGeometry.js",
+    "three/addons/postprocessing/EffectComposer.js",
+    "three/addons/postprocessing/RenderPass.js",
+    "three/addons/postprocessing/ShaderPass.js",
+    "three/addons/postprocessing/UnrealBloomPass.js"
+   ],
+   "material": "real documentary material",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "scenes2.js/tvart.js excluded (demo moon/stations scenes); minimal radar-sweep treatment layer"
+  },
+  {
+   "slug": "dark-keynote",
+   "label": "Dark Tech Keynote",
+   "category": "Screens & Interfaces",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "engine.js",
+     "kb": 31.6
+    },
+    {
+     "file": "frames.js",
+     "kb": 2.3
+    },
+    {
+     "file": "timeline.js",
+     "kb": 3.4
+    },
+    {
+     "file": "world.js",
+     "kb": 12.5
+    }
+   ],
+   "moduleKB": 49.8,
+   "deps": [
+    "../../../core/lib.js"
+   ],
+   "material": "user product/content",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "data-physical",
+   "label": "Data Physicalization",
+   "category": "Data & Maps",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "data.js",
+     "kb": 0.9
+    },
+    {
+     "file": "set.js",
+     "kb": 11.5
+    },
+    {
+     "file": "timeline.js",
+     "kb": 3.6
+    }
+   ],
+   "moduleKB": 16.0,
+   "deps": [
+    "/core/lib.js",
+    "/core/three/post.js",
+    "three",
+    "three/addons/loaders/RGBELoader.js"
+   ],
+   "material": "sourced data series required for a real film",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "dataviz",
+   "label": "Data Storytelling",
+   "category": "Data & Maps",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "engine.js",
+     "kb": 24.6
+    },
+    {
+     "file": "timeline.js",
+     "kb": 2.2
+    }
+   ],
+   "moduleKB": 26.8,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": "sourced data series required for a real film",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "desktop-flythrough",
+   "label": "Tabletop App Flythrough",
+   "category": "Screens & Interfaces",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "src/anim.js",
+     "kb": 2.7
+    },
+    {
+     "file": "src/camera.js",
+     "kb": 3.0
+    },
+    {
+     "file": "src/captions.js",
+     "kb": 1.7
+    },
+    {
+     "file": "src/cards.js",
+     "kb": 3.9
+    },
+    {
+     "file": "src/post.js",
+     "kb": 6.2
+    },
+    {
+     "file": "src/shots.js",
+     "kb": 3.1
+    },
+    {
+     "file": "src/vo.js",
+     "kb": 2.9
+    },
+    {
+     "file": "src/voxel.js",
+     "kb": 4.5
+    },
+    {
+     "file": "src/world.js",
+     "kb": 7.8
+    }
+   ],
+   "moduleKB": 35.8,
+   "deps": [
+    "/core/lib.js",
+    "three",
+    "three/addons/environments/RoomEnvironment.js",
+    "three/addons/geometries/RoundedBoxGeometry.js",
+    "three/addons/postprocessing/EffectComposer.js",
+    "three/addons/postprocessing/OutputPass.js",
+    "three/addons/postprocessing/Pass.js",
+    "three/addons/postprocessing/ShaderPass.js",
+    "three/addons/postprocessing/UnrealBloomPass.js"
+   ],
+   "material": "user app content on cards",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "double-exposure",
+   "label": "Double Exposure",
+   "category": "Film & Tape",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [],
+   "material": "user photograph + silhouette required; test used procedural stand-in",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "engraving",
+   "label": "Copperplate Engraving",
+   "category": "Print & Printmaking",
+   "engineDir": true,
+   "modules": [
+    {
+     "file": "engine/burin.js",
+     "kb": 32.3
+    },
+    {
+     "file": "engine/copper.js",
+     "kb": 12.2
+    },
+    {
+     "file": "engine/index.js",
+     "kb": 2.1
+    },
+    {
+     "file": "engine/plate.js",
+     "kb": 9.7
+    },
+    {
+     "file": "engine/wash.js",
+     "kb": 7.5
+    },
+    {
+     "file": "subjects/bee.js",
+     "kb": 24.3
+    },
+    {
+     "file": "subjects/details.js",
+     "kb": 16.4
+    },
+    {
+     "file": "subjects/scallop.js",
+     "kb": 6.0
+    }
+   ],
+   "moduleKB": 110.5,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Plate sheet, contour-hatched shell with hand-colour wash, roundels + leaders read as copperplate plate vs official still."
+  },
+  {
+   "slug": "firefly-pointillism",
+   "label": "Firefly Pointillism",
+   "category": "Light & Lines",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "flat-space-explainer",
+   "label": "Scale Zoom Explainer",
+   "category": "Graphic & Type",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "flat.js",
+     "kb": 4.3
+    },
+    {
+     "file": "heroes.js",
+     "kb": 9.2
+    },
+    {
+     "file": "orbi.js",
+     "kb": 6.5
+    },
+    {
+     "file": "scenes.js",
+     "kb": 61.4
+    },
+    {
+     "file": "sheet.js",
+     "kb": 2.0
+    },
+    {
+     "file": "shoot.mjs",
+     "kb": 1.1
+    }
+   ],
+   "moduleKB": 84.5,
+   "deps": [
+    "../../../core/render/page.mjs"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "SVG engine; initFlat(svg) per frame, serialize to #gl. Jost/Noto OFL not in git; sans fallback."
+  },
+  {
+   "slug": "flow-field",
+   "label": "Flow-field Wind Lines",
+   "category": "Light & Lines",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "camera.js",
+     "kb": 2.9
+    },
+    {
+     "file": "chartgl.js",
+     "kb": 7.4
+    },
+    {
+     "file": "field.js",
+     "kb": 10.6
+    },
+    {
+     "file": "overlay.js",
+     "kb": 3.6
+    },
+    {
+     "file": "scs.js",
+     "kb": 4.3
+    },
+    {
+     "file": "timeline.js",
+     "kb": 2.0
+    },
+    {
+     "file": "track.js",
+     "kb": 2.3
+    },
+    {
+     "file": "wind.js",
+     "kb": 8.3
+    }
+   ],
+   "moduleKB": 41.4,
+   "deps": [],
+   "material": "author sourced track/terrain data",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "game-show",
+   "label": "Rhythm Game Show",
+   "category": "Games",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "fetch_fonts.mjs",
+     "kb": 2.5
+    },
+    {
+     "file": "main_b.js",
+     "kb": 97.1
+    },
+    {
+     "file": "main_v1.js",
+     "kb": 67.6
+    }
+   ],
+   "moduleKB": 167.2,
+   "deps": [
+    "playwright-core"
+   ],
+   "material": "upstream has no separable engine (monolithic SVG story films); no upstream code ported",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+   "note": "original VES honest layer: scalloped curtain stage, bean mascots, cue cards, judgement word, confetti, audience; matches poster stage grammar, no real branding/names"
+  },
+  {
+   "slug": "gilded-illumination",
+   "label": "Gilded Illumination",
+   "category": "Traditional Crafts",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "lib.js",
+     "kb": 21.7
+    },
+    {
+     "file": "world.js",
+     "kb": 49.0
+    }
+   ],
+   "moduleKB": 70.7,
+   "deps": [],
+   "material": "MIT engine code ported generic; STYLE.md (CC BY-NC) not in repo",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Gold leaf, ultramarine ground, pastel spires, patterned border; bespoke manuscript valley with sun, shrine, river and path."
+  },
+  {
+   "slug": "glass-product",
+   "label": "Glass Product Render",
+   "category": "3D & Miniature",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "product.js",
+     "kb": 14.3
+    },
+    {
+     "file": "studio.js",
+     "kb": 8.7
+    }
+   ],
+   "moduleKB": 23.0,
+   "deps": [
+    "/core/lib.js",
+    "/core/three/post.js",
+    "three",
+    "three/addons/lights/RectAreaLightUniformsLib.js",
+    "three/addons/objects/Reflector.js"
+   ],
+   "material": "real product reference",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Procedural glass earbuds+case stand-in (fictional, unbranded), studio strip-light env, caustics, pulse rings. A real product film needs a real product reference to model from."
+  },
+  {
+   "slug": "halftone-dossier",
+   "label": "Halftone Dossier",
+   "category": "Print & Printmaking",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "fetch_fonts.mjs",
+     "kb": 2.0
+    }
+   ],
+   "moduleKB": 2.0,
+   "deps": [
+    "playwright-core"
+   ],
+   "material": null,
+   "status": "ported",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "No separable upstream engine: minimal honest layer marked in code/CREDITS. Frames read as dossier (halftone fields, giant numeral, burst, caption bar, stamp) but status stays ported."
+  },
+  {
+   "slug": "hardcore-info",
+   "label": "Line-Art Cutaway",
+   "category": "Line Diagrams",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [
+    "/core/lib.js",
+    "three",
+    "three/addons/geometries/RoundedBoxGeometry.js",
+    "three/addons/utils/BufferGeometryUtils.js"
+   ],
+   "material": "real product reference required for real objects",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "hd-2d",
+   "label": "2.5D Pixel Art",
+   "category": "Games",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "chars.js",
+     "kb": 13.6
+    },
+    {
+     "file": "cliff.js",
+     "kb": 29.2
+    },
+    {
+     "file": "forest.js",
+     "kb": 11.8
+    },
+    {
+     "file": "forest_art.js",
+     "kb": 5.8
+    },
+    {
+     "file": "fx.js",
+     "kb": 13.0
+    },
+    {
+     "file": "harbor.js",
+     "kb": 21.6
+    },
+    {
+     "file": "kit.js",
+     "kb": 9.8
+    },
+    {
+     "file": "post_ts.js",
+     "kb": 7.1
+    },
+    {
+     "file": "px.js",
+     "kb": 12.3
+    },
+    {
+     "file": "ui.js",
+     "kb": 8.5
+    }
+   ],
+   "moduleKB": 132.7,
+   "deps": [
+    "/core/lib.js",
+    "three",
+    "three/addons/postprocessing/EffectComposer.js",
+    "three/addons/postprocessing/GTAOPass.js",
+    "three/addons/postprocessing/OutputPass.js",
+    "three/addons/postprocessing/Pass.js",
+    "three/addons/postprocessing/ShaderPass.js",
+    "three/addons/postprocessing/UnrealBloomPass.js"
+   ],
+   "material": "SwiftShader fallback on this VM; focus/aper set as distance/aperture per upstream",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+   "note": "pixel-textured 3D dock/houses, billboard chars, lantern/fire glow, DOF+bloom tilt-shift post; matches poster night dock"
+  },
+  {
+   "slug": "hologram-hud",
+   "label": "Sci-fi Hologram HUD",
+   "category": "Screens & Interfaces",
+   "engineDir": true,
+   "modules": [
+    {
+     "file": "engine/holo.js",
+     "kb": 19.3
+    },
+    {
+     "file": "engine/hud.js",
+     "kb": 20.6
+    },
+    {
+     "file": "frames.js",
+     "kb": 1.6
+    },
+    {
+     "file": "models/gen_kite.mjs",
+     "kb": 5.4
+    },
+    {
+     "file": "models/gen_volt.mjs",
+     "kb": 7.4
+    },
+    {
+     "file": "models/mkmodel.mjs",
+     "kb": 14.9
+    }
+   ],
+   "moduleKB": 69.2,
+   "deps": [],
+   "material": "user model/data",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "impasto",
+   "label": "Impasto Oil Painting",
+   "category": "Painting & Illustration",
+   "engineDir": true,
+   "modules": [
+    {
+     "file": "engine/impasto.js",
+     "kb": 21.3
+    },
+    {
+     "file": "engine/plate.js",
+     "kb": 11.5
+    },
+    {
+     "file": "scenes/cards.js",
+     "kb": 1.2
+    },
+    {
+     "file": "scenes/cellist.js",
+     "kb": 14.7
+    },
+    {
+     "file": "scenes/common.js",
+     "kb": 1.7
+    },
+    {
+     "file": "scenes/ecu.js",
+     "kb": 3.8
+    },
+    {
+     "file": "scenes/figures.js",
+     "kb": 11.9
+    },
+    {
+     "file": "scenes/girl.js",
+     "kb": 9.3
+    },
+    {
+     "file": "scenes/medium.js",
+     "kb": 3.4
+    },
+    {
+     "file": "scenes/top.js",
+     "kb": 1.8
+    },
+    {
+     "file": "scenes/wide.js",
+     "kb": 11.0
+    },
+    {
+     "file": "test.js",
+     "kb": 3.2
+    },
+    {
+     "file": "timeline.js",
+     "kb": 3.8
+    }
+   ],
+   "moduleKB": 98.6,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "One deterministic patch: Strokes.push default seed no longer Math.random. Test plate Ref scale 0.5, ss=1 on SwiftShader; grey-to-colour reveal rev=x/1920*2.4, reveal=0."
+  },
+  {
+   "slug": "ink-wash",
+   "label": "Chinese Ink Wash",
+   "category": "Traditional Crafts",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "climax.js",
+     "kb": 8.2
+    },
+    {
+     "file": "comp.js",
+     "kb": 9.2
+    },
+    {
+     "file": "cross.js",
+     "kb": 6.7
+    },
+    {
+     "file": "cues.mjs",
+     "kb": 0.3
+    },
+    {
+     "file": "face.js",
+     "kb": 7.1
+    },
+    {
+     "file": "frames.js",
+     "kb": 5.0
+    },
+    {
+     "file": "glyph.js",
+     "kb": 5.2
+    },
+    {
+     "file": "hero.js",
+     "kb": 20.5
+    },
+    {
+     "file": "ink.js",
+     "kb": 11.1
+    },
+    {
+     "file": "land.js",
+     "kb": 10.6
+    },
+    {
+     "file": "passage.js",
+     "kb": 9.5
+    },
+    {
+     "file": "seal.js",
+     "kb": 2.3
+    },
+    {
+     "file": "sheet.js",
+     "kb": 5.0
+    },
+    {
+     "file": "shots.js",
+     "kb": 3.2
+    },
+    {
+     "file": "subs.js",
+     "kb": 1.3
+    },
+    {
+     "file": "test.js",
+     "kb": 3.0
+    },
+    {
+     "file": "wave.js",
+     "kb": 4.4
+    },
+    {
+     "file": "world.js",
+     "kb": 10.1
+    }
+   ],
+   "moduleKB": 122.7,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": "MIT engine code ported generic; STYLE.md (CC BY-NC) not in repo",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Xuan-paper compositor, wet/dry ink mountains, dry-brush wave, pines, reeds and cinnabar seal; bespoke 'INK AND MIST' landscape."
+  },
+  {
+   "slug": "instruction-manual",
+   "label": "Instruction Manual Art",
+   "category": "Line Diagrams",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "crib.js",
+     "kb": 7.4
+    },
+    {
+     "file": "figs.js",
+     "kb": 6.8
+    },
+    {
+     "file": "hand.js",
+     "kb": 8.2
+    },
+    {
+     "file": "iso.js",
+     "kb": 14.4
+    },
+    {
+     "file": "page.js",
+     "kb": 2.6
+    },
+    {
+     "file": "poses.js",
+     "kb": 4.7
+    },
+    {
+     "file": "rig.js",
+     "kb": 13.8
+    },
+    {
+     "file": "shot.mjs",
+     "kb": 0.9
+    }
+   ],
+   "moduleKB": 58.8,
+   "deps": [],
+   "material": "none",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "ipad-sketch",
+   "label": "Tablet Sketch Explainer",
+   "category": "Sketch & Board",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), upstream film with Claude Opus 5.5; https://github.com/lemomo-ai/lemo-opuscar",
+   "note": "No upstream code ported. Frames truly read as the style vs poster/stills (cream page, swatches, coloured pencil objects, labels, stylus), so verified on the honest layer."
+  },
+  {
+   "slug": "iso-infographic",
+   "label": "Isometric Infographic",
+   "category": "Line Diagrams",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "engine.js",
+     "kb": 32.1
+    },
+    {
+     "file": "hero.js",
+     "kb": 9.4
+    },
+    {
+     "file": "tests.js",
+     "kb": 1.5
+    },
+    {
+     "file": "timeline.js",
+     "kb": 2.6
+    },
+    {
+     "file": "world.js",
+     "kb": 35.7
+    }
+   ],
+   "moduleKB": 81.3,
+   "deps": [],
+   "material": "pin numbers must be sourced or labelled synthetic",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "isometric-picture-book",
+   "label": "Isometric People Scene",
+   "category": "3D & Miniature",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "engine.js",
+     "kb": 32.1
+    },
+    {
+     "file": "kit.js",
+     "kb": 13.2
+    },
+    {
+     "file": "places.js",
+     "kb": 10.6
+    },
+    {
+     "file": "plane.js",
+     "kb": 12.5
+    }
+   ],
+   "moduleKB": 68.4,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Isometric picture-book kit: iso boxes/flats, little people (standing/walking/seated), floor typography. Test scene: own waiting-area with seat rows, queue, counter, floor phrase."
+  },
+  {
+   "slug": "kino-montage",
+   "label": "Constructivist Montage",
+   "category": "Edit & Documentary",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [],
+   "material": "archive footage/photos",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "none separable (demo index.html is story); minimal treatment layer"
+  },
+  {
+   "slug": "lidar-survey",
+   "label": "LiDAR Survey",
+   "category": "Instruments & Evidence",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "timeline.js",
+     "kb": 4.2
+    }
+   ],
+   "moduleKB": 4.2,
+   "deps": [
+    "three",
+    "three/addons/postprocessing/EffectComposer.js",
+    "three/addons/postprocessing/OutputPass.js",
+    "three/addons/postprocessing/RenderPass.js",
+    "three/addons/postprocessing/ShaderPass.js",
+    "three/addons/postprocessing/UnrealBloomPass.js"
+   ],
+   "material": "real LiDAR/scan data (points array or scan image)",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "timeline.js excluded (demo timeline); minimal point-cloud treatment layer"
+  },
+  {
+   "slug": "living-screencast",
+   "label": "Mascot Screencast",
+   "category": "Screens & Interfaces",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "clawd.js",
+     "kb": 5.8
+    },
+    {
+     "file": "ui.js",
+     "kb": 16.7
+    }
+   ],
+   "moduleKB": 22.5,
+   "deps": [
+    "../../../core/lib.js"
+   ],
+   "material": "user own-app content; never redraw third-party UI",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "lowpoly-island",
+   "label": "Low-poly Isometric Island",
+   "category": "3D & Miniature",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "post.js",
+     "kb": 6.9
+    },
+    {
+     "file": "sea.js",
+     "kb": 5.3
+    },
+    {
+     "file": "world.js",
+     "kb": 38.1
+    }
+   ],
+   "moduleKB": 50.3,
+   "deps": [
+    "/core/lib.js",
+    "three",
+    "three/addons/postprocessing/EffectComposer.js",
+    "three/addons/postprocessing/GTAOPass.js",
+    "three/addons/postprocessing/OutputPass.js",
+    "three/addons/postprocessing/Pass.js",
+    "three/addons/postprocessing/ShaderPass.js",
+    "three/addons/postprocessing/UnrealBloomPass.js"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Hex-tile island village world (tiles/trees/houses/lighthouse grow-in), sea shader, sky/star/tilt post. Test scene: grown island day->dusk->night with lit windows."
+  },
+  {
+   "slug": "map-explainer",
+   "label": "3D Map Explainer",
+   "category": "Data & Maps",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "post.js",
+     "kb": 6.3
+    }
+   ],
+   "moduleKB": 6.3,
+   "deps": [
+    "three",
+    "three/addons/postprocessing/EffectComposer.js",
+    "three/addons/postprocessing/GTAOPass.js",
+    "three/addons/postprocessing/OutputPass.js",
+    "three/addons/postprocessing/Pass.js",
+    "three/addons/postprocessing/ShaderPass.js",
+    "three/addons/postprocessing/UnrealBloomPass.js"
+   ],
+   "material": "real geographic data (DEM/coastline/imagery) with credit required; synthetic terrain must never be presented as a real place",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "marker-paper",
+   "label": "Marker on Paper",
+   "category": "Sketch & Board",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "pen.js",
+     "kb": 21.7
+    }
+   ],
+   "moduleKB": 21.7,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), upstream film with Claude Opus 5.5; https://github.com/lemomo-ai/lemo-opuscar",
+   "note": "Frames read as upstream: white paper, black/red/blue marker, hand lettering, stick figure + geometry + circled conclusion forming."
+  },
+  {
+   "slug": "memphis-diorama",
+   "label": "Memphis Diorama",
+   "category": "3D & Miniature",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "memphis.js",
+     "kb": 18.0
+    },
+    {
+     "file": "people.js",
+     "kb": 2.2
+    }
+   ],
+   "moduleKB": 20.2,
+   "deps": [
+    "three"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Memphis Diorama by EianLu (Eian), contributed to Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Flat patterned isometric diorama compositor (GL rendered into 2D frame with caption lines), patterned materials, season wave, little people. Test scene: own river town, striped roofs, big orange tree."
+  },
+  {
+   "slug": "microgame",
+   "label": "Microgame Frenzy",
+   "category": "Games",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "chars.js",
+     "kb": 19.7
+    },
+    {
+     "file": "frames.js",
+     "kb": 10.3
+    },
+    {
+     "file": "g_ascii.js",
+     "kb": 9.7
+    },
+    {
+     "file": "g_blue.js",
+     "kb": 10.2
+    },
+    {
+     "file": "g_boss.js",
+     "kb": 21.8
+    },
+    {
+     "file": "g_crayon.js",
+     "kb": 13.6
+    },
+    {
+     "file": "g_ink.js",
+     "kb": 14.6
+    },
+    {
+     "file": "g_pixel.js",
+     "kb": 9.7
+    },
+    {
+     "file": "g_riso.js",
+     "kb": 8.7
+    },
+    {
+     "file": "g_swiss.js",
+     "kb": 7.5
+    },
+    {
+     "file": "glpass.js",
+     "kb": 9.0
+    },
+    {
+     "file": "hud.js",
+     "kb": 9.3
+    },
+    {
+     "file": "stage.js",
+     "kb": 8.6
+    },
+    {
+     "file": "timeline.js",
+     "kb": 2.4
+    },
+    {
+     "file": "toon.js",
+     "kb": 4.7
+    }
+   ],
+   "moduleKB": 159.8,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": "fonts not bundled (fallback); other sub-looks ported but only g_pixel exercised in frames",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+   "note": "sunburst stage, marquee, TV with pixel sub-look inset, host/cadet rigs, fuse + OK stamp; matches poster stage/TV"
+  },
+  {
+   "slug": "microscope",
+   "label": "Under the Microscope",
+   "category": "Instruments & Evidence",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "timeline.js",
+     "kb": 3.3
+    }
+   ],
+   "moduleKB": 3.3,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": "real microscopy imagery + scale/readings",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "timeline.js excluded (demo timeline); minimal treatment layer"
+  },
+  {
+   "slug": "midcentury-toon",
+   "label": "Mid-century Cartoon",
+   "category": "Cartoons",
+   "engineDir": true,
+   "modules": [
+    {
+     "file": "engine/chars.js",
+     "kb": 18.1
+    },
+    {
+     "file": "engine/icons.js",
+     "kb": 7.4
+    },
+    {
+     "file": "engine/toon.js",
+     "kb": 19.8
+    },
+    {
+     "file": "sheet.js",
+     "kb": 4.6
+    }
+   ],
+   "moduleKB": 49.9,
+   "deps": [],
+   "material": "fonts not bundled (Georgia/sans fallback)",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+   "note": "misregistered colour/ink cels, owner + helper-bot rigs, instruction-sheet layout; matches poster 3-step sheet"
+  },
+  {
+   "slug": "neon-tubes",
+   "label": "Neon Tubes",
+   "category": "Light & Lines",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "gl.js",
+     "kb": 26.0
+    },
+    {
+     "file": "lib.js",
+     "kb": 7.7
+    },
+    {
+     "file": "world.js",
+     "kb": 11.9
+    }
+   ],
+   "moduleKB": 45.6,
+   "deps": [],
+   "material": "author tube strokes/signage content",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "news-package",
+   "label": "Broadcast News Package",
+   "category": "Edit & Documentary",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [],
+   "material": "real news footage/graphics + sourced data",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "none separable (demo main.js is story, plates excluded); minimal treatment layer"
+  },
+  {
+   "slug": "newsreel",
+   "label": "1920s Newsreel",
+   "category": "Edit & Documentary",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [],
+   "material": "archive footage/photos",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "none separable (demo index.html is story); minimal treatment layer"
+  },
+  {
+   "slug": "one-bit-dither",
+   "label": "1-bit Dither",
+   "category": "Screens & Interfaces",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "board.js",
+     "kb": 7.7
+    },
+    {
+     "file": "cuts.js",
+     "kb": 11.2
+    },
+    {
+     "file": "drum.js",
+     "kb": 8.4
+    },
+    {
+     "file": "dusk.js",
+     "kb": 12.9
+    },
+    {
+     "file": "endcard.js",
+     "kb": 4.0
+    },
+    {
+     "file": "kit.js",
+     "kb": 8.5
+    },
+    {
+     "file": "moon.js",
+     "kb": 16.1
+    },
+    {
+     "file": "noise.js",
+     "kb": 1.4
+    },
+    {
+     "file": "pipe.js",
+     "kb": 10.7
+    },
+    {
+     "file": "prints.js",
+     "kb": 3.2
+    },
+    {
+     "file": "room.js",
+     "kb": 25.5
+    },
+    {
+     "file": "texts.js",
+     "kb": 2.4
+    },
+    {
+     "file": "timeline.js",
+     "kb": 1.2
+    },
+    {
+     "file": "town.js",
+     "kb": 14.6
+    }
+   ],
+   "moduleKB": 127.8,
+   "deps": [
+    "/core/lib.js",
+    "three"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "one-line",
+   "label": "One-line Drawing",
+   "category": "Sketch & Board",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "cam.js",
+     "kb": 2.2
+    },
+    {
+     "file": "face.js",
+     "kb": 12.4
+    },
+    {
+     "file": "geom.js",
+     "kb": 7.2
+    },
+    {
+     "file": "hands.js",
+     "kb": 3.1
+    },
+    {
+     "file": "ink.js",
+     "kb": 10.5
+    },
+    {
+     "file": "paper.js",
+     "kb": 5.4
+    },
+    {
+     "file": "shots.js",
+     "kb": 2.6
+    },
+    {
+     "file": "subs.js",
+     "kb": 3.1
+    }
+   ],
+   "moduleKB": 46.5,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), upstream film with Claude Opus 5.5; https://github.com/lemomo-ai/lemo-opuscar",
+   "note": "Frames read as upstream: warm paper, single unbroken ink line, pen/hand shadow only. Frame cost on SwiftShader was high (17-34s/frame reported under load)."
+  },
+  {
+   "slug": "oscilloscope-math",
+   "label": "Oscilloscope Math",
+   "category": "Light & Lines",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [],
+   "material": "author mathematics/formulas",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "paper-lantern",
+   "label": "Paper-cut Lightbox",
+   "category": "Traditional Crafts",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "src/lib.js",
+     "kb": 2.7
+    },
+    {
+     "file": "src/paper.js",
+     "kb": 14.1
+    },
+    {
+     "file": "src/post.js",
+     "kb": 6.5
+    },
+    {
+     "file": "src/shots.js",
+     "kb": 32.9
+    },
+    {
+     "file": "src/stage.js",
+     "kb": 2.6
+    },
+    {
+     "file": "src/world.js",
+     "kb": 18.4
+    }
+   ],
+   "moduleKB": 77.2,
+   "deps": [
+    "three",
+    "three/addons/postprocessing/Pass.js",
+    "three/addons/postprocessing/UnrealBloomPass.js"
+   ],
+   "material": "MIT engine code ported generic; STYLE.md (CC BY-NC) not in repo",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Layered paper-cut sheets in a lightbox (three.js, shared), pale peaks, firs, viaduct and warm-window train under moon; Pipe SSAA s=1 in verification scene (upstream default 2)."
+  },
+  {
+   "slug": "paper-popup",
+   "label": "Paper Pop-up Book",
+   "category": "3D & Miniature",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "actors.js",
+     "kb": 6.6
+    },
+    {
+     "file": "art.js",
+     "kb": 33.6
+    },
+    {
+     "file": "book.js",
+     "kb": 9.0
+    },
+    {
+     "file": "cutmesh.js",
+     "kb": 3.6
+    },
+    {
+     "file": "fetch_fonts.mjs",
+     "kb": 2.8
+    },
+    {
+     "file": "gltest.mjs",
+     "kb": 1.4
+    },
+    {
+     "file": "hud.js",
+     "kb": 9.2
+    },
+    {
+     "file": "lib.js",
+     "kb": 2.7
+    },
+    {
+     "file": "make_srt.mjs",
+     "kb": 1.9
+    },
+    {
+     "file": "paper.js",
+     "kb": 4.7
+    },
+    {
+     "file": "post.js",
+     "kb": 4.7
+    },
+    {
+     "file": "probe.mjs",
+     "kb": 0.7
+    },
+    {
+     "file": "serve.mjs",
+     "kb": 0.9
+    },
+    {
+     "file": "sets.js",
+     "kb": 15.8
+    },
+    {
+     "file": "shot.mjs",
+     "kb": 0.9
+    }
+   ],
+   "moduleKB": 98.5,
+   "deps": [
+    "../../../core/render/browser.mjs",
+    "playwright-core",
+    "three",
+    "three/addons/loaders/GLTFLoader.js",
+    "three/addons/loaders/RGBELoader.js",
+    "three/addons/postprocessing/EffectComposer.js",
+    "three/addons/postprocessing/OutputPass.js",
+    "three/addons/postprocessing/Pass.js",
+    "three/addons/postprocessing/ShaderPass.js",
+    "three/addons/postprocessing/UnrealBloomPass.js"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Pop-up book: cover/spread, paper cutout meshes with threads/blob shadows, generic cutout art library, DOF post. Test scene: own \"Paper Valley\" spread, hills/mushroom house/waves/clouds on threads."
+  },
+  {
+   "slug": "papercut-red",
+   "label": "Red Paper-cut",
+   "category": "Traditional Crafts",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "climax.js",
+     "kb": 4.5
+    },
+    {
+     "file": "fold.js",
+     "kb": 13.5
+    },
+    {
+     "file": "girl.js",
+     "kb": 17.3
+    },
+    {
+     "file": "hud.js",
+     "kb": 3.0
+    },
+    {
+     "file": "light.js",
+     "kb": 7.5
+    },
+    {
+     "file": "motifs.js",
+     "kb": 6.5
+    },
+    {
+     "file": "nian.js",
+     "kb": 14.5
+    },
+    {
+     "file": "paper.js",
+     "kb": 13.6
+    },
+    {
+     "file": "rig.js",
+     "kb": 1.8
+    },
+    {
+     "file": "sheet.js",
+     "kb": 11.0
+    },
+    {
+     "file": "test.js",
+     "kb": 2.2
+    },
+    {
+     "file": "tuanhua.js",
+     "kb": 9.5
+    },
+    {
+     "file": "village.js",
+     "kb": 8.9
+    },
+    {
+     "file": "world.js",
+     "kb": 9.0
+    }
+   ],
+   "moduleKB": 122.8,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": "MIT engine code ported generic; STYLE.md (CC BY-NC) not in repo",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Red-paper houses with carved roofs, glowing lattice windows and round tuanhua medallion, lanterns, plum trees and snow on indigo night."
+  },
+  {
+   "slug": "pen-plotter",
+   "label": "Pen Plotter",
+   "category": "Line Diagrams",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "plot.js",
+     "kb": 8.1
+    },
+    {
+     "file": "rand.js",
+     "kb": 0.3
+    }
+   ],
+   "moduleKB": 8.4,
+   "deps": [
+    "/core/three/post.js",
+    "three",
+    "three/addons/environments/RoomEnvironment.js",
+    "three/addons/geometries/RoundedBoxGeometry.js",
+    "three/addons/lines/LineMaterial.js",
+    "three/addons/lines/LineSegments2.js",
+    "three/addons/lines/LineSegmentsGeometry.js"
+   ],
+   "material": "real elevation data with credit required for real places",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "pictogram-motion",
+   "label": "Pictogram Motion",
+   "category": "Graphic & Type",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "engine.js",
+     "kb": 17.7
+    },
+    {
+     "file": "voice/cues.js",
+     "kb": 1.4
+    }
+   ],
+   "moduleKB": 19.1,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Inter Tight/DM Mono/Noto OFL not in git; sans/mono fallback."
+  },
+  {
+   "slug": "pip-simulation",
+   "label": "Blob Simulation",
+   "category": "Data & Maps",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "blob.js",
+     "kb": 15.9
+    },
+    {
+     "file": "filmsim.js",
+     "kb": 4.5
+    },
+    {
+     "file": "palette.js",
+     "kb": 2.2
+    },
+    {
+     "file": "post.js",
+     "kb": 6.3
+    },
+    {
+     "file": "stage.js",
+     "kb": 6.3
+    },
+    {
+     "file": "subs.mjs",
+     "kb": 0.9
+    }
+   ],
+   "moduleKB": 36.1,
+   "deps": [
+    "three",
+    "three/addons/environments/RoomEnvironment.js",
+    "three/addons/geometries/RoundedBoxGeometry.js",
+    "three/addons/postprocessing/EffectComposer.js",
+    "three/addons/postprocessing/GTAOPass.js",
+    "three/addons/postprocessing/OutputPass.js",
+    "three/addons/postprocessing/Pass.js",
+    "three/addons/postprocessing/ShaderPass.js",
+    "three/addons/postprocessing/UnrealBloomPass.js",
+    "three/addons/utils/BufferGeometryUtils.js"
+   ],
+   "material": "none beyond stating simulation parameters",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "pixel-rpg",
+   "label": "16-bit Pixel RPG",
+   "category": "Games",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "font.js",
+     "kb": 7.2
+    },
+    {
+     "file": "memscenes.js",
+     "kb": 21.3
+    },
+    {
+     "file": "memsprites.js",
+     "kb": 1.8
+    },
+    {
+     "file": "portraits.js",
+     "kb": 6.3
+    },
+    {
+     "file": "props.js",
+     "kb": 10.0
+    },
+    {
+     "file": "px.js",
+     "kb": 10.6
+    },
+    {
+     "file": "scenes.js",
+     "kb": 15.2
+    },
+    {
+     "file": "sheet.js",
+     "kb": 10.3
+    },
+    {
+     "file": "sprites.js",
+     "kb": 21.5
+    },
+    {
+     "file": "ui.js",
+     "kb": 7.6
+    }
+   ],
+   "moduleKB": 111.8,
+   "deps": [],
+   "material": "ENDESGA-32 palette (public colour list)",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+   "note": "320x180 indexed framebuffer, save crystal/door/halo, char sprites, dialog window + pixel font; matches poster save-point shrine"
+  },
+  {
+   "slug": "pop-art",
+   "label": "Pop Art",
+   "category": "Print & Printmaking",
+   "engineDir": true,
+   "modules": [
+    {
+     "file": "banana.js",
+     "kb": 9.3
+    },
+    {
+     "file": "engine/pop.js",
+     "kb": 20.7
+    }
+   ],
+   "moduleKB": 30.0,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Ben-Day plate grid, misregistration, black key outlines and label box read as pop print vs official still."
+  },
+  {
+   "slug": "precise-mechanism",
+   "label": "Color-Coded Mechanism",
+   "category": "Line Diagrams",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "film-outline.js",
+     "kb": 3.4
+    },
+    {
+     "file": "film-overlay.js",
+     "kb": 13.8
+    },
+    {
+     "file": "gears.js",
+     "kb": 6.2
+    },
+    {
+     "file": "outline.js",
+     "kb": 3.3
+    },
+    {
+     "file": "overlay.js",
+     "kb": 11.2
+    },
+    {
+     "file": "physics.js",
+     "kb": 2.4
+    },
+    {
+     "file": "render_png.mjs",
+     "kb": 1.0
+    },
+    {
+     "file": "timeline.js",
+     "kb": 5.4
+    }
+   ],
+   "moduleKB": 46.7,
+   "deps": [
+    "../../../core/render/page.mjs",
+    "three",
+    "three/addons/postprocessing/Pass.js"
+   ],
+   "material": "none (teaching movement; state tooth counts)",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "printed-long-take",
+   "label": "Scratchboard Long Take",
+   "category": "Print & Printmaking",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "look.js",
+     "kb": 23.1
+    },
+    {
+     "file": "props.js",
+     "kb": 10.6
+    },
+    {
+     "file": "textures.js",
+     "kb": 22.5
+    },
+    {
+     "file": "timeline.js",
+     "kb": 3.6
+    },
+    {
+     "file": "world.js",
+     "kb": 28.8
+    }
+   ],
+   "moduleKB": 88.6,
+   "deps": [
+    "/core/lib.js",
+    "three"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Carved sky lines, scratchboard mountain faces, cranes/pines atlases and ink river read as scratchboard long take vs official still. three via shared importmap."
+  },
+  {
+   "slug": "risograph",
+   "label": "Risograph Print",
+   "category": "Print & Printmaking",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "draw.js",
+     "kb": 6.0
+    },
+    {
+     "file": "rider.js",
+     "kb": 23.3
+    },
+    {
+     "file": "riso.js",
+     "kb": 8.8
+    },
+    {
+     "file": "scenes.js",
+     "kb": 11.9
+    },
+    {
+     "file": "scenes2.js",
+     "kb": 12.5
+    },
+    {
+     "file": "sheet.js",
+     "kb": 5.4
+    }
+   ],
+   "moduleKB": 67.9,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Three spot inks, overprint sun, misregistration and halftone grain read as risograph vs official still."
+  },
+  {
+   "slug": "rubber-hose",
+   "label": "1930s Rubber Hose Cartoon",
+   "category": "Cartoons",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "bg.js",
+     "kb": 9.6
+    },
+    {
+     "file": "cast.js",
+     "kb": 10.3
+    },
+    {
+     "file": "chars.js",
+     "kb": 26.0
+    },
+    {
+     "file": "events.js",
+     "kb": 2.9
+    },
+    {
+     "file": "scenes.js",
+     "kb": 49.8
+    },
+    {
+     "file": "sheet.js",
+     "kb": 12.6
+    },
+    {
+     "file": "toon.js",
+     "kb": 9.1
+    },
+    {
+     "file": "ui.js",
+     "kb": 3.3
+    }
+   ],
+   "moduleKB": 123.6,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": "fonts not bundled; wash() blur replaced with radial gradients (software-canvas timeout fix, see notes)",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+   "note": "greyscale wash kitchen plate, mug/cube hose rigs, 4:3 gate weave/scratch post; matches poster kitchen mug"
+  },
+  {
+   "slug": "satellite-briefing",
+   "label": "Satellite Briefing",
+   "category": "Instruments & Evidence",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "engine.js",
+     "kb": 17.8
+    },
+    {
+     "file": "overlay.js",
+     "kb": 5.7
+    },
+    {
+     "file": "timeline.js",
+     "kb": 4.7
+    }
+   ],
+   "moduleKB": 28.2,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": "real satellite imagery/data + measured values",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "engine.js+overlay.js ported (camera/analyst overlay); timeline.js excluded (demo timeline)"
+  },
+  {
+   "slug": "scifi-toon",
+   "label": "Sci-Fi Sitcom Toon",
+   "category": "Cartoons",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "chars.js",
+     "kb": 19.2
+    },
+    {
+     "file": "srt.mjs",
+     "kb": 1.0
+    },
+    {
+     "file": "toon.js",
+     "kb": 8.7
+    },
+    {
+     "file": "worlds.js",
+     "kb": 25.6
+    }
+   ],
+   "moduleKB": 54.5,
+   "deps": [
+    "../../../core/render/page.mjs",
+    "/core/lib.js"
+   ],
+   "material": "fonts not bundled",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+   "note": "lab world, green portal, original sitcom rigs, coffee cup; matches poster lab/portal composition, no show likeness"
+  },
+  {
+   "slug": "scratch-film",
+   "label": "Scratch Film",
+   "category": "Film & Tape",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "js/base.js",
+     "kb": 19.7
+    },
+    {
+     "file": "js/creatures.js",
+     "kb": 15.7
+    },
+    {
+     "file": "js/shots.js",
+     "kb": 30.0
+    }
+   ],
+   "moduleKB": 65.4,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "security-xray",
+   "label": "Security X-ray",
+   "category": "Instruments & Evidence",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "crab.js",
+     "kb": 12.4
+    },
+    {
+     "file": "props.js",
+     "kb": 29.1
+    },
+    {
+     "file": "xr.js",
+     "kb": 15.7
+    }
+   ],
+   "moduleKB": 57.2,
+   "deps": [
+    "three",
+    "three/addons/geometries/RoundedBoxGeometry.js"
+   ],
+   "material": "real X-ray/scan imagery, or objects to model as solids",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "xr.js ported (thickness+dual-energy engine); crab.js/props.js excluded (demo props)"
+  },
+  {
+   "slug": "shadow-puppet",
+   "label": "Shadow Puppetry",
+   "category": "Traditional Crafts",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "backstage.js",
+     "kb": 9.0
+    },
+    {
+     "file": "carve.js",
+     "kb": 11.1
+    },
+    {
+     "file": "gl.js",
+     "kb": 8.8
+    },
+    {
+     "file": "houyi.js",
+     "kb": 22.4
+    },
+    {
+     "file": "hud.js",
+     "kb": 1.9
+    },
+    {
+     "file": "poses.js",
+     "kb": 0.9
+    },
+    {
+     "file": "scenery.js",
+     "kb": 14.1
+    },
+    {
+     "file": "stage.js",
+     "kb": 7.5
+    },
+    {
+     "file": "suns.js",
+     "kb": 6.3
+    },
+    {
+     "file": "test.js",
+     "kb": 12.0
+    }
+   ],
+   "moduleKB": 94.0,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": "MIT engine code ported generic; STYLE.md (CC BY-NC) not in repo",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Carved hide suns/crow and scenery on a warm lit cloth screen with wooden stage frame and audience silhouettes; rods visible."
+  },
+  {
+   "slug": "silent-film",
+   "label": "1920s Silent Film",
+   "category": "Film & Tape",
+   "engineDir": true,
+   "modules": [
+    {
+     "file": "cardspecs.js",
+     "kb": 1.4
+    },
+    {
+     "file": "chars.js",
+     "kb": 17.9
+    },
+    {
+     "file": "engine/cards.js",
+     "kb": 6.9
+    },
+    {
+     "file": "engine/figure.js",
+     "kb": 27.7
+    },
+    {
+     "file": "engine/heads.js",
+     "kb": 21.6
+    },
+    {
+     "file": "engine/ink.js",
+     "kb": 16.0
+    },
+    {
+     "file": "engine/redraw.js",
+     "kb": 9.1
+    },
+    {
+     "file": "frames.js",
+     "kb": 11.7
+    },
+    {
+     "file": "poses.js",
+     "kb": 5.0
+    },
+    {
+     "file": "scenes/market.js",
+     "kb": 7.6
+    },
+    {
+     "file": "sets.js",
+     "kb": 13.5
+    },
+    {
+     "file": "sheets.js",
+     "kb": 4.8
+    },
+    {
+     "file": "shots.js",
+     "kb": 30.4
+    },
+    {
+     "file": "stage.js",
+     "kb": 2.0
+    },
+    {
+     "file": "timeline.js",
+     "kb": 3.1
+    }
+   ],
+   "moduleKB": 178.7,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "silhouette-rhythm",
+   "label": "Silhouette Rhythm",
+   "category": "Graphic & Type",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "shapes.js",
+     "kb": 19.7
+    },
+    {
+     "file": "sky.js",
+     "kb": 8.7
+    }
+   ],
+   "moduleKB": 28.4,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "WebGL sky shader; ~32-53s/frame on SwiftShader VM. Anton/Barlow/Noto OFL not in git."
+  },
+  {
+   "slug": "silkscreen-poster",
+   "label": "Silkscreen Travel Poster",
+   "category": "Print & Printmaking",
+   "engineDir": true,
+   "modules": [
+    {
+     "file": "engine/poster.js",
+     "kb": 15.4
+    },
+    {
+     "file": "engine/scenes.js",
+     "kb": 22.4
+    },
+    {
+     "file": "engine/silk.js",
+     "kb": 20.8
+    }
+   ],
+   "moduleKB": 58.6,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Flat ink layers, banded sky, sun rings, ridge silhouettes, stub box and ink finish read as silkscreen travel poster vs official still."
+  },
+  {
+   "slug": "sketchnote",
+   "label": "Sketchnote",
+   "category": "Sketch & Board",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), upstream film with Claude Opus 5.5; https://github.com/lemomo-ai/lemo-opuscar",
+   "note": "No upstream code ported. Frames truly read as the style vs poster/stills (banner, flagged boxes in speaking order, arrows, highlight, stat), so verified on the honest layer."
+  },
+  {
+   "slug": "spreadsheet",
+   "label": "Spreadsheet Film",
+   "category": "Screens & Interfaces",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "tl.js",
+     "kb": 3.4
+    }
+   ],
+   "moduleKB": 3.4,
+   "deps": [],
+   "material": "author sourced data",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "spy-titles",
+   "label": "60s Spy Title Sequence",
+   "category": "Graphic & Type",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "chars.js",
+     "kb": 21.0
+    },
+    {
+     "file": "frames.js",
+     "kb": 10.5
+    },
+    {
+     "file": "glyph.js",
+     "kb": 3.5
+    },
+    {
+     "file": "paper.js",
+     "kb": 10.2
+    },
+    {
+     "file": "scenes.js",
+     "kb": 20.6
+    },
+    {
+     "file": "sheet.js",
+     "kb": 7.1
+    },
+    {
+     "file": "title.js",
+     "kb": 5.3
+    },
+    {
+     "file": "vendor/opentype.min.js",
+     "kb": 167.0
+    }
+   ],
+   "moduleKB": 245.2,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Upstream demo 1.2MB; generic engine only. glyph.js needs author-supplied opentype global + OFL font (League Gothic TTF not in git); paper/chars verified in frames, glyph not exercised. No Bond marks. ~22-41s/frame on VM."
+  },
+  {
+   "slug": "stained-glass",
+   "label": "Stained Glass",
+   "category": "Traditional Crafts",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "comp.js",
+     "kb": 14.6
+    },
+    {
+     "file": "dragon.js",
+     "kb": 17.9
+    },
+    {
+     "file": "frames.js",
+     "kb": 1.7
+    },
+    {
+     "file": "glass.js",
+     "kb": 12.6
+    },
+    {
+     "file": "knight.js",
+     "kb": 17.4
+    },
+    {
+     "file": "subs.js",
+     "kb": 2.3
+    },
+    {
+     "file": "test.js",
+     "kb": 8.2
+    },
+    {
+     "file": "window.js",
+     "kb": 19.6
+    }
+   ],
+   "moduleKB": 94.3,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": "MIT engine code ported generic; STYLE.md (CC BY-NC) not in repo",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Stone interior, four lancets and rose in cobalt/ruby/gold with lead lines, sun band, light shafts and coloured floor patch. Inscription font name Cinzel falls back to serif unless author loads it."
+  },
+  {
+   "slug": "stick-explainer",
+   "label": "Stick-figure Explainer",
+   "category": "Sketch & Board",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "full.js",
+     "kb": 40.2
+    }
+   ],
+   "moduleKB": 40.2,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), upstream film with Claude Opus 5.5; https://github.com/lemomo-ai/lemo-opuscar",
+   "note": "Frames read as upstream poster/stills: cream paper, hose stick row, red hero, ground system line, numbered nodes, bold two-colour headline."
+  },
+  {
+   "slug": "swiss-motion",
+   "label": "Swiss Motion Graphics",
+   "category": "Graphic & Type",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "ease.js",
+     "kb": 1.8
+    }
+   ],
+   "moduleKB": 1.8,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Archivo OFL not in git; sans fallback."
+  },
+  {
+   "slug": "teardown",
+   "label": "Exploded Teardown",
+   "category": "Line Diagrams",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "src/comps.js",
+     "kb": 5.3
+    },
+    {
+     "file": "src/overlay.js",
+     "kb": 10.9
+    },
+    {
+     "file": "src/parts.js",
+     "kb": 8.1
+    },
+    {
+     "file": "src/pcbtex.js",
+     "kb": 4.3
+    },
+    {
+     "file": "src/timeline.js",
+     "kb": 5.2
+    }
+   ],
+   "moduleKB": 33.8,
+   "deps": [
+    "/core/lib.js",
+    "/core/three/post.js",
+    "three",
+    "three/addons/geometries/RoundedBoxGeometry.js",
+    "three/addons/lights/RectAreaLightUniformsLib.js",
+    "three/addons/loaders/RGBELoader.js",
+    "three/addons/utils/BufferGeometryUtils.js"
+   ],
+   "material": "real product/CAD reference with credit required for a real teardown",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "telestrator",
+   "label": "Sports Telestrator",
+   "category": "Edit & Documentary",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [],
+   "material": "real match footage",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "none separable (demo index.html is story); minimal treatment layer"
+  },
+  {
+   "slug": "thermal-camera",
+   "label": "Thermal Camera",
+   "category": "Instruments & Evidence",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "src/building.js",
+     "kb": 44.1
+    },
+    {
+     "file": "src/cat.js",
+     "kb": 18.3
+    },
+    {
+     "file": "src/glsl.js",
+     "kb": 4.3
+    },
+    {
+     "file": "src/hud.js",
+     "kb": 21.5
+    },
+    {
+     "file": "src/layout.js",
+     "kb": 5.6
+    },
+    {
+     "file": "src/photo.js",
+     "kb": 5.7
+    },
+    {
+     "file": "src/post.js",
+     "kb": 8.9
+    },
+    {
+     "file": "src/street.js",
+     "kb": 27.6
+    },
+    {
+     "file": "src/thermal.js",
+     "kb": 4.4
+    },
+    {
+     "file": "src/util.js",
+     "kb": 2.0
+    }
+   ],
+   "moduleKB": 142.4,
+   "deps": [
+    "three",
+    "three/addons/geometries/RoundedBoxGeometry.js",
+    "three/addons/objects/MarchingCubes.js",
+    "three/addons/utils/BufferGeometryUtils.js"
+   ],
+   "material": "real thermal imagery + measured temperatures",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "src/util.js ported; building/cat/street/hud/post/glsl/layout/photo/thermal excluded (demo building/cat scene, coupled)"
+  },
+  {
+   "slug": "tilt-shift",
+   "label": "Tilt-Shift Miniature",
+   "category": "3D & Miniature",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "city.js",
+     "kb": 40.0
+    },
+    {
+     "file": "ducks.js",
+     "kb": 9.8
+    },
+    {
+     "file": "geo.js",
+     "kb": 6.0
+    },
+    {
+     "file": "post.js",
+     "kb": 7.9
+    },
+    {
+     "file": "sky.js",
+     "kb": 6.4
+    },
+    {
+     "file": "subs.mjs",
+     "kb": 0.7
+    },
+    {
+     "file": "traffic.js",
+     "kb": 18.0
+    },
+    {
+     "file": "train.js",
+     "kb": 3.3
+    }
+   ],
+   "moduleKB": 92.1,
+   "deps": [
+    "../../../core/render/page.mjs",
+    "/core/lib.js",
+    "three",
+    "three/addons/geometries/RoundedBoxGeometry.js",
+    "three/addons/postprocessing/EffectComposer.js",
+    "three/addons/postprocessing/GTAOPass.js",
+    "three/addons/postprocessing/OutputPass.js",
+    "three/addons/postprocessing/Pass.js",
+    "three/addons/postprocessing/ShaderPass.js",
+    "three/addons/postprocessing/UnrealBloomPass.js"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Miniature city generator, traffic simulation, train, sky clock, band tilt-shift DOF post. Test scene: dawn rush-hour avenue, sign letters lighting, train passing."
+  },
+  {
+   "slug": "transit-map",
+   "label": "Transit Map",
+   "category": "Data & Maps",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "gl.js",
+     "kb": 8.5
+    },
+    {
+     "file": "net.js",
+     "kb": 14.5
+    },
+    {
+     "file": "timeline.js",
+     "kb": 41.5
+    }
+   ],
+   "moduleKB": 64.5,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": "real transit network data with credit required; never trace an operator official map",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "ukiyoe",
+   "label": "Ukiyo-e",
+   "category": "Traditional Crafts",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "nature.js",
+     "kb": 11.8
+    },
+    {
+     "file": "print.js",
+     "kb": 19.1
+    },
+    {
+     "file": "traveler.js",
+     "kb": 13.3
+    },
+    {
+     "file": "views.js",
+     "kb": 28.5
+    },
+    {
+     "file": "wave.js",
+     "kb": 12.3
+    }
+   ],
+   "moduleKB": 85.0,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": "MIT engine code ported generic; STYLE.md (CC BY-NC) not in repo",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Woodblock print frame/cartouche/seal, bokashi sky, indigo wave with foam claws, snow mountain, pines and traveller; print grain."
+  },
+  {
+   "slug": "urban-sketch",
+   "label": "Urban Sketch · Pen & Wash",
+   "category": "Painting & Illustration",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "api.js",
+     "kb": 0.5
+    },
+    {
+     "file": "engine.js",
+     "kb": 48.6
+    },
+    {
+     "file": "look.js",
+     "kb": 0.8
+    },
+    {
+     "file": "poses.js",
+     "kb": 4.8
+    },
+    {
+     "file": "sheet.js",
+     "kb": 1.9
+    },
+    {
+     "file": "world.js",
+     "kb": 35.1
+    }
+   ],
+   "moduleKB": 91.7,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Canvas2D drawPrims path (pen/wash/foliage/figure/handwrite); compositor()/arrivalField also ported in engine.js. Shape outlines need penStroke smooth:false or Catmull-Rom balloons rectangles."
+  },
+  {
+   "slug": "vintage-collage",
+   "label": "Vintage Engraving Collage",
+   "category": "Print & Printmaking",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [],
+   "material": "archive engravings/photos supplied by the author (required; test used a procedural stand-in plate, no archive asset)",
+   "status": "ported",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "No separable upstream JS engine (parts baked offline in Python): minimal honest layer marked in code/CREDITS, material note above. Frames read as vintage collage but status stays ported."
+  },
+  {
+   "slug": "visual-investigation",
+   "label": "Visual Investigation",
+   "category": "Edit & Documentary",
+   "engineDir": false,
+   "modules": [],
+   "moduleKB": 0,
+   "deps": [],
+   "material": "real documents/evidence material",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "none separable (demo index.html is story); minimal treatment layer"
+  },
+  {
+   "slug": "watercolor",
+   "label": "Watercolor Brush",
+   "category": "Painting & Illustration",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "aus.js",
+     "kb": 22.9
+    },
+    {
+     "file": "engine.js",
+     "kb": 8.3
+    },
+    {
+     "file": "extract_aus.mjs",
+     "kb": 1.5
+    },
+    {
+     "file": "fetch_fonts.mjs",
+     "kb": 2.6
+    },
+    {
+     "file": "plants.js",
+     "kb": 13.7
+    }
+   ],
+   "moduleKB": 49.0,
+   "deps": [
+    "../../../core/render/browser.mjs",
+    "playwright-core"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Upstream classic scripts sharing globals; port adds only import/export lines. Wrap plant generation in withSeed() for determinism."
+  },
+  {
+   "slug": "white-model",
+   "label": "Projection-Mapped Model",
+   "category": "Data & Maps",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "overlay.js",
+     "kb": 7.3
+    },
+    {
+     "file": "studio.js",
+     "kb": 14.2
+    },
+    {
+     "file": "timeline.js",
+     "kb": 3.8
+    }
+   ],
+   "moduleKB": 25.3,
+   "deps": [
+    "/core/lib.js",
+    "/core/three/post.js",
+    "three",
+    "three/addons/environments/RoomEnvironment.js"
+   ],
+   "material": "real model/scan/building data with credit required",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": ""
+  },
+  {
+   "slug": "whiteboard",
+   "label": "Whiteboard Explainer",
+   "category": "Sketch & Board",
+   "engineDir": true,
+   "modules": [
+    {
+     "file": "engine/wb.js",
+     "kb": 31.9
+    },
+    {
+     "file": "test.js",
+     "kb": 1.3
+    }
+   ],
+   "moduleKB": 33.2,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), upstream film with Claude Opus 5.5; https://github.com/lemomo-ai/lemo-opuscar",
+   "note": "Frames read as upstream poster/stills: glossy board, single-line hand lettering, floating dry-erase markers, clocks/diagram, ghost of old lesson."
+  },
+  {
+   "slug": "woodcut",
+   "label": "Woodcut Print",
+   "category": "Print & Printmaking",
+   "engineDir": true,
+   "modules": [
+    {
+     "file": "chars.js",
+     "kb": 21.2
+    },
+    {
+     "file": "engine/filter.js",
+     "kb": 5.7
+    },
+    {
+     "file": "engine/hatch.js",
+     "kb": 11.9
+    },
+    {
+     "file": "engine/index.js",
+     "kb": 7.8
+    },
+    {
+     "file": "engine/knife.js",
+     "kb": 7.5
+    },
+    {
+     "file": "engine/print.js",
+     "kb": 7.1
+    },
+    {
+     "file": "fx.js",
+     "kb": 13.6
+    },
+    {
+     "file": "hands.js",
+     "kb": 15.2
+    },
+    {
+     "file": "interior.js",
+     "kb": 8.7
+    },
+    {
+     "file": "rig.js",
+     "kb": 3.1
+    },
+    {
+     "file": "sheet.js",
+     "kb": 7.0
+    },
+    {
+     "file": "shots.js",
+     "kb": 14.3
+    },
+    {
+     "file": "shots2.js",
+     "kb": 33.4
+    },
+    {
+     "file": "stage.js",
+     "kb": 2.2
+    },
+    {
+     "file": "test.js",
+     "kb": 7.2
+    },
+    {
+     "file": "trans.js",
+     "kb": 3.7
+    },
+    {
+     "file": "views.js",
+     "kb": 9.1
+    },
+    {
+     "file": "world.js",
+     "kb": 14.4
+    }
+   ],
+   "moduleKB": 193.1,
+   "deps": [
+    "/core/lib.js"
+   ],
+   "material": null,
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "note": "Black block, white knife-cut rays, copper plate ridge/pines/sun read as woodcut print vs official stills."
+  }
+ ]
+}

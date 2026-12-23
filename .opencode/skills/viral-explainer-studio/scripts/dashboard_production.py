@@ -480,7 +480,11 @@ def run_job(job, update, project):
     voice_preflight(project)
     command=[sys.executable,'-u',str(SCRIPTS/'produce.py'),'--project',str(project),
              '--format',fmt,'--subtitle-mode',job['captions'],'--encoder','auto',
-             '--caption-font',job.get('caption_font') or 'auto']
+             '--caption-font',job.get('caption_font') or 'auto',
+             '--music-bed',job.get('music_bed') or 'auto',
+             '--music-volume',str(job['music_volume'] if job.get('music_volume') is not None else 1),
+             '--sfx-volume',str(job['sfx_volume'] if job.get('sfx_volume') is not None else 1),
+             '--style',style,'--topic',topic]
     with log_path.open('a',encoding='utf-8') as log, subprocess.Popen(
         command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace',
         env={**os.environ,'PYTHONUNBUFFERED':'1','PYTHONIOENCODING':'utf-8','VES_DASHBOARD_PROGRESS':'1'}

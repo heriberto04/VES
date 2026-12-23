@@ -6,7 +6,7 @@ DIRECTOR.md + TECHNIQUE.md + the style's STYLE.md from the user's own
 local library copy (never bundled into VES; those docs are CC BY-NC),
 writes scene code for this one movie, and VES renders it locally frame
 by frame. Only styles whose engine has been ported (MIT, with credit)
-and verified are enabled; today that is Crayon World 3D only.
+and verified are enabled; verified styles are listed in templates/film-engines.json.
 """
 import hashlib
 import json
@@ -21,18 +21,72 @@ SKILL = SCRIPTS.parent
 MODES = ('fast', 'film')
 DEFAULT_MODE = 'fast'
 
-# Styles with a ported, verified film-mode engine. Everything else stays
-# fast-mode only (or needs user material) until its engine is ported.
-FILM_STYLES = {
-    'lemo:crayon-world': {
-        'label': 'Crayon World 3D',
-        'slug': 'crayon-world',
-        'vendor': SKILL / 'engine' / 'lemo' / 'crayon-world' / 'vendor',
-        'credit': 'Crayon World 3D by 2nd1st, in Lemo-Opuscar by Lemomo (LemoLab)',
-        'formats': ('long-form',),  # vendored engine is fixed 1920x1080
-        'fps': 24,
-    },
-}
+# Film-engine registry: templates/film-engines.json audits all 96 kept
+# styles (the three upstream image-generator styles were removed from
+# VES). A style is film-enabled only when its manifest status is
+# "verified": engine ported (MIT, credit kept) AND style frames
+# inspected against the official gallery. Ported-but-unverified and
+# material-needing styles stay honest in the dashboard, never enabled
+# on hope.
+MANIFEST = SKILL / 'templates' / 'film-engines.json'
+SHARED = SKILL / 'engine' / 'shared-film'
+
+
+def _manifest():
+    try:
+        return {row['slug']: row for row in
+                json.loads(MANIFEST.read_text(encoding='utf-8'))['styles']}
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def film_entry(slug):
+    return _manifest().get(slug)
+
+
+def _verified_styles():
+    styles = {}
+    for slug, row in _manifest().items():
+        if row.get('status') != 'verified':
+            continue
+        styles[f'lemo:{slug}'] = {
+            'label': row['label'], 'slug': slug,
+            'vendor': SKILL / 'engine' / 'lemo' / slug / 'vendor',
+            'credit': row.get('credit') or 'Lemo-Opuscar by Lemomo (LemoLab)',
+            'material': row.get('material'),
+            'formats': ('long-form',),  # vendored engines are 1920x1080
+            'fps': 24,
+        }
+    if 'lemo:crayon-world' not in styles:  # manifest missing: keep pilot
+        styles['lemo:crayon-world'] = {
+            'label': 'Crayon World 3D', 'slug': 'crayon-world',
+            'vendor': SKILL / 'engine' / 'lemo' / 'crayon-world' / 'vendor',
+            'credit': 'Crayon World 3D by 2nd1st, in Lemo-Opuscar by Lemomo (LemoLab)',
+            'material': None, 'formats': ('long-form',), 'fps': 24}
+    return styles
+
+
+FILM_STYLES = _verified_styles()
+
+
+def film_note(style):
+    slug = style.split(':', 1)[-1]
+    row = film_entry(slug)
+    if style in FILM_STYLES:
+        note = 'Film mode verified (bespoke scene code, long-form)'
+        if row and row.get('material'):
+            note += f"; needs user material: {row['material']}"
+        return note
+    if row is None:
+        return 'Fast mode only; style not in the film-engine registry'
+    if row.get('status') == 'ported':
+        return ('Film engine ported but not verified against the official '
+                'gallery; fast mode only')
+    if row.get('material'):
+        return f"Fast mode only; film engine pending and needs user material: {row['material']}"
+    return 'Fast mode only; no ported film engine yet'
+
+
 PHASES = ('treatment', 'style-frames', 'scenes', 'correction', 'render')
 COSTS = {
     'fast': 'Fast mode: agent authors script/storyboard, render in minutes.',
@@ -72,11 +126,11 @@ def check_job(mode, style, fmt):
         return mode
     entry = film_style(style)
     if entry is None:
-        verified = ', '.join(sorted(FILM_STYLES))
         raise FilmModeError(
-            f'Film mode is only verified for {verified} today; {style} has '
-            'no ported film engine yet. Use fast mode for this style, or '
-            'choose Crayon World 3D for film mode.')
+            f'Film mode is verified for {len(FILM_STYLES)} styles today; '
+            f'{style}: '
+            f"{film_note(style)}. Use fast mode for this style, or choose "
+            'a verified film style.')
     if fmt not in entry['formats']:
         raise FilmModeError(
             f"{entry['label']} film mode renders 1920x1080 only today; "
@@ -470,6 +524,33 @@ def produce_film(project, job, script, update):
          'renderSeconds': round(render_seconds, 3), 'durationSec': duration, 'targetVideoBitrate': target_bitrate, 'audioBitrate': _turbo.audio_bitrate(), 'finalSizeBytes': final.stat().st_size if final.is_file() else None,
          'ratio': round(render_seconds / max(duration, .001), 3)}, indent=2),
         encoding='utf-8')
+    # Sound design: bed + SFX under the narration, -14 LUFS, in place.
+    # The encode above always starts from silent picture + narration
+    # master, so re-running never stacks a second mix.
+    bed = job.get('music_bed') or 'auto'
+    music_volume = job['music_volume'] if job.get('music_volume') is not None else 1
+    sfx_volume = job['sfx_volume'] if job.get('sfx_volume') is not None else 1
+    if bed != 'off' or sfx_volume > 0:
+        update('Film mode: mixing music bed and SFX (-14 LUFS)')
+        units = script.get('sections') or script.get('scenes') or []
+        total_words = sum(len(str(u.get('narration') or '').split()) for u in units) or 1
+        scenes, cursor = [], 0.0
+        for unit in units:
+            span = duration * len(str(unit.get('narration') or '').split()) / total_words
+            scenes.append({'start': cursor, 'end': cursor + span,
+                           'narration': unit.get('narration') or ''})
+            cursor += span
+        try:
+            import sound_design
+            sound_report = sound_design.apply_sound_design(
+                project, final, style=style, topic=job.get('topic', ''),
+                fmt=fmt, mode='film', bed_override=sound_design.validate_bed(bed),
+                music_volume=music_volume, sfx_volume=sfx_volume,
+                scenes=scenes or None, narration=narration)
+        except Exception as exc:
+            sound_report = {'applied': False, 'reason': str(exc)}
+        print('Film sound design: ' + json.dumps(sound_report, ensure_ascii=False),
+              flush=True)
     ensure_publish(project, job['topic'], fmt, script)
     final = final_video_path(project, fmt)
     update('Film mode: checking export (QA)')

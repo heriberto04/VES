@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 
 MEDIA_STYLES = {'lemo:caption-news'}
-ART_STYLES = {'lemo:text-flash-cuts', 'lemo:manga-panels', 'lemo:comic-history'}
+ART_STYLES = frozenset()  # image-generator styles removed from VES by owner decision
 MEDIA_TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webm': 'video/webm'}
 ASSET_ID = re.compile(r'[a-zA-Z0-9_-]{1,64}')
 MAX_BYTES = 32 * 1024 * 1024
@@ -98,38 +98,11 @@ def scene_media(project, scenes):
 
 
 def artwork_ids(model):
-    if model['style']=='lemo:manga-panels':
-        return model['panels']
-    if model['style']=='lemo:comic-history':
-        return [model['map'],*model['puppets']]
-    return [model['character']]
+    return []
 
 
 def scene_artwork(project, scenes):
-    models = [scene['lemo'] for scene in scenes if scene.get('lemo',{}).get('style') in ART_STYLES]
-    if not models:
-        return {}
-    assets = load_media(project,{key for model in models for key in artwork_ids(model)},artwork=True)
-    from PIL import Image
-    for key, asset in assets.items():
-        try:
-            with Image.open(asset['path']) as image:
-                if image.width*image.height > 16_000_000:
-                    raise ValueError(f'{key} exceeds the 16-megapixel artwork limit')
-                image.verify()
-        except (OSError,Image.DecompressionBombError) as exc:
-            raise ValueError(f'{key} is not a decodable still image') from exc
-    for model in models:
-        if model['style']=='lemo:comic-history':
-            if assets[model['map']].get('chromaKey'):
-                raise ValueError('Comic History needs an opaque map; set chromaKey only on puppet artwork')
-            for key in model['puppets']:
-                asset = assets[key]
-                if not asset.get('chromaKey'):
-                    with Image.open(asset['path']) as image:
-                        if image.convert('RGBA').getchannel('A').getextrema()[0]==255:
-                            raise ValueError(f'{key} needs transparent or green-screen puppet artwork')
-    return assets
+    return {}
 
 
 def source_fingerprints(evidence, artwork):

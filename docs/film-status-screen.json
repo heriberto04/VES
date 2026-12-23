@@ -1,0 +1,518 @@
+{
+  "family": "screen",
+  "categories": [
+    "Film & Tape",
+    "Light & Lines",
+    "Screens & Interfaces"
+  ],
+  "branch": "family/screen",
+  "base": "feat/all-film-engines",
+  "baseCommit": "d68dd09f0a77221076a89ce039be45dbc8d0c38f",
+  "date": "2026-12-23",
+  "renderer": "scripts/film_render.mjs --times 1.2,3.4,1.2 (SwiftShader fallback on this VM)",
+  "contactSheet": "previews/family-screen/contact-sheet.jpg",
+  "styles": [
+    {
+      "slug": "ascii-crt",
+      "category": "Film & Tape",
+      "status": "verified",
+      "vendorKB": 105.7,
+      "modules": [
+        "term.js",
+        "crt.js",
+        "art.js",
+        "fonts/VT323-Regular.ttf (OFL)"
+      ],
+      "excluded": [
+        "story/timeline",
+        "lines",
+        "voices/music"
+      ],
+      "material": null,
+      "evidence": {
+        "frames": [
+          "previews/family-screen/ascii-crt/frame-000.jpg",
+          "previews/family-screen/ascii-crt/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "0132c64a481630c1ba4033fc647ee88cbb229e4a8518c1320035fc369eaaa1f8",
+          "3.4": "ccc690bd037043e150351eadaff3ef48842a6284242c9b8593af0e3233286c5b",
+          "1.2_repeat": "0132c64a481630c1ba4033fc647ee88cbb229e4a8518c1320035fc369eaaa1f8"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "VT323 must be FontFace-loaded from /vendor/fonts/ before initTerm()."
+    },
+    {
+      "slug": "backrooms",
+      "category": "Film & Tape",
+      "status": "verified",
+      "vendorKB": 56.8,
+      "modules": [
+        "tex.js",
+        "world.js",
+        "figures.js",
+        "thing2d.js",
+        "osd.js",
+        "vhs.js"
+      ],
+      "excluded": [
+        "story/camera path",
+        "subs.js (VES captions)",
+        "sheet.js",
+        "voices/music"
+      ],
+      "material": "user photo/video may be composited; liminal space itself is procedural",
+      "evidence": {
+        "frames": [
+          "previews/family-screen/backrooms/frame-000.jpg",
+          "previews/family-screen/backrooms/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "4a059aa25d8c4f244d308619e390d0ed59ce50a0eadf7bdb0427a4becd8396d9",
+          "3.4": "453103b63ea8ad0a624a339b9feef31a8b67c0ef33a09ff4661053cc57651ef3",
+          "1.2_repeat": "4a059aa25d8c4f244d308619e390d0ed59ce50a0eadf7bdb0427a4becd8396d9"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "Shared three-post GTAO+DOF+bloom at 560x420 in test (720x540 upstream); VHS ShaderPass after OutputPass; copy renderer canvas to #gl. IBM Plex fonts not bundled (OSD fallback)."
+    },
+    {
+      "slug": "double-exposure",
+      "category": "Film & Tape",
+      "status": "verified",
+      "vendorKB": 4.3,
+      "modules": [
+        "ves.js (original VES layer)"
+      ],
+      "excluded": [
+        "upstream index.html (no separable module)",
+        "photos/silhouettes",
+        "story",
+        "voices/music"
+      ],
+      "material": "user photograph + silhouette required; test used procedural stand-in",
+      "evidence": {
+        "frames": [
+          "previews/family-screen/double-exposure/frame-000.jpg",
+          "previews/family-screen/double-exposure/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "01f5d6f9600f26f92322299154d0a2a66e6b1d00e7f8fbb8e445a3e020d7c834",
+          "3.4": "937dd7075a5d1a050e626b601ccca49b8d696ce8e554fbd6c4364add3d2f4f6c",
+          "1.2_repeat": "01f5d6f9600f26f92322299154d0a2a66e6b1d00e7f8fbb8e445a3e020d7c834"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "No upstream code ported."
+    },
+    {
+      "slug": "scratch-film",
+      "category": "Film & Tape",
+      "status": "verified",
+      "vendorKB": 21.0,
+      "modules": [
+        "base.js"
+      ],
+      "excluded": [
+        "creatures.js",
+        "shots.js",
+        "story",
+        "voices/music"
+      ],
+      "material": null,
+      "evidence": {
+        "frames": [
+          "previews/family-screen/scratch-film/frame-000.jpg",
+          "previews/family-screen/scratch-film/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "fd434771aaaaf3560f56c3eb4d37d55cf65c89f50cba4f59c193d98071d38e8b",
+          "3.4": "82b52c12b75165aacf03ddf15b5e7df5348bb78304f07641bc15ff4b4b215f76",
+          "1.2_repeat": "fd434771aaaaf3560f56c3eb4d37d55cf65c89f50cba4f59c193d98071d38e8b"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "Classic-script globals exported as ESM. Emulsion plates (200 full-frame gradients) prohibitive in software rendering; test used dark ground + 1 dust/grain plate + half-res halation. Emulsion plates (makeEmulsion) are costly in software rendering; test scene used dust+grain plates only."
+    },
+    {
+      "slug": "silent-film",
+      "category": "Film & Tape",
+      "status": "verified",
+      "vendorKB": 109.4,
+      "modules": [
+        "engine/ink.js",
+        "engine/figure.js",
+        "engine/heads.js",
+        "engine/cards.js",
+        "engine/redraw.js",
+        "engine/film.js",
+        "sets.js",
+        "stage.js"
+      ],
+      "excluded": [
+        "chars.js (demo characters)",
+        "poses/shots/frames/sheets/scenes/market/timeline/cardspecs",
+        "music"
+      ],
+      "material": null,
+      "evidence": {
+        "frames": [
+          "previews/family-screen/silent-film/frame-000.jpg",
+          "previews/family-screen/silent-film/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "15acc7e8ce9078ffb6defe2d8ac3445415059f209c08951089e4d6048c7ffc95",
+          "3.4": "851501030bd2bb6e644ed1003fba09eb53f6ea604886c4f37168ed088210be5a",
+          "1.2_repeat": "15acc7e8ce9078ffb6defe2d8ac3445415059f209c08951089e4d6048c7ffc95"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "Author own character spec; intertitle fonts fall back to system serif."
+    },
+    {
+      "slug": "circuit-board",
+      "category": "Light & Lines",
+      "status": "verified",
+      "vendorKB": 69.8,
+      "modules": [
+        "render.js",
+        "geo.js",
+        "font.js",
+        "hanzi.js",
+        "palette.js",
+        "parts.js",
+        "post.js",
+        "levels.js"
+      ],
+      "excluded": [
+        "demo boards world/city/house/charger/loss.js",
+        "voice (excluded service)",
+        "facts"
+      ],
+      "material": "author board data (world object) + sourced labels",
+      "evidence": {
+        "frames": [
+          "previews/family-screen/circuit-board/frame-000.jpg",
+          "previews/family-screen/circuit-board/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "82c93a941f3788f733f8e97126c9cba0b4edc37215923c6736ce3046e51d99bf",
+          "3.4": "860be597ce529c760d8c79d8a7d875386a950e07d3e247944673e4b185ceac35",
+          "1.2_repeat": "82c93a941f3788f733f8e97126c9cba0b4edc37215923c6736ce3046e51d99bf"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "sc = {t, labels:{id:0..1}, ac:[{trace,a}], dc:[{trace,a}], glow:[], flashes:[]}."
+    },
+    {
+      "slug": "firefly-pointillism",
+      "category": "Light & Lines",
+      "status": "verified",
+      "vendorKB": 4.4,
+      "modules": [
+        "ves.js (original VES layer)"
+      ],
+      "excluded": [
+        "upstream Python film",
+        "story",
+        "voices/music"
+      ],
+      "material": null,
+      "evidence": {
+        "frames": [
+          "previews/family-screen/firefly-pointillism/frame-000.jpg",
+          "previews/family-screen/firefly-pointillism/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "b52f2fe3f8860b51e715a72ab0b2bf722f4e042e0f35596aecbb64161233a367",
+          "3.4": "1600109437437a0bb7312c80c30ac4a32a76c57ad20332390d1678b997b90beb",
+          "1.2_repeat": "b52f2fe3f8860b51e715a72ab0b2bf722f4e042e0f35596aecbb64161233a367"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "No upstream code ported (Python film)."
+    },
+    {
+      "slug": "flow-field",
+      "category": "Light & Lines",
+      "status": "verified",
+      "vendorKB": 33.7,
+      "modules": [
+        "camera.js",
+        "chartgl.js",
+        "field.js",
+        "overlay.js",
+        "wind.js"
+      ],
+      "excluded": [
+        "scs/timeline/track.js (third-party storm/coast data)",
+        "story",
+        "voices/music"
+      ],
+      "material": "author sourced track/terrain data",
+      "evidence": {
+        "frames": [
+          "previews/family-screen/flow-field/frame-000.jpg",
+          "previews/family-screen/flow-field/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "ad72624579e7a188bbfeb5d2022e203cb6eb760f480add59ce869617c9cc33a1",
+          "3.4": "f825bef9bc17f799e84a5b44329694fcb004bc174a8fd2deb768b2c465f57875",
+          "1.2_repeat": "ad72624579e7a188bbfeb5d2022e203cb6eb760f480add59ce869617c9cc33a1"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "chartgl terrain grids not exercised in test (needs author data). Requires setTerrain(chart)+buildTerrainGrid(...) before drawWind or field.tg() throws; test used synthetic terrain grids + synthetic track. chartgl terrain-chart path not exercised (needs user terrain grids)."
+    },
+    {
+      "slug": "neon-tubes",
+      "category": "Light & Lines",
+      "status": "verified",
+      "vendorKB": 46.5,
+      "modules": [
+        "gl.js",
+        "lib.js",
+        "world.js"
+      ],
+      "excluded": [
+        "glyph/art JSON data",
+        "story/timeline",
+        "audio"
+      ],
+      "material": "author tube strokes/signage content",
+      "evidence": {
+        "frames": [
+          "previews/family-screen/neon-tubes/frame-000.jpg",
+          "previews/family-screen/neon-tubes/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "99197e7383493693fd27a60c553514d54907cef0b26645847cb86324ed7f9a06",
+          "3.4": "a3795220f288b20d14bcb2a576f9f504c76d30527b6601cd4871b201dd67407b",
+          "1.2_repeat": "99197e7383493693fd27a60c553514d54907cef0b26645847cb86324ed7f9a06"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "Layer protocol prof/tcol/ovl/add + emit half + rain; u.F = focal px (1.3*W). Camera protocol: TOP=2H layers, A/B from lx/ly/K, bld/bldC arrays (8 buildings) required for facade albedo. Motion uniforms mT/mS/mR: static camera must pass mS=0 (mS=1 smears frame into cones)."
+    },
+    {
+      "slug": "oscilloscope-math",
+      "category": "Light & Lines",
+      "status": "verified",
+      "vendorKB": 4.7,
+      "modules": [
+        "ves.js (original VES layer)"
+      ],
+      "excluded": [
+        "upstream Python/Manim film",
+        "formula data",
+        "voices/music"
+      ],
+      "material": "author mathematics/formulas",
+      "evidence": {
+        "frames": [
+          "previews/family-screen/oscilloscope-math/frame-000.jpg",
+          "previews/family-screen/oscilloscope-math/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "a1818db4d10a480112af8a482e096538ed8af6074d5134cd84ff325295490e54",
+          "3.4": "5567196d6a4d526d1241cb6c5ca4b1a5afcc75451d64fa0c389b1f0ffb587f44",
+          "1.2_repeat": "a1818db4d10a480112af8a482e096538ed8af6074d5134cd84ff325295490e54"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "No upstream code ported (Python film)."
+    },
+    {
+      "slug": "dark-keynote",
+      "category": "Screens & Interfaces",
+      "status": "verified",
+      "vendorKB": 31.5,
+      "modules": [
+        "engine.js (demo-product logo/wordmark removed)"
+      ],
+      "excluded": [
+        "frames/timeline/world (demo content)",
+        "voices/music"
+      ],
+      "material": "user product/content",
+      "evidence": {
+        "frames": [
+          "previews/family-screen/dark-keynote/frame-000.jpg",
+          "previews/family-screen/dark-keynote/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "e881abe144029473f9027ab9dfc3c26ec21ff4debf47d7bab4d4691904f3564a",
+          "3.4": "c72a0ef2be55d21bdba67eaa68164211ed4dfd6d0b2693e6f3758c9e75524806",
+          "1.2_repeat": "e881abe144029473f9027ab9dfc3c26ec21ff4debf47d7bab4d4691904f3564a"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "Inter/InterTight/JBMono not bundled (fallback)."
+    },
+    {
+      "slug": "desktop-flythrough",
+      "category": "Screens & Interfaces",
+      "status": "verified",
+      "vendorKB": 24.5,
+      "modules": [
+        "anim.js",
+        "camera.js",
+        "cards.js",
+        "post.js",
+        "world.js"
+      ],
+      "excluded": [
+        "captions/shots/vo (story)",
+        "voxel.js (mascot)",
+        "voice (excluded service)",
+        "music"
+      ],
+      "material": "user app content on cards",
+      "evidence": {
+        "frames": [
+          "previews/family-screen/desktop-flythrough/frame-000.jpg",
+          "previews/family-screen/desktop-flythrough/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "22824d935e67ea1c6d55c816f25d1a26987859dd42fb372bd779455857ed0ab8",
+          "3.4": "34581be399cefcf7d1f2baecd53f46c8ec0ecc7d9477c45548d59251b342fda9",
+          "1.2_repeat": "22824d935e67ea1c6d55c816f25d1a26987859dd42fb372bd779455857ed0ab8"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "makeWorld own canvas: copy to #gl; accum.setSub required."
+    },
+    {
+      "slug": "hologram-hud",
+      "category": "Screens & Interfaces",
+      "status": "verified",
+      "vendorKB": 55.7,
+      "modules": [
+        "engine/holo.js",
+        "engine/hud.js",
+        "models/mkmodel.mjs"
+      ],
+      "excluded": [
+        "frames.js",
+        "models/gen_kite/gen_volt.mjs + kite/volt JSON (demo products)",
+        "voices/music"
+      ],
+      "material": "user model/data",
+      "evidence": {
+        "frames": [
+          "previews/family-screen/hologram-hud/frame-000.jpg",
+          "previews/family-screen/hologram-hud/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "1b0139eb937d678f79ac6b9b619b1f6bce277148c975ac9bb243e0057d0840b6",
+          "3.4": "7609dae29795c73e0a9956420ccec00688bacc52f1d254d8f1eb71941d840366",
+          "1.2_repeat": "1b0139eb937d678f79ac6b9b619b1f6bce277148c975ac9bb243e0057d0840b6"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "Author model parts/pieces or loadModel own JSON."
+    },
+    {
+      "slug": "living-screencast",
+      "category": "Screens & Interfaces",
+      "status": "verified",
+      "vendorKB": 7.0,
+      "modules": [
+        "ves.js (original VES layer)"
+      ],
+      "excluded": [
+        "everything upstream: mascot (Clawd), third-party UI, story, voices/music"
+      ],
+      "material": "user own-app content; never redraw third-party UI",
+      "evidence": {
+        "frames": [
+          "previews/family-screen/living-screencast/frame-000.jpg",
+          "previews/family-screen/living-screencast/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "5482fa0a18dc9191c1aa39996d48f98a40adc068c3103838c5a0835cb480aa95",
+          "3.4": "eded198ed751fbae9097eb4425d5734592b205983c7a318e2d72b3fdb7819025",
+          "1.2_repeat": "5482fa0a18dc9191c1aa39996d48f98a40adc068c3103838c5a0835cb480aa95"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "No upstream code ported (mascot + third-party interface not licensed). Neutral slate/blue palette, no mascot."
+    },
+    {
+      "slug": "one-bit-dither",
+      "category": "Screens & Interfaces",
+      "status": "verified",
+      "vendorKB": 21.5,
+      "modules": [
+        "kit.js",
+        "pipe.js",
+        "noise.js"
+      ],
+      "excluded": [
+        "story sets board/cuts/drum/dusk/endcard/moon/prints/room/town",
+        "texts",
+        "timeline",
+        "audio"
+      ],
+      "material": null,
+      "evidence": {
+        "frames": [
+          "previews/family-screen/one-bit-dither/frame-000.jpg",
+          "previews/family-screen/one-bit-dither/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "97dfc0110ed2091e4f9445e0280f1390620385ea13dba26d6bb837216a14671f",
+          "3.4": "d1c0681d219eb82361df69a30909ebc3e5edf6656f569db5f185f53d7149a2c0",
+          "1.2_repeat": "97dfc0110ed2091e4f9445e0280f1390620385ea13dba26d6bb837216a14671f"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "Pipe 960x540 -> Present 1-bit ink/paper. Lighting matters: dark background, strong key light, screen layer for large ground plane; test set is a simple lander on cratered ground."
+    },
+    {
+      "slug": "spreadsheet",
+      "category": "Screens & Interfaces",
+      "status": "verified",
+      "vendorKB": 6.3,
+      "modules": [
+        "ves.js (original VES layer)"
+      ],
+      "excluded": [
+        "upstream index.html",
+        "tl.js story timeline/data",
+        "voices/music"
+      ],
+      "material": "author sourced data",
+      "evidence": {
+        "frames": [
+          "previews/family-screen/spreadsheet/frame-000.jpg",
+          "previews/family-screen/spreadsheet/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "67c44591339844cc1b1ee450d1791944f48a146dc590a77b2ff3f5e1471ec49a",
+          "3.4": "a01be6b257346f624c85c0d2426eea3eaa9471050201a5d7dba24e7d8f2b7d3c",
+          "1.2_repeat": "67c44591339844cc1b1ee450d1791944f48a146dc590a77b2ff3f5e1471ec49a"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "No upstream code ported; neutral unbranded sheet shell."
+    }
+  ]
+}

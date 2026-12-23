@@ -279,9 +279,17 @@ def main():
     parser.add_argument('--subtitle-mode',choices=['burned','selectable','none'],default=None)
     parser.add_argument('--caption-font',choices=caption_fonts.choices(),default='auto',
                         help='Bundled caption font for burned subtitles; auto matches the visual style')
+    parser.add_argument('--music-bed',default='auto',
+                        help='Music bed id, auto (match style/topic) or off (narration only)')
+    parser.add_argument('--music-volume',type=float,default=1.0,help='Music bed volume 0-1.5')
+    parser.add_argument('--sfx-volume',type=float,default=1.0,help='SFX volume 0-1.5')
+    parser.add_argument('--style',default='auto',help='Visual style for sound-design bed selection')
+    parser.add_argument('--topic',default='',help='Topic for sound-design bed selection')
     args=parser.parse_args()
     if args.burn_subtitles and args.subtitle_mode not in (None,'burned'):
         parser.error('--burn-subtitles conflicts with --subtitle-mode')
+    if not 0<=args.music_volume<=1.5 or not 0<=args.sfx_volume<=1.5:
+        parser.error('--music-volume and --sfx-volume must be 0-1.5')
     if args.align_model and args.alignment_json:
         parser.error('Choose --align-model or --alignment-json')
     if args.align_model and not (args.align_model/'model.bin').is_file():
@@ -414,6 +422,7 @@ def main():
         existing=final_video_path(project,args.format)
         final=existing if existing.is_file() else project/'output'/f'final-{args.format}.mp4'
     silent=project/'production'/f'video.{args.format}.{args.quality}.silent.mp4'
+    final_reused=final.exists()
     if not final.exists():
         if silent.exists():
             raise SystemExit('Existing intermediate video found; refusing to overwrite it')
@@ -440,6 +449,48 @@ def main():
             raise SystemExit(str(exc)+'; refusing to replace it')
     stages['renderOrReuse']=time.perf_counter()-stage_start
     stage_start=time.perf_counter()
+    sound_report=None
+    if args.quality=='production' and (args.music_bed!='off' or args.sfx_volume>0):
+        marker=project/'reports'/'sound-design.json'
+        if final_reused and marker.is_file():
+            # Reused export already carries the mix; re-applying would
+            # stack a second bed/SFX pass over the first.
+            sound_report={'applied':False,'skipped':'already mixed (reports/sound-design.json)'}
+            print('Sound design: skipped, final already mixed '
+                  '(reports/sound-design.json present)',flush=True)
+        else:
+            style=args.style if args.style!='auto' else ((selection or {}).get('primary') or 'auto')
+            import sound_design
+            try:
+                bed=sound_design.validate_bed(args.music_bed)
+            except ValueError as exc:
+                raise SystemExit(str(exc))
+            try:
+                sound_report=sound_design.apply_sound_design(
+                    project,final,style=style,topic=args.topic or script.get('title',''),
+                    fmt=args.format,mode='fast',bed_override=bed,
+                    music_volume=args.music_volume,sfx_volume=args.sfx_volume,
+                    narration=audio)
+            except Exception as exc:
+                sound_report={'applied':False,'reason':str(exc)}
+            print('Sound design: '+json.dumps(sound_report,ensure_ascii=False),flush=True)
+            if sound_report.get('applied'):
+                # The mix replaced the audio in place, so refresh the
+                # render report hash: reuse validation, QA layout checks
+                # and visual review all compare against finalSha256.
+                render_report=project/'reports'/f'render-{args.format}-{args.quality}.json'
+                try:
+                    if render_report.is_file():
+                        prior=load(render_report)
+                        prior['finalSha256']=file_sha256(final)
+                        prior['finalSizeBytes']=final.stat().st_size
+                        prior['soundDesign']={k:sound_report.get(k) for k in
+                            ('bed','label','reason','musicVolume','sfxVolume','loudness')}
+                        render_report.write_text(json.dumps(prior,indent=2),encoding='utf-8')
+                except (ValueError,OSError):
+                    pass
+    stages['soundDesign']=time.perf_counter()-stage_start
+    stage_start=time.perf_counter()
     report=project/'reports'/f"quality-report.{args.format}.{args.quality}.{datetime.datetime.now():%Y%m%d-%H%M%S-%f}.json"
     qa_args=[sys.executable,str(SCRIPTS/'quality_check.py'),'--project',str(project),
              '--format',args.format,'--quality',args.quality,'--report',str(report)]
@@ -459,6 +510,7 @@ def main():
         # ensure_publish renamed the export to its SEO slug: one MP4 total.
         final=final_video_path(project,args.format)
     print(json.dumps({'final':str(final),'qualityReport':str(report),'passed':result.returncode==0,
+                      'soundDesign':sound_report,
                       'publishTitle':publish['title'] if publish else None,
                       'publishFile':str(final) if publish else None}))
     return result.returncode

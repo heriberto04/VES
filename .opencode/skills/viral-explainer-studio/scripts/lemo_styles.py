@@ -14,7 +14,10 @@ RAW = f'https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/{REVISION}'
 INSTALL = ROOT/'engine'/'lemo'
 SHARED = INSTALL/'shared'
 CATALOG = ROOT/'templates'/'lemo-catalog.json'
-BLOCKED = {'text-flash-cuts', 'comic-history', 'manga-panels'}
+# Removed by owner decision: upstream styles that need a separate image
+# generator (manga-panels, text-flash-cuts, comic-history) are not in VES.
+REMOVED = {'text-flash-cuts', 'comic-history', 'manga-panels'}
+BLOCKED = REMOVED
 PRIORITY_STYLES = {
     'Edit & Documentary': ('caption-news','news-package'),
     'Painting & Illustration': ('urban-sketch','watercolor'),
@@ -23,7 +26,7 @@ PRIORITY_STYLES = {
     'Print & Printmaking': ('risograph','halftone-dossier'),
     'Graphic & Type': ('swiss-motion','bauhaus-shapes'),
     'Line Diagrams': ('blueprint','instruction-manual'),
-    'Cartoons': ('comic-history','manga-panels'),
+    'Cartoons': ('rubber-hose','midcentury-toon'),
     'Games': ('pixel-rpg','game-show'),
     'Film & Tape': ('ascii-crt','double-exposure'),
     'Screens & Interfaces': ('dark-keynote','spreadsheet'),
@@ -33,7 +36,7 @@ PRIORITY_STYLES = {
     'Data & Maps': ('dataviz','transit-map'),
 }
 # Already in progress as well as the two styles per category.
-STARTED_EXTRA = {'one-line','pictogram-motion','text-flash-cuts'}
+STARTED_EXTRA = {'one-line','pictogram-motion'}
 DASHBOARD_AUTHORING = {
     'lemo:urban-sketch': 'Authored pen-and-wash plates from OpenCode',
     'lemo:brick-toy': 'Authored tabletop brick models from OpenCode',
@@ -41,9 +44,6 @@ DASHBOARD_AUTHORING = {
     'lemo:dataviz': 'Authored line-series story and reveals from a supplied dataset',
     'lemo:blueprint': 'Authored drafting paths from OpenCode',
     'lemo:caption-news': 'Authored evidence edits from OpenCode; requires credited local assets',
-    'lemo:text-flash-cuts': 'Authored flash cuts from OpenCode; requires local character art',
-    'lemo:manga-panels': 'Authored panel cuts from OpenCode; requires local panel art',
-    'lemo:comic-history': 'Authored map and puppet edits from OpenCode; requires local historical artwork',
     'lemo:whiteboard': 'Authored dry-erase stroke direction from OpenCode',
     'lemo:chalkboard': 'Authored slate writing, diagrams and corrections from OpenCode',
     'lemo:one-line': 'Authored connected ink paths from OpenCode',
@@ -67,7 +67,6 @@ for _style in _CONTRACTS:
         _style, 'Authored scenes from OpenCode on the shared style kit')
 SCENE_AUTHORING_STYLES = {
     'lemo:brick-toy','lemo:blueprint','lemo:caption-news','lemo:watercolor','lemo:urban-sketch','lemo:dataviz',
-    'lemo:text-flash-cuts','lemo:manga-panels','lemo:comic-history',
     'lemo:whiteboard','lemo:chalkboard','lemo:one-line',
     'lemo:swiss-motion','lemo:bauhaus-shapes','lemo:pictogram-motion','lemo:ascii-crt','lemo:spreadsheet','lemo:ink-wash',
     'lemo:shadow-puppet',
@@ -75,7 +74,6 @@ SCENE_AUTHORING_STYLES = {
 } | set(_CONTRACTS)
 # Requirements come from the pinned STYLE.md specifications, not the gallery category.
 SCENE_REQUIREMENTS = {
-    'original or licensed local artwork': {'text-flash-cuts','manga-panels','comic-history'},
     'licensed footage or reference imagery': {
         'caption-news','newsreel','countdown','city-symphony','visual-investigation',
         'kino-montage','telestrator','vintage-collage','double-exposure','satellite-briefing',
@@ -132,8 +130,8 @@ def discover(index):
             if slug in styles or not category:
                 raise ValueError(f'Invalid or repeated upstream style {slug}')
             styles[slug] = {'label': name.removesuffix(' ✦'), 'chinese': chinese, 'category': category, 'demo': demo}
-    if len(styles) != 99:
-        raise ValueError(f'Expected 99 styles at pinned revision, found {len(styles)}')
+    if len(styles) != 96:
+        raise ValueError(f'Expected 96 styles (99 upstream minus 3 removed image-generator styles), found {len(styles)}')
     return styles
 
 
@@ -144,7 +142,7 @@ def records():
                    specification=f'{REPO}/blob/{REVISION}/styles/{slug}/STYLE.md',
                    preview=f'https://lemomo-ai.github.io/lemo-opuscar/styles/{slug}/', status='Available')
         if slug in BLOCKED:
-            row.update(status='Blocked', limitation='Upstream requires generated imagery; no compatible local image workflow is configured.')
+            row.update(status='Removed', limitation='Removed from VES: upstream requires a separate image generator.')
         manifest = INSTALL/slug/'adapter.json'
         if manifest.is_file():
             row.update(read_json(manifest))

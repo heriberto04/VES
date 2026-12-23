@@ -90,7 +90,7 @@ class FilmModeTest(unittest.TestCase):
             film_mode.check_job('film', 'lemo:crayon-world', 'long-form'),
             'film')
         with self.assertRaises(film_mode.FilmModeError):
-            film_mode.check_job('film', 'lemo:brick-toy', 'long-form')
+            film_mode.check_job('film', 'lemo:colored-pencil', 'long-form')
         with self.assertRaises(film_mode.FilmModeError):
             film_mode.check_job('film', 'lemo:crayon-world', 'short-form')
         with self.assertRaises(film_mode.FilmModeError):
@@ -182,8 +182,8 @@ class FilmModeTest(unittest.TestCase):
         listing = queue.listing()
         self.assertEqual(listing[0]['film']['phase']['name'], 'treatment')
         with self.assertRaises(ValueError):
-            queue.add({'topic': 'Bricks', 'format': 'long-form',
-                       'style': 'lemo:brick-toy', 'captions': 'burned',
+            queue.add({'topic': 'Pencils', 'format': 'long-form',
+                       'style': 'lemo:colored-pencil', 'captions': 'burned',
                        'mode': 'film'})
         fast_id = queue.add({'topic': 'Solar panels on cloudy days',
                              'format': 'short-form', 'style': 'auto',

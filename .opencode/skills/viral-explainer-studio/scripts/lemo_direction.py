@@ -196,8 +196,6 @@ def validate_model(style, model):
                 or any(type(n) not in (int,float) or not 0<=n<=1 for n in box)
                 or not (0<box[2]<=1-box[0] and 0<box[3]<=1-box[1])):
             raise ValueError('Caption News highlight must be an in-bounds normalized [x, y, width, height] box')
-    elif style in ('lemo:text-flash-cuts','lemo:manga-panels','lemo:comic-history'):
-        validate_artwork_model(style,model)
     elif style in ('lemo:whiteboard','lemo:chalkboard','lemo:one-line'):
         strokes=model.get('strokes')
         if (not isinstance(strokes,list) or not (len(strokes)==1 if style=='lemo:one-line' else 3<=len(strokes)<=100)
@@ -409,39 +407,6 @@ def validate_transit_lines(style, model, contract):
                     or ('label' in station and (not isinstance(station['label'], str)
                                                 or not 1 <= len(station['label'].strip()) <= 24))):
                 raise ValueError(f'{style} stations must sit on line points with short labels')
-
-
-def validate_artwork_model(style, model):
-    from lemo_media import ASSET_ID, artwork_ids
-    def text(key, limit):
-        value=model.get(key)
-        return isinstance(value,str) and 1<=len(value.strip())<=limit
-
-    if style=='lemo:text-flash-cuts':
-        hold=model.get('line')
-        if ('character' not in model or not text('line',72) or not text('flash',20)
-                or model['flash'].casefold() not in hold.casefold()
-                or type(model.get('flashFrames')) is not int or not 2<=model['flashFrames']<=9
-                or model.get('shot') not in ('corridor','stairs','fragment')):
-            raise ValueError('Text Flash Cuts requires character art, a held line, a repeated flash fragment, 2–9 frames and a supported shot')
-    elif style=='lemo:manga-panels':
-        panels=model.get('panels')
-        if (not isinstance(panels,list) or not 1<=len(panels)<=3 or not text('line',75)
-                or ('impact' in model and not text('impact',14))):
-            raise ValueError('Manga Panels requires 1–3 artwork IDs, a narration box and optional short impact lettering')
-    else:
-        puppets=model.get('puppets')
-        if ('map' not in model or not isinstance(puppets,list) or not 1<=len(puppets)<=2 or not text('date',24)
-                or not text('line',80) or model.get('tone') not in ('quiet','playful')):
-            raise ValueError('Comic History needs a map, 1–2 puppet poses, a date label, a caption and a tone')
-        patch=model.get('patch')
-        if patch is not None and (not isinstance(patch,list) or not 3<=len(patch)<=24
-                or any(not isinstance(p,list) or len(p)!=2 or
-                       any(type(v) not in (int,float) or not 0<=v<=1 for v in p) for p in patch)):
-            raise ValueError('Comic History paper patches require 3–24 normalized map coordinates')
-    if any(not isinstance(key,str) or not ASSET_ID.fullmatch(key) for key in artwork_ids(model)):
-        raise ValueError(f'{style} requires valid local artwork IDs')
-
 
 def validate_graphic_model(style, model):
     def text(field, limit):

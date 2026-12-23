@@ -4,7 +4,7 @@ to Chromium). Measures, at 1920x1080 on a synthetic but representative
 scene (gradients, pattern hatch, ~140 shapes, shadows, text, caption bar),
 the per-frame cost of every realistic local capture route:
 
-  Canvas2D (Fast mode, 98/99 adapters):
+  Canvas2D (Fast mode, 95/96 adapters):
     draw only / toDataURL in-page / toDataURL over CDP per frame (current
     production route) / toBlob in-page / JPEG binary POST to loopback
     (discard and -> ffmpeg mjpeg pipe) / getImageData in-page / raw RGBA

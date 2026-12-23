@@ -132,27 +132,6 @@ def style_authoring_spec(style, fmt, script=None, project=None):
             'and only when the precise region is known. Never invent footage, evidence or numbers.',
         ]
         example={'asset':'exact evidence ID','caption':'Short line naming the evidence','keyword':'evidence'}
-    elif style in ART_STYLES:
-        assets=_media_inventory(project,artwork=True)
-        context['artwork']={key:{field:asset[field] for field in ('description','source')}
-                            for key,asset in assets.items()}
-        direction=[
-            'Use only the supplied local artwork IDs. Match the subject and pose to the spoken beat. '
-            'If a necessary drawing is missing, stop and tell the user which drawing is missing.',
-        ]
-        if style=='lemo:text-flash-cuts':
-            direction+=['Write a held English line up to 72 characters. Repeat a short fragment of that exact line '
-                        'as a 2–9 frame flash. Choose corridor, stairs, or fragment framing as the beat warrants.']
-            example={'character':'character ID','shot':'corridor','line':'The choice is here','flash':'choice','flashFrames':4}
-        elif style=='lemo:manga-panels':
-            direction+=['Select 1–3 distinct panel art IDs in reading order, right to left. Give a narration box up to '
-                        '75 characters. Use optional impact lettering up to 14 characters only at motivated hits.']
-            example={'panels':['panel ID'],'line':'The first step','impact':'ドン'}
-        else:
-            direction+=['Select a period-accurate map and 1–2 keyed puppet poses. Give a year or era label and a short '
-                        'caption. Use quiet for grave beats. An optional patch is a closed polygon in normalized '
-                        'map coordinates, only for a verified change in territory and only if the precise region is known.']
-            example={'map':'map ID','puppets':['pose ID'],'date':'year or era','line':'A short caption','tone':'quiet'}
     elif style in ('lemo:whiteboard','lemo:chalkboard'):
         direction=[
             'Author recognizable diagrams in 3–100 single-line strokes, in the exact order they are drawn. '
@@ -384,6 +363,12 @@ def film_requirements(style):
     """Film-mode brief: guides by path, treatment, scene-code contract."""
     status = film_mode.library_status(style)
     entry = film_mode.film_style(style) or {}
+    vendor_dir = entry.get('vendor')
+    vendor_modules = ', '.join(sorted(
+        p.name for p in Path(vendor_dir).glob('*.js'))) if vendor_dir else 'none'
+    material_rule = ([f"This style needs user material: {entry['material']}. "
+                      'Ask the user for it; never invent footage, documents, '
+                      'data or imagery.'] if entry.get('material') else [])
     return {
         'style': style,
         'credit': entry.get('credit'),
@@ -397,15 +382,13 @@ def film_requirements(style):
             'order, optional async init(), and frame(t) (or render(t)) '
             'deterministic in t: no Date.now, no unseeded Math.random, no '
             'state carried between frames.',
-            'Import the vendored engine by absolute path: '
-            "import * as THREE from 'three'; "
-            "import { makeComp } from '/vendor/gl.js'; "
-            "import * as C from '/vendor/crayon.js'; "
-            "import { makeNPR, snap, shapes, silhouette, region, mesh, REG, REGM, RW, RH } "
-            "from '/vendor/npr.js'; "
-            "import { clamp, lerp, seg, eio, hash } from '/vendor/lib.js'; "
-            'The canvas is #gl at 1920x1080. A worked example of the form '
-            '(not content to copy) is engine/lemo/crayon-world/film-pilot/tides.js.',
+            'Import the vendored engine by absolute path from /vendor/ '
+            '(this style\'s ported MIT modules: ' + vendor_modules + ') and '
+            'shared pieces from /shared/ (lib.js helpers, three-post.js, '
+            'crt.js, fonts/); three.js is the bare specifier \'three\' and '
+            'addons are \'three/addons/...\'. Read the vendored module '
+            'exports before writing scenes; never copy the upstream demo '
+            'film\'s story. The canvas is #gl at 1920x1080.',
             'Each scene shows what the narration says in its beat window: '
             'staging, camera and action follow the spoken line. Reserve '
             'the bottom strip for burned captions; no label plates.',
@@ -415,7 +398,7 @@ def film_requirements(style):
             'plus a contact sheet in authoring/style-frames/. Look at '
             'them, correct the scenes, and re-validate before resuming.',
         ],
-        'rules': [
+        'rules': material_rule + [
             'Read DIRECTOR.md, TECHNIQUE.md and the style STYLE.md from '
             'the local library paths above before writing anything. '
             'Never copy those guides into VES or this project.',
@@ -464,6 +447,43 @@ def instruction_text(job, project):
     )
 
 
+def sound_requirements(job):
+    """Music bed/SFX settings for the brief: auto-selected bed + reason.
+
+    A manual dashboard choice (music_bed) always wins over the
+    style/topic auto-selection. Sound is mixed locally after the
+    render; the authoring agent does not supply audio.
+    """
+    override = job.get('music_bed') or job.get('musicBed') or 'auto'
+    music_volume = job['music_volume'] if job.get('music_volume') is not None else 1
+    sfx_volume = job['sfx_volume'] if job.get('sfx_volume') is not None else 1
+    selection = {}
+    try:
+        import sound_design
+        selection = sound_design.select_bed(
+            style=job.get('style') or 'auto', topic=job.get('topic') or '',
+            fmt=job.get('format') or 'long-form',
+            mode=job.get('mode') or 'fast', override=override)
+        if selection.get('bed') and not selection.get('label'):
+            selection['label'] = sound_design.BEDS[selection['bed']]['label']
+    except Exception as exc:
+        selection = {'bed': None, 'reason': f'bed selection unavailable: {exc}'}
+    return {
+        'musicBed': override,
+        'selectedBed': selection.get('bed'),
+        'label': selection.get('label'),
+        'reason': selection.get('reason'),
+        'tempoScale': selection.get('tempoScale'),
+        'musicVolume': music_volume,
+        'sfxVolume': sfx_volume,
+        'note': ('Synthesized locally and mixed under the narration at '
+                 '-14 LUFS after the render (bed ducked under speech, '
+                 'SFX cues derived from scene starts/numbers). You do '
+                 'not author audio; a manual music-bed choice in the '
+                 'dashboard overrides the auto selection.'),
+    }
+
+
 def write_brief(project, job, errors=None, warnings=None):
     """Write authoring/brief.json + AUTHORING.md into the project folder."""
     project = Path(project)
@@ -503,6 +523,7 @@ def write_brief(project, job, errors=None, warnings=None):
             'resume': cli_command('resume', job['id']),
         },
         'film': film_requirements(style) if job.get('mode') == 'film' else None,
+        'sound': sound_requirements({**job, 'style': style}),
         'errors': list(errors or []),
         'warnings': list(warnings or []),
         'notes': [
@@ -590,6 +611,19 @@ def render_brief_md(brief):
         lines += ['', 'Scene-code contract:', '']
         lines += [f'- {line}' for line in film['contract']]
         lines.append('')
+    sound = brief.get('sound') or {}
+    if sound:
+        bed_line = (f"Music bed: **{sound.get('selectedBed')}**"
+                    + (f" ({sound['label']})" if sound.get('label') else '')
+                    + f" — {sound.get('reason')}"
+                    if sound.get('selectedBed') else
+                    f"Music bed: off — {sound.get('reason')}")
+        lines += ['', '## Sound design (automatic, local)', '',
+                  f"- {bed_line}",
+                  f"- Dashboard choice: `{sound.get('musicBed')}`"
+                  + (' (manual override wins)' if sound.get('musicBed') not in (None, 'auto') else ' (auto-selected from style + topic)'),
+                  f"- Volumes: music {sound.get('musicVolume')} · SFX {sound.get('sfxVolume')}",
+                  f"- {sound.get('note')}", '']
     lines += [
         '',
         '## 3. Validate and resume',
@@ -631,7 +665,16 @@ def connect(projects):
         status TEXT NOT NULL, stage TEXT NOT NULL, created REAL NOT NULL,
         started REAL, finished REAL,
         caption_font TEXT NOT NULL DEFAULT 'auto',
-        mode TEXT NOT NULL DEFAULT 'fast')''')
+        mode TEXT NOT NULL DEFAULT 'fast',
+        music_bed TEXT DEFAULT 'auto',
+        music_volume REAL DEFAULT 1,
+        sfx_volume REAL DEFAULT 1)''')
+    columns = {row[1] for row in db.execute('PRAGMA table_info(jobs)')}
+    for column, ddl in (('music_bed', "ALTER TABLE jobs ADD COLUMN music_bed TEXT DEFAULT 'auto'"),
+                        ('music_volume', "ALTER TABLE jobs ADD COLUMN music_volume REAL DEFAULT 1"),
+                        ('sfx_volume', "ALTER TABLE jobs ADD COLUMN sfx_volume REAL DEFAULT 1")):
+        if columns and column not in columns:
+            db.execute(ddl)
     db.commit()
     return db
 
@@ -661,7 +704,8 @@ def pending_jobs(projects):
     return [dict(row) for row in rows]
 
 
-def create_job(projects, topic, fmt, style, captions, caption_font='auto', mode='fast'):
+def create_job(projects, topic, fmt, style, captions, caption_font='auto', mode='fast',
+               music_bed='auto', music_volume=1, sfx_volume=1):
     """Agent-first job creation: same row + brief the dashboard would make."""
     from dashboard_production import needs_authoring, production_style
     from visual_styles import resolve_style
@@ -674,6 +718,10 @@ def create_job(projects, topic, fmt, style, captions, caption_font='auto', mode=
     style = resolve_style(style)
     caption_font = caption_fonts.validate(caption_font)
     mode = film_mode.validate_mode(mode)
+    import sound_design
+    music_bed = sound_design.validate_bed(music_bed)
+    music_volume = sound_design.validate_volume(music_volume)
+    sfx_volume = sound_design.validate_volume(sfx_volume)
     film_mode.check_job(mode, production_style(topic, fmt, style), fmt)
     job_id = uuid4().hex
     slug = re.sub(r'[^a-z0-9]+', '-', topic.lower()).strip('-')[:48].strip('-') or 'video'
@@ -681,20 +729,26 @@ def create_job(projects, topic, fmt, style, captions, caption_font='auto', mode=
     resolved = production_style(topic, fmt, style)
     waiting = mode == 'film' or needs_authoring(topic, fmt, resolved, Path(projects) / project_name)
     job = {'id': job_id, 'topic': topic, 'format': fmt, 'style': style,
-           'captions': captions, 'project': project_name, 'caption_font': caption_font, 'mode': mode}
+           'captions': captions, 'project': project_name, 'caption_font': caption_font, 'mode': mode,
+           'music_bed': music_bed, 'music_volume': music_volume, 'sfx_volume': sfx_volume}
     with connect(projects) as db, db:
         columns = {row[1] for row in db.execute('PRAGMA table_info(jobs)')}
         if columns and 'mode' not in columns:
             db.execute("ALTER TABLE jobs ADD COLUMN mode TEXT NOT NULL DEFAULT 'fast'")
         if columns and 'caption_font' not in columns:
             db.execute("ALTER TABLE jobs ADD COLUMN caption_font TEXT NOT NULL DEFAULT 'auto'")
+        for column, ddl in (('music_bed', "ALTER TABLE jobs ADD COLUMN music_bed TEXT DEFAULT 'auto'"),
+                            ('music_volume', "ALTER TABLE jobs ADD COLUMN music_volume REAL DEFAULT 1"),
+                            ('sfx_volume', "ALTER TABLE jobs ADD COLUMN sfx_volume REAL DEFAULT 1")):
+            if columns and column not in columns:
+                db.execute(ddl)
         db.execute("""INSERT INTO jobs (id,topic,format,style,captions,project,status,stage,
-                      created,started,finished,caption_font,mode)
-                      VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,?,?)""",
+                      created,started,finished,caption_font,mode,music_bed,music_volume,sfx_volume)
+                      VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,?,?,?,?,?)""",
                    (job_id, topic, fmt, style, captions, project_name,
                     'waiting-agent' if waiting else 'queued',
                     WAITING_STAGE if waiting else 'Waiting in queue',
-                    time.time(), caption_font, mode))
+                    time.time(), caption_font, mode, music_bed, music_volume, sfx_volume))
     project = Path(projects) / project_name
     project.mkdir(parents=True, exist_ok=True)
     if waiting:
@@ -759,6 +813,9 @@ def main(argv=None):
     create.add_argument('--captions', default='burned', choices=['burned', 'none', 'selectable'])
     create.add_argument('--caption-font', default='auto')
     create.add_argument('--mode', default='fast', choices=['fast', 'film'])
+    create.add_argument('--music-bed', default='auto')
+    create.add_argument('--music-volume', type=float, default=1)
+    create.add_argument('--sfx-volume', type=float, default=1)
     for name, help_text in [('claim', 'Claim a waiting job and refresh its brief'),
                             ('brief', 'Regenerate and show the authoring brief path'),
                             ('validate', 'Validate authored script/storyboard'),
@@ -777,7 +834,8 @@ def main(argv=None):
         } for job in jobs], ensure_ascii=False, indent=2))
     elif args.command == 'create':
         job, waiting = create_job(projects, args.topic, args.format, args.style,
-                                  args.captions, args.caption_font, args.mode)
+                                  args.captions, args.caption_font, args.mode,
+                                  args.music_bed, args.music_volume, args.sfx_volume)
         project = projects / job['project']
         print(json.dumps({'id': job['id'], 'project': str(project),
                           'status': 'waiting-agent' if waiting else 'queued',
