@@ -1,9 +1,20 @@
 /* Hardcore info: white cutaway sheet, gray line-art elements with
-   section hatching, red accent system, dimension callouts. */
+   section hatching, red accent system, dimension callouts.
+   With styleScene.components[] (scene.lemo.components) the subject is
+   drawn as real schematic parts from shared/semantic-components.js —
+   exploded by `layer` or placed by x/y — with section hatching, an
+   A—A section line through the highlighted part and dimension lines.
+   Without components the legacy authored-elements path runs. */
 (() => {
   'use strict';
   const K = window.VESKit;
+  const S = window.VESSemantic;
   const P = { main: '#3c4148', accent: '#e8321e', soft: '#8a9099' };
+  const SEMANTIC = {
+    ink: '#3c4148', fill: '#eef0f2', soft: '#c7ccd2', accent: '#e8321e',
+    paper: '#ffffff', metal: '#d4d8dd', dark: '#6b7280',
+    label: '#17191d', leader: 'rgba(60,65,72,.55)', halo: 'rgba(251,251,250,.92)',
+  };
   const LINE = '#9aa0a8';
   VES.registerStyle('lemo:hardcore-info', { draw(ctx, w, h, scene, t) {
     const st = K.stage(w, h), m = scene.lemo || {};
@@ -28,6 +39,15 @@
     ctx.font = `600 ${st.u * .02}px 'Courier New', monospace`;
     ctx.fillText('SECTION A—A · SCALE 1:1 · SHEET 01', st.mx + st.u * .11, st.titleY + st.u * .036);
     ctx.restore();
+    const components = S && S.extract(scene);
+    if (components) {
+      S.drawComponents(ctx, components, {
+        st, t, variant: 'hardcore', palette: SEMANTIC,
+        dimensionLabel: m.dimensionLabel, widthLabel: m.widthLabel,
+      });
+      K.note(ctx, st, m.note, P.main, { font: "'Courier New', monospace", weight: 700 });
+      return;
+    }
     /* exploded plate stack behind elements: offset line-art slabs */
     const base = Math.min(st.width, st.height);
     const items = m.elements || [];

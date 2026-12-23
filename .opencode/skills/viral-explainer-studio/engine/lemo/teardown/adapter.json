@@ -4,17 +4,18 @@
   "module": "renderer.js",
   "context": "canvas2d",
   "dependencies": [
-    "shared/style-kit.js"
+    "shared/style-kit.js",
+    "shared/semantic-components.js"
   ],
   "palette": {
     "main": "#e8e6df",
     "accent": "#e4572e",
     "soft": "#8fb8c9"
   },
-  "limitation": "Dark stage, authored layers exploding along a dashed vertical axis on floating plates with leader lines and numbered part labels. Layers are flat silhouettes on plates, not modeled internal components; no parts beyond authored elements are invented.",
-  "validatedModuleSha256": "ebd51f569b8ba786c27310cd0d26d337c20afe115b381e9c4fad48b7b3aaf1d5",
+  "limitation": "Dark stage, authored layers exploding along a dashed vertical axis on floating plates with leader lines and numbered part labels. With styleScene.components[] each layer is a real schematic part from shared/semantic-components.js (mouse shell/buttons/wheel+encoder/switches/PCB/optical sensor/lens/battery/surface, keyboard, phone, computer/motherboard, engine, heart, eye, plant, bridge, plane, rocket, bulb, gears, pulleys, custom parts[]); unknown kinds draw a labelled specific cutaway form. Legacy elements[] layers remain flat silhouettes on plates.",
+  "validatedModuleSha256": "9885f0480546214ab2ffc1413b9bf15ab156a8f54e8682c764998d690d4a7d0c",
   "validation": {
-    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "media": "Headless Chromium frames of the semantic mouse assembly at 960x540 and 540x960 (t=0.35/0.85) plus a components contact sheet, visually inspected 2026-12-23; previews in previews/semantic-mouse/ (harness.html loads the real renderer). Legacy elements[] frames re-rendered unchanged.",
+    "authoring": "styleScene.components[] contract in shared/semantic-components.js header; dashboard scene-authoring contract + validator exercised on the example model."
   }
 }

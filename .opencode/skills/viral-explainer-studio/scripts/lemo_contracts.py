@@ -4,7 +4,20 @@ Each contract declares the palette tones an adapter understands, optional
 variants, typed extra fields, director guidance and a valid example model.
 The generic validator in lemo_direction.py enforces the shared element
 vocabulary; renderers restyle those elements in their own medium.
+
+This module also owns the semantic-components contract: when a beat's
+narration names a real part of an object (a mouse's scroll wheel, a
+motor's rotor, ...), the scene must carry that part as a labelled entry
+in ``styleScene.components[]`` instead of substituting a generic symbol
+(a gear, a bolt, a circle) for it. ``detect_key_components`` finds the
+named parts in English or Spanish narration and
+``validate_semantic_components`` enforces the contract; the authoring
+brief and the production validator both consume them from here so the
+contract the agent reads is the contract that is checked.
 """
+import math
+import re
+import unicodedata
 
 ELEMENT_KINDS = {
     'person', 'crowd', 'building', 'house', 'factory', 'tree', 'mountain',
@@ -17,6 +30,449 @@ ELEMENT_KINDS = {
     'triangle', 'question', 'flower', 'castle', 'planet', 'door', 'chair', 'truck',
 }
 
+# --- Semantic components: real, labelled parts of the narrated object -----
+#
+# styleScene.components[] entries have exactly these fields:
+#   id        stable slug naming the part ("scroll-wheel")
+#   label     viewer-facing part name, in the narration language, drawn
+#             next to the part ("Scroll wheel" / "Rueda de desplazamiento")
+#   kind      what to draw: a part kind slug ("scroll-wheel",
+#             "optical-sensor", "circuit-board", ...); a custom slug is
+#             allowed for a part with no known kind, never a generic
+#             symbol kind (circle, gear, bolt, ...)
+#   x, y      part centre in 0-100 stage coordinates (y down)
+#   scale     relative part size, 0.2-3.0 (1 = natural size in the layout)
+#   layer     stacking order, integer 0 (top/back) to 20 (bottom/front);
+#             parts sharing a layer sit side by side on one plate
+#   highlight true for the one part this beat is about, false otherwise
+COMPONENT_FIELDS = ('id', 'label', 'kind', 'x', 'y', 'scale', 'layer', 'highlight')
+
+# Model element kinds that read as a generic symbol rather than the real
+# subject. A central element of one of these kinds cannot stand in for a
+# named component.
+GENERIC_SYMBOL_KINDS = {
+    'circle', 'ring', 'square', 'triangle', 'star', 'heart', 'question',
+    'check', 'cross', 'arrow', 'bolt', 'bulb', 'target', 'gear',
+}
+# Component kinds that are symbols, not parts. Rejected unless the kind is
+# the detected part itself (a real gear may use kind "gear").
+GENERIC_COMPONENT_KINDS = GENERIC_SYMBOL_KINDS | {
+    'symbol', 'icon', 'generic', 'shape', 'mechanism', 'part', 'object',
+}
+
+# Styles whose scene is data, evidence or a readout rather than a drawn
+# object: naming a part there (a chart about batteries) does not demand a
+# drawn component. Components they do carry are still shape-checked.
+SEMANTIC_COMPONENT_EXEMPT_STYLES = {
+    'lemo:dataviz', 'lemo:caption-news', 'lemo:spreadsheet',
+    'lemo:oscilloscope-math', 'lemo:flow-field', 'lemo:ascii-crt',
+}
+
+# Known part kinds (guidance for the brief; custom slugs stay legal).
+COMPONENT_KINDS = (
+    'shell', 'left-button', 'right-button', 'button', 'scroll-wheel',
+    'wheel', 'optical-sensor', 'sensor', 'circuit-board', 'motherboard',
+    'battery', 'cable', 'wire', 'switch', 'encoder', 'receiver', 'lens',
+    'led', 'motor', 'gear', 'shaft', 'spring', 'piston', 'valve', 'pump',
+    'fan', 'blade', 'belt', 'pulley', 'bearing', 'chain', 'crank', 'lever',
+    'axle', 'tire', 'brake', 'propeller', 'rotor', 'stator', 'turbine',
+    'nozzle', 'cylinder', 'crankshaft', 'camshaft', 'spark-plug', 'injector',
+    'radiator', 'compressor', 'capacitor', 'resistor', 'transistor',
+    'diode', 'chip', 'processor', 'memory', 'antenna', 'speaker',
+    'microphone', 'screen', 'keyboard', 'hinge', 'screw', 'magnet', 'coil',
+    'transformer', 'inverter', 'solar-cell', 'solar-panel', 'connector',
+    'usb-port', 'knob', 'lid', 'filter', 'tank', 'pipe', 'hose', 'needle',
+    'mirror', 'prism', 'filament', 'electrode', 'membrane', 'wing',
+    'rudder', 'sail', 'anchor', 'mast', 'keel',
+)
+
+# A complete wireless mouse, exploded: every part the narration of a mouse
+# teardown can name, drawn and labelled. This is the brief's worked example;
+# positions are an exploded layout, not a scale drawing.
+MOUSE_COMPONENT_EXAMPLE = [
+    {'id': 'top-shell', 'label': 'Top shell', 'kind': 'shell',
+     'x': 50, 'y': 18, 'scale': 1.5, 'layer': 0, 'highlight': False},
+    {'id': 'left-button', 'label': 'Left button', 'kind': 'left-button',
+     'x': 37, 'y': 32, 'scale': 0.8, 'layer': 1, 'highlight': False},
+    {'id': 'right-button', 'label': 'Right button', 'kind': 'right-button',
+     'x': 63, 'y': 32, 'scale': 0.8, 'layer': 1, 'highlight': False},
+    {'id': 'scroll-wheel', 'label': 'Scroll wheel', 'kind': 'scroll-wheel',
+     'x': 50, 'y': 32, 'scale': 0.7, 'layer': 1, 'highlight': True},
+    {'id': 'click-switch', 'label': 'Click switch', 'kind': 'switch',
+     'x': 37, 'y': 47, 'scale': 0.6, 'layer': 2, 'highlight': False},
+    {'id': 'encoder', 'label': 'Encoder', 'kind': 'encoder',
+     'x': 63, 'y': 47, 'scale': 0.6, 'layer': 2, 'highlight': False},
+    {'id': 'circuit-board', 'label': 'Circuit board', 'kind': 'circuit-board',
+     'x': 50, 'y': 62, 'scale': 1.4, 'layer': 3, 'highlight': False},
+    {'id': 'optical-sensor', 'label': 'Optical sensor', 'kind': 'optical-sensor',
+     'x': 50, 'y': 66, 'scale': 0.6, 'layer': 3, 'highlight': False},
+    {'id': 'battery', 'label': 'Battery', 'kind': 'battery',
+     'x': 32, 'y': 82, 'scale': 0.9, 'layer': 4, 'highlight': False},
+    {'id': 'usb-receiver', 'label': 'USB receiver', 'kind': 'receiver',
+     'x': 68, 'y': 82, 'scale': 0.6, 'layer': 4, 'highlight': False},
+]
+
+_COMPONENT_RULES = [
+    'When the narration names a real part of an object or machine, that '
+    'part MUST appear in styleScene.components[] as a drawn, labelled '
+    'component. Every component named in the narration appears; a generic '
+    'symbol (gear, bolt, circle, star, arrow...) never substitutes for it.',
+    'Each component is exactly {id, label, kind, x, y, scale, layer, '
+    'highlight}: id is a stable slug, label is the part name in the '
+    'narration language (drawn beside the part), kind is the part kind to '
+    'draw, x/y are the part centre in 0-100 stage coordinates, scale is '
+    '0.2-3.0 (1 = natural size), layer is the draw order 0 (back) to 20 '
+    '(front), and highlight is true only for the part this beat is about.',
+    'Lay the parts out as the real object (exploded along one axis for a '
+    'teardown/cutaway), keep labels readable and clear of the title and '
+    'caption zones, and do not invent internal parts the narration does '
+    'not name. Scenes whose narration names no part omit components.',
+]
+
+
+def semantic_component_contract():
+    """The components contract as published in the authoring brief."""
+    return {
+        'where': 'styleScene.components[] (sibling of styleScene.model)',
+        'fields': {
+            'id': 'stable slug naming the part, e.g. "scroll-wheel"',
+            'label': 'viewer-facing part name in the narration language, '
+                     'drawn beside the part',
+            'kind': 'part kind to draw (slug); known kinds: '
+                    + ', '.join(COMPONENT_KINDS),
+            'x': 'part centre x, 0-100 stage coordinates',
+            'y': 'part centre y, 0-100 stage coordinates, y down',
+            'scale': 'relative part size 0.2-3.0; 1 = natural size',
+            'layer': 'stacking order, integer 0 (top/back) to 20 '
+                     '(bottom/front); parts sharing a layer sit side '
+                     'by side',
+            'highlight': 'true only for the part this beat is about',
+        },
+        'rules': list(_COMPONENT_RULES),
+        'exampleSubject': 'A complete wireless mouse, exploded (teardown)',
+        'exampleComponents': [dict(item) for item in MOUSE_COMPONENT_EXAMPLE],
+    }
+
+
+# Key-component lexicon: canonical id -> (kind, aliases). Aliases are
+# English and Spanish narration phrases, accent-insensitive; a trailing
+# plural (s/es) is matched automatically. Ambiguous bare words ("spring"
+# the season, "switch" the verb, "panel", "cell") are only listed in
+# qualified forms so ordinary narration does not false-block. Longest
+# alias wins and consumes its span, so "scroll wheel" does not also
+# demand a plain "wheel".
+_KEY_COMPONENTS = {
+    'scroll-wheel': ('scroll-wheel', (
+        'scroll wheel', 'mouse wheel', 'rueda de desplazamiento',
+        'rueda del raton', 'rueda del mouse', 'rueda scroll')),
+    'left-button': ('left-button', (
+        'left button', 'left click button', 'boton izquierdo',
+        'clic izquierdo', 'click izquierdo')),
+    'right-button': ('right-button', (
+        'right button', 'right click button', 'boton derecho',
+        'clic derecho', 'click derecho')),
+    'optical-sensor': ('optical-sensor', (
+        'optical sensor', 'sensor optico')),
+    'circuit-board': ('circuit-board', (
+        'circuit board', 'printed circuit board', 'pcb',
+        'placa de circuito', 'tarjeta de circuito', 'placa electronica')),
+    'motherboard': ('motherboard', (
+        'motherboard', 'mainboard', 'placa madre', 'placa base',
+        'tarjeta madre')),
+    'usb-receiver': ('receiver', (
+        'usb receiver', 'wireless receiver', 'receptor usb', 'dongle')),
+    'usb-port': ('usb-port', ('usb port', 'puerto usb')),
+    'solar-cell': ('solar-cell', (
+        'solar cell', 'photovoltaic cell', 'celda solar', 'celula solar',
+        'celula fotovoltaica')),
+    'solar-panel': ('solar-panel', ('solar panel', 'panel solar')),
+    'spark-plug': ('spark-plug', ('spark plug', 'bujia')),
+    'combustion-chamber': ('cylinder', (
+        'combustion chamber', 'camara de combustion')),
+    'shell': ('shell', (
+        'outer shell', 'top shell', 'mouse shell', 'housing', 'carcasa',
+        'cubierta superior')),
+    'battery': ('battery', ('battery', 'bateria', 'pila')),
+    'cable': ('cable', ('cable', 'usb cable', 'power cord', 'cordon')),
+    'wire': ('wire', ('wire', 'wiring', 'alambre', 'cableado')),
+    'switch': ('switch', (
+        'click switch', 'microswitch', 'micro switch', 'the switch',
+        'a switch', 'switches', 'interruptor')),
+    'encoder': ('encoder', ('encoder', 'rotary encoder', 'codificador')),
+    'lens': ('lens', ('lens', 'lente')),
+    'led': ('led', ('led', 'light emitting diode')),
+    'sensor': ('sensor', ('sensor',)),
+    'button': ('button', ('button', 'boton', 'push button', 'pulsador')),
+    'knob': ('knob', ('knob', 'perilla')),
+    'screen': ('screen', ('screen', 'display screen', 'pantalla')),
+    'keyboard': ('keyboard', ('keyboard', 'teclado')),
+    'speaker': ('speaker', ('speaker', 'loudspeaker', 'altavoz', 'bocina')),
+    'microphone': ('microphone', ('microphone', 'microfono')),
+    'antenna': ('antenna', ('antenna', 'antena')),
+    'chip': ('chip', ('chip', 'microchip')),
+    'processor': ('processor', ('processor', 'cpu', 'procesador')),
+    'memory': ('memory', ('ram', 'memory chip', 'memoria ram')),
+    'capacitor': ('capacitor', ('capacitor', 'condensador')),
+    'resistor': ('resistor', ('resistor', 'resistencia electrica')),
+    'transistor': ('transistor', ('transistor',)),
+    'diode': ('diode', ('diode', 'diodo')),
+    'inverter': ('inverter', ('inverter', 'inversor')),
+    'transformer': ('transformer', ('transformer', 'transformador')),
+    'coil': ('coil', ('coil', 'bobina')),
+    'magnet': ('magnet', ('magnet', 'iman')),
+    'connector': ('connector', ('connector', 'conector')),
+    'motor': ('motor', ('motor', 'electric motor')),
+    'gear': ('gear', (
+        'gear', 'gears', 'gearbox', 'engranaje', 'caja de engranajes',
+        'pinon')),
+    'shaft': ('shaft', ('shaft', 'drive shaft', 'eje de transmision')),
+    'spring': ('spring', (
+        'coil spring', 'metal spring', 'the spring', 'resorte', 'muelle')),
+    'piston': ('piston', ('piston',)),
+    'cylinder': ('cylinder', ('cylinder', 'cilindro')),
+    'crankshaft': ('crankshaft', ('crankshaft', 'ciguenal')),
+    'camshaft': ('camshaft', ('camshaft', 'arbol de levas')),
+    'valve': ('valve', ('valve', 'valvula')),
+    'pump': ('pump', ('pump', 'water pump', 'fuel pump', 'bomba')),
+    'fan': ('fan', ('fan blade', 'cooling fan', 'the fan', 'ventilador')),
+    'blade': ('blade', ('blade', 'turbine blade', 'aspa', 'cuchilla')),
+    'belt': ('belt', ('drive belt', 'conveyor belt', 'the belt', 'correa')),
+    'pulley': ('pulley', ('pulley', 'polea')),
+    'bearing': ('bearing', ('bearing', 'ball bearing', 'rodamiento',
+                            'cojinete')),
+    'chain': ('chain', ('drive chain', 'bicycle chain', 'the chain',
+                        'cadena')),
+    'crank': ('crank', ('crank', 'manivela')),
+    'lever': ('lever', ('lever', 'palanca')),
+    'axle': ('axle', ('axle', 'eje')),
+    'wheel': ('wheel', ('wheel', 'rueda')),
+    'tire': ('tire', ('tire', 'tyre', 'neumatico', 'llanta')),
+    'brake': ('brake', ('brake', 'freno')),
+    'propeller': ('propeller', ('propeller', 'helice')),
+    'rotor': ('rotor', ('rotor',)),
+    'stator': ('stator', ('stator', 'estator')),
+    'turbine': ('turbine', ('turbine', 'turbina')),
+    'compressor': ('compressor', ('compressor', 'compresor')),
+    'radiator': ('radiator', ('radiator', 'radiador')),
+    'injector': ('injector', ('injector', 'fuel injector', 'inyector')),
+    'nozzle': ('nozzle', ('nozzle', 'boquilla', 'tobera')),
+    'hinge': ('hinge', ('hinge', 'bisagra')),
+    'screw': ('screw', ('screw', 'tornillo')),
+    'lid': ('lid', ('lid', 'tapa')),
+    'filter': ('filter', ('filter', 'air filter', 'filtro')),
+    'tank': ('tank', ('tank', 'fuel tank', 'tanque', 'deposito')),
+    'pipe': ('pipe', ('pipe', 'tuberia')),
+    'hose': ('hose', ('hose', 'manguera')),
+    'needle': ('needle', ('needle', 'aguja')),
+    'mirror': ('mirror', ('mirror', 'espejo')),
+    'prism': ('prism', ('prism', 'prisma')),
+    'filament': ('filament', ('filament', 'filamento')),
+    'electrode': ('electrode', ('electrode', 'electrodo')),
+    'membrane': ('membrane', ('membrane', 'membrana')),
+    'wing': ('wing', ('wing', 'aircraft wing', 'ala del avion')),
+    'rudder': ('rudder', ('rudder', 'timon')),
+    'sail': ('sail', ('sail', 'vela')),
+    'anchor': ('anchor', ('anchor', 'ancla')),
+    'mast': ('mast', ('mast', 'mastil')),
+    'keel': ('keel', ('keel', 'quilla')),
+}
+
+
+def _normalize_text(text):
+    """Lowercase, accent-free text with punctuation as spaces."""
+    decomposed = unicodedata.normalize('NFKD', str(text or '').lower())
+    plain = ''.join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return ' ' + re.sub(r'[^a-z0-9]+', ' ', plain).strip() + ' '
+
+
+def _alias_pattern(alias):
+    words = _normalize_text(alias).strip().split()
+    last = words[-1]
+    if len(last) > 1 and last.endswith('y') and last[-2] not in 'aeiou':
+        words[-1] = re.escape(last[:-1]) + r'(?:y|ies)'
+        body = r'\s+'.join(
+            [re.escape(word) for word in words[:-1]] + [words[-1]])
+        return re.compile(r'(?<!\w)' + body + r'(?!\w)')
+    body = r'\s+'.join(re.escape(word) for word in words)
+    return re.compile(r'(?<!\w)' + body + r'(?:e?s)?(?!\w)')
+
+
+_ALIAS_INDEX = sorted(
+    ((_alias_pattern(alias), canonical, alias)
+     for canonical, (_kind, aliases) in _KEY_COMPONENTS.items()
+     for alias in aliases),
+    key=lambda item: -len(item[2]))
+
+
+def detect_key_components(narration):
+    """Key components named in a narration beat (English or Spanish).
+
+    Returns [{'id', 'kind', 'matched'}] in narration order, one entry per
+    canonical component. Longest aliases consume their span first, so a
+    "scroll wheel" / "rueda de desplazamiento" is not also a plain wheel.
+    """
+    text = _normalize_text(narration)
+    claimed = []
+    found = {}
+    for pattern, canonical, _alias in _ALIAS_INDEX:
+        for match in pattern.finditer(text):
+            span = match.span()
+            if any(span[0] < end and start < span[1]
+                   for start, end in claimed):
+                continue
+            claimed.append(span)
+            if canonical not in found:
+                found[canonical] = {
+                    'id': canonical,
+                    'kind': _KEY_COMPONENTS[canonical][0],
+                    'matched': match.group(0).strip(),
+                    '_at': span[0],
+                }
+    return [{key: item[key] for key in ('id', 'kind', 'matched')}
+            for item in sorted(found.values(), key=lambda item: item['_at'])]
+
+
+def _component_matches(component, detected):
+    """True when a component entry is the detected part, labelled as such."""
+    haystack = _normalize_text('{} {} {}'.format(
+        component.get('id', ''), component.get('label', ''),
+        component.get('kind', '')))
+    phrases = [detected['id'].replace('-', ' '),
+               detected['kind'].replace('-', ' ')]
+    phrases += list(_KEY_COMPONENTS[detected['id']][1])
+    return any(_alias_pattern(phrase).search(haystack) for phrase in phrases)
+
+
+def _central_element(model):
+    elements = model.get('elements') if isinstance(model, dict) else None
+    if not isinstance(elements, list):
+        return None
+    placed = [item for item in elements if isinstance(item, dict)
+              and isinstance(item.get('at'), list) and len(item['at']) == 2
+              and all(type(n) in (int, float) for n in item['at'])]
+    if not placed:
+        return None
+    return max(placed, key=lambda item: (
+        item.get('size', 26) if type(item.get('size', 26)) in (int, float)
+        else 26,
+        -abs(item['at'][0] - 50) - abs(item['at'][1] - 50)))
+
+
+def validate_semantic_components(components, narration='', model=None,
+                                 required=True):
+    """Validate styleScene.components[] against the beat's narration.
+
+    Returns (normalized_components_or_None, warnings). Raises ValueError
+    with the exact fix when: a component entry is malformed; the narration
+    names key components that have no drawn, labelled component (only when
+    ``required`` — prepared packages are exempt from the demand, never
+    from shape checks on components they do carry); a component uses a
+    generic symbol kind; or the scene's central model element is only a
+    generic symbol while named components go undrawn. A generic central
+    symbol next to valid components, and highlight misuse, are warnings.
+    """
+    warnings = []
+    detected = detect_key_components(narration) if required else []
+    if components is None:
+        if detected:
+            names = ', '.join(item['id'] for item in detected)
+            central = _central_element(model)
+            symbol = (f' The central element is only a generic '
+                      f'"{central.get("kind")}" symbol, which cannot stand '
+                      f'in for it.' if central is not None
+                      and central.get('kind') in GENERIC_SYMBOL_KINDS else '')
+            raise ValueError(
+                f'narration names key component(s) {names} but the scene '
+                f'has no styleScene.components[] drawing and labelling '
+                f'them.{symbol} Add one component per named part: '
+                f'{{id, label, kind, x, y, scale, layer, highlight}} '
+                f'(see the components contract and mouse example in '
+                f'authoring/AUTHORING.md).')
+        central = _central_element(model)
+        if (required and central is not None
+                and central.get('kind') in GENERIC_SYMBOL_KINDS
+                and type(central.get('size', 26)) in (int, float)
+                and central.get('size', 26) >= 34):
+            warnings.append(
+                f'central element is only a generic '
+                f'"{central.get("kind")}" symbol; draw the real subject or '
+                f'label its components in styleScene.components[]')
+        return None, warnings
+    if not isinstance(components, list) or not 1 <= len(components) <= 16:
+        raise ValueError(
+            'styleScene.components must be a list of 1-16 components')
+    slug = re.compile(r'[a-z][a-z0-9]*(?:-[a-z0-9]+)*\Z')
+    normalized, seen_ids = [], set()
+    for index, item in enumerate(components, 1):
+        where = f'styleScene.components[{index - 1}]'
+        if not isinstance(item, dict) or set(item) != set(COMPONENT_FIELDS):
+            raise ValueError(
+                f'{where} must have exactly the fields '
+                f'{", ".join(COMPONENT_FIELDS)}')
+        if not isinstance(item['id'], str) or not slug.fullmatch(item['id']):
+            raise ValueError(f'{where}.id must be a slug like "scroll-wheel"')
+        if item['id'] in seen_ids:
+            raise ValueError(f'{where}.id "{item["id"]}" is duplicated')
+        seen_ids.add(item['id'])
+        if (not isinstance(item['label'], str)
+                or not 1 <= len(item['label'].strip()) <= 32):
+            raise ValueError(
+                f'{where}.label must name the part in 1-32 characters; '
+                f'every component is drawn with its label')
+        if not isinstance(item['kind'], str) or not slug.fullmatch(item['kind']):
+            raise ValueError(f'{where}.kind must be a part-kind slug')
+        for axis in ('x', 'y'):
+            value = item[axis]
+            if (type(value) not in (int, float) or not math.isfinite(value)
+                    or not 0 <= value <= 100):
+                raise ValueError(
+                    f'{where}.{axis} must be a number in 0-100 stage '
+                    f'coordinates')
+        if (type(item['scale']) not in (int, float)
+                or not math.isfinite(item['scale'])
+                or not 0.2 <= item['scale'] <= 3.0):
+            raise ValueError(f'{where}.scale must be a number in 0.2-3.0')
+        if type(item['layer']) is not int or not 0 <= item['layer'] <= 20:
+            raise ValueError(f'{where}.layer must be an integer in 0-20')
+        if type(item['highlight']) is not bool:
+            raise ValueError(f'{where}.highlight must be true or false')
+        normalized.append({field: item[field] for field in COMPONENT_FIELDS})
+    for item in normalized:
+        if item['kind'] in GENERIC_COMPONENT_KINDS and not any(
+                item['kind'] == part['kind'] for part in detected):
+            raise ValueError(
+                f'component "{item["id"]}" uses generic symbol kind '
+                f'"{item["kind"]}"; draw the real part (kind names the '
+                f'part, e.g. "scroll-wheel", "optical-sensor")')
+    missing = [part for part in detected
+               if not any(_component_matches(item, part)
+                          for item in normalized)]
+    if missing:
+        names = ', '.join(
+            f'{part["id"]} (narration: "{part["matched"]}")'
+            for part in missing)
+        raise ValueError(
+            f'narration names key component(s) with no drawn, labelled '
+            f'entry in styleScene.components[]: {names}. Add one '
+            f'component per named part; a generic symbol element does '
+            f'not count.')
+    highlights = sum(item['highlight'] for item in normalized)
+    if required and highlights != 1:
+        warnings.append(
+            f'styleScene.components has {highlights} highlighted '
+            f'component(s); highlight exactly the part this beat is about')
+    central = _central_element(model)
+    if (required and central is not None
+            and central.get('kind') in GENERIC_SYMBOL_KINDS
+            and type(central.get('size', 26)) in (int, float)
+            and central.get('size', 26) >= 34):
+        warnings.append(
+            f'central model element is only a generic '
+            f'"{central.get("kind")}" symbol next to the labelled '
+            f'components; make the real object or its parts central')
+    return normalized, warnings
+
+
 _ELEMENT_GUIDE = (
     'Compose the beat from 1-8 authored elements. Each element has a kind '
     f'({", ".join(sorted(ELEMENT_KINDS))}), at [x, y] in 0-100 stage '
@@ -25,7 +481,12 @@ _ELEMENT_GUIDE = (
     'subject, place the hero element large and central, support it with '
     'smaller context elements, and keep labels to one or two words. '
     'Write a note of at most 70 characters that adds one fact, not a repeat '
-    'of the title.'
+    'of the title. Elements are context, never a substitute for a named '
+    'part: when the narration names a real component of an object, add it '
+    'to styleScene.components[] as a drawn, labelled part '
+    '({id, label, kind, x, y, scale, layer, highlight}; contract and '
+    'mouse example in the brief) — a generic gear/bolt/circle element '
+    'labelled with the part name fails validation.'
 )
 
 
@@ -500,23 +961,29 @@ STYLE_CONTRACTS.update({
     'lemo:teardown': _contract(
         ('main', 'accent', 'soft'),
         'Explode a teardown: the subject separates into floating layers '
-        'along one axis with part labels. Elements are the layers, ordered '
-        'top to bottom; never invent internal parts the script does not name.',
+        'along one axis. The layers are the real parts in '
+        'styleScene.components[], ordered top to bottom, each drawn and '
+        'labelled with its part name; model elements are only the plate '
+        'and context. Every part the narration names (for a mouse: shell, '
+        'buttons, scroll wheel, switches, encoder, circuit board, optical '
+        'sensor, battery, receiver — see the brief example) appears as a '
+        'component; never substitute a gear, bolt or screen symbol for a '
+        'named part, and never invent internal parts the script does not '
+        'name.',
         {'note': 'Taken apart, in order',
          'elements': [
-             {'kind': 'screen', 'at': [50, 28], 'size': 34, 'tone': 'main', 'label': 'Display'},
-             {'kind': 'gear', 'at': [50, 54], 'size': 32, 'tone': 'accent', 'label': 'Mechanism'},
-             {'kind': 'bolt', 'at': [50, 78], 'size': 26, 'tone': 'soft', 'label': 'Battery'}]}),
+             {'kind': 'document', 'at': [50, 50], 'size': 52, 'tone': 'main',
+              'label': 'Exploded view'}]}),
     'lemo:hardcore-info': _contract(
         ('main', 'accent', 'soft'),
         'Cut away a line-art machine: dense technical linework, section '
-        'hatching, dimension callouts. Elements are the cutaway subject '
-        'and its labelled systems.',
+        'hatching, dimension callouts. The cutaway systems the narration '
+        'names are real parts in styleScene.components[], each drawn and '
+        'labelled; model elements are the subject silhouette and context, '
+        'never a generic gear/arrow symbol standing in for a named system.',
         {'note': 'Every line earns its place',
          'elements': [
-             {'kind': 'plane', 'at': [44, 52], 'size': 48, 'tone': 'main', 'label': 'Airframe'},
-             {'kind': 'gear', 'at': [76, 66], 'size': 28, 'tone': 'accent', 'label': 'Gearbox'},
-             {'kind': 'arrow', 'at': [78, 32], 'size': 24, 'tone': 'soft', 'label': 'Thrust'}]}),
+             {'kind': 'plane', 'at': [44, 52], 'size': 48, 'tone': 'main', 'label': 'Airframe'}]}),
     'lemo:precise-mechanism': _contract(
         ('main', 'accent', 'soft', 'deep'),
         'Animate a color-coded mechanism: gears mesh and turn at true '

@@ -1,9 +1,18 @@
 /* Teardown: layers separate along one vertical axis over a dark stage,
-   each on a floating plate with a leader line to its part label. */
+   each on a floating plate with a leader line to its part label.
+   With styleScene.components[] (scene.lemo.components) each layer is a
+   real schematic part from shared/semantic-components.js, exploded by
+   `layer`; without components the legacy authored-elements path runs. */
 (() => {
   'use strict';
   const K = window.VESKit;
+  const S = window.VESSemantic;
   const P = { main: '#e8e6df', accent: '#e4572e', soft: '#8fb8c9' };
+  const SEMANTIC = {
+    ink: '#e8e6df', fill: '#4a5058', soft: '#8fb8c9', accent: '#e4572e',
+    paper: '#20232a', metal: '#8a929c', dark: '#2b2f36',
+    label: '#f2f0e9', leader: 'rgba(232,230,223,.55)', halo: 'rgba(12,13,16,.85)',
+  };
   VES.registerStyle('lemo:teardown', { draw(ctx, w, h, scene, t) {
     const st = K.stage(w, h), m = scene.lemo || {};
     const g = ctx.createRadialGradient(w * .42, st.y + st.height * .5, st.u * .05,
@@ -11,6 +20,14 @@
     g.addColorStop(0, '#2a2d33'); g.addColorStop(1, '#0c0d10');
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     K.title(ctx, st, scene.title, '#f2f0e9', { weight: 800 });
+    const components = S && S.extract(scene);
+    if (components) {
+      S.drawComponents(ctx, components,
+        { st, t, variant: 'teardown', palette: SEMANTIC });
+      K.note(ctx, st, m.note, '#b9bcc4');
+      K.vignette(ctx, w, h, .45);
+      return;
+    }
     const items = [...(m.elements || [])].sort((a, b) => a.at[1] - b.at[1]);
     const n = Math.max(items.length, 1);
     const axisX = st.x + st.width * (st.vertical ? .34 : .37);

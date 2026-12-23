@@ -68,6 +68,23 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
   authored scene contracts and validators. Fast mode supports both
   orientations (9:16 and 16:9) with caption-safe layouts; Film mode is
   verified in 16:9.
+- **🔩 Honest technical-parts intake** — ask how a mouse, motor or circuit
+  works inside and intake checks, before creating any project, whether the
+  chosen style/mode can actually show the parts. It recommends the component
+  styles first, ordered by format (16:9: Exploded Teardown, Line-Art Cutaway,
+  Blueprint, Data Storytelling; 9:16: Cutaway first), marks each option's
+  component capability, and states it in one line: Film 16:9 draws parts
+  bespoke for that movie, Fast only promises them with authored components
+  (Teardown/Cutaway/Blueprint; Data Storytelling is data and labels only).
+  A style that cannot show parts in Fast but could in Film is never
+  promised as if it could — intake says so plainly ("that style for this
+  topic only works in Film, not Fast") and asks, numbered with the
+  recommended option marked: 1) Film with the same style (16:9, more agent
+  time), 2) a Fast style that can show the parts (at least four), or
+  3) Fast schematic accepting the limitation. Illustrations are then
+  adapted to the narration
+  automatically; the agent asks only about a style/format change or real
+  material only you can supply.
 - **🔤 Caption fonts that match the style** — 10 bundled open-license fonts,
   auto-selected per style (pixel retro for Pixel RPG, handwritten marker for
   Chalkboard, elegant script for Watercolor…). Want a different one? Just
@@ -156,8 +173,12 @@ photos, footage or data it should use. **If you didn't name a style, it
 always asks, showing at least 4 recommended styles for your topic** —
 numbered, with a one-line description of how each looks and whether it
 is Film-verified or Fast-only — plus an Auto option if you'd rather it
-choose. For everything else, if you don't care, say so and it picks a
-sensible default. Then it shows a short summary
+choose. For a technical topic that needs its parts shown ("how a mouse
+works inside"), those recommendations lead with the component styles
+for your format, each marked with whether it can show parts, and the
+agent will not promise parts a Fast style cannot draw — it offers the
+alternative at intake, before any project exists. For everything else,
+if you don't care, say so and it picks a sensible default. Then it shows a short summary
 (topic, format, style, mode, captions, voice, sound) and starts authoring
 as soon as you approve it. You never copy instructions between tools and
 nothing waits silently: the agent reports authoring, narration, rendering

@@ -8,7 +8,16 @@ The AI agent in chat is the only creation surface. This module:
    four recommended styles for the topic/format/mode plus Auto as an
    extra option; everything else falls back to recommended defaults
    (captions burned, music auto, mode fast, quantity = number of
-   topics) and is reported in a summary.
+   topics) and is reported in a summary. Technical topics that need
+   their parts shown (a mouse inside, a motor, a circuit...) get an
+   honest semantic-capability check at intake, before any project is
+   created: component styles are recommended first, each option is
+   marked with whether it can actually show parts, and a chosen style
+   that cannot show them in Fast but could in Film earns one numbered
+   conflict question -- 1) Film with the same style (16:9, more agent
+   time), 2) a Fast style that can show the parts (at least four),
+   3) Fast schematic accepting the limitation -- instead of a promise
+   intake cannot keep.
 2. ``create_batch(projects, requests)`` -- create N jobs through
    ``agent_authoring.create_job`` (same SQLite queue + authoring briefs
    the dashboard used) and write a manifest under
@@ -50,6 +59,67 @@ import dashboard_production
 # gallery: film mode cannot render these today (see film_mode.py /
 # templates/film-engines.json). Fast mode can.
 PORTED_FILM_STYLES = ('halftone-dossier', 'vintage-collage', 'colored-pencil')
+
+# --- semantic component capability ------------------------------------------
+# Semantic capability levels for a topic that needs its parts shown:
+# - authored-components: Fast adapter with an authored component
+#   contract; draws separated, labeled parts (teardown/hardcore-info/
+#   blueprint).
+# - authored-diagram-components: Fast style whose authored diagram can
+#   draw the parts schematically with labels (whiteboard strokes,
+#   instruction-manual part diagrams) -- schematic, honestly marked.
+# - film-bespoke-components: any film-verified style in Film 16:9;
+#   bespoke scene code authors the parts for that one movie. The same
+#   style in Fast is only a generic illustration, so intake must say
+#   "that style for this topic only works in Film, not Fast" and ask:
+#   1) Film with the same style, 2) a Fast style that can show the
+#   parts, or 3) Fast schematic accepting the limitation.
+# - data-labels-only: dataviz in Fast; numbers/labels, not parts.
+# - generic-only: every other Fast style; never promise parts.
+# Film does not render vertical Shorts today.
+AUTHORED_COMPONENT_STYLES = ('teardown', 'hardcore-info', 'blueprint')
+DIAGRAM_COMPONENT_STYLES = ('whiteboard', 'instruction-manual')
+DATA_ONLY_STYLES = ('dataviz',)
+# Recommended order for a technical-parts topic, by format: an exploded
+# teardown needs width, so it leads in 16:9; a cutaway stacks vertically,
+# so it leads in a 9:16 Short. Dataviz is last in both: numbers/labels,
+# not physical parts.
+COMPONENT_STYLES_LONG = ('teardown', 'hardcore-info', 'blueprint', 'dataviz')
+COMPONENT_STYLES_SHORT = ('hardcore-info', 'teardown', 'blueprint', 'dataviz')
+# Fast alternatives offered when the chosen style cannot show the parts:
+# at least four, every one of them actually able to show parts in Fast
+# (authored components first, then an authored schematic diagram).
+FAST_COMPONENT_ALTERNATIVES_LONG = (
+    'teardown', 'hardcore-info', 'blueprint', 'instruction-manual')
+FAST_COMPONENT_ALTERNATIVES_SHORT = (
+    'hardcore-info', 'teardown', 'blueprint', 'whiteboard')
+_COMPONENT_PHRASES = (
+    'piezas', 'componentes', 'por dentro', 'despiece', 'corte transversal',
+    'parts inside', 'components', 'teardown', 'exploded view', 'cutaway',
+    'how it works inside', 'inside a', 'inside the',
+)
+_TECHNICAL_TERMS = {
+    'mouse', 'keyboard', 'teclado', 'sensor', 'switch', 'interruptor',
+    'circuito', 'circuit', 'pcb', 'placa', 'chip', 'procesador',
+    'processor', 'cpu', 'gpu', 'batería', 'bateria', 'battery', 'motor',
+    'engine', 'engranaje', 'gear', 'válvula', 'valvula', 'valve', 'bomba',
+    'pump', 'turbina', 'turbine', 'compresor', 'compressor', 'cámara',
+    'camara', 'camera', 'lente', 'lens', 'micrófono', 'microfono',
+    'microphone', 'altavoz', 'speaker', 'auricular', 'auriculares',
+    'headphone', 'headphones', 'smartphone', 'computadora', 'computer',
+    'laptop', 'impresora', 'printer', 'dron', 'drone', 'robot', 'scroll',
+    'encoder', 'actuador', 'actuator', 'solenoide', 'solenoid',
+    'transistor', 'condensador', 'capacitor', 'antena', 'antenna',
+    'teléfono', 'telefono', 'phone', 'consola', 'console', 'ventilador',
+    'fan', 'refrigerador', 'refrigerator', 'lavadora', 'washer',
+}
+# "ratón" alone is usually the animal; it is a computer mouse only with
+# technical context. English "mouse" as a video topic is the device
+# (the animal is normally "mice"), so it triggers on its own.
+_RATON_CONTEXT = {
+    'computadora', 'ordenador', 'pc', 'click', 'clic', 'sensor', 'scroll',
+    'funciona', 'inalámbrico', 'inalambrico', 'óptico', 'optico',
+}
 
 _FORMAT_ALIASES = {
     'short': 'short-form', 'short-form': 'short-form', 'shorts': 'short-form',
@@ -101,6 +171,43 @@ _TEXT = {
         'no_defaults': 'Sin defaults: todo fue especificado.',
         'summary': '{quantity} video(s) {format}, estilo {style}, '
                    'captions {captions}, música {music}, modo {mode}.',
+        'component_authored': 'piezas: componentes autorados',
+        'component_diagram': 'piezas: diagrama autorado esquemático '
+                             'con etiquetas',
+        'component_data': 'piezas: no, solo datos y etiquetas',
+        'component_generic': 'piezas: no, ilustración general',
+        'component_film': 'piezas: a medida en Film 16:9',
+        'capability_line': 'Piezas técnicas: en Film 16:9 las dibujo a '
+                           'medida para este video; en Fast solo las '
+                           'prometo con componentes autorados '
+                           '(Exploded Teardown, Line-Art Cutaway, '
+                           'Blueprint; Data Storytelling solo datos y '
+                           'etiquetas).',
+        'conflict_intro': 'Ese estilo para este tema solo sale bien en '
+                          'Film, no en Fast: con {style} en Fast no '
+                          'puedo mostrar las piezas por dentro '
+                          'correctamente. Antes de crear el proyecto, '
+                          'escoge:',
+        'conflict_intro_ported': 'Ese estilo para este tema solo sale '
+                                 'bien en Film, no en Fast, pero {style} '
+                                 'aún no está verificado en Film: en '
+                                 'Fast no puedo mostrar las piezas por '
+                                 'dentro correctamente. Antes de crear '
+                                 'el proyecto, escoge:',
+        'conflict_film_same': 'Cambiar a Film con el mismo estilo '
+                              '{style} (horizontal 16:9, más tiempo de '
+                              'agente)',
+        'conflict_film_component': 'Cambiar a Film horizontal 16:9 con '
+                                   '{style} (más tiempo de agente)',
+        'conflict_fast_styles': 'Cambiar a un estilo Fast que sí puede '
+                                'mostrar las piezas: {styles}',
+        'conflict_keep_schematic': 'Seguir en Fast con {style} '
+                                   'esquemático, aceptando la '
+                                   'limitación (sin promesa de piezas)',
+        'recommended_keep_style': ' — recomendado (mantiene tu estilo)',
+        'recommended_keep_short': ' — recomendado (mantiene el Short '
+                                  'vertical)',
+        'recommended_mark': ' — recomendado',
     },
     'en': {
         'topic': 'What topic is the video about? (you can give several '
@@ -132,6 +239,42 @@ _TEXT = {
         'no_defaults': 'No defaults: everything was specified.',
         'summary': '{quantity} video(s) {format}, style {style}, '
                    'captions {captions}, music {music}, mode {mode}.',
+        'component_authored': 'parts: authored components',
+        'component_diagram': 'parts: authored schematic diagram with '
+                             'labels',
+        'component_data': 'parts: no, data and labels only',
+        'component_generic': 'parts: no, generic illustration',
+        'component_film': 'parts: bespoke in Film 16:9',
+        'capability_line': 'Technical parts: in Film 16:9 I draw them '
+                           'bespoke for this video; in Fast I only '
+                           'promise them with authored components '
+                           '(Exploded Teardown, Line-Art Cutaway, '
+                           'Blueprint; Data Storytelling is data and '
+                           'labels only).',
+        'conflict_intro': 'That style for this topic only works well '
+                          'in Film, not in Fast: with {style} in Fast '
+                          'I cannot show the parts inside correctly. '
+                          'Before creating the project, pick:',
+        'conflict_intro_ported': 'That style for this topic only works '
+                                 'well in Film, not in Fast, but '
+                                 '{style} is not film-verified yet: in '
+                                 'Fast I cannot show the parts inside '
+                                 'correctly. Before creating the '
+                                 'project, pick:',
+        'conflict_film_same': 'Switch to Film with the same style '
+                              '{style} (horizontal 16:9, more agent '
+                              'time)',
+        'conflict_film_component': 'Switch to Film horizontal 16:9 '
+                                   'with {style} (more agent time)',
+        'conflict_fast_styles': 'Switch to a Fast style that can show '
+                                'the parts: {styles}',
+        'conflict_keep_schematic': 'Stay in Fast with {style} '
+                                   'schematic, accepting the '
+                                   'limitation (no parts promise)',
+        'recommended_keep_style': ' — recommended (keeps your style)',
+        'recommended_keep_short': ' — recommended (keeps the vertical '
+                                  'Short)',
+        'recommended_mark': ' — recommended',
     },
 }
 
@@ -162,6 +305,99 @@ def _topics_of(request):
 
 def _style_slug(style):
     return str(style or '').strip().lower().split(':', 1)[-1]
+
+
+def _component_styles_for(fmt):
+    """Component-style recommendation order for a format (see constants)."""
+    if fmt == 'short-form':
+        return list(COMPONENT_STYLES_SHORT)
+    return list(COMPONENT_STYLES_LONG)
+
+
+def detect_component_need(request, topics):
+    """(needs_components, detected_terms) for a technical-parts topic.
+
+    True when the request says so explicitly, when the topic asks for
+    parts/inside/teardown, or when it names a device/component whose
+    explanation is its parts (mouse, motor, circuit...). A generic
+    "how does it work" about a non-device (tides, sky) does not trigger.
+    """
+    request = request or {}
+    for key in ('needs_components', 'needsComponents', 'show_components',
+                'show_parts', 'componentes', 'piezas'):
+        if request.get(key):
+            return True, ['explicit-request']
+    haystack = ' '.join(topics).lower()
+    terms = [phrase for phrase in _COMPONENT_PHRASES if phrase in haystack]
+    words = {word.strip('¿?¡!.,:;()[]"\'').lower()
+             for word in haystack.split()}
+    singular = {word[:-2] if word.endswith('es') else
+                word[:-1] if word.endswith('s') else word for word in words}
+    terms.extend(sorted((words | singular) & _TECHNICAL_TERMS))
+    if ({'ratón', 'raton'} & words) and (words & _RATON_CONTEXT):
+        terms.append('ratón')
+    return bool(terms), terms
+
+
+def _component_capability(slug, fmt, mode):
+    """(capability, can_show_components) for one style/format/mode.
+
+    Authored-component styles show parts in Fast and Film; authored
+    diagram styles show them schematically with labels in Fast. Any
+    other film-verified style shows them only as bespoke Film scene
+    code in 16:9 -- that is the style+topic+mode conflict intake must
+    surface. Dataviz in Fast is data/labels only; the rest of Fast is
+    a generic illustration. Never promise parts beyond this.
+    """
+    if slug in AUTHORED_COMPONENT_STYLES:
+        return 'authored-components', True
+    if slug in DIAGRAM_COMPONENT_STYLES:
+        return 'authored-diagram-components', True
+    if mode == 'film' and fmt == 'long-form' \
+            and slug not in PORTED_FILM_STYLES and slug != 'auto':
+        return 'film-bespoke-components', True
+    if slug in DATA_ONLY_STYLES:
+        return 'data-labels-only', False
+    if slug == 'auto':
+        return 'auto-will-pick-component-style', False
+    return 'generic-only', False
+
+
+def _component_label(text, capability):
+    return {
+        'authored-components': text['component_authored'],
+        'authored-diagram-components': text['component_diagram'],
+        'film-bespoke-components': text['component_film'],
+        'data-labels-only': text['component_data'],
+        'generic-only': text['component_generic'],
+    }.get(capability, text['component_generic'])
+
+
+def _fast_component_alternatives(fmt, lang):
+    """At least four Fast styles that can actually show the parts.
+
+    Authored components first (format order), then an authored
+    schematic diagram. Dataviz is never listed here: data/labels only
+    is not showing parts.
+    """
+    catalog, _status = _style_registry()
+    text = _TEXT[lang]
+    slugs = FAST_COMPONENT_ALTERNATIVES_SHORT if fmt == 'short-form' \
+        else FAST_COMPONENT_ALTERNATIVES_LONG
+    alternatives = []
+    for slug in slugs:
+        if catalog and slug not in catalog:
+            continue
+        capability, can_show = _component_capability(slug, fmt, 'fast')
+        alternatives.append({
+            'slug': slug,
+            'name': (catalog.get(slug) or {}).get('label', slug),
+            'mode': 'fast',
+            'componentCapability': capability,
+            'canShowComponents': can_show,
+            'componentLabel': _component_label(text, capability),
+        })
+    return alternatives
 
 
 # --- style recommendations --------------------------------------------------
@@ -236,8 +472,13 @@ _STYLE_LOOK = {
     'ukiyoe': ('grabado japonés clásico', 'classic Japanese woodblock'),
     'crayon-world': ('mundo dibujado en crayola sobre papel',
                      'crayon-drawn world on paper'),
-    'blueprint': ('plano técnico azul de ingeniería',
-                  'blue engineering blueprint'),
+    'teardown': ('despiece explotado: cada pieza separada y etiquetada',
+                 'exploded teardown: each part separated and labeled'),
+    'hardcore-info': ('corte transversal con las piezas internas '
+                      'etiquetadas',
+                      'cutaway with the internal parts labeled'),
+    'blueprint': ('plano técnico azul con piezas y medidas',
+                  'blue technical blueprint with parts and measures'),
     'isometric-picture-book': ('escena isométrica tipo cuento',
                                'isometric picture-book scene'),
     'paper-popup': ('libro pop-up de papel en 3D',
@@ -248,6 +489,9 @@ _STYLE_LOOK = {
                   '3D toy bricks, fun and clear'),
     'whiteboard': ('pizarra blanca dibujada a mano',
                    'hand-drawn whiteboard'),
+    'instruction-manual': ('manual de instrucciones con diagrama de '
+                           'piezas',
+                           'instruction manual with a parts diagram'),
     'risograph': ('impresión risográfica con textura',
                   'textured risograph print'),
 }
@@ -275,15 +519,23 @@ def _style_registry():
     return _CATALOG_CACHE
 
 
-def recommend_styles(topics, fmt, mode, lang='es', count=4):
+def recommend_styles(topics, fmt, mode, lang='es', count=4,
+                     needs_components=None):
     """At least ``count`` real styles fitting topic/format/mode.
 
     Long-form (and Film) prioritizes film-verified styles; Shorts are
-    recommended as Fast because Film renders 16:9 only today.
+    recommended as Fast because Film renders 16:9 only today. A
+    technical-parts topic gets the component styles first, ordered by
+    format (teardown leads in 16:9, cutaway in 9:16, dataviz last as
+    data/labels only), each marked with its component capability.
     """
     catalog, status = _style_registry()
     haystack = ' '.join(topics).lower()
+    if needs_components is None:
+        needs_components, _terms = detect_component_need({}, topics)
     ordered = []
+    if needs_components:
+        ordered.extend(_component_styles_for(fmt))
     for keywords, pool in _STYLE_POOLS:
         if any(keyword in haystack for keyword in keywords):
             ordered.extend(pool)
@@ -311,6 +563,7 @@ def recommend_styles(topics, fmt, mode, lang='es', count=4):
             mode_label = text['fast_only']
             mode_value = 'fast'
         look = _STYLE_LOOK.get(slug, ('', ''))
+        capability, can_show = _component_capability(slug, fmt, mode)
         recommendations.append({
             'slug': slug,
             'name': (catalog.get(slug) or {}).get('label', slug),
@@ -318,16 +571,25 @@ def recommend_styles(topics, fmt, mode, lang='es', count=4):
             'mode': mode_value,
             'modeLabel': mode_label,
             'filmVerified': verified,
+            'componentCapability': capability,
+            'canShowComponents': can_show,
+            'componentLabel': _component_label(text, capability),
         })
     return recommendations
 
 
-def _style_question(text, recommendations):
+def _style_question(text, recommendations, needs_components=False):
     lines = [text['style_pick']]
     for index, rec in enumerate(recommendations, 1):
+        mark = rec['modeLabel']
+        if needs_components:
+            mark += f"; {rec['componentLabel']}"
         lines.append(f"   {index}) {rec['name']} — {rec['reason']} "
-                     f"[{rec['modeLabel']}]")
+                     f"[{mark}]")
     lines.append(f"   {len(recommendations) + 1}) {text['style_auto']}")
+    if needs_components:
+        # One line, always: Film 16:9 bespoke vs Fast authored components.
+        lines.append(f"   {text['capability_line']}")
     return '\n'.join(lines)
 
 
@@ -337,6 +599,16 @@ def plan_intake(request):
     Missing topic/format/style (or an invalid value / film conflict)
     produces questions; a missing style always asks with at least four
     recommended styles plus Auto. Everything else defaults.
+
+    The result always carries ``semanticCapability``: whether the topic
+    needs its technical parts shown, which component styles fit the
+    format, whether the selected style/mode can actually show parts
+    (``canShowComponents`` / ``promiseComponents`` -- never promise
+    parts the chosen route cannot draw), the one-line Film-16:9 vs
+    Fast-authored-components note, and the intake alternative offered
+    before any project exists when the chosen route cannot show them.
+    Illustrations are adapted automatically by the agent; intake asks
+    the user only about a style/format change or real material.
     """
     if isinstance(request, str):
         request = {'topic': request}
@@ -347,6 +619,7 @@ def plan_intake(request):
     questions = []
     conflicts = []
     defaults = {}
+    needs_components, component_terms = detect_component_need(request, topics)
 
     quantity_raw = request.get('quantity', request.get('count'))
     try:
@@ -373,6 +646,7 @@ def plan_intake(request):
 
     style = str(request.get('style') or '').strip()
     style_missing = not style
+    style_explicit_auto = style.lower() == 'auto'
     style_invalid = False
     if style_missing:
         style = 'auto'  # placeholder until the user picks / says Auto
@@ -413,16 +687,38 @@ def plan_intake(request):
             questions.append(text['mode'].format(mode=mode_raw))
             mode = 'fast'
 
+    # Explicit Auto on a technical-parts topic resolves here, at intake,
+    # to the component style that fits the format -- that is what makes
+    # the parts promise honest. Illustrations are then adapted
+    # automatically; the user is not asked about them.
+    auto_resolved_style = None
+    if needs_components and style_explicit_auto and fmt is not None \
+            and not (mode == 'film' and fmt == 'short-form'):
+        auto_resolved_style = _component_styles_for(fmt)[0]
+        style = auto_resolved_style
+        defaults['style_from_auto'] = style
+
     recommended_styles = []
     if style_missing or style_invalid:
-        recommended_styles = recommend_styles(topics, fmt, mode, lang)
-        question = _style_question(text, recommended_styles)
+        recommended_styles = recommend_styles(
+            topics, fmt, mode, lang, needs_components=needs_components)
+        question = _style_question(text, recommended_styles,
+                                   needs_components=needs_components)
         if style_invalid:
             question = text['style'].format(
                 style=request.get('style')) + '\n' + question
         questions.append(question)
 
-    if mode == 'film' and fmt == 'short-form':
+    # A style+topic+mode component conflict (below) already offers
+    # Film 16:9 vs a Fast style vs Fast schematic in one numbered
+    # question, so it supersedes the generic film-short / film-ported
+    # questions instead of asking the user twice.
+    component_conflict_pending = needs_components \
+        and not style_missing and not style_invalid \
+        and not style_explicit_auto \
+        and not _component_capability(_style_slug(style), fmt, mode)[1]
+    if mode == 'film' and fmt == 'short-form' \
+            and not component_conflict_pending:
         message = text['film_short']
         questions.append(message)
         conflicts.append({
@@ -433,7 +729,8 @@ def plan_intake(request):
                 {'id': 'short-fast', 'format': 'short-form', 'mode': 'fast',
                  'recommended': False},
             ]})
-    if mode == 'film' and _style_slug(style) in PORTED_FILM_STYLES:
+    if mode == 'film' and _style_slug(style) in PORTED_FILM_STYLES \
+            and not component_conflict_pending:
         message = text['film_ported'].format(style=style)
         questions.append(message)
         conflicts.append({
@@ -444,6 +741,117 @@ def plan_intake(request):
                 {'id': 'verified-style-film', 'mode': 'film',
                  'recommended': False},
             ]})
+
+    # --- semantic component capability -------------------------------------
+    component_styles = _component_styles_for(fmt)
+    recommended_component = component_styles[0]
+    slug = _style_slug(style)
+    if not needs_components:
+        selected_capability, can_show = 'not-applicable', False
+    elif style_missing or style_invalid:
+        selected_capability, can_show = 'pending-style-choice', False
+    else:
+        selected_capability, can_show = _component_capability(
+            slug, fmt, mode)
+    capability_line = text['capability_line'] if needs_components else ''
+    fast_alternatives = _fast_component_alternatives(fmt, lang) \
+        if needs_components else []
+    alternative = None
+    if component_conflict_pending:
+        # Style+topic+mode conflict: the chosen style cannot show the
+        # parts in Fast, but Film 16:9 bespoke can (same style, unless
+        # it is ported/unverified). Say so simply, before any project
+        # exists, and ask numbered: 1 Film same style, 2 a Fast style
+        # that can show the parts, 3 Fast schematic accepting the
+        # limitation. Never promise the parts on the Fast route.
+        catalog, _status = _style_registry()
+        ported = slug in PORTED_FILM_STYLES
+        film_style = recommended_component if ported else style
+        film_style_name = (catalog.get(_style_slug(film_style))
+                           or {}).get('label', film_style)
+        style_name = (catalog.get(slug) or {}).get('label', style)
+        # Recommended: Film same style when it keeps the chosen
+        # long-form format and style; a Fast component style when it
+        # keeps the vertical Short (Film would change the format).
+        film_recommended = fmt == 'long-form' and not ported
+        fast_list = ', '.join(
+            f"{alt['name']} ({alt['componentLabel'].split(': ', 1)[-1]})"
+            for alt in fast_alternatives)
+        intro = text['conflict_intro_ported' if ported
+                     else 'conflict_intro'].format(style=style_name)
+        film_line = text['conflict_film_component' if ported
+                         else 'conflict_film_same'].format(
+                             style=film_style_name if ported
+                             else style_name)
+        if film_recommended:
+            film_line += text['recommended_keep_style']
+        fast_line = text['conflict_fast_styles'].format(styles=fast_list)
+        if not film_recommended:
+            fast_line += text['recommended_keep_short'] \
+                if fmt == 'short-form' else text['recommended_mark']
+        message = '\n'.join([
+            intro,
+            f'   1. {film_line}',
+            f'   2. {fast_line}',
+            '   3. ' + text['conflict_keep_schematic'].format(
+                style=style_name),
+        ])
+        alternative = {
+            'type': 'semantic-component-capability',
+            'style': style, 'mode': mode, 'format': fmt,
+            'message': message,
+            'capabilityLine': capability_line,
+            'options': [
+                {'id': 'film-same-style', 'number': 1,
+                 'style': film_style, 'format': 'long-form',
+                 'mode': 'film', 'canShowComponents': True,
+                 'promiseComponents': True,
+                 'sameStyle': not ported,
+                 'note': '16:9, more agent time',
+                 'recommended': film_recommended},
+                {'id': 'switch-fast-component-style', 'number': 2,
+                 'style': recommended_component,
+                 'styles': fast_alternatives,
+                 'format': fmt, 'mode': 'fast',
+                 'canShowComponents': True,
+                 'promiseComponents': True,
+                 'recommended': not film_recommended},
+                {'id': 'keep-fast-schematic', 'number': 3,
+                 'style': style, 'format': fmt, 'mode': 'fast',
+                 'canShowComponents': False,
+                 'promiseComponents': False, 'schematicOnly': True,
+                 'recommended': False},
+            ]}
+        questions.append(message)
+        conflicts.append(alternative)
+    semantic_capability = {
+        'needsComponents': needs_components,
+        'technicalTopic': needs_components,
+        'semanticNeed': 'components' if needs_components else None,
+        'detectedTerms': component_terms,
+        'componentStyles': component_styles if needs_components else [],
+        'recommendedComponentStyle':
+            recommended_component if needs_components else None,
+        'fastAlternatives': fast_alternatives,
+        'selectedStyle': style,
+        'selectedStyleCapability': selected_capability,
+        'componentCapability': selected_capability,
+        'canShowComponents': bool(can_show),
+        # The same style in Film 16:9 can author the parts bespoke
+        # (unless ported/unverified): that asymmetry is the conflict.
+        'filmCanShowComponents': bool(
+            needs_components and slug not in PORTED_FILM_STYLES
+            and not style_missing and not style_invalid),
+        # Parts are promised only when the selected route can draw them.
+        'promiseComponents': bool(needs_components and can_show),
+        'autoResolvedStyle': auto_resolved_style,
+        'capabilityLine': capability_line,
+        'filmVsFastLine': capability_line,
+        'alternative': alternative,
+        'illustrationAdaptation': 'automatic',
+        'askUserAboutIllustrations': False,
+        'askOnlyFor': ['style-or-format-change', 'real-material'],
+    }
 
     caption_font = str(request.get('caption_font')
                        or request.get('captionFont') or 'auto')
@@ -461,6 +869,12 @@ def plan_intake(request):
         'quantity': quantity,
         'language': lang,
         'recommendedStyles': recommended_styles,
+        'semanticCapability': semantic_capability,
+        'needsComponents': needs_components,
+        'componentCapability': selected_capability,
+        'canShowComponents': bool(can_show),
+        'promiseComponents': semantic_capability['promiseComponents'],
+        'capabilityLine': capability_line,
         'defaults': defaults,
         'requests': [{
             'topic': topic, 'format': fmt, 'style': style,
@@ -469,6 +883,11 @@ def plan_intake(request):
             'music_volume': request.get('music_volume', 1),
             'sfx_volume': request.get('sfx_volume', 1),
             'mode': mode, 'language': lang,
+            'needs_components': needs_components,
+            'semantic_capability': selected_capability,
+            'can_show_components': bool(can_show),
+            'promise_components':
+                semantic_capability['promiseComponents'],
         } for topic in topics],
     }
     summary = text['summary'].format(
@@ -479,6 +898,10 @@ def plan_intake(request):
         summary += ' ' + text['defaults'].format(items=items)
     else:
         summary += ' ' + text['no_defaults']
+    if capability_line:
+        # The one-line Film-16:9 vs Fast-authored-components note rides
+        # in the summary the user sees before production starts.
+        summary += ' ' + capability_line
     normalized['summary'] = summary
 
     numbered = [f'{index}. {question}'
@@ -488,6 +911,9 @@ def plan_intake(request):
         'questions': numbered,
         'recommendedStyles': recommended_styles,
         'conflicts': conflicts,
+        'semanticCapability': semantic_capability,
+        'needsComponents': needs_components,
+        'capabilityLine': capability_line,
         'normalized': normalized,
         'summary': summary,
     }
