@@ -145,6 +145,16 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
 - **✅ Review built in** — media checks sample timing, layout, geometry, motion
   and scene repetition before export. (An exported preview is not a substitute
   for editorial review and listening.)
+- **🎞️ Continuous motion, no frozen beats** — every reveal/action is cued
+  (`cueAt`, 0-1 of the beat) to the narration word that names it, spread
+  across the whole beat with the last reveal near 85%, while idle/camera/flow
+  motion runs continuously. Validation rejects front-loaded cues, Film
+  validation diffs five style frames per scene (15/40/65/90/98%) and
+  bounces stalled scenes (≥2 consecutive sub-threshold intervals, a
+  sub-threshold last interval, or a static run over ~1.5 s; Pillow
+  required for the frame diff), and production QA warns over 1.5 s
+  static and fails over 2.5 s (a bounded declared `dramaticPause`
+  covering the hold is the only intentional hold).
 - **⌨️ No terminal needed** — setup checks, production and progress all happen
   through the conversation. A terminal route still exists for developers;
   see the [user guide](.opencode/skills/viral-explainer-studio/docs/USER_GUIDE.md).
@@ -459,6 +469,7 @@ need controls for is now something you simply ask for:
 - **Captions** — burned in, selectable subtitles + SRT, or none; the
   caption font auto-matches the style, and you can ask in chat for a
   different one.
+- **Multi-voice dialogue** — cartoon/story characters each get a distinct VoiceStudio voice auto-cast by gender/age/language, lines placed in turn order with speaker captions; casting announced in chat and overridable there.
 - **Sound** — music bed auto-picked by style family and topic, a specific
   bed if you ask for one, or music off; SFX cues follow the storyboard and
   everything ducks under narration at −14 LUFS. Ask in chat to change

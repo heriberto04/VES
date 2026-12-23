@@ -24,6 +24,12 @@ def load(path):
 
 
 def script_text(script):
+    try:
+        import dialogue
+        if dialogue.is_dialogue(script):
+            return dialogue.joined_narration(script)
+    except Exception:
+        pass
     text=str(script.get('narration') or '').strip()
     if text:
         return text
@@ -130,7 +136,7 @@ def validate_narration(manifest, audio, text):
         raise ValueError('Existing narration does not use the required voice and language')
     segments=manifest.get('segments') or []
     if not segments or any(s.get('status')!='ok' or
-        (s.get('voiceName') and s.get('voiceName')!=expected_voice) or
+        (not manifest.get('multiVoice') and s.get('voiceName') and s.get('voiceName')!=expected_voice) or
         (s.get('language') and s.get('language')!='English') for s in segments):
         raise ValueError('Existing narration has missing, failed or mismatched segments')
     if ' '.join(str(s.get('text') or '') for s in segments).split()!=text.split():
@@ -161,7 +167,7 @@ def validate_subtitles(path, text, duration):
         cues=read_srt(path)
     except (ValueError,OSError) as exc:
         raise ValueError(f'Existing subtitles are invalid: {exc}') from exc
-    words=' '.join(re.sub(r'<[^>]+>','',cue['text']) for cue in cues).split()
+    words=' '.join(re.sub(r'^[A-Z][\w ]{0,24}: ','',re.sub(r'<[^>]+>','',cue['text'])) for cue in cues).split()
     if words!=text.split():
         raise ValueError('Existing subtitle wording differs from the narration')
     if cues[-1]['end']>duration+.05:

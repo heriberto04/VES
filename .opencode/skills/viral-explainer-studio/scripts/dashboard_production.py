@@ -186,10 +186,12 @@ def authored_style_storyboard(script, project, fmt, selection, prepared=False):
     spec=style_authoring_spec(style,fmt,script,project)
     context=spec['context']
     from lemo_contracts import (SEMANTIC_COMPONENT_EXEMPT_STYLES,
+                                apply_motion_cues,
                                 validate_semantic_components)
     plans={unit['id']:unit['styleScene'] for unit in units if 'styleScene' in unit}
     narration_by_id={unit['id']:unit['narration'] for unit in units}
     components_by_id={}
+    pauses_by_id={}
     semantic_warnings=[]
     planned=[]
     for beat_id,plan in plans.items():
@@ -213,6 +215,23 @@ def authored_style_storyboard(script, project, fmt, selection, prepared=False):
             components_by_id[beat_id]=components
         semantic_warnings.extend(
             f'Beat {beat_id}: {warning}' for warning in warnings)
+        # Continuous motion: normalize authored cueAt, derive missing
+        # cues from the narration word that names each part/element,
+        # and bounce front-loaded cues (all in the first 20%) back
+        # with the exact fix. Prepared packages derive cues too but
+        # are never bounced for concentration.
+        try:
+            pause,motion_warnings=apply_motion_cues(
+                components,model,narration_by_id[beat_id],
+                dramatic_pause=plan.get('dramaticPause'),
+                enforce=not prepared)
+        except ValueError as exc:
+            raise NeedsPreparation(f'Beat {beat_id}: {exc}') from exc
+        if pause is not None:
+            plan['dramaticPause']=pause
+            pauses_by_id[beat_id]=pause
+        semantic_warnings.extend(
+            f'Beat {beat_id}: {warning}' for warning in motion_warnings)
         if style=='lemo:pictogram-motion':
             model={**model,'index':context['cardNumbers'][beat_id],'total':context['totalCards']}
             plan['model']=model
@@ -244,6 +263,9 @@ def authored_style_storyboard(script, project, fmt, selection, prepared=False):
         components=components_by_id.get(scene.get('sectionId'))
         if components is not None:
             scene['components']=deepcopy(components)
+        pause=pauses_by_id.get(scene.get('sectionId'))
+        if pause is not None:
+            scene['dramaticPause']=deepcopy(pause)
     if semantic_warnings:
         storyboard['semanticWarnings']=semantic_warnings
     scene_media(project,storyboard['scenes'])
@@ -252,13 +274,15 @@ def authored_style_storyboard(script, project, fmt, selection, prepared=False):
 
 
 def validate_storyboard_components(storyboard, prepared=False):
-    """Semantic-components check for a storyboard file written directly.
+    """Semantic-components + motion-cue check for a storyboard file.
 
-    Same contract as styleScene.components[], read from scene.components
-    (or a nested styleScene). Prepared packages are exempt from the
-    named-part demand; malformed components still fail.
+    Same contracts as styleScene.components[]/cueAt, read from
+    scene.components (or a nested styleScene) and scene.lemo.elements.
+    Prepared packages are exempt from the named-part demand and from
+    the front-loaded-cue bounce; malformed entries still fail.
     """
     from lemo_contracts import (SEMANTIC_COMPONENT_EXEMPT_STYLES,
+                                apply_motion_cues,
                                 validate_semantic_components)
     warnings=[]
     scenes=storyboard.get('scenes') if isinstance(storyboard,dict) else None
@@ -284,6 +308,23 @@ def validate_storyboard_components(storyboard, prepared=False):
         warnings.extend(
             f"Scene {scene.get('id')}: {warning}"
             for warning in scene_warnings)
+        style_scene=scene.get('styleScene') if isinstance(
+            scene.get('styleScene'),dict) else {}
+        try:
+            pause,motion_warnings=apply_motion_cues(
+                normalized,scene.get('lemo'),
+                scene.get('narration') or '',
+                dramatic_pause=scene.get('dramaticPause',
+                                         style_scene.get('dramaticPause')),
+                enforce=not prepared)
+        except ValueError as exc:
+            raise NeedsPreparation(
+                f"Scene {scene.get('id')}: {exc}") from exc
+        if pause is not None:
+            scene['dramaticPause']=pause
+        warnings.extend(
+            f"Scene {scene.get('id')}: {warning}"
+            for warning in motion_warnings)
     if warnings:
         storyboard['semanticWarnings']=warnings
     return warnings
@@ -332,7 +373,16 @@ def validate_authored_job(project, job):
                 f'Script beat {index} needs nonempty id, heading and narration.')
     if len({unit['id'] for unit in units})!=len(units):
         raise NeedsPreparation('Script beat IDs must be unique.')
-    narration=' '.join(' '.join(unit['narration'].split()) for unit in units)
+    import dialogue as dialogue_mod
+    try:
+        characters, dialogue_lines = dialogue_mod.validate_dialogue(script)
+    except ValueError as exc:
+        raise NeedsPreparation(str(exc)) from exc
+    if dialogue_mod.is_dialogue(script):
+        script['characters']=characters
+        narration=' '.join(line['text'] for line in dialogue_lines)
+    else:
+        narration=' '.join(' '.join(unit['narration'].split()) for unit in units)
     if script.get('narration') and ' '.join(str(script['narration']).split())!=narration:
         raise NeedsPreparation('Top-level "narration" must equal the section narration joined in order.')
     script['narration']=narration
@@ -466,6 +516,9 @@ def validate_authored_job(project, job):
             warnings_path.write_text(json.dumps(
                 {'warnings':merged},ensure_ascii=False,indent=2),
                 encoding='utf-8')
+            if all(job.get(key) for key in ('id','topic','format','captions')):
+                from agent_authoring import write_brief
+                write_brief(project,{**job,'style':style},warnings=merged)
         except Exception:
             pass  # warnings must never break validation or production
     return script,storyboard

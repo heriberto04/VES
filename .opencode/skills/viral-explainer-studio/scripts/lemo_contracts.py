@@ -46,6 +46,11 @@ ELEMENT_KINDS = {
 #             parts sharing a layer sit side by side on one plate
 #   highlight true for the one part this beat is about, false otherwise
 COMPONENT_FIELDS = ('id', 'label', 'kind', 'x', 'y', 'scale', 'layer', 'highlight')
+# Optional continuous-motion fields (see motion_cue_contract below):
+# cueAt is the normalized beat fraction (0-1) at which the part is
+# revealed/acts, tied to the narration word that names it; cueWord is
+# that word/phrase, written out so the tie is explicit and checkable.
+OPTIONAL_COMPONENT_FIELDS = ('cueAt', 'cueWord')
 
 # Model element kinds that read as a generic symbol rather than the real
 # subject. A central element of one of these kinds cannot stand in for a
@@ -123,6 +128,10 @@ _COMPONENT_RULES = [
     'draw, x/y are the part centre in 0-100 stage coordinates, scale is '
     '0.2-3.0 (1 = natural size), layer is the draw order 0 (back) to 20 '
     '(front), and highlight is true only for the part this beat is about.',
+    'Give each part a cueAt (0-1 of the beat) at the moment the '
+    'narration names it, spread across the whole beat (see the '
+    'continuous-motion contract); a part with no cueAt is cued '
+    'automatically from its label/kind position in the narration.',
     'Lay the parts out as the real object (exploded along one axis for a '
     'teardown/cutaway), keep labels readable and clear of the title and '
     'caption zones, and do not invent internal parts the narration does '
@@ -405,10 +414,14 @@ def validate_semantic_components(components, narration='', model=None,
     normalized, seen_ids = [], set()
     for index, item in enumerate(components, 1):
         where = f'styleScene.components[{index - 1}]'
-        if not isinstance(item, dict) or set(item) != set(COMPONENT_FIELDS):
+        if (not isinstance(item, dict)
+                or not set(COMPONENT_FIELDS) <= set(item)
+                or set(item) - set(COMPONENT_FIELDS)
+                - set(OPTIONAL_COMPONENT_FIELDS)):
             raise ValueError(
-                f'{where} must have exactly the fields '
-                f'{", ".join(COMPONENT_FIELDS)}')
+                f'{where} must have the fields '
+                f'{", ".join(COMPONENT_FIELDS)} plus optionally '
+                f'{", ".join(OPTIONAL_COMPONENT_FIELDS)}')
         if not isinstance(item['id'], str) or not slug.fullmatch(item['id']):
             raise ValueError(f'{where}.id must be a slug like "scroll-wheel"')
         if item['id'] in seen_ids:
@@ -436,7 +449,17 @@ def validate_semantic_components(components, narration='', model=None,
             raise ValueError(f'{where}.layer must be an integer in 0-20')
         if type(item['highlight']) is not bool:
             raise ValueError(f'{where}.highlight must be true or false')
-        normalized.append({field: item[field] for field in COMPONENT_FIELDS})
+        entry = {field: item[field] for field in COMPONENT_FIELDS}
+        if 'cueAt' in item:
+            entry['cueAt'] = normalize_cue_at(item['cueAt'], f'{where}.cueAt')
+        if 'cueWord' in item:
+            if (not isinstance(item['cueWord'], str)
+                    or not 1 <= len(item['cueWord'].strip()) <= 48):
+                raise ValueError(
+                    f'{where}.cueWord must be the narration word/phrase '
+                    f'that names the part, in 1-48 characters')
+            entry['cueWord'] = item['cueWord'].strip()
+        normalized.append(entry)
     for item in normalized:
         if item['kind'] in GENERIC_COMPONENT_KINDS and not any(
                 item['kind'] == part['kind'] for part in detected):
@@ -473,11 +496,287 @@ def validate_semantic_components(components, narration='', model=None,
     return normalized, warnings
 
 
+# --- Continuous motion: cueAt contract -----------------------------------
+#
+# Animations used to finish in the first milliseconds/seconds of a beat
+# and then freeze. The fix is a timing contract, enforced here and in
+# film/QA validation: every reveal/action is cued at cueAt, a normalized
+# fraction 0-1 of the beat tied to the narration word/phrase that names
+# the thing, cues are spread across the whole beat with the last reveal
+# around 85%, and idle/camera/flow motion runs continuously so no scene
+# sits static for more than ~1.5 s. The one escape is a declared
+# dramaticPause (styleScene.dramaticPause in Fast mode, a SCENES entry's
+# dramaticPause in Film mode), used sparingly for an intentional hold.
+
+CUE_CONCENTRATION_LIMIT = 0.20   # all cues <= this = front-loaded freeze
+CUE_MIN_FOR_CONCENTRATION = 3    # concentration check needs >= 3 cues
+LAST_REVEAL_TARGET = 0.85        # aim: last reveal near 85% of the beat
+STATIC_WARN_SECONDS = 1.5        # no static stretch beyond this (QA warn)
+STATIC_FAIL_SECONDS = 2.5        # production QA fail beyond this
+
+MOTION_CUE_RULES = [
+    'Continuous motion, whole beat: a scene never finishes its '
+    'animation in the first second and then freezes. Reveals and '
+    'actions are spread across the entire beat; something meaningful '
+    'is still happening near the end, and idle motion (breathing, '
+    'drift, flow, particles, camera) runs continuously underneath.',
+    'cueAt is a normalized fraction of the beat, 0 to 1 (never '
+    'seconds): cueAt 0.5 means halfway through the spoken beat. Put '
+    'cueAt on every styleScene.components[] entry and every model '
+    'elements[] entry that is revealed or acts, tied to the exact '
+    'narration word/phrase that names it: the thing appears/acts when '
+    'the speaker says its name, not before. Write that word/phrase in '
+    'cueWord when it is not obvious from the label.',
+    'Spread the cues: with three or more cued parts/elements, cues '
+    'all inside the first 20% of the beat are rejected. Aim the last '
+    'reveal at about 85% of the beat so the final words still land on '
+    'new motion, and leave no static stretch longer than about 1.5 '
+    'seconds.',
+    'A part/element with no cueAt whose label or kind is named in the '
+    'narration is cued automatically at that word\'s position in the '
+    'beat, so things show as they are spoken even without an explicit '
+    'cue; set cueAt yourself when the action should land on a '
+    'different word than the name.',
+    'The only intentional hold is a declared dramaticPause: '
+    '"dramaticPause": true (or {"at": 0.6, "seconds": 2, "reason": '
+    '"..."}) on the styleScene. Declare it sparingly, for a beat that '
+    'genuinely holds on one image; it is the escape hatch validation '
+    'and QA honour, not a default.',
+    'Mouse example: narration "The scroll wheel turns an encoder '
+    'while the optical sensor reads the desk, and the battery feeds '
+    'the circuit board" cues scroll-wheel ~0.05, encoder ~0.25, '
+    'optical-sensor ~0.45, battery ~0.70, circuit-board ~0.85: each '
+    'part appears as it is named, the wheel keeps turning and the '
+    'sensor keeps scanning between reveals, and nothing is frozen '
+    'while the last words are spoken.',
+]
+
+
+def motion_cue_contract():
+    """The continuous-motion contract as published in the brief."""
+    return {
+        'where': 'cueAt/cueWord on styleScene.components[] and on '
+                 'styleScene.model.elements[]; dramaticPause on the '
+                 'styleScene (Fast) or the SCENES entry (Film)',
+        'fields': {
+            'cueAt': 'normalized beat fraction 0-1 (never seconds) at '
+                     'which the part/element is revealed or acts, '
+                     'tied to the narration word that names it',
+            'cueWord': 'optional: that narration word/phrase, written '
+                       'out (1-48 characters)',
+            'dramaticPause': 'optional intentional hold: true or '
+                             '{"at": 0-1, "seconds": <=6, "reason": '
+                             '"..."}; the only declared static escape',
+        },
+        'rules': list(MOTION_CUE_RULES),
+        'exampleNarration': 'The scroll wheel turns an encoder while '
+                            'the optical sensor reads the desk, and '
+                            'the battery feeds the circuit board.',
+        'exampleCues': [
+            {'id': 'scroll-wheel', 'cueAt': 0.05,
+             'cueWord': 'scroll wheel'},
+            {'id': 'encoder', 'cueAt': 0.25, 'cueWord': 'encoder'},
+            {'id': 'optical-sensor', 'cueAt': 0.45,
+             'cueWord': 'optical sensor'},
+            {'id': 'battery', 'cueAt': 0.70, 'cueWord': 'battery'},
+            {'id': 'circuit-board', 'cueAt': 0.85,
+             'cueWord': 'circuit board'},
+        ],
+    }
+
+
+def normalize_cue_at(value, where='cueAt'):
+    """Validate one cueAt: a beat fraction 0-1, never seconds."""
+    if type(value) not in (int, float) or not math.isfinite(value):
+        raise ValueError(
+            f'{where} must be a number: the normalized fraction of the '
+            f'beat (0-1) at which the part/element is revealed or acts')
+    if not 0 <= value <= 1:
+        raise ValueError(
+            f'{where} is {value}; cueAt is a fraction of the beat '
+            f'between 0 and 1, never seconds. Divide the intended '
+            f'moment by the beat length (a reveal halfway through the '
+            f'beat is cueAt 0.5, the last reveal about 0.85)')
+    return round(float(value), 3)
+
+
+def validate_dramatic_pause(value, where='dramaticPause'):
+    """Normalize a dramaticPause declaration, or None when absent.
+
+    Accepts true, or {"at": 0-1, "seconds": >0 and <=6, "reason": str}
+    with any subset of those keys. Anything else is malformed: the
+    escape hatch must be explicit to be honoured.
+    """
+    if value is None or value is False:
+        return None
+    if value is True:
+        return {'declared': True}
+    if not isinstance(value, dict) or not value:
+        raise ValueError(
+            f'{where} must be true or an object like '
+            f'{{"at": 0.6, "seconds": 2, "reason": "hold on the '
+            f'reveal"}}; it declares the one intentional static hold')
+    unknown = set(value) - {'at', 'seconds', 'reason', 'declared'}
+    if unknown:
+        raise ValueError(
+            f'{where} has unknown fields {sorted(unknown)}; use at, '
+            f'seconds and reason')
+    pause = {'declared': True}
+    if 'at' in value:
+        pause['at'] = normalize_cue_at(value['at'], f'{where}.at')
+    if 'seconds' in value:
+        seconds = value['seconds']
+        if (type(seconds) not in (int, float)
+                or not math.isfinite(seconds) or not 0 < seconds <= 6):
+            raise ValueError(
+                f'{where}.seconds must be a number in (0, 6]; a longer '
+                f'hold is a frozen scene, not a dramatic pause')
+        pause['seconds'] = round(float(seconds), 3)
+    if 'reason' in value:
+        if (not isinstance(value['reason'], str)
+                or not 1 <= len(value['reason'].strip()) <= 120):
+            raise ValueError(f'{where}.reason must be 1-120 characters')
+        pause['reason'] = value['reason'].strip()
+    return pause
+
+
+def _narration_words(narration):
+    return _normalize_text(narration).split()
+
+
+def derive_cue_at(candidates, narration):
+    """Cue fraction for the first candidate phrase named in narration.
+
+    candidates: phrases to look for, most specific first (cueWord,
+    label, id/kind de-hyphenated, lexicon aliases). Returns the word
+    position of the match as a fraction of the beat's words, clamped
+    to [0, 0.95] so a part named in the last words still reveals
+    before the beat ends, or None when nothing is named.
+    """
+    words = _narration_words(narration)
+    if not words:
+        return None
+    for candidate in candidates:
+        phrase = _normalize_text(candidate).split()
+        if not phrase or all(len(word) <= 2 for word in phrase):
+            continue
+        for start in range(len(words) - len(phrase) + 1):
+            window = words[start:start + len(phrase)]
+            if all(word == want or word == want + 's'
+                   or word == want + 'es'
+                   for word, want in zip(window, phrase)):
+                return round(min(start / len(words), 0.95), 3)
+    return None
+
+
+def _cue_candidates(item):
+    """Phrases that may name this component/element in the narration."""
+    candidates = []
+    for key in ('cueWord', 'label', 'id', 'kind'):
+        value = item.get(key)
+        if isinstance(value, str) and value.strip():
+            candidates.append(value.replace('-', ' '))
+    # Lexicon aliases: a component labelled in Spanish still cues on
+    # the English narration word, and vice versa.
+    for canonical, (_kind, aliases) in _KEY_COMPONENTS.items():
+        probe = {'id': item.get('id', ''), 'label': item.get('label', ''),
+                 'kind': item.get('kind', '')}
+        if _component_matches(probe, {'id': canonical,
+                                       'kind': _kind}):
+            candidates.extend(aliases)
+            break
+    seen, unique = set(), []
+    for candidate in candidates:
+        key = candidate.casefold()
+        if key not in seen:
+            seen.add(key)
+            unique.append(candidate)
+    return unique
+
+
+def apply_motion_cues(components, model, narration, dramatic_pause=None,
+                      enforce=True):
+    """Normalize/derive cueAt on components + model elements in place.
+
+    Returns (dramatic_pause_or_None, warnings). Raises ValueError with
+    the exact fix when a cueAt is malformed, or (only when ``enforce``
+    — authored scenes, not prepared packages) when three or more
+    explicitly authored cues all sit in the first 20% of the beat
+    with no declared dramaticPause: that is the front-loaded freeze.
+    Missing cues are derived from the narration word position when
+    the part/element is named; a multi-part scene still missing cues
+    after derivation warns (advice, not a blocker: unnamed context
+    may legitimately be present from the start). A last cue before
+    halfway also warns; the target is a last reveal near 85%.
+    """
+    pause = validate_dramatic_pause(dramatic_pause)
+    items = []
+    if isinstance(components, list):
+        items.extend(item for item in components if isinstance(item, dict))
+    elements = model.get('elements') if isinstance(model, dict) else None
+    if isinstance(elements, list):
+        items.extend(item for item in elements if isinstance(item, dict))
+    explicit, derived, missing = [], [], []
+    for item in items:
+        name = item.get('id') or item.get('label') or item.get('kind') \
+            or 'element'
+        if 'cueAt' in item:
+            item['cueAt'] = normalize_cue_at(
+                item['cueAt'], f'cueAt of "{name}"')
+            explicit.append(item['cueAt'])
+            continue
+        if 'cueWord' in item and (not isinstance(item['cueWord'], str)
+                                  or not item['cueWord'].strip()):
+            raise ValueError(
+                f'cueWord of "{name}" must be the narration '
+                f'word/phrase that names it')
+        cue = derive_cue_at(_cue_candidates(item), narration)
+        if cue is None:
+            missing.append(name)
+        else:
+            item['cueAt'] = cue
+            derived.append(cue)
+    warnings = []
+    if (enforce and pause is None
+            and len(explicit) >= CUE_MIN_FOR_CONCENTRATION
+            and all(cue <= CUE_CONCENTRATION_LIMIT for cue in explicit)):
+        raise ValueError(
+            f'all {len(explicit)} authored cueAt values sit in the '
+            f'first {int(CUE_CONCENTRATION_LIMIT * 100)}% of the beat '
+            f'({", ".join(str(cue) for cue in sorted(explicit))}), so '
+            f'everything is revealed at once and the rest of the beat '
+            f'freezes. Spread the cues across the whole beat, each '
+            f'tied to the narration word that names its part/element, '
+            f'with the last reveal near cueAt {LAST_REVEAL_TARGET}; '
+            f'fix the cues in this same project and validate again. '
+            f'Declare "dramaticPause": true on the styleScene only '
+            f'for a genuinely intentional hold.')
+    cues = explicit + derived
+    if enforce and pause is None and len(items) >= 3 and missing:
+        warnings.append(
+            f'{len(missing)} of {len(items)} parts/elements have no '
+            f'cueAt and are not named in the narration '
+            f'({", ".join(str(name) for name in missing[:6])}); give '
+            f'each a cueAt spread across the beat so reveals land as '
+            f'the narration reaches them, not all at the start')
+    if (enforce and pause is None and len(cues) >= 3
+            and max(cues) < 0.5):
+        warnings.append(
+            f'last cueAt is {max(cues)}, before halfway through the '
+            f'beat; spread reveals/actions so the last lands near '
+            f'cueAt {LAST_REVEAL_TARGET} and the closing words still '
+            f'get new motion')
+    return pause, warnings
+
+
+
 _ELEMENT_GUIDE = (
     'Compose the beat from 1-8 authored elements. Each element has a kind '
     f'({", ".join(sorted(ELEMENT_KINDS))}), at [x, y] in 0-100 stage '
     'coordinates, size 10-55 (percent of the stage), a tone from the palette, '
-    'and an optional short label. Choose elements that literally show the '
+    'an optional short label, and a cueAt (0-1 of the beat, tied to '
+    'the narration word that names it; see the continuous-motion '
+    'contract). Choose elements that literally show the '
     'subject, place the hero element large and central, support it with '
     'smaller context elements, and keep labels to one or two words. '
     'Write a note of at most 70 characters that adds one fact, not a repeat '

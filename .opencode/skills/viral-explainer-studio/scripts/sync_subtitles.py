@@ -43,7 +43,9 @@ def from_manifest(manifest, max_words=10, gap_sec=None):
         cur=t
         for c,w in zip(chunks,weights):
             cdur=dur*(w/total)
-            cues.append({'index':idx,'startSec':cur,'endSec':min(t+dur, cur+cdur),'text':c,'source':'manifest-segment-weighted'})
+            speaker=seg.get('speakerName') or seg.get('speaker')
+            label=(f"{speaker}: " if speaker and speaker not in ('narrator','Narrator') and c==chunks[0] else '')
+            cues.append({'index':idx,'startSec':cur,'endSec':min(t+dur, cur+cdur),'text':label+c,'speaker':speaker,'source':'manifest-segment-weighted'})
             idx+=1; cur+=cdur
         t += dur + gap_sec
     return cues
