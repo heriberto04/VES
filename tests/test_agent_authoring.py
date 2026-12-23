@@ -82,7 +82,7 @@ class AgentAuthoringTests(unittest.TestCase):
     def add_tides_job(self):
         return self.queue.add({'topic': 'Why most coasts get two high tides per day',
                                'format': 'short-form', 'style': 'lemo:crayon-world',
-                               'captions': 'burned'})
+                               'captions': 'burned', 'mode': 'fast'})
 
     def test_new_job_waits_for_agent_with_brief_and_instruction(self):
         job_id = self.add_tides_job()
@@ -106,7 +106,7 @@ class AgentAuthoringTests(unittest.TestCase):
     def test_prepared_topic_skips_authoring(self):
         self.queue.add({'topic': 'Why Solar Panels Still Work on Cloudy Days',
                         'format': 'short-form', 'style': 'lemo:urban-sketch',
-                        'captions': 'burned'})
+                        'captions': 'burned', 'mode': 'fast'})
         job = self.queue.listing()[0]
         self.assertEqual(job['status'], 'queued')
         self.assertIsNone(job['authoring'])
@@ -200,8 +200,18 @@ class AgentAuthoringTests(unittest.TestCase):
 
     def test_cli_create_list(self):
         job, waiting = agent_authoring.create_job(
-            self.projects, 'Why the sky is blue', 'short-form', 'lemo:crayon-world', 'burned')
+            self.projects, 'Why the sky is blue', 'long-form',
+            'lemo:crayon-world', 'burned', orientation='horizontal',
+            duration_seconds=420, language='es')
         self.assertTrue(waiting)
+        self.assertEqual(job['mode'], 'film')
+        self.assertEqual(job['orientation'], 'horizontal')
+        self.assertEqual(job['durationSeconds'], 420)
+        self.assertEqual(job['language'], 'es')
+        stored = agent_authoring.get_job(self.projects, job['id'])
+        self.assertEqual(stored['orientation'], 'horizontal')
+        self.assertEqual(stored['duration_seconds'], 420)
+        self.assertEqual(stored['language'], 'es')
         pending = agent_authoring.pending_jobs(self.projects)
         self.assertEqual([row['id'] for row in pending], [job['id']])
 

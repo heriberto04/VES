@@ -241,9 +241,9 @@ class FilmMotionTests(unittest.TestCase):
              'narration': 'The harbour fills.'},
         ]}
         self.scenes = [
-            {'beatId': 'beat-1', 'start': 0, 'end': 4},
-            {'beatId': 'beat-2', 'start': 4, 'end': 8},
-            {'beatId': 'beat-3', 'start': 8, 'end': 12},
+            {'beatId': 'beat-1', 'start': 0, 'end': 4, 'shot': {'type':'wide','angle':'eye-level','movement':'pan','subject':'sea'}},
+            {'beatId': 'beat-2', 'start': 4, 'end': 8, 'shot': {'type':'medium','angle':'three-quarter','movement':'zoom-in','subject':'moon'}},
+            {'beatId': 'beat-3', 'start': 8, 'end': 12, 'shot': {'type':'close-up','angle':'low','movement':'static','subject':'harbour'}},
         ]
 
     def tearDown(self):
@@ -470,7 +470,7 @@ class QaFreezeTests(unittest.TestCase):
                 json.dumps({
                     'dur': 12,
                     'scenes': [
-                        {'beatId': 'beat-1', 'start': 0, 'end': 4},
+                        {'beatId': 'beat-1', 'start': 0, 'end': 4, 'shot': {'type':'wide','angle':'eye-level','movement':'pan','subject':'sea'}},
                         {'beatId': 'beat-2', 'start': 4, 'end': 8,
                          'dramaticPause': True}],
                     'motion': {'beat-2': {'dramaticPause': {

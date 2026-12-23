@@ -39,17 +39,45 @@ def good_script():
 
 
 class StoryStructureTests(unittest.TestCase):
-    def test_beat_map_scales_to_both_formats(self):
+    def test_beat_map_scales_by_duration_percentage(self):
+        # Legacy formats default to 45 s / 7 min on the duration scale.
         short = story_structure.beat_map('short-form')
         long = story_structure.beat_map('long-form')
         self.assertEqual([r['percent'] for r in short],
                          ['0-5%', '5-15%', '15-35%', '35-55%',
                           '55-75%', '75-90%', '90-100%'])
-        self.assertIn('130', short[-1]['words'])
-        self.assertIn('1100', long[-1]['words'])
+        self.assertIn('124', short[-1]['words'])   # 45s: 92-124 words
+        self.assertIn('1159', long[-1]['words'])   # 420s: 857-1159
         self.assertIn('Payoff', long[5]['block'])
         req = story_structure.structure_requirements('long-form')
-        self.assertTrue(any('137' in line for line in req['delivery']))
+        self.assertEqual(req['durationSeconds'], 420)
+        self.assertEqual(req['targetWords'], 1008)
+        self.assertTrue(any('2.4 words/second' in line
+                            for line in req['delivery']))
+        # Same percentages at 10 s and 30 min.
+        tiny = story_structure.beat_map(duration_seconds=10)
+        huge = story_structure.beat_map(duration_seconds=1800)
+        self.assertEqual([r['percent'] for r in tiny],
+                         [r['percent'] for r in huge])
+        self.assertIn('28', tiny[-1]['words'])
+        self.assertIn('4968', huge[-1]['words'])
+        self.assertIn('~1620-1800s', huge[-1]['seconds'])
+
+    def test_duration_plan_table(self):
+        table = {10: (24, [20, 28], 1), 45: (108, [92, 124], 5),
+                 180: (432, [367, 497], 20),
+                 420: (1008, [857, 1159], 47),
+                 1800: (4320, [3672, 4968], 200)}
+        for seconds, (words, word_range, beats) in table.items():
+            plan = story_structure.duration_plan(seconds)
+            self.assertEqual(plan['targetWords'], words, seconds)
+            self.assertEqual(plan['wordRange'], word_range, seconds)
+            self.assertEqual(plan['targetBeats'], beats, seconds)
+        self.assertEqual(story_structure.duration_class(90), 'short')
+        self.assertEqual(story_structure.duration_class(91), 'long')
+        for bad in (9, 1801):
+            with self.assertRaises(ValueError):
+                story_structure.normalize_duration(bad)
 
     def test_brief_contains_beat_map_and_delivery(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -57,7 +85,7 @@ class StoryStructureTests(unittest.TestCase):
             queue = dashboard.Queue(projects)
             queue.add({'topic': 'Why tides rise twice',
                        'format': 'long-form', 'style': 'lemo:crayon-world',
-                       'captions': 'burned'})
+                       'captions': 'burned', 'mode': 'fast'})
             job = queue.listing()[0]
             project = projects / job['project']
             brief = json.loads((project / 'authoring' / 'brief.json')
@@ -70,7 +98,9 @@ class StoryStructureTests(unittest.TestCase):
                 encoding='utf-8')
             self.assertIn('Story structure — beat map', md)
             self.assertIn('75-90%', md)
-            self.assertIn('900', md)
+            self.assertIn('857-1159', md)
+            self.assertIn('420s', md)
+            self.assertNotIn('900-1100', md)
 
     def test_good_script_has_no_warnings(self):
         self.assertEqual(
@@ -105,7 +135,7 @@ class StoryStructureTests(unittest.TestCase):
             job_id = queue.add(
                 {'topic': 'Why most coasts get two high tides per day',
                  'format': 'short-form', 'style': 'lemo:crayon-world',
-                 'captions': 'burned'})
+                 'captions': 'burned', 'mode': 'fast'})
             job, _brief = agent_authoring.claim_job(projects, job_id)
             project = projects / job['project']
             (project / 'writing').mkdir(parents=True, exist_ok=True)

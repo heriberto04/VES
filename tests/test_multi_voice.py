@@ -73,9 +73,17 @@ class DialogueTests(unittest.TestCase):
             'topic': 'historia de dos amigos', 'format': 'short-form',
             'style': 'lemo:rubber-hose'})
         self.assertTrue(plan['dialogue']['detected'])
+        # One question at a time: characters/voices is step 8, after
+        # topic/orientation/duration/style/language/captions/music.
         plan2 = chat_queue.plan_intake({
-            'topic': 'story', 'format': 'short-form', 'style': 'auto',
+            'topic': 'story', 'orientation': 'vertical',
+            'duration': '45 segundos', 'style': 'auto',
+            'language': 'en', 'captions': 'burned',
+            'music_bed': 'auto',
             'characters': [{'id': 'ana', 'name': 'Ana'}]})
+        self.assertEqual(len(plan2['questions']), 1)
+        self.assertEqual(plan2['nextQuestion']['step'], 'characters')
+        self.assertEqual(plan2['nextQuestion']['stepNumber'], 8)
         self.assertTrue(any('Ana' in q for q in plan2['questions']))
 
     def test_caption_speaker_prefix(self):
