@@ -25,7 +25,10 @@ parallelism scales with cores; verify with the benchmark below.
   (+1 with hardware encode, cap 4 GPU contexts, RAM cap ~1.2 GB/worker).
   Override `VES_RENDER_WORKERS`.
 - **Encoders auto-detected by real probe**: NVENC > QSV > AMF >
-  VideoToolbox > libx264, cq/crf 20 balanced.
+  VideoToolbox > libx264, compact capped VBR (~1.49 Mbps video at
+  1080p24 + 128 kbps AAC, ~86 MB at 424.6 s; see
+  docs/compact-encode.md). Was uncapped cq/crf 20 / WebCodecs
+  16-20 Mbps, which made an 855 MB Film file.
 - **Film route choice**: WebCodecs only when hardware; software
   WebCodecs measured slower than JPEG + ffmpeg encoder in VM.
 - **Dashboard**: chunk progress %, workers, honest ETA from measured

@@ -146,7 +146,8 @@ else:
 if not segment_mode and not args.scene and args.capture in ('auto','pipe','webcodecs') and args.workers != 1:
     import turbo as _turbo
     _total = int(round(sum(float(sc.get('durationSec',0)) for sc in scenes) * FPS))
-    _det = _turbo.detect_encoders(profile=args.profile) if args.encoder == 'auto' else None
+    _target = _turbo.target_video_bitrate(RW, RH, FPS, args.quality)
+    _det = _turbo.detect_encoders(profile=args.profile, target_bitrate=_target) if args.encoder == 'auto' else None
     _vcodec = _det['recommended'] if _det else args.encoder
     _workers = args.workers if args.workers > 0 else _turbo.auto_workers(gpu=_vcodec != 'libx264')
     if _workers > 1 and _total >= FPS * 8:
@@ -201,7 +202,7 @@ if not segment_mode and not args.scene and args.capture in ('auto','pipe','webco
         _embed = _subs.exists() and subtitle_mode != 'none'
         if _embed: _cmd += ['-i',str(_subs)]; _si = _next; _next += 1
         _cmd += ['-map','0:v:0','-c:v','copy']
-        if _narr.exists(): _cmd += ['-map',f'{_ai}:a:0','-c:a','aac','-b:a','192k']
+        if _narr.exists(): _cmd += ['-map',f'{_ai}:a:0','-c:a','aac','-b:a',str(_turbo.audio_bitrate(args.quality))]
         if _embed: _cmd += ['-map',f'{_si}:s:0','-c:s','mov_text','-metadata:s:s:0','language=eng']
         _cmd += ['-t',str(_total/FPS),'-movflags','+faststart',str(_final)]
         _r = subprocess.run(_cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
@@ -310,13 +311,14 @@ render_t0=time.perf_counter()
 
 # -- encoder selection (probe once) --
 import turbo as _turbo
+target_bitrate = _turbo.target_video_bitrate(RW, RH, FPS, args.quality)
 if args.encoder == 'auto':
-    _det = _turbo.detect_encoders(profile=args.profile)
+    _det = _turbo.detect_encoders(profile=args.profile, target_bitrate=target_bitrate)
     vcodec, vopts = _det['recommended'], list(_det['options'])
     encoder_fallback_reason = None if vcodec != 'libx264' else 'no hardware encoder passed its probe; libx264'
 else:
     vcodec = args.encoder
-    vopts = _turbo.encoder_options(vcodec, args.profile)
+    vopts = _turbo.encoder_options(vcodec, args.profile, target_bitrate)
     encoder_fallback_reason = None
 if segment_mode:
     vopts = [*vopts, '-g', '100000', '-bf', '0', '-sc_threshold', '0'] + (['-threads','2'] if vcodec=='libx264' else [])
@@ -472,7 +474,7 @@ with sync_playwright() as p:
     use_webcodecs = False
     webcodecs_hw = None
     if use_pipe and args.capture in ('auto','webcodecs') and args.jpeg_source == 'canvas' and not jpeg_archive:
-        _bitrate = 20000000 if args.quality=='production' else 12000000
+        _bitrate = target_bitrate  # compact capped VBR, was 20/12 Mbps fixed
         _setup = page.evaluate("""async cfg => {
           if (typeof VideoEncoder === 'undefined') return 'no VideoEncoder';
           for (const hw of ['prefer-hardware','no-preference','prefer-software']) {
@@ -742,7 +744,7 @@ if embed_subtitles:
     cmd2+=['-i',str(subtitles)]
 cmd2+=['-map','0:v:0','-c:v','copy']
 if narr.exists():
-    cmd2+=['-map',f'{audio_input}:a:0','-c:a','aac','-b:a','192k']
+    cmd2+=['-map',f'{audio_input}:a:0','-c:a','aac','-b:a',str(_turbo.audio_bitrate(args.quality))]
 if embed_subtitles:
     cmd2+=['-map',f'{subtitle_input}:s:0','-c:s','mov_text','-metadata:s:s:0','language=eng']
 cmd2+=['-t',str(frame_index/FPS),'-movflags','+faststart',str(final)]

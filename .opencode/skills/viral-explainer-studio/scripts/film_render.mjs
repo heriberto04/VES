@@ -80,7 +80,10 @@ const seg = segmentPath ? {
   uniqueFps: Number(args['unique-fps'] ?? 12),
   encoder: String(args.encoder ?? 'auto'),
   ffmpegEncoder: String(args['ffmpeg-encoder'] ?? 'auto'),
-  bitrate: Number(args.bitrate ?? 16000000),
+  // Compact capped-VBR target (turbo.target_video_bitrate):
+  // 1920x1080x24x0.030bpp = 1.49 Mbps. Was 16 Mbps fixed, which made
+  // a 424.6 s film 855 MB. Production passes --bitrate explicitly.
+  bitrate: Number(args.bitrate ?? Math.round(WIDTH * HEIGHT * 24 * 0.030)),
   jpegQuality: Number(args['jpeg-quality'] ?? 0.92),
   ffmpeg: String(args.ffmpeg || process.env.VES_FFMPEG || 'ffmpeg'),
 } : null;
@@ -139,7 +142,7 @@ window.__vesTurbo = (() => {
     for (const hardwareAcceleration of accels) {
       for (const codec of codecs) {
         const config = { codec, width: cfg.width, height: cfg.height, framerate: cfg.framerate,
-          bitrate: cfg.bitrate, bitrateMode: 'variable', latencyMode: 'realtime',
+          bitrate: cfg.bitrate, bitrateMode: 'variable', latencyMode: 'quality',
           hardwareAcceleration, avc: { format: 'annexb' } };
         try {
           const support = await VideoEncoder.isConfigSupported(config);
@@ -590,7 +593,7 @@ async function runSegment(dur, scenes) {
       // the Windows PC) is the fast path. Auto picks accordingly.
       route = 'webcodecs';
       webcodecs = { codec: probe.config.codec, hardwareAcceleration: probe.config.hardwareAcceleration,
-        bitrate: seg.bitrate, latencyMode: 'realtime', format: 'annexb', probeAttempts: probe.attempts };
+        bitrate: seg.bitrate, latencyMode: 'quality', format: 'annexb', probeAttempts: probe.attempts };
       webcodecsConfig = probe.config;
     } else if (probe.ok) {
       fallbackReason = 'WebCodecs software-only here; JPEG + ffmpeg encoder measured faster';
@@ -625,7 +628,7 @@ async function runSegment(dur, scenes) {
     : ['-y', '-hide_banner', '-loglevel', 'error',
        '-f', 'image2pipe', '-vcodec', 'mjpeg', '-framerate', String(seg.uniqueFps), '-i', 'pipe:0',
        '-map', '0:v:0', '-vf', `fps=${seg.fps},format=yuv420p`, '-fps_mode', 'cfr',
-       '-c:v', ffmpegEncoder, ...encoderParams(ffmpegEncoder),
+       '-c:v', ffmpegEncoder, ...encoderParams(ffmpegEncoder, seg.bitrate),
        '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv',
        '-video_track_timescale', timescale, segmentTemp];
   const ff = spawn(seg.ffmpeg, ffArgs, { stdio: ['pipe', 'ignore', 'pipe'] });
@@ -709,15 +712,28 @@ async function runSegment(dur, scenes) {
   return 0;
 }
 
-function encoderParams(name) {
+function encoderParams(name, bitrate = Math.round(WIDTH * HEIGHT * 24 * 0.030)) {
   // Keyframe only at segment start, no B-frames: concat -c copy safe.
+  // Compact capped VBR: average = bitrate, maxrate 1.4x, bufsize 2.8x
+  // (was uncapped cq/crf 20). Same target every segment, so concat
+  // stream-copy keeps the budget; final captions re-encode reuses it.
+  const capped = ['-b:v', String(bitrate), '-maxrate', String(Math.round(bitrate * 1.4)),
+    '-bufsize', String(Math.round(bitrate * 2.8))];
   if (name.includes('nvenc'))
-    return ['-preset', 'p5', '-rc', 'vbr', '-cq', '20', '-b:v', '0',
+    return ['-preset', 'p6', '-tune', 'hq', '-rc', 'vbr', ...capped,
+      '-multipass', 'fullres', '-rc-lookahead', '32',
+      '-spatial-aq', '1', '-temporal-aq', '1',
       '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', '100000', '-bf', '0', '-no-scenecut', '1'];
   if (name === 'libx264')
-    return ['-preset', 'veryfast', '-crf', '20',
+    return ['-preset', 'medium', ...capped,
       '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', '100000', '-sc_threshold', '0', '-bf', '0'];
-  return ['-pix_fmt', 'yuv420p', '-g', '100000'];
+  if (name.includes('qsv'))
+    return ['-preset', 'medium', ...capped, '-look_ahead', '1',
+      '-pix_fmt', 'yuv420p', '-g', '100000', '-bf', '0'];
+  if (name.includes('amf'))
+    return ['-quality', 'balanced', '-rc', 'vbr_peak', ...capped,
+      '-pix_fmt', 'yuv420p', '-g', '100000', '-bf', '0'];
+  return [...capped, '-pix_fmt', 'yuv420p', '-g', '100000'];
 }
 
 async function probeNvenc() {

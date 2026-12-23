@@ -181,6 +181,8 @@ class Queue:
                          'brief':str(self.projects/job['project']/'authoring'/'AUTHORING.md')}
                         if job['status'] in ('waiting-agent','authoring') else None),
                      publish=read_publish(self.projects/job['project'],job['topic'],job['format']),
+                     videoSizeBytes=(lambda vp: vp.stat().st_size if vp.is_file() else None)(
+                         final_video_path(self.projects/job['project'],job['format'])),
                      film=({'phase':film_mode.phase(self.projects/job['project'],job),
                             'frames':[f"/job/{job['id']}/style-frame/{name}"
                                       for name in film_mode.style_frames(self.projects/job['project'])],
