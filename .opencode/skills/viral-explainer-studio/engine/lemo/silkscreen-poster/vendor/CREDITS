@@ -1,0 +1,9 @@
+Silkscreen Travel Poster (silkscreen-poster) — film engine vendor/
+Copied/adapted from https://github.com/lemomo-ai/lemo-opuscar
+(styles/silkscreen-poster/demo/): engine/silk.js (demo engine/scenes.js landmarks and engine/poster.js layout excluded).
+Import paths adapted only (/core/lib.js -> /shared/lib.js; three stays bare).
+Silkscreen Travel Poster in Lemo-Opuscar by Lemomo (LemoLab).
+Copyright (c) 2026 Lemomo (LemoLab). MIT License: see
+../../LEMO-OPUSCAR-MIT.txt.
+Landmarks stylised silhouettes upstream, not traced; no logos/brands/maps. Fonts not bundled.
+STYLE.md guide is CC BY-NC and is not included.
