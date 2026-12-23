@@ -42,6 +42,22 @@ import { createHash } from 'node:crypto';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { homedir } from 'node:os';
 
+if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  console.log(`film_render.mjs - local film-mode frame/segment renderer
+  --project <dir> --vendor <dir> --out <dir> --times 1.2,3.4   style frames
+  --project <dir> --vendor <dir> --out <dir> --clip --duration S --fps 24
+  --project <dir> --vendor <dir> --segment <out.mp4> --start-sec S
+      --duration-sec D [--fps 24] [--unique-fps 12]
+      [--encoder auto|webcodecs|jpeg]
+      [--ffmpeg-encoder auto|h264_nvenc|h264_qsv|h264_amf|libx264]
+      [--bitrate N] [--jpeg-quality 0.92] [--timeout-ms 60000]
+Segment mode renders [start-sec, start-sec+duration-sec) as one silent
+MP4 (keyframe first, concat -c copy ready); run W segment processes in
+parallel for W workers. Auto encoder: WebCodecs prefer-hardware when the
+probe passes, else JPEG pipe into the ffmpeg encoder (NVENC when its
+probe passes). Prints one JSON report line.`);
+  process.exit(0);
+}
 const args = {};
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
@@ -91,14 +107,26 @@ window.__vesTurbo = (() => {
   let postChain = Promise.resolve(), pendingBytes = 0, postBytes = 0, chunks = 0;
   const stats = { renderMs: 0, captureMs: 0, uniqueFrames: 0, outputFrames: 0 };
   const canvas = () => document.getElementById('gl');
+  let postSeq = 0;
   function post(body) {
     const size = body.byteLength || body.size || 0;
+    const seq = postSeq++;
     pendingBytes += size;
-    const p = postChain.then(async () => {
-      const r = await fetch('/__ves/stream', { method: 'POST', body });
-      if (!r.ok) throw new Error('stream POST failed: HTTP ' + r.status + ' ' + (await r.text()).slice(0, 300));
-      postBytes += size;
-    });
+    const attempt = async n => {
+      try {
+        const r = await fetch('/__ves/stream?seq=' + seq, { method: 'POST', body });
+        if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 300));
+      } catch (e) {
+        // Transient loopback failure (Windows: "Failed to fetch" under
+        // parallel workers): retry the SAME seq; the server writes each
+        // seq once, so recovery never duplicates bytes.
+        if (n >= 4) throw new Error('stream POST seq=' + seq + ' bytes=' + size
+          + ' failed after 4 attempts: ' + String(e && e.message || e));
+        await new Promise(r => setTimeout(r, [100, 300, 900][n]));
+        return attempt(n + 1);
+      }
+    };
+    const p = postChain.then(() => attempt(0)).then(() => { postBytes += size; });
     postChain = p.catch(e => { postError = postError || e; });
     return p.finally(() => { pendingBytes -= size; });
   }
@@ -132,7 +160,8 @@ window.__vesTurbo = (() => {
             .finally(() => { try { probeEnc.close(); } catch {} });
           if (probeError) throw probeError;
           if (!probeChunks) throw new Error('probe encode produced no chunk');
-          return { ok: true, config, attempts };
+          return { ok: true, config: { ...config, hardwareAcceleration },
+            hardwareAcceleration, attempts };
         } catch (e) {
           attempts.push(codec + '/' + hardwareAcceleration + ': ' + String(e && e.message || e));
         }
@@ -175,6 +204,7 @@ window.__vesTurbo = (() => {
       }
       stats.renderMs += performance.now() - r0;
       if (!f.copies.length) continue;
+      window.__vesFlush();
       const c0 = performance.now();
       if (mode === 'webcodecs') {
         for (const copy of f.copies) {
@@ -231,6 +261,32 @@ try {
   const fn = M.frame || M.render;
   if (typeof fn !== 'function') throw new Error('scenes/film.js must export frame(t) or render(t)');
   window.render = t => fn(t);
+  // Raster flush is the RENDERER's job, not scene code's: GPU raster is
+  // async, and a WebGL drawing buffer without preserveDrawingBuffer is
+  // cleared at compositing, so capturing in a later task than render()
+  // intermittently hashed differently (determinism flake agents had to
+  // work around inside film.js). flush() + capture run in the same task
+  // as render() below.
+  // Warmup: Chromium's raster path (GPU tiles / AA) can switch after
+  // the first couple of frames, changing edge pixels between identical
+  // t renders (measured: frames 1-2 hash A, 3+ hash B). Two discarded
+  // renders before capture stabilise the path; scene code must not
+  // need its own flush/warmup workaround.
+  window.__vesWarmup = async t => {
+    for (let i = 0; i < 2; i++) {
+      await window.render(t);
+      window.__vesFlush();
+      document.getElementById('gl').toDataURL('image/jpeg', 0.5);
+    }
+  };
+  window.__vesFlush = () => {
+    const c = document.getElementById('gl');
+    const gl = c.getContext('webgl2') || c.getContext('webgl');
+    if (gl) { gl.finish(); return 'webgl'; }
+    const ctx = c.getContext('2d');
+    if (ctx) { ctx.getImageData(0, 0, 1, 1); return 'canvas2d'; }
+    return 'none';
+  };
   window.READY = true;
 } catch (e) { window.ERROR = String(e && e.stack || e); }
 </script></body></html>`;
@@ -240,12 +296,27 @@ try {
 // after the write drains, so fetch() resolution is end-to-end
 // backpressure. Loopback only; the CDP Fetch guard below still blocks
 // every non-loopback request the scene might try.
-let sink = null; // {stream, bytes, error}
+let sink = null; // {stream, bytes, error, nextSeq, duplicates}
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x').pathname;
   if (url === '/__ves/stream') {
     if (req.method !== 'POST') { res.writeHead(405).end(); return; }
     if (!sink) { res.writeHead(503, { 'content-type': 'text/plain' }).end('no stream sink active'); return; }
+    const seqRaw = new URL(req.url, 'http://x').searchParams.get('seq');
+    const seq = seqRaw === null ? null : Number(seqRaw);
+    if (seq !== null && seq < sink.nextSeq) {
+      // Retry of a chunk already written: drain and ack, never rewrite.
+      for await (const chunk of req) { /* discard duplicate */ }
+      sink.duplicates++;
+      res.writeHead(200).end('duplicate');
+      return;
+    }
+    if (seq !== null && seq > sink.nextSeq) {
+      for await (const chunk of req) { /* drain */ }
+      res.writeHead(409, { 'content-type': 'text/plain' })
+        .end('stream chunk gap: got seq ' + seq + ', expected ' + sink.nextSeq);
+      return;
+    }
     try {
       for await (const chunk of req) {
         if (sink.error) throw sink.error;
@@ -259,6 +330,7 @@ const server = createServer(async (req, res) => {
           });
       }
       if (sink.error) throw sink.error;
+      if (seq !== null) sink.nextSeq++;
       res.writeHead(200).end('ok');
     } catch (e) {
       res.writeHead(500, { 'content-type': 'text/plain' }).end(String(e && e.message || e));
@@ -441,13 +513,17 @@ try {
         console.error(`frame at t=${t} exceeded ${timeoutMs} ms timeout`);
         proc.kill(); process.exit(3);
       }, timeoutMs);
-      await evaluate(`window.render(${t})`);
-      const data = await evaluate(`document.getElementById('gl').toDataURL('image/jpeg', 0.88).split(',')[1]`);
+      const data = await evaluate(
+        `(async () => { await window.render(${t}); window.__vesFlush();`
+        + ` return document.getElementById('gl').toDataURL('image/jpeg', 0.88).split(',')[1]; })()`);
       clearTimeout(frameWatch);
       const buf = Buffer.from(data, 'base64');
       await writeFile(join(outDir, name), buf);
       frames.push({ t, file: name, sha256: createHash('sha256').update(buf).digest('hex'), ms: Date.now() - t0 });
     }
+    const firstT = args.clip ? 0
+      : Number(String(args.times || '0').split(',')[0]);
+    await evaluate(`window.__vesWarmup(${firstT})`);
     if (args.clip) {
       const duration = Number(args.duration || dur), fps = Number(args.fps || 24);
       const count = Math.round(duration * fps);
@@ -508,7 +584,7 @@ async function runSegment(dur, scenes) {
       `window.__vesTurbo.probe(${JSON.stringify({ width: WIDTH, height: HEIGHT, framerate: seg.fps, bitrate: seg.bitrate })})`),
       60000, { ok: false, error: 'WebCodecs probe timed out after 60s', attempts: [] });
     if (probe.ok && (seg.encoder === 'webcodecs' ||
-        probe.config.hardwareAcceleration === 'prefer-hardware')) {
+        (probe.hardwareAcceleration || probe.config.hardwareAcceleration) === 'prefer-hardware')) {
       // Measured in VM: software WebCodecs duplicating unique frames was
       // slower than JPEG + ffmpeg encoder; hardware WebCodecs (NVENC on
       // the Windows PC) is the fast path. Auto picks accordingly.
@@ -559,7 +635,7 @@ async function runSegment(dur, scenes) {
     ff.on('error', e => rej(new Error(`ffmpeg failed to start (${seg.ffmpeg}): ${e.message}`)));
     ff.on('close', code => res(code));
   });
-  sink = { stream: ff.stdin, bytes: 0, error: null };
+  sink = { stream: ff.stdin, bytes: 0, error: null, nextSeq: 0, duplicates: 0 };
   ff.stdin.on('error', e => { sink.error = sink.error || e; });
 
   let pageStats;
@@ -568,6 +644,7 @@ async function runSegment(dur, scenes) {
       await evaluate(`window.__vesTurbo.start(${JSON.stringify(webcodecsConfig)})`);
     else
       await evaluate('window.__vesTurbo.startJpeg()');
+    await evaluate(`window.__vesWarmup(${plan[0].t})`);
     const batchSize = 12;
     for (let i = 0; i < plan.length; i += batchSize) {
       const batch = plan.slice(i, i + batchSize);

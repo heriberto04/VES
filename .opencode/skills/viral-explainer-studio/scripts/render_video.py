@@ -143,7 +143,7 @@ else:
     RW,RH=W,H
 
 # --- turbo parallel parent: chunk workers -> concat -> assembly once ---
-if not segment_mode and not args.scene and args.capture == 'pipe' and args.workers != 1:
+if not segment_mode and not args.scene and args.capture in ('auto','pipe','webcodecs') and args.workers != 1:
     import turbo as _turbo
     _total = int(round(sum(float(sc.get('durationSec',0)) for sc in scenes) * FPS))
     _det = _turbo.detect_encoders(profile=args.profile) if args.encoder == 'auto' else None
@@ -157,7 +157,7 @@ if not segment_mode and not args.scene and args.capture == 'pipe' and args.worke
         _chunks = _turbo.plan_chunks(_total, FPS, _workers, scene_boundaries_frames=_bounds, min_chunk_sec=5.0)
         _segdir = Path(tempfile.mkdtemp(prefix='ves-turbo-', dir=str(proj/'production')))
         _base = [sys.executable, str(Path(__file__).resolve()), '--project', str(proj),
-                 '--format', args.format, '--quality', args.quality, '--capture', 'pipe',
+                 '--format', args.format, '--quality', args.quality, '--capture', args.capture,
                  '--jpeg-quality', str(args.jpeg_quality), '--jpeg-source', args.jpeg_source,
                  '--profile', args.profile, '--caption-font', args.caption_font,
                  '--transition-mode', args.transition_mode, '--workers', '1', '--overwrite']
@@ -176,6 +176,9 @@ if not segment_mode and not args.scene and args.capture == 'pipe' and args.worke
                    '--segment-out', str(out)]
             env = {**os.environ, '_VES_RENDER_CHILD': '1'}
             r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', env=env)
+            for _line in (r.stdout or '').splitlines():
+                if _line.startswith('VES_CAPTURE'):
+                    print(_line, flush=True)  # capture evidence, not discarded
             if r.returncode or not out.is_file():
                 raise RuntimeError(f"chunk {chunk['index']} frames {chunk['start_frame']}-{chunk['end_frame']}: "
                                    + (r.stderr or r.stdout)[-500:])
@@ -215,7 +218,7 @@ if not segment_mode and not args.scene and args.capture == 'pipe' and args.worke
             'captionFont':args.caption_font,'captionFontsByStyle':_cf,
             'transitionMode':args.transition_mode,'transitionVersion':'crossfade-separated-labels-v1',
             'transitionSeconds':.5,'encoder':_vcodec,'requestedEncoder':args.encoder,
-            'encoderFallbackReason':None,'capture':'pipe','jpegQuality':int(args.jpeg_quality),
+            'encoderFallbackReason':None,'capture':args.capture,'jpegQuality':int(args.jpeg_quality),
             'renderSeconds':round(_render_seconds,3),'renderFps':round(_total/max(.001,_render_seconds),3),
             'avgFrameMs':round(_render_seconds*1000/max(1,_total),3),
             'totalSeconds':round(time.perf_counter()-_t0,3),'durationSec':_total/FPS,
@@ -351,28 +354,25 @@ def sample_resources():
             continue
     peak_sampled_rss = max(peak_sampled_rss, total)
 stream_server=None
-stream_sink={'pipe':None}
+stream_sink={'sink':None}
 def start_page_server():
     # Loopback HTTP origin is a secure context: WebCodecs/VideoEncoder
     # exists there, unlike about:blank from set_content. Also receives
     # encoded chunks POSTed by the page. Local only, no external network.
+    # HTTP/1.1 keep-alive + sequence-dedup sink (turbo.make_stream_handler):
+    # HTTP/1.0 closed the connection per chunk POST, which on Windows
+    # churns ephemeral ports and surfaced as intermittent
+    # "Failed to fetch" under parallel workers; retries reuse the same
+    # seq and can never duplicate bytes into the encoder.
     global stream_server
-    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from http.server import ThreadingHTTPServer
     import threading
-    page_html=template.encode('utf-8')
-    class Handler(BaseHTTPRequestHandler):
-        def log_message(self,*a): pass
-        def do_GET(self):
-            self.send_response(200)
-            self.send_header('Content-Type','text/html; charset=utf-8')
-            self.send_header('Content-Length',str(len(page_html)))
-            self.end_headers(); self.wfile.write(page_html)
-        def do_POST(self):
-            body=self.rfile.read(int(self.headers.get('Content-Length',0)))
-            sink=stream_sink['pipe']
-            if sink: sink.write(body); sink.flush()
-            self.send_response(204); self.end_headers()
-    stream_server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+    import turbo as _turbo
+    handler=_turbo.make_stream_handler(template.encode('utf-8'),
+                                       lambda: stream_sink['sink'])
+    stream_server=ThreadingHTTPServer(('127.0.0.1',0),handler)
+    stream_server.daemon_threads=True
+    stream_server.request_queue_size=64
     threading.Thread(target=stream_server.serve_forever,daemon=True).start()
     return stream_server.server_address[1]
 def open_pipe(webcodecs=False):
@@ -395,7 +395,8 @@ def open_pipe(webcodecs=False):
     pipe_started=time.perf_counter()
     pipe_proc=subprocess.Popen(cmd, stdin=subprocess.PIPE)
     if webcodecs:
-        stream_sink['pipe']=pipe_proc.stdin
+        import turbo as _turbo
+        stream_sink['sink']=_turbo.StreamSink(pipe_proc.stdin)
         return stream_server.server_address[1] if stream_server else None
 
 def close_pipe():
@@ -469,6 +470,7 @@ with sync_playwright() as p:
 
     use_pipe = args.capture in ('pipe','auto','webcodecs')
     use_webcodecs = False
+    webcodecs_hw = None
     if use_pipe and args.capture in ('auto','webcodecs') and args.jpeg_source == 'canvas' and not jpeg_archive:
         _bitrate = 20000000 if args.quality=='production' else 12000000
         _setup = page.evaluate("""async cfg => {
@@ -491,20 +493,47 @@ with sync_playwright() as p:
             page.evaluate("""port => {
               window.__VES_POSTS__ = []; window.__VES_POST_BYTES__ = 0;
               window.__VES_ENC_ERR__ = null;
+              // Serialized, sequence-tagged, retrying chunk transport:
+              // unbounded concurrent POSTs + a fresh TCP connection per
+              // chunk intermittently failed on Windows ("Failed to
+              // fetch"); retries reuse the seq and the server dedupes,
+              // so recovery never duplicates bytes. Exact cause kept.
+              let __vesSeq = 0;
+              let __vesChain = Promise.resolve();
+              const __vesPost = buf => {
+                const seq = __vesSeq++;
+                window.__VES_POST_BYTES__ += buf.byteLength;
+                const attempt = async n => {
+                  try {
+                    const r = await fetch(
+                      `http://127.0.0.1:${port}/stream?seq=${seq}`,
+                      {method:'POST', body:buf});
+                    if (!r.ok) throw new Error('HTTP ' + r.status + ' ' +
+                      (await r.text()).slice(0, 200));
+                  } catch (e) {
+                    if (n >= 4) throw new Error(
+                      'chunk POST seq=' + seq + ' bytes=' + buf.byteLength +
+                      ' failed after 4 attempts: ' + String(e && e.message || e));
+                    await new Promise(r => setTimeout(r, [100,300,900][n]));
+                    return attempt(n + 1);
+                  }
+                };
+                const pr = __vesChain.then(() => attempt(0));
+                __vesChain = pr.catch(() => {});
+                window.__VES_POSTS__.push(pr.finally(() => {
+                  window.__VES_POST_BYTES__ -= buf.byteLength; }));
+              };
               window.__VES_ENC__ = new VideoEncoder({
                 output: chunk => {
                   const buf = new ArrayBuffer(chunk.byteLength);
                   chunk.copyTo(buf);
-                  window.__VES_POST_BYTES__ += buf.byteLength;
-                  const pr = fetch(`http://127.0.0.1:${port}/stream`,
-                    {method:'POST', body:buf}).then(() => {
-                      window.__VES_POST_BYTES__ -= buf.byteLength; });
-                  window.__VES_POSTS__.push(pr);
+                  __vesPost(buf);
                 },
                 error: e => { window.__VES_ENC_ERR__ = String(e); }});
               window.__VES_ENC__.configure(window.__VES_ENC_CFG__);
             }""", _port)
             use_webcodecs = True
+            webcodecs_hw = str(_setup).split(':',1)[-1]
             print(f'VES_CAPTURE webcodecs {_setup}', flush=True)
         elif args.capture == 'webcodecs':
             raise SystemExit('WebCodecs AVC encoder unavailable: ' + str(_setup))
@@ -740,7 +769,7 @@ if final_hash is None:
     with open(final,'rb') as f:
         for chunk in iter(lambda:f.read(1024*1024),b''): digest.update(chunk)
     final_hash=digest.hexdigest()
-report={'project':str(proj),'format':args.format,'quality':args.quality,'width':W,'height':H,'renderWidth':RW,'renderHeight':RH,'fps':FPS,'frames':frame_index,'scenes':scene_reports,'silentVideo':str(silent),'finalVideo':str(final),'finalSha256':final_hash,'sourceSha256':source_hashes,'completeTimeline':not args.scene and not args.max_seconds,'narrationUsed':narr.exists(),'subtitleMode':subtitle_mode,'subtitlesEmbedded':bool(embed_subtitles),'subtitlesBurned':args.burn_subtitles,'captionFont':args.caption_font,'captionFontsByStyle':caption_fonts_by_style,'transitionMode':args.transition_mode,'transitionVersion':'crossfade-separated-labels-v1' if args.transition_mode=='crossfade' else None,'transitionSeconds':.5 if args.transition_mode=='crossfade' else None,'encoder':used_encoder,'requestedEncoder':os.environ.get('_VES_ORIGINAL_ENCODER',args.encoder),'encoderFallbackReason':os.environ.get('_VES_ENCODER_FALLBACK_REASON') or encoder_fallback_reason,'capture':'webcodecs' if use_webcodecs else args.capture,'jpegQuality':(int(args.jpeg_quality) if args.capture=='pipe' else None),'renderSeconds':round(render_seconds,3),'renderFps': round((frame_index/max(0.001,render_seconds)),3), 'avgFrameMs': round((render_seconds*1000/max(1,frame_index)),3), 'encodeSeconds':encode_seconds if not pipe_proc else None, 'encoderDrainSeconds':encode_seconds if pipe_proc else None, 'totalSeconds':round(time.perf_counter()-render_t0,3), 'finalSizeBytes': (final.stat().st_size if final.exists() else None), 'tempFramesBytes': temp_frames_bytes, 'framesKept': bool(args.keep_frames and frames_dir.exists()), 'framesPath':str(frames_dir) if args.keep_frames else None}
+report={'project':str(proj),'format':args.format,'quality':args.quality,'width':W,'height':H,'renderWidth':RW,'renderHeight':RH,'fps':FPS,'frames':frame_index,'scenes':scene_reports,'silentVideo':str(silent),'finalVideo':str(final),'finalSha256':final_hash,'sourceSha256':source_hashes,'completeTimeline':not args.scene and not args.max_seconds,'narrationUsed':narr.exists(),'subtitleMode':subtitle_mode,'subtitlesEmbedded':bool(embed_subtitles),'subtitlesBurned':args.burn_subtitles,'captionFont':args.caption_font,'captionFontsByStyle':caption_fonts_by_style,'transitionMode':args.transition_mode,'transitionVersion':'crossfade-separated-labels-v1' if args.transition_mode=='crossfade' else None,'transitionSeconds':.5 if args.transition_mode=='crossfade' else None,'encoder':used_encoder,'requestedEncoder':os.environ.get('_VES_ORIGINAL_ENCODER',args.encoder),'encoderFallbackReason':os.environ.get('_VES_ENCODER_FALLBACK_REASON') or encoder_fallback_reason,'capture':'webcodecs' if use_webcodecs else args.capture,'webcodecsHardwareAcceleration':webcodecs_hw,'jpegQuality':(int(args.jpeg_quality) if args.capture=='pipe' else None),'renderSeconds':round(render_seconds,3),'renderFps': round((frame_index/max(0.001,render_seconds)),3), 'avgFrameMs': round((render_seconds*1000/max(1,frame_index)),3), 'encodeSeconds':encode_seconds if not pipe_proc else None, 'encoderDrainSeconds':encode_seconds if pipe_proc else None, 'totalSeconds':round(time.perf_counter()-render_t0,3), 'finalSizeBytes': (final.stat().st_size if final.exists() else None), 'tempFramesBytes': temp_frames_bytes, 'framesKept': bool(args.keep_frames and frames_dir.exists()), 'framesPath':str(frames_dir) if args.keep_frames else None}
 if loaded_adapters:
     report['styleAdapters'] = loaded_adapters
     report['styleBackends'] = adapter_contexts

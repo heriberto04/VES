@@ -59,6 +59,8 @@ __all__ = [
     'format_progress',
     'emit_progress',
     'progress_line',
+    'StreamSink',
+    'make_stream_handler',
 ]
 
 PROFILES = ('quality', 'balanced', 'fast')
@@ -886,3 +888,110 @@ def emit_progress(progress, stream=None, event='progress', **extra):
     line = format_progress(progress, event=event, **extra)
     print(line, file=stream if stream is not None else sys.stdout, flush=True)
     return line
+
+
+# --------------------------------------------------------------------------
+# Loopback chunk transport (page -> ffmpeg stdin), retry-safe
+# --------------------------------------------------------------------------
+
+class StreamSink:
+    """Ordered, deduplicating sink for encoded chunks POSTed by the page.
+
+    The page serializes its POSTs and tags each chunk with a sequence
+    number.  A transient fetch failure (seen on Windows under parallel
+    workers: ``Failed to fetch`` with the chunk possibly already written)
+    is retried with the *same* sequence number; this sink writes each
+    sequence exactly once, so a retry can never duplicate bytes into the
+    encoder stream.  Sequences must arrive in order (the page chain
+    guarantees it); a gap raises instead of silently corrupting the
+    stream.
+    """
+
+    def __init__(self, stream):
+        self._stream = stream
+        self._lock = threading.Lock()
+        self._next_seq = 0
+        self.bytes_written = 0
+        self.duplicates = 0
+
+    def write(self, seq, body):
+        """Write chunk ``seq``; return True if written, False if duplicate."""
+        with self._lock:
+            if seq is not None:
+                if seq < self._next_seq:
+                    self.duplicates += 1
+                    return False
+                if seq > self._next_seq:
+                    raise ValueError(
+                        'stream chunk gap: got seq %d, expected %d'
+                        % (seq, self._next_seq))
+            self._stream.write(body)
+            self._stream.flush()
+            self.bytes_written += len(body)
+            if seq is not None:
+                self._next_seq += 1
+            return True
+
+    @property
+    def next_seq(self):
+        with self._lock:
+            return self._next_seq
+
+
+def make_stream_handler(page_html, sink_getter):
+    """HTTP handler class serving the render page and the chunk stream.
+
+    HTTP/1.1 keep-alive (the BaseHTTPRequestHandler default HTTP/1.0
+    closes the TCP connection after every chunk POST; at ~70 chunks/s
+    on Windows that churns ephemeral ports into TIME_WAIT and surfaces
+    as intermittent ``Failed to fetch``).  ``sink_getter()`` returns the
+    active :class:`StreamSink` or None.
+    """
+    from http.server import BaseHTTPRequestHandler
+    from urllib.parse import parse_qs, urlparse
+
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = 'HTTP/1.1'
+
+        def log_message(self, *args):
+            pass
+
+        def _reply(self, code, body=b'', content_type='text/plain'):
+            self.send_response(code)
+            self.send_header('Content-Type', content_type)
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            if body:
+                self.wfile.write(body)
+
+        def do_GET(self):
+            self._reply(200, page_html, 'text/html; charset=utf-8')
+
+        def do_POST(self):
+            parsed = urlparse(self.path)
+            length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(length) if length else b''
+            sink = sink_getter()
+            if sink is None:
+                self._reply(503, b'no stream sink active')
+                return
+            seq = None
+            raw = parse_qs(parsed.query).get('seq', [None])[0]
+            if raw is not None:
+                try:
+                    seq = int(raw)
+                except ValueError:
+                    self._reply(400, b'bad seq')
+                    return
+            try:
+                sink.write(seq, body)
+            except ValueError as exc:
+                self._reply(409, str(exc).encode('utf-8'))
+                return
+            except (BrokenPipeError, OSError) as exc:
+                self._reply(500, ('encoder pipe write failed: %s' % exc)
+                            .encode('utf-8'))
+                return
+            self._reply(204)
+
+    return Handler
