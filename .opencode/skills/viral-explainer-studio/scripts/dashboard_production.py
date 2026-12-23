@@ -462,7 +462,7 @@ def run_job(job, update, project):
     update('Checking narration settings')
     voice_preflight(project)
     command=[sys.executable,'-u',str(SCRIPTS/'produce.py'),'--project',str(project),
-             '--format',fmt,'--subtitle-mode',job['captions'],'--encoder','h264_nvenc',
+             '--format',fmt,'--subtitle-mode',job['captions'],'--encoder','auto',
              '--caption-font',job.get('caption_font') or 'auto']
     with log_path.open('a',encoding='utf-8') as log, subprocess.Popen(
         command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace',
@@ -475,6 +475,13 @@ def run_job(job, update, project):
                 update(f"Narrating: {line.split()[1].replace('seg-','segment ')} recorded")
             elif line.strip().endswith(('timeline.short.json','timeline.long.json')):
                 update('Rendering video')
+            elif line.startswith('VES_TURBO_PROGRESS '):
+                try:
+                    pr=json.loads(line.split(' ',1)[1])
+                    eta=f", ETA {pr['eta_sec']:.0f}s" if pr.get('eta_sec') else ''
+                    update(f"Rendering video: chunks {pr['done']}/{pr['total']} ({pr['percent']:.0f}%, {pr.get('workers','?')} workers{eta})")
+                except Exception:
+                    pass
             elif line.startswith('VES_RENDER_SCENE ') and len(line.split())>1:
                 update(f"Rendering video: scene {line.split()[1]}")
             elif line.startswith('VES_QUALITY_CHECK'):

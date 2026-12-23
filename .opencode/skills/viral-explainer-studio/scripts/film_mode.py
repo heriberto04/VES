@@ -380,42 +380,95 @@ def produce_film(project, job, script, update):
                         '--project', str(project), '--format', fmt],
                        capture_output=True, text=True, encoding='utf-8',
                        errors='replace')
-    update('Film mode: rendering scene code frame by frame (local Chromium)')
-    frames_dir = project / 'production' / 'film-frames'
-    frames_dir.mkdir(parents=True, exist_ok=True)
-    _run_renderer(project, style, frames_dir,
-                  clip={'duration': duration, 'fps': entry['fps']},
-                  timeout_ms=120000)
+    update('Film mode: rendering scene code in parallel chunks (local Chromium)')
+    import tempfile, time as _time
+    import turbo as _turbo
+    fps = entry['fps']
+    total_frames = int(round(duration * fps))
+    det = _turbo.detect_encoders(profile='balanced')
+    workers = _turbo.auto_workers(gpu=det['recommended'] != 'libx264')
+    chunks = _turbo.plan_chunks(total_frames, fps, workers)
+    segdir = Path(tempfile.mkdtemp(prefix='ves-film-turbo-',
+                                    dir=str(project / 'production')))
+    node = shutil.which('node')
+    if not node:
+        raise FilmModeError('Film mode needs Node 20+ on PATH.')
+    def run_segment(chunk):
+        out = segdir / f"seg-{chunk['index']:04d}.mp4"
+        # WebCodecs prefer-hardware on GPU machines; JPEG+ffmpeg-encoder
+        # fallback is automatic inside film_render.mjs. Retry forces jpeg.
+        enc = 'auto' if chunk.get('attempt', 1) == 1 else 'jpeg'
+        command = [node, str(SCRIPTS / 'film_render.mjs'),
+                   '--project', str(project), '--vendor', str(entry['vendor']),
+                   '--out', str(segdir), '--segment', str(out),
+                   '--start-sec', str(chunk['start_sec']),
+                   '--duration-sec', str(chunk['dur_sec']),
+                   '--fps', str(fps), '--unique-fps', '12',
+                   '--encoder', enc,
+                   '--ffmpeg-encoder', det['recommended'],
+                   '--timeout-ms', '120000']
+        result = subprocess.run(command, capture_output=True, text=True,
+                                encoding='utf-8', errors='replace',
+                                timeout=max(600, chunk['dur_sec'] * 120))
+        if result.returncode or not out.is_file():
+            raw = (result.stderr or result.stdout or '').strip()
+            raise FilmModeError(
+                f"Film chunk {chunk['index']} "
+                f"({chunk['start_sec']:.1f}-{chunk['end_sec']:.1f}s) failed "
+                f"in scenes/film.js of THIS project: {raw[-500:]} "
+                'Fix it in this same project and resume; never -v2.')
+        return str(out)
+    t0 = _time.perf_counter()
+    queue = _turbo.ChunkQueue(chunks, max_retries=2, on_progress=lambda pr:
+        update(f"Film mode: rendering chunks {pr['done']}/{pr['total']} "
+               f"({pr['percent']:.0f}%, {workers} workers"
+               + (f", ETA {pr['eta_sec']:.0f}s" if pr.get('eta_sec') else '')
+               + ')'))
+    try:
+        result_q = queue.run(run_segment, workers=workers)
+    except _turbo.ChunkQueueError as exc:
+        raise FilmModeError(str(exc)) from exc
+    segments = [result_q['results'][c['index']] for c in chunks]
+    silent = project / 'production' / 'film-silent.mp4'
+    _turbo.concat_segments(segments, silent)
+    render_seconds = _time.perf_counter() - t0
+    shutil.rmtree(segdir, ignore_errors=True)
     update('Film mode: encoding with narration and captions')
     output = project / 'output'
     output.mkdir(parents=True, exist_ok=True)
     final = output / f'final-{fmt}.mp4'
-    command = ['ffmpeg', '-y', '-framerate', str(entry['fps']),
-               '-i', str(frames_dir / 'f%05d.jpg'), '-i', str(narration)]
+    command = ['ffmpeg', '-y', '-i', str(silent), '-i', str(narration)]
     filters = []
     if job['captions'] == 'burned' and srt.is_file():
-        # Bottom safe strip: captions sit below the scene action.
         srt_arg = str(srt).replace('\\', '/').replace(':', '\\:')
         filters.append(
             f"subtitles='{srt_arg}':force_style='FontSize=22,PrimaryColour="
             "&HFFFFFF,OutlineColour=&H40000000,BorderStyle=1,Outline=2,"
             "Alignment=2,MarginV=36'")
     if filters:
-        command += ['-vf', ','.join(filters)]
-    command += ['-map', '0:v', '-map', '1:a', '-c:v', 'libx264',
-                '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac',
-                '-shortest', str(final)]
-    if job['captions'] == 'selectable' and srt.is_file():
-        command = ['ffmpeg', '-y', '-framerate', str(entry['fps']),
-                   '-i', str(frames_dir / 'f%05d.jpg'), '-i', str(narration),
-                   '-i', str(srt), '-map', '0:v', '-map', '1:a', '-map', '2:s',
-                   '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-r', '30',
-                   '-c:a', 'aac', '-c:s', 'mov_text', '-shortest', str(final)]
+        # Burned captions need one re-encode pass, on the detected
+        # hardware encoder when available.
+        command += ['-vf', ','.join(filters), '-map', '0:v', '-map', '1:a',
+                    '-c:v', det['recommended'], *det['options'],
+                    '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', str(final)]
+    elif job['captions'] == 'selectable' and srt.is_file():
+        command += ['-i', str(srt), '-map', '0:v', '-map', '1:a',
+                    '-map', '2:s', '-c:v', 'copy', '-c:a', 'aac',
+                    '-c:s', 'mov_text', '-shortest', str(final)]
+    else:
+        command += ['-map', '0:v', '-map', '1:a', '-c:v', 'copy',
+                    '-c:a', 'aac', '-shortest', str(final)]
     result = subprocess.run(command, capture_output=True, text=True,
                             encoding='utf-8', errors='replace')
     if result.returncode or not final.is_file():
         return 'failed', ('Film encode failed: '
                           + (result.stderr or '')[-600:])
+    (project / 'reports').mkdir(parents=True, exist_ok=True)
+    (project / 'reports' / 'film-turbo.json').write_text(json.dumps(
+        {'workers': workers, 'chunks': len(chunks), 'encoder': det['recommended'],
+         'renderSeconds': round(render_seconds, 3), 'durationSec': duration,
+         'ratio': round(render_seconds / max(duration, .001), 3)}, indent=2),
+        encoding='utf-8')
     ensure_publish(project, job['topic'], fmt, script)
     final = final_video_path(project, fmt)
     update('Film mode: checking export (QA)')
