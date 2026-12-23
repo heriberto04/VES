@@ -49,7 +49,7 @@ guide paths. The agent writes, in the same project (never a -v2):
    - `SCENES`: `[{beatId, start, end}]` covering every script beat in
      order
    - optional async `init()`
-   - `frame(t)` (or `render(t)`), deterministic in `t`: no
+   - `frame(t)` (or `render(t)`), deterministic in `t` (the renderer flushes the raster and warms up two discarded frames before capture, in the same task as `frame(t)`; scene code must NOT add its own flush/warmup workaround): no
      `Date.now`, no unseeded `Math.random`, no state between frames
 
    Import the vendored engine by absolute path (`/vendor/gl.js`,

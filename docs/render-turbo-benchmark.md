@@ -40,20 +40,18 @@ depending on narration.
 
 - **Fast**: a timeline of representative adapter scenes
   (`lemo:dataviz`, fixed 24-point series, progressive reveal across 3
-  scenes, adapter fingerprint computed the same way
-  `lemo_styles.adapter()` does), rendered by the existing
-  `render_video.py --quality production --capture pipe
-  --subtitle-mode burned`, exactly as production invokes it.
-  1920×1080 long-form / 1080×1920 short-form at 30 fps.
-- **Film**: a synthetic deterministic `scenes/film.js` (canvas 2D:
-  seeded stars, moon arc, layered hills, animated waves, hatch texture,
-  titles, progress bar; pure function of `t`, no `Date`/`Math.random`),
-  rendered by the existing `film_render.mjs --clip` at 24 fps with the
-  vendored crayon-world vendor folder, then encoded with the same
-  ffmpeg command `film_mode.produce_film` uses (burned-captions
-  `subtitles` filter, AAC silent narration, `-r 30`, `-shortest`).
-  Film is 1920×1080 long-form only today (`film_mode.check_job`), so a
-  short-form film request is reported as skipped, never faked.
+  scenes), rendered by `render_video.py --quality production
+  --capture auto --subtitle-mode burned --workers W`, exactly as
+  production invokes it. 1920×1080 long-form / 1080×1920 short-form
+  at 30 fps.
+- **Film**: a synthetic deterministic `scenes/film.js`, rendered by
+  the production route: W parallel `film_render.mjs --segment`
+  processes (WebCodecs prefer-hardware, else JPEG into the detected
+  ffmpeg encoder), concat `-c copy`, then the captions/audio encode
+  on the detected encoder — the same route `film_mode.produce_film`
+  runs. (An earlier benchmark measured the legacy `--clip` path with
+  a hardcoded libx264 and reported libx264 on an NVENC PC; that was a
+  benchmark bug, fixed.) Film is 1920×1080 long-form only today.
 
 ### Turbo flags are detected, never assumed
 
@@ -120,13 +118,11 @@ Heriberto pastes one instruction to the AI he uses on his PC, e.g.:
 
 Notes for that run:
 
-- `--encoder h264_nvenc` measures the GPU path he actually wants;
-  run once more with `--encoder libx264` if a CPU-vs-GPU comparison is
-  needed. (`--encoder auto` keeps the production default: libx264
-  unless `VES_USE_NVENC=1`.) In film mode the encoder choice applies to
-  the ffmpeg encode step the same way; `film_mode` itself is still
-  libx264 today, so an NVENC film number is "what film would cost with
-  the GPU encode", labelled as such by `encoderUsed` in the JSON.
+- `--encoder auto` is the production default: the detected encoder
+  (NVENC when its real probe encode passes). `--encoder libx264`
+  forces the CPU comparison. `encoderUsed` plus `captureEvidence`
+  (VES_CAPTURE lines, capture route, preferHardware) in the JSON say
+  exactly which path ran; stdout evidence is never discarded.
 - Close heavy apps (games, other renders) first; keep the PC plugged
   in. Same seconds/format/encoder before and after a change, or the
   comparison is void.
@@ -231,3 +227,28 @@ Fast is faster-than-realtime even in the VM. Film remains bound by
 SwiftShader WebGL readback here; on the Windows GPU the same segment
 path uses ANGLE D3D11 + hardware WebCodecs/NVENC and parallel chunks.
 That number must be measured on the PC, not promised.
+
+
+## Real PC results (Windows, NVENC) — 2026-12-23, before PC-findings fix
+
+Medians, 12 s, 1080p, `--workers 1,2,4 --repeats 3`:
+
+| mode | workers | wall s | ratio | eff fps | encoder |
+|---|---|---|---|---|---|
+| fast | 1 | 5.34 | 0.45 | 67.7 | h264_nvenc |
+| fast | 2 | FAILED x3 ("Failed to fetch") | — | — | — |
+| fast | 4 | 5.08 | 0.42 | 70.9 | h264_nvenc |
+| film | 1 | 15.53 | 1.29 | 18.6 | libx264 (benchmark bug, see below) |
+| film | 2, 4 | skipped | — | — | — |
+
+Fast is faster than real time on the PC (ratio 0.42-0.45). The three
+findings were fixed in `fix/turbo-pc-findings`: (1) chunk POSTs are
+serialized, sequence-tagged and retried with server-side dedupe over
+HTTP/1.1 keep-alive, and the parallel parent now engages for
+`--capture auto` (it was pipe-only, so `--workers` was a no-op in
+production/benchmark); (2) film benchmark now measures the production
+segment route with the detected encoder instead of legacy `--clip`
+with hardcoded libx264; (3) raster flush + warmup live in
+`film_render.mjs`. **To re-measure after the fix**: fast workers=2,
+film workers 1/2/4 with encoderUsed/captureEvidence (expect NVENC /
+prefer-hardware), same command as above.

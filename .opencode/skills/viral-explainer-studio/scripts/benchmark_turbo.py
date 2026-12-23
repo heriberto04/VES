@@ -11,13 +11,12 @@ Windows PC with NVENC).
 
 Turbo flags are detected, never assumed:
   * fast: ``--workers`` is looked up in ``render_video.py --help``.
-  * film: ``--segment`` is first looked up in the ``film_render.mjs``
-    source (today it has no --help handling, so invoking --help would try
-    to render); only if the source mentions it is ``--help`` run to learn
-    its semantics. A range form (``START:END``) is driven as W parallel
-    segment processes whose frames are merged; a count form is passed as
-    ``--segment W``. Anything else is reported as unknown semantics and
-    the baseline is measured instead.
+  * film: driven exactly like production (film_mode.produce_film): W
+    parallel ``film_render.mjs --segment <out.mp4> --start-sec S
+    --duration-sec D`` processes, concat -c copy, then the captions/
+    audio encode on the detected encoder (NVENC when its probe passes).
+    The legacy --clip JPEG-frames path is NOT measured: it bypassed the
+    production encoder selection and reported libx264 on NVENC PCs.
 When turbo is unavailable the baseline is run once (workers=1) and the
 other worker counts are reported as skipped, not re-measured identically.
 
@@ -449,42 +448,32 @@ def detect_fast_turbo(timeout=60):
 
 
 def detect_film_turbo(timeout=60):
-    source = ""
-    if FILM_RENDER.is_file():
-        source = FILM_RENDER.read_text(encoding="utf-8", errors="replace")
-    mentioned = ("--segment" in source or "args.segment" in source
-                 or "args['segment']" in source or 'args["segment"]' in source)
+    """Film turbo = production segment route; --help documents it."""
     detection = {"flag": "--segment", "available": False,
-                 "mentionedInSource": mentioned, "semantics": None,
+                 "mentionedInSource": False, "semantics": None,
                  "helpSnippet": None, "note": None}
-    if not mentioned:
-        detection["note"] = ("film_render.mjs source has no --segment; "
-                             "baseline only (its --help is not invoked: "
-                             "today that would start a render)")
+    if not FILM_RENDER.is_file():
+        detection["note"] = "film_render.mjs missing; film cannot run"
         return detection
-    result = run_timed(["node", str(FILM_RENDER), "--help"], timeout) \
-        if shutil.which("node") else None
-    help_text = "" if result is None else \
-        (result["stdout"] or "") + (result["stderr"] or "")
-    match = re.search(r".{0,40}--segment.{0,120}", help_text)
+    source = FILM_RENDER.read_text(encoding="utf-8", errors="replace")
+    detection["mentionedInSource"] = "--segment" in source
+    if not shutil.which("node"):
+        detection["note"] = "node not on PATH; film needs Node 20+"
+        return detection
+    result = run_timed(["node", str(FILM_RENDER), "--help"], timeout)
+    help_text = (result["stdout"] or "") + (result["stderr"] or "")
+    match = re.search(r".{0,20}--segment.{0,100}", help_text)
     if match:
         detection["helpSnippet"] = " ".join(match.group(0).split())
-    snippet = (detection["helpSnippet"] or "").lower()
-    if result is None or result["returncode"] != 0 or "--segment" not in help_text:
-        detection["note"] = ("--segment exists in source but --help did not "
-                             "document it; semantics unknown, baseline only")
-    elif any(word in snippet for word in
-             (":", "start", "end", "range", "from", "to")):
-        detection.update(available=True, semantics="range",
-                         note="driven as W parallel --segment START:END "
-                              "processes, frames merged in order")
-    elif any(word in snippet for word in
-             ("count", "number", "parallel", "workers", "segments")):
-        detection.update(available=True, semantics="count",
-                         note="passed as --segment W in one invocation")
+    if result["returncode"] == 0 and "--segment" in help_text:
+        detection.update(
+            available=True, semantics="segment",
+            note="W parallel --segment processes (production route), "
+                 "concat -c copy, detected-encoder captions encode")
     else:
-        detection["note"] = ("--segment help text does not reveal range vs "
-                             "count semantics; baseline only")
+        detection["note"] = ("film_render.mjs --help does not document "
+                             "--segment on this checkout; film workers "
+                             "above 1 cannot be measured honestly")
     return detection
 
 
@@ -549,6 +538,8 @@ def run_fast(root, fmt, seconds, workers, turbo, args):
             f"render_video.py exited {result['returncode']}: "
             f"{(result['stderr'] or result['stdout'])[-1500:]}",
             result["wallSeconds"])
+    attempt["stdoutTail"] = (result["stdout"] or "")[-2000:]
+    attempt["captureEvidence"] = parse_capture_evidence(result["stdout"])
     report_path = project / "reports" / f"render-{fmt}-{args.quality}.json"
     if report_path.is_file():
         try:
@@ -557,6 +548,8 @@ def run_fast(root, fmt, seconds, workers, turbo, args):
             attempt["phases"]["renderReportPhaseSeconds"] = \
                 report.get("phaseSeconds")
             attempt["encoderUsed"] = report.get("encoder")
+            attempt["captureEvidence"] = parse_capture_evidence(
+                result["stdout"], report)
             attempt["framesRendered"] = report.get("frames")
             if report.get("frames"):
                 attempt["framesExpected"] = report["frames"]
@@ -572,14 +565,55 @@ def run_fast(root, fmt, seconds, workers, turbo, args):
     return finish_attempt(attempt, result["wallSeconds"], final, seconds)
 
 
-def film_encoder_options(args):
-    """Mirror film_mode (libx264) unless NVENC was explicitly requested,
-    or auto + VES_USE_NVENC=1 (the same opt-in render_video.py uses)."""
-    wants_nvenc = args.encoder == "h264_nvenc" or (
-        args.encoder == "auto" and os.environ.get("VES_USE_NVENC") == "1")
-    if wants_nvenc:
-        return "h264_nvenc", ["-preset", "p4", "-cq", "20", "-b:v", "0"]
-    return "libx264", []
+def film_encoder_options(args, detected=None):
+    """Final captions/audio encode encoder, mirroring produce_film:
+    the detected encoder (NVENC when its real probe passes), unless the
+    user forced libx264/h264_nvenc. The old benchmark hardcoded
+    libx264 for auto, which is why film reported libx264 on an NVENC PC
+    while fast reported h264_nvenc."""
+    if args.encoder in ("libx264", "h264_nvenc"):
+        encoder = args.encoder
+    elif detected:
+        encoder = detected.get("recommended") or "libx264"
+    else:
+        encoder = "libx264"
+    if detected and encoder == detected.get("recommended"):
+        return encoder, list(detected.get("options") or [])
+    sys.path.insert(0, str(SCRIPTS))
+    import turbo as _turbo
+    return encoder, _turbo.encoder_options(encoder, "balanced")
+
+
+def parse_capture_evidence(stdout, report=None):
+    """Extract capture evidence instead of discarding renderer stdout.
+
+    Returns {captureLines, capture, preferHardware} from VES_CAPTURE
+    lines (fast) and/or the render report. preferHardware is True only
+    when a line/report actually says so; None when unknown.
+    """
+    lines = [line.strip() for line in (stdout or "").splitlines()
+             if line.strip().startswith("VES_CAPTURE")]
+    capture = None
+    prefer = None
+    for line in lines:
+        if "webcodecs" in line:
+            capture = "webcodecs"
+        if "prefer-hardware" in line:
+            prefer = True
+        elif "prefer-software" in line and prefer is None:
+            prefer = False
+    if report:
+        # Parent chunk report says capture=auto; the VES_CAPTURE lines
+        # from the chunk children are the ground truth.
+        if report.get("capture") not in (None, "auto"):
+            capture = report["capture"]
+        accel = report.get("webcodecsHardwareAcceleration")
+        if accel == "prefer-hardware":
+            prefer = True
+        elif accel and prefer is None:
+            prefer = False
+    return {"captureLines": lines, "capture": capture,
+            "preferHardware": prefer}
 
 
 def parse_film_report(stdout):
@@ -591,12 +625,18 @@ def parse_film_report(stdout):
             parsed = json.loads(line)
         except ValueError:
             continue
-        if isinstance(parsed, dict) and "frames" in parsed:
+        if isinstance(parsed, dict) and ("frames" in parsed
+                                         or "segment" in parsed):
             return parsed
     return None
 
 
 def run_film(root, fmt, seconds, workers, turbo, semantics, args):
+    """Film via the production route: W parallel segment processes
+    (WebCodecs prefer-hardware or JPEG into the detected ffmpeg
+    encoder), concat -c copy, captions/audio encode on the detected
+    encoder. Same route film_mode.produce_film runs, so the number is
+    the production number (NVENC on an NVENC PC)."""
     project = root / "project"
     build_start = time.perf_counter()
     scene_info = build_film_project(project, fmt, seconds)
@@ -608,114 +648,114 @@ def run_film(root, fmt, seconds, workers, turbo, semantics, args):
     if not node:
         return fail_attempt(attempt, "node not found on PATH; film mode "
                                      "needs Node 20+ (see film_mode.py)")
+    sys.path.insert(0, str(SCRIPTS))
+    import turbo as _turbo
+    detected = _turbo.detect_encoders(profile="balanced")
+    attempt["encoderDetection"] = {
+        "available": detected.get("available"),
+        "recommended": detected.get("recommended")}
     vendor = FILM_VENDOR if FILM_VENDOR.is_dir() else root / "vendor"
     vendor.mkdir(parents=True, exist_ok=True)
-    frames_dir = project / "production" / "film-frames"
-    frames_dir.mkdir(parents=True, exist_ok=True)
+    seg_dir = root / "segments"
+    seg_dir.mkdir(parents=True, exist_ok=True)
     render_start = time.perf_counter()
-    frame_reports = []
-    if turbo and semantics == "range":
-        # W parallel segment processes, each with its own frames folder,
-        # merged back into f%05d.jpg order exactly as --clip names them.
-        bounds = [(seconds * i / workers, seconds * (i + 1) / workers)
-                  for i in range(workers)]
-        procs = []
-        for index, (seg_start, seg_end) in enumerate(bounds):
-            seg_dir = root / f"segment-{index}"
-            seg_dir.mkdir(parents=True, exist_ok=True)
-            command = [node, str(FILM_RENDER), "--project", str(project),
-                       "--vendor", str(vendor), "--out", str(seg_dir),
-                       "--clip", "--duration", str(seconds),
-                       "--fps", str(FILM_FPS),
-                       "--segment", f"{seg_start:.3f}:{seg_end:.3f}",
-                       "--timeout-ms", "120000"]
-            attempt["commands"].append([str(c) for c in command])
-            kwargs = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
-                      if os.name == "nt" else {"start_new_session": True})
-            try:
-                procs.append((seg_dir, subprocess.Popen(
-                    [str(c) for c in command], stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE, text=True, encoding="utf-8",
-                    errors="replace", **kwargs)))
-            except OSError as exc:
-                return fail_attempt(attempt, f"could not start segment "
-                                             f"{index}: {exc}")
-        deadline = render_start + args.timeout
-        merged = 0
-        for index, (seg_dir, proc) in enumerate(procs):
-            remaining = deadline - time.perf_counter()
-            try:
-                stdout, stderr = proc.communicate(timeout=max(1, remaining))
-            except subprocess.TimeoutExpired:
-                kill_tree(proc)
-                return fail_attempt(
-                    attempt, f"film segment {index} timed out after "
-                             f"{args.timeout}s",
-                    time.perf_counter() - render_start)
-            if proc.returncode != 0:
-                return fail_attempt(
-                    attempt, f"film segment {index} exited "
-                             f"{proc.returncode}: "
-                             f"{(stderr or stdout)[-1200:]}",
-                    time.perf_counter() - render_start)
-            report = parse_film_report(stdout)
-            if report:
-                frame_reports.extend(report.get("frames") or [])
-            for frame_file in sorted(seg_dir.glob("*.jpg")):
-                frame_file.replace(frames_dir / f"f{merged:05d}.jpg")
-                merged += 1
-        attempt["framesRendered"] = merged
-    else:
+    bounds = [(seconds * i / workers, seconds / workers)
+              for i in range(workers)]
+    procs = []
+    for index, (seg_start, seg_dur) in enumerate(bounds):
+        out = seg_dir / f"seg-{index:04d}.mp4"
         command = [node, str(FILM_RENDER), "--project", str(project),
-                   "--vendor", str(vendor), "--out", str(frames_dir),
-                   "--clip", "--duration", str(seconds),
-                   "--fps", str(FILM_FPS), "--timeout-ms", "120000"]
-        if turbo and semantics == "count":
-            command += ["--segment", str(workers)]
+                   "--vendor", str(vendor), "--out", str(seg_dir),
+                   "--segment", str(out),
+                   "--start-sec", f"{seg_start:.3f}",
+                   "--duration-sec", f"{seg_dur:.3f}",
+                   "--fps", str(FILM_FPS), "--unique-fps", "12",
+                   "--encoder", "auto",
+                   "--ffmpeg-encoder", detected["recommended"],
+                   "--timeout-ms", "120000"]
         attempt["commands"].append([str(c) for c in command])
-        result = run_timed(command, args.timeout)
-        if result["timedOut"]:
+        kwargs = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+                  if os.name == "nt" else {"start_new_session": True})
+        try:
+            procs.append((out, subprocess.Popen(
+                [str(c) for c in command], stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, text=True, encoding="utf-8",
+                errors="replace", **kwargs)))
+        except OSError as exc:
+            return fail_attempt(attempt, f"could not start segment "
+                                         f"{index}: {exc}")
+    deadline = render_start + args.timeout
+    segment_reports = []
+    for index, (out, proc) in enumerate(procs):
+        remaining = deadline - time.perf_counter()
+        try:
+            stdout, stderr = proc.communicate(timeout=max(1, remaining))
+        except subprocess.TimeoutExpired:
+            kill_tree(proc)
             return fail_attempt(
-                attempt, f"film_render.mjs timed out after {args.timeout}s",
-                result["wallSeconds"])
-        if result["returncode"] != 0:
+                attempt, f"film segment {index} timed out after "
+                         f"{args.timeout}s",
+                time.perf_counter() - render_start)
+        if proc.returncode != 0 or not out.is_file():
             return fail_attempt(
-                attempt, f"film_render.mjs exited {result['returncode']}: "
-                         f"{(result['stderr'] or result['stdout'])[-1500:]}",
-                result["wallSeconds"])
-        report = parse_film_report(result["stdout"])
-        if report is None:
-            return fail_attempt(attempt, "film_render.mjs printed no JSON "
-                                         "frame report",
-                                result["wallSeconds"])
-        if report.get("blocked"):
-            return fail_attempt(attempt, "film scene tried network access: "
+                attempt, f"film segment {index} exited "
+                         f"{proc.returncode}: "
+                         f"{(stderr or stdout)[-1200:]}",
+                time.perf_counter() - render_start)
+        report = parse_film_report(stdout)
+        if report and report.get("blocked"):
+            return fail_attempt(attempt, "film scene tried network "
+                                         "access: "
                                          + ", ".join(report["blocked"][:3]),
-                                result["wallSeconds"])
-        frame_reports = report.get("frames") or []
-        attempt["framesRendered"] = len(frame_reports)
+                                time.perf_counter() - render_start)
+        if report:
+            segment_reports.append(report)
     render_wall = time.perf_counter() - render_start
     attempt["phases"]["frameRenderSeconds"] = round(render_wall, 3)
-    attempt["phases"]["frameMs"] = frame_ms_stats(frame_reports)
-    if frame_reports:
-        attempt["framesExpected"] = len(frame_reports)
-    # Encode exactly like film_mode.produce_film (burned captions filter,
-    # silent narration WAV standing in for VoiceStudio output).
+    attempt["segmentReports"] = segment_reports
+    seg_info = [r.get("segment") or {} for r in segment_reports]
+    attempt["framesRendered"] = sum(i.get("outputFrames") or 0
+                                    for i in seg_info) or None
+    if attempt["framesRendered"]:
+        attempt["framesExpected"] = attempt["framesRendered"]
+    routes = sorted({i.get("route") for i in seg_info if i.get("route")})
+    seg_encoders = sorted({i.get("encoder") for i in seg_info
+                           if i.get("encoder")})
+    attempt["captureEvidence"] = {
+        "captureLines": [f"VES_CAPTURE film {r} {e}"
+                         for r, e in zip(routes, seg_encoders)],
+        "capture": routes[0] if len(routes) == 1 else routes or None,
+        "preferHardware": any(
+            (i.get("webcodecs") or {}).get("hardwareAcceleration")
+            == "prefer-hardware" for i in seg_info) or None,
+        "segmentEncoders": seg_encoders,
+        "fallbackReasons": sorted({i["fallbackReason"] for i in seg_info
+                                   if i.get("fallbackReason")}),
+    }
+    # Concat (workers > 1) then captions/audio encode, like produce_film.
+    silent = seg_dir / "film-silent.mp4"
+    if workers == 1:
+        silent = procs[0][0]
+    else:
+        try:
+            _turbo.concat_segments([str(o) for o, _ in procs], silent)
+        except Exception as exc:
+            return fail_attempt(attempt, f"segment concat failed: {exc}",
+                                render_wall)
     narration = project / "production" / "narration" / "narration-master.wav"
     srt = project / "production" / "subtitles" / f"subtitles.{fmt}.srt"
     output_dir = project / "output"
     output_dir.mkdir(parents=True, exist_ok=True)
     final = output_dir / f"final-{fmt}.mp4"
-    encoder, encoder_opts = film_encoder_options(args)
+    encoder, encoder_opts = film_encoder_options(args, detected)
     attempt["encoderUsed"] = encoder
     srt_arg = str(srt).replace("\\", "/").replace(":", "\\:")
-    command = ["ffmpeg", "-y", "-framerate", str(FILM_FPS),
-               "-i", str(frames_dir / "f%05d.jpg"), "-i", str(narration),
+    command = ["ffmpeg", "-y", "-i", str(silent), "-i", str(narration),
                "-vf", f"subtitles='{srt_arg}':force_style='FontSize=22,"
                       "PrimaryColour=&HFFFFFF,OutlineColour=&H40000000,"
                       "BorderStyle=1,Outline=2,Alignment=2,MarginV=36'",
                "-map", "0:v", "-map", "1:a", "-c:v", encoder,
-               *encoder_opts, "-pix_fmt", "yuv420p", "-r", "30",
+               *encoder_opts, "-pix_fmt", "yuv420p",
                "-c:a", "aac", "-shortest", str(final)]
     attempt["commands"].append([str(c) for c in command])
     encode = run_timed(command, args.timeout)
@@ -788,6 +828,7 @@ def summarize(entry):
         "effectiveFpsMedian": median("effectiveFps"),
         "outputBytesMedian": median("outputBytes"),
         "encoderUsed": attempts[0].get("encoderUsed"),
+        "captureEvidence": attempts[0].get("captureEvidence"),
     }
     return entry
 
@@ -987,11 +1028,11 @@ def main(argv=None):
                 "fast": "lemo:dataviz adapter scenes (fixed 24-point "
                         "series, progressive reveal), burned synthetic "
                         "SRT, silent WAV, pipe capture",
-                "film": "synthetic deterministic canvas2d scenes/film.js "
-                        "(stars, moon arc, hills, waves, hatch, titles), "
-                        "film_render.mjs --clip at 24 fps + film_mode "
-                        "ffmpeg encode with burned synthetic SRT and "
-                        "silent WAV",
+                "film": "synthetic deterministic canvas2d scenes/film.js, "
+                        "production segment route (W parallel "
+                        "film_render.mjs --segment, concat -c copy, "
+                        "detected-encoder captions encode), burned "
+                        "synthetic SRT, silent WAV",
                 "network": "none", "voiceStudio": "not used"},
             "results": results,
             "tempRoot": str(temp_root) if args.keep else None,
