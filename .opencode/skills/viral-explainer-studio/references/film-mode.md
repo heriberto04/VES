@@ -1,6 +1,8 @@
 # Film mode
 
-Two production modes share the dashboard queue:
+Two production modes share the chat-first queue (`scripts/chat_queue.py`,
+driven by the AI from chat — see `chat-first.md`; the dashboard is legacy
+and not needed):
 
 - **Fast mode** (default): the agent authors a script and storyboard
   against a style adapter's scene contract; rendering takes minutes.
@@ -11,12 +13,14 @@ Two production modes share the dashboard queue:
   the only mode that looks like them. Expect roughly 30–60 minutes of
   agent work for a 30–60 s film, more for long-form.
 
-Film mode is verified today only for **Crayon World 3D**
-(`lemo:crayon-world`), long-form 1920×1080 (the vendored engine is
-fixed at that size). Other styles reject film jobs at creation with an
-honest message until their engine is ported and verified; some styles
-also need user-supplied material (footage, data, generated imagery)
-and must ask for it, never invent it.
+Film mode is **16:9 only today** (1920×1080), and **93 of the 96
+catalog styles are film-verified**; the remaining 3 styles are Fast-only.
+If the user asks for Film in a Short or in a Fast-only style, say so in
+chat intake and offer the two concrete options (Fast as asked, or Film
+16:9 / Film in another or Auto style) — never silently substitute. Some
+styles also need user-supplied material (footage, data, generated
+imagery) and must ask for it in chat, never invent it; keep producing
+the other videos in the batch meanwhile.
 
 ## Guides live in the user's local library, never in VES
 
@@ -37,8 +41,10 @@ Lemo-Opuscar by Lemomo (LemoLab)).
 
 ## Authoring contract
 
-A film job parks in Waiting for AI agent with a brief pointing at the
-guide paths. The agent writes, in the same project (never a -v2):
+A film job gets an internal authoring brief pointing at the guide
+paths, and the agent authors it immediately in the chat session — never
+left silently waiting. The agent writes, in the same project (never a
+-v2):
 
 1. `authoring/TREATMENT.md` — structure, shot list per beat, camera
    grammar, how each beat visualizes its narration line.
@@ -68,13 +74,15 @@ render time.
 scene contract and beat coverage, then renders two style frames per
 scene plus a repeated frame (hash must match: determinism), blocks and
 reports any external request, enforces a per-frame timeout, and writes
-`authoring/style-frames/` with a contact sheet the job card shows.
-Look at the frames, correct the scenes, re-validate — that correction
-round is part of the fidelity. Page errors bounce back to Waiting with
-the exact error.
+`authoring/style-frames/` with a contact sheet. Look at the frames
+yourself, correct the scenes, re-validate — that correction round is
+part of the fidelity; show frames to the user in chat only if useful.
+Page errors return to authoring with the exact error; fix them in the
+same project and resume the same job.
 
-Job phases on the card: treatment → style-frames → scenes →
-correction → render, derived from project files.
+Job phases (treatment → style-frames → scenes → correction → render,
+derived from project files) are what `chat_queue.py status` reports and
+what you summarize in chat when the user asks how it is going.
 
 ## Production
 

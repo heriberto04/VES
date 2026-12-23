@@ -23,7 +23,7 @@ Chromium from the Playwright cache, and ffmpeg. Loopback only.
   (seeded), shapes move per frame so encoders see real inter-frame change.
   It is deliberately grain/hatch-heavy like the adapters (chalkboard,
   crayon): JPEG q92 is ~405 KB/frame, heavier than a typical adapter frame
-  (dashboard previews imply roughly 150–290 KB at 1080p), so JPEG and
+  (style previews imply roughly 150–290 KB at 1080p), so JPEG and
   x264 numbers here are pessimistic; route *ordering* is the signal.
 - Chromium headless, flags mirroring production Fast (`--force-color-profile=srgb
   --font-render-hinting=none`, plus `--enable-unsafe-swiftshader` so WebGL

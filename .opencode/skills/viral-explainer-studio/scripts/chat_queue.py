@@ -1,0 +1,972 @@
+"""Chat-first queue: intake -> batch -> run, with no dashboard involved.
+
+The AI agent in chat is the only creation surface. This module:
+
+1. ``plan_intake(request)`` -- decide whether a chat request is complete.
+   Only a missing topic or format (or a real conflict) earns questions,
+   grouped and numbered; everything else falls back to recommended
+   defaults (style auto, captions burned, music auto, mode fast,
+   quantity = number of topics) and is reported in a summary.
+2. ``create_batch(projects, requests)`` -- create N jobs through
+   ``agent_authoring.create_job`` (same SQLite queue + authoring briefs
+   the dashboard used) and write a manifest under
+   ``projects/.ves-queue/batches/<id>.json``. No web server needed.
+3. ``run_batch(projects, batch_id)`` -- run queued jobs sequentially via
+   ``dashboard_production.run_job``, persisting every stage to the DB and
+   emitting JSONL events (stdout + ``<id>.events.jsonl``). Jobs waiting
+   for authoring are reported as ``needs-authoring`` with their brief --
+   never silent, never processed. A failed job is marked with its cause
+   and next step and the batch continues.
+4. ``get_status`` / ``resume_batch`` -- text+JSON status (compatible with
+   old dashboard DBs missing newer columns) and resume that requeues
+   interrupted ``running`` jobs (and ``failed`` with ``retry_failed``)
+   without duplicating work.
+
+CLI (JSON in via stdin and/or args, JSON/JSONL out)::
+
+    chat_queue.py [--workspace DIR | --projects DIR] intake
+    chat_queue.py create-batch            # stdin: request or [requests]
+    chat_queue.py run [batch_id]          # JSONL events on stdout
+    chat_queue.py status [batch_id] [--json]
+    chat_queue.py resume <batch_id> [--retry] [--run]
+
+Exit codes: 0 ok; 1 failures/blocked in batch or bad input; 2 intake
+incomplete (questions printed); 3 batch ran but jobs need authoring.
+"""
+import argparse
+import json
+from pathlib import Path
+import sqlite3
+import sys
+import time
+from uuid import uuid4
+
+import agent_authoring
+import dashboard_production
+
+# Film engines ported (MIT) but not yet verified against the official
+# gallery: film mode cannot render these today (see film_mode.py /
+# templates/film-engines.json). Fast mode can.
+PORTED_FILM_STYLES = ('halftone-dossier', 'vintage-collage', 'colored-pencil')
+
+_FORMAT_ALIASES = {
+    'short': 'short-form', 'short-form': 'short-form', 'shorts': 'short-form',
+    'vertical': 'short-form', '9:16': 'short-form', 'corto': 'short-form',
+    'long': 'long-form', 'long-form': 'long-form', 'horizontal': 'long-form',
+    '16:9': 'long-form', 'largo': 'long-form', 'youtube': 'long-form',
+}
+_CAPTION_ALIASES = {
+    'burned': 'burned', 'quemados': 'burned', 'quemado': 'burned',
+    'none': 'none', 'sin': 'none', 'no': 'none', 'off': 'none',
+    'selectable': 'selectable', 'seleccionables': 'selectable',
+}
+_MODE_ALIASES = {
+    'fast': 'fast', 'rapido': 'fast', 'rápido': 'fast',
+    'film': 'film', 'pelicula': 'film', 'película': 'film', 'cine': 'film',
+}
+_SPANISH_MARKERS = {
+    'el', 'la', 'los', 'las', 'de', 'del', 'por', 'que', 'qué', 'como',
+    'cómo', 'porque', 'porqué', 'un', 'una', 'en', 'y', 'es', 'son',
+    'video', 'videos', 'tema', 'corto', 'largo', 'quiero', 'hazme', 'crea',
+}
+
+_TEXT = {
+    'es': {
+        'topic': '¿Sobre qué tema es el video? (puedes dar varios temas, '
+                 'uno por video)',
+        'topics_missing': 'Diste {have} tema(s) para {want} videos: '
+                          '¿cuáles son los {missing} temas que faltan?',
+        'format': '¿Formato corto vertical 9:16 (short) o largo '
+                  'horizontal 16:9 (long)?',
+        'style': 'No reconozco el estilo "{style}". ¿Cuál estilo quieres, '
+                 'o lo dejo en auto (recomendado)?',
+        'captions': 'No reconozco captions "{captions}". ¿Quemados '
+                    '(burned, recomendado), seleccionables o sin captions?',
+        'mode': 'No reconozco el modo "{mode}". ¿Fast (recomendado) o film?',
+        'film_short': 'Film solo renderiza 16:9 hoy, no short vertical. '
+                      'Opciones: A) largo 16:9 en film (recomendado si '
+                      'quieres la calidad film) o B) short vertical en '
+                      'fast. ¿Cuál escoges?',
+        'film_ported': 'El estilo {style} está ported pero aún no '
+                       'verificado para film. Opciones: A) ese estilo en '
+                       'fast (recomendado, conserva el look) o B) otro '
+                       'estilo verificado en film. ¿Cuál escoges?',
+        'defaults': 'Defaults recomendados aplicados: {items}.',
+        'no_defaults': 'Sin defaults: todo fue especificado.',
+        'summary': '{quantity} video(s) {format}, estilo {style}, '
+                   'captions {captions}, música {music}, modo {mode}.',
+    },
+    'en': {
+        'topic': 'What topic is the video about? (you can give several '
+                 'topics, one per video)',
+        'topics_missing': 'You gave {have} topic(s) for {want} videos: '
+                          'what are the {missing} missing topics?',
+        'format': 'Short vertical 9:16 (short) or long horizontal 16:9 '
+                  '(long)?',
+        'style': 'I do not recognize the style "{style}". Which style do '
+                 'you want, or should I leave it on auto (recommended)?',
+        'captions': 'I do not recognize captions "{captions}". Burned '
+                    '(recommended), selectable, or none?',
+        'mode': 'I do not recognize the mode "{mode}". Fast (recommended) '
+                'or film?',
+        'film_short': 'Film only renders 16:9 today, not vertical short. '
+                      'Options: A) long 16:9 in film (recommended if you '
+                      'want film quality) or B) vertical short in fast. '
+                      'Which do you pick?',
+        'film_ported': 'The style {style} is ported but not yet verified '
+                       'for film. Options: A) that style in fast '
+                       '(recommended, keeps the look) or B) another '
+                       'verified style in film. Which do you pick?',
+        'defaults': 'Recommended defaults applied: {items}.',
+        'no_defaults': 'No defaults: everything was specified.',
+        'summary': '{quantity} video(s) {format}, style {style}, '
+                   'captions {captions}, music {music}, mode {mode}.',
+    },
+}
+
+
+def _language(request, topics):
+    lang = str(request.get('language') or request.get('lang') or '').lower()
+    if lang.startswith('es'):
+        return 'es'
+    if lang.startswith('en'):
+        return 'en'
+    words = set()
+    for topic in topics:
+        words.update(word.strip('¿?¡!.,:;()').lower()
+                     for word in str(topic).split())
+    return 'es' if words & _SPANISH_MARKERS else 'en'
+
+
+def _topics_of(request):
+    raw = request.get('topics')
+    if raw is None:
+        raw = request.get('topic')
+    if raw is None:
+        return []
+    if isinstance(raw, str):
+        raw = [raw]
+    return [str(topic).strip() for topic in raw if str(topic).strip()]
+
+
+def _style_slug(style):
+    return str(style or '').strip().lower().split(':', 1)[-1]
+
+
+def plan_intake(request):
+    """Plan one chat request: complete?, grouped questions, normalized.
+
+    Only missing topic/format (or an invalid value / film conflict)
+    produces questions. Everything else defaults and is summarized.
+    """
+    if isinstance(request, str):
+        request = {'topic': request}
+    request = dict(request or {})
+    topics = _topics_of(request)
+    lang = _language(request, topics)
+    text = _TEXT[lang]
+    questions = []
+    conflicts = []
+    defaults = {}
+
+    quantity_raw = request.get('quantity', request.get('count'))
+    try:
+        quantity = int(quantity_raw) if quantity_raw is not None else None
+    except (TypeError, ValueError):
+        quantity = None
+    if not topics:
+        questions.append(text['topic'])
+    elif quantity is not None and quantity > len(topics):
+        questions.append(text['topics_missing'].format(
+            have=len(topics), want=quantity, missing=quantity - len(topics)))
+    if quantity is None:
+        quantity = len(topics)
+        defaults['quantity'] = quantity
+    elif topics:
+        # The topic list is the ground truth; never silently drop a topic.
+        quantity = max(quantity, len(topics)) if quantity > len(topics) \
+            else len(topics)
+
+    fmt_raw = request.get('format') or request.get('fmt')
+    fmt = _FORMAT_ALIASES.get(str(fmt_raw).strip().lower()) if fmt_raw else None
+    if fmt is None:
+        questions.append(text['format'])
+
+    style = str(request.get('style') or '').strip()
+    if not style:
+        style = 'auto'
+        defaults['style'] = style
+    elif style.lower() != 'auto':
+        try:
+            from visual_styles import resolve_style
+            style = resolve_style(style)
+        except Exception:
+            questions.append(text['style'].format(style=style))
+
+    captions_raw = request.get('captions')
+    if captions_raw is None:
+        captions = 'burned'
+        defaults['captions'] = captions
+    else:
+        captions = _CAPTION_ALIASES.get(str(captions_raw).strip().lower())
+        if captions is None:
+            questions.append(text['captions'].format(captions=captions_raw))
+            captions = 'burned'
+
+    music = request.get('music_bed', request.get('musicBed',
+                                                 request.get('music')))
+    if music is None or str(music).strip() == '':
+        music = 'auto'
+        defaults['music_bed'] = music
+    else:
+        music = str(music).strip()
+
+    mode_raw = request.get('mode')
+    if mode_raw is None and request.get('film'):
+        mode_raw = 'film'
+    if mode_raw is None:
+        mode = 'fast'
+        defaults['mode'] = mode
+    else:
+        mode = _MODE_ALIASES.get(str(mode_raw).strip().lower())
+        if mode is None:
+            questions.append(text['mode'].format(mode=mode_raw))
+            mode = 'fast'
+
+    if mode == 'film' and fmt == 'short-form':
+        message = text['film_short']
+        questions.append(message)
+        conflicts.append({
+            'type': 'film-short', 'message': message,
+            'options': [
+                {'id': 'long-film', 'format': 'long-form', 'mode': 'film',
+                 'recommended': True},
+                {'id': 'short-fast', 'format': 'short-form', 'mode': 'fast',
+                 'recommended': False},
+            ]})
+    if mode == 'film' and _style_slug(style) in PORTED_FILM_STYLES:
+        message = text['film_ported'].format(style=style)
+        questions.append(message)
+        conflicts.append({
+            'type': 'film-ported-style', 'style': style, 'message': message,
+            'options': [
+                {'id': 'same-style-fast', 'style': style, 'mode': 'fast',
+                 'recommended': True},
+                {'id': 'verified-style-film', 'mode': 'film',
+                 'recommended': False},
+            ]})
+
+    caption_font = str(request.get('caption_font')
+                       or request.get('captionFont') or 'auto')
+    normalized = {
+        'topics': topics,
+        'topic': topics[0] if topics else None,
+        'format': fmt,
+        'style': style,
+        'captions': captions,
+        'caption_font': caption_font,
+        'music_bed': music,
+        'music_volume': request.get('music_volume', 1),
+        'sfx_volume': request.get('sfx_volume', 1),
+        'mode': mode,
+        'quantity': quantity,
+        'language': lang,
+        'defaults': defaults,
+        'requests': [{
+            'topic': topic, 'format': fmt, 'style': style,
+            'captions': captions, 'caption_font': caption_font,
+            'music_bed': music,
+            'music_volume': request.get('music_volume', 1),
+            'sfx_volume': request.get('sfx_volume', 1),
+            'mode': mode, 'language': lang,
+        } for topic in topics],
+    }
+    summary = text['summary'].format(
+        quantity=quantity, format=fmt or '?', style=style,
+        captions=captions, music=music, mode=mode)
+    if defaults:
+        items = ', '.join(f'{key}={value}' for key, value in defaults.items())
+        summary += ' ' + text['defaults'].format(items=items)
+    else:
+        summary += ' ' + text['no_defaults']
+    normalized['summary'] = summary
+
+    numbered = [f'{index}. {question}'
+                for index, question in enumerate(questions, 1)]
+    return {
+        'complete': not questions,
+        'questions': numbered,
+        'conflicts': conflicts,
+        'normalized': normalized,
+        'summary': summary,
+    }
+
+
+# --- batch manifest ---------------------------------------------------------
+
+def _batches_dir(projects):
+    return Path(projects) / '.ves-queue' / 'batches'
+
+
+def _manifest_path(projects, batch_id):
+    candidate = Path(batch_id)
+    if candidate.suffix == '.json' and candidate.is_file():
+        return candidate
+    return _batches_dir(projects) / f'{batch_id}.json'
+
+
+def _load_manifest(projects, batch_id):
+    path = _manifest_path(projects, batch_id)
+    if not path.is_file():
+        raise SystemExit(f'Batch not found: {batch_id} '
+                         f'(looked in {_batches_dir(projects)})')
+    manifest = json.loads(path.read_text(encoding='utf-8'))
+    manifest['_path'] = str(path)
+    return manifest
+
+
+def _write_manifest(projects, manifest):
+    folder = _batches_dir(projects)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{manifest['batch_id']}.json"
+    payload = {key: value for key, value in manifest.items()
+               if not key.startswith('_')}
+    tmp = path.with_suffix('.json.tmp')
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2),
+                   encoding='utf-8')
+    tmp.replace(path)
+    return path
+
+
+def _expand_requests(requests):
+    """Yield (request_dict, plan) per video; plans flag incomplete ones."""
+    if isinstance(requests, dict):
+        if isinstance(requests.get('requests'), list) and \
+                not requests.get('topic') and not requests.get('topics'):
+            requests = requests['requests']
+        elif isinstance(requests.get('normalized'), dict):
+            requests = requests['normalized'].get('requests') or []
+        else:
+            requests = [requests]
+    expanded = []
+    for entry in requests or []:
+        plan = plan_intake(entry)
+        if plan['complete']:
+            expanded.extend((req, plan)
+                            for req in plan['normalized']['requests'])
+        else:
+            expanded.append((dict(entry) if isinstance(entry, dict)
+                             else {'topic': entry}, plan))
+    return expanded
+
+
+def create_batch(projects, requests):
+    """Create one job per request via agent_authoring; write manifest.
+
+    Incomplete/conflicting requests and per-job creation failures are
+    recorded in the manifest as failed entries; the rest still create.
+    """
+    projects = Path(projects)
+    batch_id = 'batch-{}-{}'.format(
+        time.strftime('%Y%m%d-%H%M%S'), uuid4().hex[:8])
+    jobs = []
+    for request, plan in _expand_requests(requests):
+        if not plan['complete']:
+            jobs.append({
+                'job_id': None, 'topic': request.get('topic'),
+                'status': 'failed', 'brief': None,
+                'error': 'Incomplete request; questions pending.',
+                'questions': plan['questions'],
+                'conflicts': plan['conflicts'],
+                'next_step': 'Ask the grouped questions, then create a '
+                             'new batch with the answers.',
+            })
+            continue
+        try:
+            job, waiting = agent_authoring.create_job(
+                projects, request['topic'], request['format'],
+                request.get('style') or 'auto',
+                request.get('captions') or 'burned',
+                request.get('caption_font') or 'auto',
+                request.get('mode') or 'fast',
+                request.get('music_bed') or 'auto',
+                request.get('music_volume', 1),
+                request.get('sfx_volume', 1))
+        except (SystemExit, ValueError) as exc:
+            jobs.append({
+                'job_id': None, 'topic': request.get('topic'),
+                'format': request.get('format'),
+                'style': request.get('style'), 'mode': request.get('mode'),
+                'status': 'failed', 'brief': None, 'error': str(exc),
+                'next_step': 'Fix this request and create a new batch '
+                             'for it; other jobs are unaffected.',
+            })
+            continue
+        project = projects / job['project']
+        brief = project / 'authoring' / 'AUTHORING.md'
+        jobs.append({
+            'job_id': job['id'], 'id': job['id'], 'topic': job['topic'],
+            'format': job['format'], 'style': job['style'],
+            'captions': job['captions'], 'mode': job.get('mode') or 'fast',
+            'status': 'waiting-agent' if waiting else 'queued',
+            'project': job['project'], 'project_path': str(project),
+            'brief': str(brief) if waiting else None,
+            'brief_json': str(project / 'authoring' / 'brief.json')
+            if waiting else None,
+        })
+    manifest = {
+        'batch_id': batch_id, 'id': batch_id, 'created': time.time(),
+        'projects': str(projects), 'jobs': jobs,
+        'events': str(_batches_dir(projects) / f'{batch_id}.events.jsonl'),
+    }
+    path = _write_manifest(projects, manifest)
+    return {
+        'batch_id': batch_id, 'manifest': str(path),
+        'events': manifest['events'], 'jobs': jobs,
+        'briefs': [job['brief'] for job in jobs if job.get('brief')],
+        'counts': _counts(jobs),
+    }
+
+
+def _counts(jobs):
+    counts = {}
+    for job in jobs:
+        status = job.get('status') or 'unknown'
+        counts[status] = counts.get(status, 0) + 1
+    return counts
+
+
+# --- job DB access (old dashboard DBs may lack newer columns) --------------
+
+def _read_jobs(projects):
+    db_path = Path(projects) / '.ves-dashboard' / 'jobs.sqlite3'
+    if not db_path.is_file():
+        return {}
+    try:
+        db = sqlite3.connect(f'{db_path.resolve().as_uri()}?mode=ro',
+                             uri=True, timeout=15)
+        db.row_factory = sqlite3.Row
+        rows = db.execute('SELECT * FROM jobs').fetchall()
+        db.close()
+    except sqlite3.Error:
+        return {}
+    return {row['id']: dict(row) for row in rows}
+
+
+def _update_job(projects, job_id, status=None, stage=None,
+                started='keep', finished='keep', only_status=None):
+    """Update core columns only, so old-schema DBs keep working."""
+    sets, values = [], []
+    if status is not None:
+        sets.append('status=?')
+        values.append(status)
+    if stage is not None:
+        sets.append('stage=?')
+        values.append(stage)
+    if started != 'keep':
+        sets.append('started=?')
+        values.append(started)
+    if finished != 'keep':
+        sets.append('finished=?')
+        values.append(finished)
+    if not sets:
+        return 0
+    sql = f"UPDATE jobs SET {','.join(sets)} WHERE id=?"
+    values.append(job_id)
+    if only_status:
+        sql += ' AND status IN ({})'.format(
+            ','.join('?' * len(only_status)))
+        values.extend(only_status)
+    with agent_authoring.connect(projects) as db, db:
+        return db.execute(sql, values).rowcount
+
+
+def _output_info(project):
+    folder = Path(project) / 'output'
+    videos = sorted(folder.glob('*.mp4'),
+                    key=lambda path: path.stat().st_mtime) \
+        if folder.is_dir() else []
+    if not videos:
+        return None, None
+    video = videos[-1]
+    return str(video), video.stat().st_size
+
+
+def _brief_path(projects, job):
+    project = Path(projects) / (job.get('project') or '')
+    brief = project / 'authoring' / 'AUTHORING.md'
+    return str(brief) if brief.is_file() else str(brief)
+
+
+def _next_step(status):
+    return {
+        'waiting-agent': 'Author script/storyboard from the brief, '
+                         'validate + resume the job, then run the batch.',
+        'authoring': 'Finish authoring from the brief, validate + resume '
+                     'the job, then run the batch.',
+        'queued': 'Run the batch.',
+        'running': 'Wait for it, or resume the batch if it was interrupted.',
+        'failed': 'Fix the cause, then resume the batch with --retry.',
+        'blocked': 'Supply what the stage says is missing, then resume '
+                   'the batch with --retry.',
+        'interrupted': 'Resume the batch to requeue it.',
+        'missing': 'Job row is gone from the DB; create a new batch.',
+    }.get(status)
+
+
+def _job_view(projects, entry, row):
+    """Manifest entry (or bare DB row) joined with current DB state."""
+    job = dict(entry or {})
+    if row:
+        job.update({key: row.get(key) for key in (
+            'topic', 'format', 'style', 'captions', 'project', 'status',
+            'stage', 'created', 'started', 'finished')})
+        job['job_id'] = row['id']
+        job['id'] = row['id']
+        # Defaults for columns old dashboard DBs do not have.
+        job['mode'] = row.get('mode') or job.get('mode') or 'fast'
+        job['caption_font'] = row.get('caption_font') \
+            or job.get('caption_font') or 'auto'
+        job['music_bed'] = row.get('music_bed') \
+            or job.get('music_bed') or 'auto'
+    elif job.get('job_id'):
+        job['status'] = 'missing'
+        job.setdefault('stage', 'Job row not found in queue DB')
+    job.setdefault('mode', 'fast')
+    if job.get('project'):
+        project = Path(projects) / job['project']
+        job['project_path'] = str(project)
+        if job.get('status') in ('waiting-agent', 'authoring'):
+            job['brief'] = _brief_path(projects, job)
+        if job.get('status') in ('done', 'review'):
+            output, size = _output_info(project)
+            if output:
+                job['output'] = output
+                job['size_bytes'] = size
+    job['next_step'] = _next_step(job.get('status'))
+    return job
+
+
+# --- run --------------------------------------------------------------------
+
+def _phase(stage):
+    lowered = str(stage).lower()
+    for phase, needles in (
+            ('mix', ('mix', 'music', 'sound', 'audio', 'lufs', 'mezcla')),
+            ('narration', ('narrat', 'voice', 'segment')),
+            ('render', ('render', 'chunk', 'scene')),
+            ('qa', ('export', 'qa', 'check', 'review', 'sampling',
+                    'playback', 'quality')),
+            ('validate', ('validat',))):
+        if any(needle in lowered for needle in needles):
+            return phase
+    return 'stage'
+
+
+def run_batch(projects, batch_id, emit=None, runner=None):
+    """Run a batch sequentially; report every job, never silently.
+
+    ``emit(event_dict)`` receives each event in addition to the JSONL
+    file; pass ``emit=False`` to suppress stdout. ``runner`` defaults to
+    ``dashboard_production.run_job`` (injectable for tests).
+    """
+    projects = Path(projects)
+    manifest = _load_manifest(projects, batch_id)
+    batch_id = manifest['batch_id']
+    events_path = Path(manifest.get('events')
+                       or _batches_dir(projects) / f'{batch_id}.events.jsonl')
+    events_path.parent.mkdir(parents=True, exist_ok=True)
+    if runner is None:
+        runner = dashboard_production.run_job
+
+    def send(event):
+        event = {'ts': time.time(), 'batch_id': batch_id, **event}
+        with events_path.open('a', encoding='utf-8') as handle:
+            handle.write(json.dumps(event, ensure_ascii=False) + '\n')
+        if emit is None:
+            print(json.dumps(event, ensure_ascii=False), flush=True)
+        elif emit:
+            emit(event)
+        return event
+
+    results = []
+    send({'event': 'batch_started', 'jobs': len(manifest['jobs'])})
+    for entry in manifest['jobs']:
+        job_id = entry.get('job_id') or entry.get('id')
+        if not job_id:
+            result = {'job_id': None, 'topic': entry.get('topic'),
+                      'status': 'failed',
+                      'error': entry.get('error') or 'Never created.',
+                      'questions': entry.get('questions'),
+                      'next_step': entry.get('next_step')}
+            send({'event': 'job_failed', **result})
+            results.append(result)
+            continue
+        row = _read_jobs(projects).get(job_id)
+        view = _job_view(projects, entry, row)
+        status = view.get('status')
+        base = {'job_id': job_id, 'topic': view.get('topic')}
+        if status in ('waiting-agent', 'authoring'):
+            result = {**base, 'status': status,
+                      'brief': view.get('brief'),
+                      'next_step': _next_step(status),
+                      'commands': {
+                          'validate': agent_authoring.cli_command(
+                              'validate', job_id),
+                          'resume': agent_authoring.cli_command(
+                              'resume', job_id)}}
+            send({'event': 'needs-authoring', **result})
+            results.append(result)
+            continue
+        if status in ('done', 'review'):
+            result = {**base, 'status': status,
+                      'output': view.get('output'),
+                      'size_bytes': view.get('size_bytes')}
+            send({'event': 'already-done', **result})
+            results.append(result)
+            continue
+        if status != 'queued':
+            event = 'job_blocked' if status == 'blocked' else \
+                'job_failed' if status in ('failed', 'missing') else \
+                'job_running'
+            result = {**base, 'status': status,
+                      'error': view.get('stage'),
+                      'next_step': _next_step(status)}
+            send({'event': event, **result})
+            results.append(result)
+            continue
+
+        claimed = _update_job(projects, job_id, status='running',
+                              stage='Starting', started=time.time(),
+                              finished=None, only_status=('queued',))
+        if not claimed:  # another runner took it; do not duplicate
+            current = _read_jobs(projects).get(job_id) or {}
+            result = {**base, 'status': current.get('status'),
+                      'next_step': _next_step(current.get('status'))}
+            send({'event': 'job_running', **result})
+            results.append(result)
+            continue
+        project = projects / view['project']
+        send({'event': 'job_started', **base, 'project': str(project)})
+
+        def update(stage, _job_id=job_id, _base=base):
+            _update_job(projects, _job_id, stage=stage)
+            send({'event': 'stage', 'phase': _phase(stage),
+                  'stage': stage, **_base})
+
+        try:
+            final_status, message = runner(dict(row), update, project)
+        except dashboard_production.WaitingForAgent as exc:
+            _update_job(projects, job_id, status='waiting-agent',
+                        stage=str(exc), finished=None)
+            result = {**base, 'status': 'waiting-agent',
+                      'brief': _brief_path(projects, view),
+                      'error': str(exc),
+                      'next_step': _next_step('waiting-agent')}
+            send({'event': 'needs-authoring', **result})
+            results.append(result)
+            continue
+        except dashboard_production.NeedsPreparation as exc:
+            _update_job(projects, job_id, status='blocked',
+                        stage=str(exc), finished=time.time())
+            result = {**base, 'status': 'blocked', 'error': str(exc),
+                      'next_step': _next_step('blocked')}
+            send({'event': 'job_blocked', **result})
+            results.append(result)
+            continue
+        except Exception as exc:  # batch continues past any job error
+            cause = f'{type(exc).__name__}: {exc}'
+            _update_job(projects, job_id, status='failed', stage=cause,
+                        finished=time.time())
+            result = {**base, 'status': 'failed', 'error': cause,
+                      'next_step': _next_step('failed')}
+            send({'event': 'job_failed', **result})
+            results.append(result)
+            continue
+
+        _update_job(projects, job_id, status=final_status, stage=message,
+                    finished=time.time())
+        output, size = _output_info(project)
+        result = {**base, 'status': final_status, 'stage': message,
+                  'output': output, 'size_bytes': size}
+        if final_status in ('done', 'review'):
+            send({'event': 'job_done', 'phase': 'done', **result})
+        else:
+            result['error'] = message
+            result['next_step'] = _next_step(final_status)
+            send({'event': 'job_failed', **result})
+        results.append(result)
+
+    counts = _counts(results)
+    summary = {'batch_id': batch_id, 'results': results, 'counts': counts,
+               'events': str(events_path)}
+    send({'event': 'batch_done', 'counts': counts,
+          'results': [{'job_id': r.get('job_id'), 'status': r.get('status'),
+                       'output': r.get('output'),
+                       'size_bytes': r.get('size_bytes')} for r in results]})
+    manifest['last_run'] = {'finished': time.time(), 'counts': counts,
+                            'results': results}
+    _write_manifest(projects, manifest)
+    return summary
+
+
+# --- status / resume ----------------------------------------------------------
+
+def get_status(projects, batch_id=None):
+    """Status dict for one batch, or every job + batch list.
+
+    Reads the DB read-only and tolerates old dashboard schemas missing
+    mode/music/caption_font columns.
+    """
+    projects = Path(projects)
+    rows = _read_jobs(projects)
+    if batch_id:
+        manifest = _load_manifest(projects, batch_id)
+        jobs = [_job_view(projects, entry,
+                          rows.get(entry.get('job_id') or entry.get('id')))
+                for entry in manifest['jobs']]
+        return {'batch_id': manifest['batch_id'],
+                'manifest': manifest.get('_path'),
+                'events': manifest.get('events'),
+                'jobs': jobs, 'counts': _counts(jobs)}
+    jobs = [_job_view(projects, {}, row)
+            for row in sorted(rows.values(),
+                              key=lambda row: (row.get('created') or 0,
+                                               row['id']))]
+    batches = []
+    folder = _batches_dir(projects)
+    if folder.is_dir():
+        for path in sorted(folder.glob('batch-*.json'),
+                           key=lambda p: p.stat().st_mtime):
+            try:
+                manifest = json.loads(path.read_text(encoding='utf-8'))
+            except (OSError, ValueError):
+                continue
+            batches.append({'batch_id': manifest.get('batch_id'),
+                            'manifest': str(path),
+                            'jobs': len(manifest.get('jobs') or [])})
+    return {'batch_id': None, 'batches': batches, 'jobs': jobs,
+            'counts': _counts(jobs)}
+
+
+status = get_status
+
+
+def _human_size(size):
+    if size is None:
+        return '?'
+    if size < 1024:
+        return f'{size} B'
+    if size < 1024 * 1024:
+        return f'{size / 1024:.1f} KB'
+    return f'{size / (1024 * 1024):.1f} MB'
+
+
+def format_status_text(data):
+    lines = []
+    if data.get('batch_id'):
+        lines.append(f"Batch {data['batch_id']} — {len(data['jobs'])} job(s)")
+    else:
+        lines.append(f"VES queue — {len(data['jobs'])} job(s), "
+                     f"{len(data.get('batches') or [])} batch(es)")
+        for batch in data.get('batches') or []:
+            lines.append(f"  batch {batch['batch_id']} "
+                         f"({batch['jobs']} job(s))")
+    if data['counts']:
+        lines.append('  ' + ', '.join(f'{key}: {value}' for key, value
+                                      in sorted(data['counts'].items())))
+    for job in data['jobs']:
+        lines.append(
+            f"- [{job.get('status')}] {job.get('topic')} "
+            f"({job.get('format')}, {job.get('style')}, "
+            f"{job.get('mode') or 'fast'})"
+            + (f" — {job['stage']}" if job.get('stage') else ''))
+        if job.get('brief'):
+            lines.append(f"  brief: {job['brief']}")
+        if job.get('output'):
+            lines.append(f"  output: {job['output']} "
+                         f"({_human_size(job.get('size_bytes'))})")
+        if job.get('next_step'):
+            lines.append(f"  next: {job['next_step']}")
+    return '\n'.join(lines)
+
+
+def resume_batch(projects, batch_id, retry_failed=False):
+    """Requeue interrupted running jobs (and failed/blocked on retry).
+
+    Queued, waiting, authoring and done jobs are untouched, so resuming
+    never duplicates work.
+    """
+    projects = Path(projects)
+    manifest = _load_manifest(projects, batch_id)
+    rows = _read_jobs(projects)
+    requeued, skipped = [], []
+    for entry in manifest['jobs']:
+        job_id = entry.get('job_id') or entry.get('id')
+        row = rows.get(job_id) if job_id else None
+        current = row.get('status') if row else \
+            ('missing' if job_id else 'failed')
+        retryable = current in ('running', 'interrupted') or \
+            (retry_failed and current in ('failed', 'blocked'))
+        if retryable and _update_job(
+                projects, job_id, status='queued',
+                stage='Waiting in queue to retry', started=None,
+                finished=None, only_status=(current,)):
+            requeued.append(job_id)
+        else:
+            skipped.append({'job_id': job_id, 'status': current,
+                            'next_step': _next_step(current)})
+    return {'batch_id': manifest['batch_id'], 'requeued': requeued,
+            'skipped': skipped,
+            'next_step': 'Run the batch.' if requeued else
+            'Nothing requeued; see skipped jobs.'}
+
+
+# --- CLI ----------------------------------------------------------------------
+
+def _projects_from_args(args):
+    if getattr(args, 'projects', None):
+        return Path(args.projects).expanduser().resolve()
+    return agent_authoring.projects_root(args.workspace)
+
+
+def _stdin_json(args):
+    if not getattr(args, 'stdin', False) and sys.stdin.isatty():
+        return None
+    raw = sys.stdin.read()
+    if not raw.strip():
+        return None
+    return json.loads(raw)
+
+
+def _request_from_args(args, payload):
+    request = dict(payload) if isinstance(payload, dict) else {}
+    if getattr(args, 'topic', None):
+        request['topics'] = args.topic
+    for key in ('format', 'style', 'captions', 'mode', 'language',
+                'music_bed', 'caption_font'):
+        value = getattr(args, key, None)
+        if value is not None:
+            request[key] = value
+    if getattr(args, 'quantity', None) is not None:
+        request['quantity'] = args.quantity
+    return request
+
+
+def _add_request_args(parser):
+    parser.add_argument('--stdin', action='store_true',
+                        help='Read the JSON request from stdin')
+    parser.add_argument('--topic', action='append',
+                        help='Video topic (repeat for several videos)')
+    parser.add_argument('--format', choices=['short', 'long', 'short-form',
+                                             'long-form'])
+    parser.add_argument('--style')
+    parser.add_argument('--captions')
+    parser.add_argument('--mode', choices=['fast', 'film'])
+    parser.add_argument('--music-bed', dest='music_bed')
+    parser.add_argument('--caption-font', dest='caption_font')
+    parser.add_argument('--quantity', type=int)
+    parser.add_argument('--language', choices=['es', 'en'])
+
+
+def _latest_batch(projects):
+    folder = _batches_dir(projects)
+    manifests = sorted(folder.glob('batch-*.json'),
+                       key=lambda p: p.stat().st_mtime) \
+        if folder.is_dir() else []
+    if not manifests:
+        raise SystemExit('No batches yet; create one with create-batch.')
+    return manifests[-1].stem
+
+
+def _run_exit_code(summary):
+    counts = summary['counts']
+    if counts.get('failed') or counts.get('blocked') or \
+            counts.get('missing'):
+        return 1
+    if counts.get('waiting-agent') or counts.get('authoring'):
+        return 3
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--workspace', type=Path,
+                        help='Workspace holding projects/')
+    parser.add_argument('--projects', type=Path,
+                        help='projects/ directory directly')
+    sub = parser.add_subparsers(dest='command', required=True)
+    _add_request_args(sub.add_parser(
+        'intake', help='Plan a request; questions only if needed'))
+    _add_request_args(sub.add_parser(
+        'create-batch', help='Create jobs for a request or list of them'))
+    run = sub.add_parser('run', help='Run a batch (JSONL events)')
+    run.add_argument('batch_id', nargs='?', help='Default: latest batch')
+    stat = sub.add_parser('status', help='Queue/batch status')
+    stat.add_argument('batch_id', nargs='?')
+    stat.add_argument('--json', action='store_true')
+    resume = sub.add_parser('resume', help='Requeue interrupted jobs')
+    resume.add_argument('batch_id')
+    resume.add_argument('--retry', action='store_true',
+                        help='Also requeue failed/blocked jobs')
+    resume.add_argument('--run', action='store_true',
+                        help='Run the batch right after resuming')
+    args = parser.parse_args(argv)
+    projects = _projects_from_args(args)
+
+    try:
+        if args.command == 'intake':
+            plan = plan_intake(_request_from_args(args, _stdin_json(args)))
+            print(json.dumps(plan, ensure_ascii=False, indent=2))
+            return 0 if plan['complete'] else 2
+        if args.command == 'create-batch':
+            payload = _stdin_json(args)
+            if getattr(args, 'topic', None) or isinstance(payload, dict) \
+                    and payload.get('topic') is None \
+                    and payload.get('topics') is None \
+                    and not isinstance(payload.get('requests'), list) \
+                    and not isinstance(payload.get('normalized'), dict):
+                payload = _request_from_args(args, payload)
+            elif isinstance(payload, dict) and not payload.get('requests'):
+                payload = _request_from_args(args, payload)
+            if payload is None:
+                payload = _request_from_args(args, None)
+            # A single incomplete intake is reported, not half-created.
+            if isinstance(payload, dict) and not payload.get('requests') \
+                    and not payload.get('normalized'):
+                plan = plan_intake(payload)
+                if not plan['complete']:
+                    print(json.dumps(plan, ensure_ascii=False, indent=2))
+                    return 2
+            result = create_batch(projects, payload)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            created = sum(1 for job in result['jobs'] if job.get('job_id'))
+            return 0 if created else 1
+        if args.command == 'run':
+            summary = run_batch(projects,
+                                args.batch_id or _latest_batch(projects))
+            return _run_exit_code(summary)
+        if args.command == 'status':
+            data = get_status(projects, args.batch_id)
+            if args.json:
+                print(json.dumps(data, ensure_ascii=False, indent=2))
+            else:
+                print(format_status_text(data))
+            return 0
+        if args.command == 'resume':
+            result = resume_batch(projects, args.batch_id,
+                                  retry_failed=args.retry)
+            if args.run:
+                print(json.dumps({'event': 'resume', **result},
+                                 ensure_ascii=False), flush=True)
+                return _run_exit_code(run_batch(projects, args.batch_id))
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0
+    except (ValueError, json.JSONDecodeError) as exc:
+        print(json.dumps({'error': str(exc)}, ensure_ascii=False))
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
