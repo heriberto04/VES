@@ -2,7 +2,13 @@
    jewel panes with lead lines, rose window above, light on the floor. */
 (() => {
   const P = { ink: '#f0e2c4', main: '#2e9e5b', accent: '#2b5fc7', soft: '#f2b01e', deep: '#8e2434' };
-  VES.registerStyle('lemo:stained-glass', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:stained-glass', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     ctx.fillStyle = '#0d0b12'; ctx.fillRect(0, 0, w, h);
     /* stone wall: faint block courses */
@@ -50,7 +56,7 @@
     const rows = st.vertical ? 9 : 6;
     const cols = Math.max(3, Math.round(winW / (winH / rows)));
     const cw = winW / cols, chh = winH / rows;
-    const light = K.easeOut(K.clamp(t / .55));
+    const light = K.easeOut(K.clamp(rp / .55));
     for (let rI = 0; rI < rows; rI++) for (let cI = 0; cI < cols; cI++) {
       const c = jewels[Math.floor(K.hash(rI * 17 + cI * 29) * jewels.length)];
       ctx.globalAlpha = (.26 + .4 * K.hash(rI * 7 + cI * 3)) * (.35 + .65 * light);
@@ -87,10 +93,15 @@
        jewel panes behind it */
     const ibase = Math.min(inner.width, inner.height);
     mapped.forEach((it, i) => {
-      const phase = K.easeOut(K.stagger(t, i));
+      const cue = K.resolveCue(it, i, {});
+      const raw = cue != null ? K.cuePhase(bp, cue, .16)
+        : K.spreadStagger(bp, i, mapped.length);
+      const phase = K.easeOut(raw);
       if (phase <= 0) return;
-      const hx = inner.x + it.at[0] / 100 * inner.width;
-      const hy = inner.y + it.at[1] / 100 * inner.height + (1 - phase) * st.u * .16;
+      const idl = K.idle(t, i * 1.37, st.u * .007 * phase);
+      const hx = inner.x + it.at[0] / 100 * inner.width + idl.x;
+      const hy = inner.y + it.at[1] / 100 * inner.height
+        + (1 - phase) * st.u * .16 + idl.y;
       const hr = ibase * it.size / 100 * .72;
       const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hr);
       hg.addColorStop(0, `rgba(255,244,205,${.42 * phase})`);
@@ -98,8 +109,8 @@
       ctx.fillStyle = hg;
       ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fill();
     });
-    K.elements(ctx, inner, mapped, P, t,
-      { mode: 'rise', outline: '#0a0a0e', outlineWidth: .09,
+    K.elements(ctx, inner, mapped, P, bp,
+      { seconds: t, mode: 'rise', outline: '#0a0a0e', outlineWidth: .09,
         labelColor: '#fff6dd', labelHalo: 'rgba(10,10,14,.85)' });
     /* diagonal light shaft */
     ctx.fillStyle = `rgba(255,240,200,${.1 * flicker})`;

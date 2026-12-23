@@ -98,7 +98,13 @@
     ctx.restore();
   }
 
-  VES.registerStyle('lemo:scifi-toon', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:scifi-toon', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     const floorY = h * (st.vertical ? .72 : .78);
     ctx.fillStyle = '#c4ecd2'; ctx.fillRect(0, 0, w, h);
@@ -184,7 +190,7 @@
     const hero = placed[0];
     if (hero) { /* portal: concentric swirl, smaller than the hero */
       const hr = hero.size * .54;
-      const open = K.easeOut(K.clamp(t / .3));
+      const open = K.easeOut(K.clamp(rp / .3));
       ctx.save();
       ctx.translate(hero.cx, hero.cy); ctx.scale(open, open);
       for (let ring = 5; ring >= 1; ring--) {
@@ -216,7 +222,7 @@
       ctx.closePath(); ctx.fill(); ctx.stroke();
     }
     for (const { it, i, size, cx, cy } of placed) {
-      const phase = K.easeOut(K.stagger(t, i));
+      const phase = K.easeOut(K.stagger(rp, i));
       if (phase <= 0) continue;
       const bob = Math.sin(t * 3.14 + i * 2) * size * .03;
       ctx.save(); ctx.globalAlpha = phase;

@@ -16,7 +16,13 @@
     pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
     ctx.closePath();
   }
-  VES.registerStyle('lemo:vintage-collage', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:vintage-collage', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = '#e9dfc9'; ctx.fillRect(0, 0, w, h);
     /* faded map: contour-ish curves + latitude lines */
@@ -120,7 +126,7 @@
     };
     for (const sc of scraps) {
       const { item, i, size, pw, phh } = sc;
-      const ph = K.easeOut(K.stagger(t, i, .12, .45));
+      const ph = K.easeOut(K.stagger(rp, i, .12, .45));
       if (ph <= 0) continue;
       const x = sc.x, y = sc.y + (1 - ph) * st.u * .07;
       const rot = (K.hash(i * 7 + 3) - .5) * .13;
@@ -195,5 +201,15 @@
     K.note(ctx, st, m.note, INK, { font: "'Courier New', monospace", weight: 700 });
     K.grain(ctx, w, h, 1.1, 23);
     K.vignette(ctx, w, h, .28);
+    /* continuous motion: drifting dust in the stage light */
+    ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
+    for (let i = 0; i < 14; i++) {
+      const dx = st.x + ((K.hash(i * 3.7) + t * .008 * 1 * (1 + i % 3)) % 1) * st.width;
+      const dy = st.y + (K.hash(i * 7.9) + Math.sin(t * .7 + i * 1.9) * .015) * st.height;
+      ctx.globalAlpha = 0.22 * (.5 + .5 * Math.sin(t * 1.6 + i * 2.3));
+      ctx.fillStyle = '#7a4a21';
+      ctx.beginPath(); ctx.arc(dx, dy, st.u * .0035, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
   }});
 })();

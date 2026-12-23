@@ -27,9 +27,15 @@
    - draw(ctx, pen, t, component): custom authored JS component; pen is
      the same unit-space helper the built-ins use (-50..50 box).
 
-   Every built-in animates from t (scene progress 0..1): wheels and
-   gears turn, the heart pulses, the piston strokes, charge fills, the
-   sensor LED breathes, a car crosses the bridge, and so on. */
+   Time model: t = visual SECONDS inside the beat, p = beat progress
+   0..1. Cyclic motion (wheels, gears, heart, sensor beam, button
+   presses, data flow) keys off t so it never freezes; one-shot
+   reveals (charge filling, chart drawing, layers exploding, labels)
+   key off p / narration cues spread to ~85% of the beat. Keying a
+   reveal off t-seconds finishes it in ~1s and freezes the scene —
+   that was the old bug. draw/drawComponents accept {t, progress};
+   legacy callers passing only t<=1 are read as progress (old preview
+   harnesses), t>1 as seconds over a nominal 6s beat. */
 (() => {
   'use strict';
   const clamp = v => Math.max(0, Math.min(1, v));
@@ -38,6 +44,39 @@
   const easeInOut = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
   const TAU = Math.PI * 2;
   const hash = str => { let h = 2166136261; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; };
+
+  /* Reveal timing, mirroring VESKit (kept local: this file must not
+     depend on load order). Slot i of count starts spread across the
+     beat and the last reveal finishes at 85%. */
+  const cuePhase = (p, cueAt, span = .16) =>
+    clamp(((p == null ? 1 : p) - (cueAt || 0)) / Math.max(span, .001));
+  function slotStart(i, count, start = .04, end = .85) {
+    const n = Math.max(count || 1, 1);
+    const span = Math.min(.22, Math.max(.1, (end - start) / Math.max(n, 2) * 1.6));
+    return n === 1 ? start : start + (end - span - start) * (i / (n - 1));
+  }
+  const spreadPhase = (p, i, count) => {
+    const n = Math.max(count || 1, 1);
+    const span = Math.min(.22, Math.max(.1, (.85 - .04) / Math.max(n, 2) * 1.6));
+    return cuePhase(p, slotStart(i, count), span);
+  };
+  /* Authored cues can run to .97 (last narration word), which left the
+     final layers exploding unnamed: their label phase never completed
+     inside the beat. Compress cues piecewise — early cues keep ~94% of
+     their narration position, the tail squeezes harder — so the last
+     cue lands ~.80 and its label (cue + .02, span .09) completes ~.91,
+     before the beat ends. Order is preserved. */
+  const compressCue = cue => cue == null ? null
+    : clamp(cue) <= .7 ? clamp(cue) * .94
+    : .658 + (clamp(cue) - .7) * .53;
+  /* Normalise {t, progress} opts to {seconds, p} (see header). */
+  function timing(o) {
+    const t = o.t == null ? 0 : o.t;
+    if (o.progress != null) return { seconds: o.seconds == null ? t : o.seconds, p: clamp(o.progress) };
+    if (o.seconds != null) return { seconds: o.seconds, p: clamp(o.seconds / (o.duration || 6)) };
+    if (t <= 1) return { seconds: t * (o.duration || 6), p: clamp(t) };
+    return { seconds: t, p: clamp(t / (o.duration || 6)) };
+  }
 
   const DEFAULT_PALETTE = {
     ink: '#22262c', fill: '#dfe3e8', soft: '#9fb3c4', accent: '#e4572e',
@@ -48,11 +87,12 @@
   /* Unit-space pen: origin at component centre, box is -50..50. Roles
      resolve through the palette so one drawing serves the dark teardown
      stage and the white hardcore sheet. */
-  function pen(ctx, palette, t, comp, variant) {
+  function pen(ctx, palette, t, comp, variant, progress) {
     const P = Object.assign({}, DEFAULT_PALETTE, palette || {});
     const role = r => (r == null ? null : (P[r] || r));
     const c = {
-      ctx, P, t, comp: comp || {}, variant: variant || 'plain',
+      ctx, P, t, p: progress == null ? clamp(t) : clamp(progress),
+      comp: comp || {}, variant: variant || 'plain',
       role,
       fill(r) { ctx.fillStyle = role(r); },
       stroke(r, w, dash) {
@@ -230,6 +270,7 @@
      the same part always looks like itself, and the label is drawn on
      the part as well as in the callout. */
   function drawUnknown(c, comp) {
+    const t = c.t;
     const label = String(comp.label || comp.id || comp.kind || 'Part');
     const h1 = hash(label), h2 = hash(label + '#2'), h3 = hash(label + '#3');
     const w = 62 + h1 * 26, hh = 40 + h2 * 34;
@@ -256,6 +297,11 @@
       c.screwHead(-w / 2 + 8, -hh / 2 + 8, 3.6);
       c.screwHead(w / 2 - 8, hh / 2 - 8, 3.6);
     }
+    /* scan highlight travelling across the part, forever */
+    const scanX = -w / 2 + ((t * .28 + h1) % 1) * w;
+    c.ctx.save(); c.ctx.globalAlpha *= .5;
+    c.line(scanX, -hh / 2 + 2, scanX, hh / 2 - 2, 'accent', 2.6);
+    c.ctx.restore();
     c.fitText(label.toUpperCase(), 0, cyl ? 0 : -hh * .2, 9.5, w - 20, 'ink', 'center', 800);
     if (comp.kind) c.fitText(String(comp.kind), 0, hh / 2 + 9, 7.5, 92, 'accent', 'center', 700);
   }
@@ -315,7 +361,7 @@
     }
     /* wheel slot + ridged wheel, turning with t */
     c.rr(-6.5, -40, 13, 27, 6, 'dark', 'ink', 2);
-    const rot = t * TAU * 1.5;
+    const rot = t * TAU * .7;
     for (let i = 0; i < 5; i++) {
       const y = -36 + ((i * 5.4 + (rot * 4) % 5.4) % 21);
       c.line(-5, y, 5, y, 'metal', 2.4);
@@ -323,14 +369,14 @@
     c.circ(0, 16, 7, 'soft', 'ink', 1.8); /* logo / DPI mark */
     c.circ(0, 16, 2.6, 'accent', null);
     /* sensor glow hint under the palm */
-    const pulse = .5 + .5 * Math.sin(t * TAU * 2);
+    const pulse = .5 + .5 * Math.sin(t * TAU * 1.1);
     ctx.save(); ctx.globalAlpha *= .25 + .3 * pulse;
     c.circ(0, 34, 9, 'accent', null); ctx.restore();
   };
 
   /* Top shell as an exploded layer: dome profile, button seams and the
      wheel cut-out read from above, screw posts underneath. */
-  DRAW['mouse-shell'] = (c) => {
+  DRAW['mouse-shell'] = (c, t) => {
     const ctx = c.ctx;
     const dome = g => {
       g.moveTo(-46, 16);
@@ -354,6 +400,18 @@
     ctx.save(); ctx.globalAlpha *= .55;
     c.path(g => { g.moveTo(-30, -16); g.quadraticCurveTo(0, -24, 30, -16); }, null, 'paper', 3);
     ctx.restore();
+    /* sheen sweeping the dome + alternating button-press shading */
+    const sheenX = -44 + ((t * .22) % 1) * 88;
+    ctx.save(); ctx.beginPath();
+    ctx.moveTo(-46, 16); ctx.bezierCurveTo(-44, -14, -24, -26, 0, -26);
+    ctx.bezierCurveTo(24, -26, 44, -14, 46, 16);
+    ctx.quadraticCurveTo(0, 26, -46, 16); ctx.closePath(); ctx.clip();
+    ctx.globalAlpha *= .16;
+    c.poly([[sheenX - 9, 24], [sheenX + 3, -28], [sheenX + 13, -28], [sheenX + 1, 24]], 'paper', null);
+    const pressSide = Math.sin(t * TAU * .55) > 0 ? -1 : 1;
+    ctx.globalAlpha = .16 + .14 * Math.abs(Math.sin(t * TAU * .55));
+    c.rect(pressSide > 0 ? 0 : -46, -26, 46, 22, 'accent', null);
+    ctx.restore();
   };
 
   /* Bottom shell: shallow tray, sensor aperture with lens, glide feet,
@@ -373,6 +431,8 @@
     c.circ(24 + 7 * (0.5 + 0.5 * Math.sin(t * TAU)), -8, 2.6, 'accent', null);
     /* sensor aperture */
     c.circ(0, 6, 10, 'dark', 'ink', 2);
+    c.ctx.save(); c.ctx.globalAlpha *= .3 + .35 * (.5 + .5 * Math.sin(t * TAU * 1.1));
+    c.circ(0, 6, 8.6, 'accent', null); c.ctx.restore();
     c.circ(0, 6, 5.5, 'accent', 'ink', 1.6);
     c.circ(-1.8, 4.2, 1.8, 'paper', null);
     c.screwHead(-40, 14, 3.4); c.screwHead(40, 14, 3.4);
@@ -382,16 +442,19 @@
      back, plunger stem that strikes the switch. */
   DRAW['mouse-button'] = (c, t, comp) => {
     const dir = (comp.side === 'right' || comp.side === 'R') ? -1 : 1;
-    const press = Math.max(0, Math.sin(t * TAU * 2)) * 3;
-    c.ctx.save(); c.ctx.scale(dir, 1); c.ctx.translate(0, press);
+    /* travel sized to read at clip scale (~5.5 units), not a caricature */
+    const press = Math.pow(Math.max(0, Math.sin(t * TAU * .55 + (dir > 0 ? 0 : Math.PI))), 2) * 5.5;
+    c.ctx.save(); c.ctx.scale(dir, 1);
+    /* hinge stays fixed so the cap/stem travel reads against it */
+    c.rect(28, 2, 8, 12, 'metal', 'ink', 1.6);
+    c.ctx.translate(0, press);
     c.path(g => {
       g.moveTo(-38, 6); g.quadraticCurveTo(-36, -16, -8, -20);
       g.lineTo(30, -14); g.quadraticCurveTo(40, -12, 38, 2);
       g.quadraticCurveTo(0, 10, -38, 6); g.closePath();
     }, 'fill', 'ink', 2.4);
     c.path(g => { g.moveTo(-28, -8); g.quadraticCurveTo(0, -15, 28, -8); }, null, 'soft', 3);
-    /* hinge + plunger */
-    c.rect(28, 2, 8, 12, 'metal', 'ink', 1.6);
+    /* plunger stem + foot strike downward with the cap */
     c.rect(-16, 6, 7, 15, 'accent', 'ink', 1.8);
     c.rect(-18.5, 19, 12, 4.5, 'dark', 'ink', 1.4);
     c.ctx.restore();
@@ -400,7 +463,7 @@
 
   /* Scroll wheel with its rotary encoder disc on the same axle. */
   DRAW['scroll-wheel'] = (c, t) => {
-    const rot = t * TAU * 2;
+    const rot = t * TAU * .8;
     /* encoder disc (slotted) behind the tyre */
     c.circ(24, 0, 19, 'soft', 'ink', 2);
     for (let i = 0; i < 12; i++) {
@@ -429,7 +492,7 @@
   };
 
   DRAW.encoder = (c, t) => {
-    const rot = t * TAU * 2;
+    const rot = t * TAU * .8;
     c.circ(0, 0, 34, 'soft', 'ink', 2.4);
     for (let i = 0; i < 18; i++) {
       const a = rot + i * TAU / 18;
@@ -449,11 +512,14 @@
      down to the surface it images. */
   DRAW['optical-sensor'] = (c, t) => {
     const ctx = c.ctx;
-    const pulse = .5 + .5 * Math.sin(t * TAU * 2);
+    const pulse = .5 + .5 * Math.sin(t * TAU * 1.1);
     /* light cone to the surface */
     ctx.save(); ctx.globalAlpha *= .18 + .22 * pulse;
     c.poly([[-8, 16], [8, 16], [26, 44], [-26, 44]], 'accent', null);
     ctx.restore();
+    const scanX = Math.sin(t * TAU * .45) * 20;
+    c.ctx.save(); c.ctx.globalAlpha *= .55 + .35 * pulse;
+    c.ell(scanX, 44, 9, 2.6, 'accent', null); c.ctx.restore();
     c.line(-34, 44, 34, 44, 'ink', 2.4);
     for (let i = -3; i <= 3; i++) c.line(i * 9, 44, i * 9 - 4, 49, 'ink', 1.4);
     /* package + pins */
@@ -465,7 +531,7 @@
     c.rr(-13, -16, 26, 26, 3, 'paper', 'ink', 1.8);
     for (let r = 0; r < 4; r++) for (let col = 0; col < 4; col++)
       c.rect(-10 + col * 5.4, -13 + r * 5.4, 3.6, 3.6,
-        (r * 4 + col + Math.floor(t * 8)) % 5 ? 'soft' : 'accent', null);
+        (r * 4 + col + Math.floor(t * 6)) % 5 ? 'soft' : 'accent', null);
     /* LED beside the window */
     ctx.save(); ctx.globalAlpha *= .35 + .65 * pulse;
     c.circ(19, 4, 6, 'accent', null); ctx.restore();
@@ -482,6 +548,12 @@
       c.line(6, y * .82, 34, -y * .25, 'accent', 1.8);
     }
     ctx.restore();
+    for (let i = 0; i < 5; i++) {
+      const y = -22 + i * 11, ph = (t * .5 + i * .17) % 1;
+      const x = ph < .55 ? lerp(-46, -6, ph / .55) : lerp(6, 34, (ph - .55) / .45);
+      const yy = ph < .55 ? lerp(y, y * .82, ph / .55) : lerp(y * .82, -y * .25, (ph - .55) / .45);
+      c.circ(x, yy, 2.2, 'paper', 'accent', 1.4);
+    }
     c.circ(36, 0, 3.4, 'accent', 'ink', 1.4); /* focal point */
     c.path(g => {
       g.moveTo(0, -34);
@@ -492,12 +564,13 @@
     c.path(g => { g.moveTo(-4, -24); g.quadraticCurveTo(4, 0, -4, 24); }, null, 'paper', 3.4);
     ctx.restore();
     c.line(0, -42, 0, 42, 'ink', 1.2, [5, 4]); /* optical axis */
-    void t;
   };
 
   /* Microswitch: housing cut away to show plunger, spring and contact. */
   DRAW.switch = (c, t) => {
-    const press = Math.max(0, Math.sin(t * TAU * 2)) * 4;
+    /* plunger + contact lever travel ~6.5 units: legible at clip scale,
+       lever tip lands on the fixed contact at full press */
+    const press = Math.pow(Math.max(0, Math.sin(t * TAU * .55)), 2) * 6.5;
     /* terminals */
     for (const x of [-20, 0, 20]) c.rect(x - 3, 26, 6, 16, 'metal', 'ink', 1.4);
     c.rr(-32, -18, 64, 46, 5, 'fill', 'ink', 2.4);
@@ -513,6 +586,11 @@
     /* plunger */
     c.rect(-7, -34 + press, 14, 18, 'accent', 'ink', 2);
     c.rect(-11, -38 + press, 22, 6, 'dark', 'ink', 1.6);
+    /* contact closes: accent dot blooms on the fixed contact */
+    if (press > 4.5) {
+      c.ctx.save(); c.ctx.globalAlpha *= (press - 4.5) / 2;
+      c.circ(20, 8, 6.5, 'accent', null); c.ctx.restore();
+    }
     c.fitText('CLICK', 0, 47, 7.5, 60, 'ink', 'center', 800);
   };
 
@@ -545,9 +623,17 @@
       c.rect(x - 5.5, y, 11, 7, 'fill', 'ink', 1.6);
     }
     c.rr(-44, -16, 15, 8, 3, 'metal', 'ink', 1.6);
-    const pulse = .5 + .5 * Math.sin(t * TAU * 2);
+    const pulse = .5 + .5 * Math.sin(t * TAU * 1.1);
     c.ctx.save(); c.ctx.globalAlpha *= .4 + .6 * pulse;
     c.circ(20, 12, 3.2, 'accent', null); c.ctx.restore();
+    /* data packets flowing along each trace */
+    traces.forEach(([x1, y1, x2, y2, x3, y3], i) => {
+      const ph = (t * .42 + i * .27) % 1;
+      const [x, y] = ph < .5
+        ? [lerp(x1, x2, ph * 2), lerp(y1, y2, ph * 2)]
+        : [lerp(x2, x3, ph * 2 - 1), lerp(y2, y3, ph * 2 - 1)];
+      c.circ(x, y, 2.6, 'accent', 'ink', 1);
+    });
   };
 
   DRAW.cable = (c, t) => {
@@ -581,19 +667,22 @@
       if (x < 42) c.circ(x, y, 1.5, 'ink', null);
     }
     /* sensor spot */
-    const pulse = .5 + .5 * Math.sin(t * TAU * 2);
+    const pulse = .5 + .5 * Math.sin(t * TAU * 1.1);
     c.ctx.save(); c.ctx.globalAlpha *= .3 + .4 * pulse;
     c.ell(0, 6, 13, 5, 'accent', null); c.ctx.restore();
     c.ell(0, 6, 5, 2.2, 'accent', 'ink', 1.2);
   };
 
-  DRAW.chip = (c) => {
+  DRAW.chip = (c, t) => {
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++)
       c.rect(s > 0 ? 26 : -36, -30 + i * 11, 10, 5, 'metal', 'ink', 1.3);
     c.rr(-26, -36, 52, 72, 5, 'dark', 'ink', 2.4);
     c.circ(-17, -27, 3.4, 'paper', null);
     c.fitText('MCU', 0, -8, 13, 44, 'paper', 'center', 800);
-    for (let i = 0; i < 3; i++) c.rect(-15, 4 + i * 9, 30 - i * 7, 4, 'soft', null);
+    for (let i = 0; i < 3; i++)
+      c.rect(-15, 4 + i * 9, (30 - i * 7) * (.55 + .45 * (.5 + .5 * Math.sin(t * TAU * .9 + i * 2.1))), 4, 'soft', null);
+    const hotPin = Math.floor(t * 5) % 12;
+    c.circ(hotPin < 6 ? -31 : 31, -27.5 + (hotPin % 6) * 11, 2.6, 'accent', null);
   };
 
   DRAW.screw = (c, t) => {
@@ -611,7 +700,7 @@
   };
 
   DRAW.led = (c, t) => {
-    const pulse = .5 + .5 * Math.sin(t * TAU * 2);
+    const pulse = .5 + .5 * Math.sin(t * TAU * 1.1);
     c.ctx.save(); c.ctx.globalAlpha *= .16 + .3 * pulse;
     c.circ(0, -12, 34, 'accent', null); c.ctx.restore();
     c.path(g => { g.moveTo(-17, 12); g.lineTo(-17, -8);
@@ -631,7 +720,7 @@
     rows.forEach((n, r) => {
       for (let i = 0; i < n; i++) {
         const x = -43 + i * (86 / n), w = 86 / n - 1.6, y = -20 + r * 11.5;
-        const hot = (r * 12 + i) === Math.floor(t * 35) % 35;
+        const hot = (r * 12 + i) === Math.floor(t * 7) % 35;
         c.rr(x, y, w, 8.6, 1.8, hot ? 'accent' : 'paper', 'ink', 1.2);
         if (!hot) c.rect(x + w / 2 - 1.3, y + 3, 2.6, 2.6, 'soft', null);
       }
@@ -656,7 +745,7 @@
     for (let i = 0; i < 4; i++) c.rect(9 + i * 3.4, -36.4 - i * .9, 2.2, 2.6 + i * .9, 'ink', null);
     /* app grid, one tile lit by t */
     for (let r = 0; r < 4; r++) for (let col = 0; col < 3; col++) {
-      const hot = (r * 3 + col) === Math.floor(t * 12) % 12;
+      const hot = (r * 3 + col) === Math.floor(t * 3) % 12;
       c.rr(-17 + col * 12.4, -28 + r * 13.4, 10, 10, 3,
         hot ? 'accent' : (r + col) % 2 ? 'soft' : 'fill', 'ink', 1.2);
     }
@@ -681,7 +770,7 @@
     for (let i = 0; i < 3; i++) c.circ(-38 + i * 6, -31.5, 1.9, i ? 'paper' : 'accent', null);
     /* window content: chart drawing itself with t */
     c.line(-38, -2, 8, -2, 'ink', 1.6); c.line(-38, -2, -38, -24, 'ink', 1.6);
-    const p = easeOut(clamp(t / .8));
+    const p = easeOut(clamp(c.p / .8));
     c.path(g => {
       g.moveTo(-36, -6);
       g.lineTo(lerp(-36, -22, p), lerp(-6, -16, p));
@@ -693,7 +782,7 @@
     /* tower with fan + vents */
     c.rr(26, -34, 22, 58, 3, 'fill', 'ink', 2.4);
     c.circ(37, -14, 8.5, 'paper', 'ink', 1.8);
-    const rot = t * TAU * 3;
+    const rot = t * TAU * 1.6;
     for (let i = 0; i < 5; i++) {
       const a = rot + i * TAU / 5;
       c.path(g => { g.moveTo(37, -14);
@@ -714,7 +803,7 @@
     /* CPU socket + cooler */
     c.rr(-42, -36, 34, 34, 3, 'paper', 'ink', 2);
     c.circ(-25, -19, 12, 'fill', 'ink', 2);
-    const rot = t * TAU * 3;
+    const rot = t * TAU * 1.6;
     for (let i = 0; i < 7; i++) {
       const a = rot + i * TAU / 7;
       c.line(-25, -19, -25 + Math.cos(a) * 10.5, -19 + Math.sin(a) * 10.5, 'ink', 3);
@@ -751,7 +840,7 @@
     /* cylindrical cell, charge level = t, plates inside the cut band */
     c.rr(-42, -20, 78, 40, 7, 'fill', 'ink', 2.6);
     c.rect(36, -9, 8, 18, 'metal', 'ink', 2); /* positive nub */
-    const charge = .18 + .78 * easeInOut(clamp(t));
+    const charge = .18 + .78 * easeInOut(clamp(c.p)) + .015 * Math.sin(t * TAU * .8);
     c.ctx.save();
     c.ctx.beginPath(); c.ctx.rect(-38, -16, 70 * charge, 32); c.ctx.clip();
     c.rect(-38, -16, 70, 32, 'accent', null);
@@ -770,7 +859,7 @@
   /* Combustion engine cutaway: head, valves, piston stroking with t,
      connecting rod on the crank, flywheel, exhaust. */
   DRAW.engine = (c, t) => {
-    const a = t * TAU * 2;                       /* crank angle */
+    const a = t * TAU * 1.1;                     /* crank angle */
     const crankX = 2, crankY = 26, crankR = 13;
     const pinX = crankX + Math.cos(a) * crankR, pinY = crankY + Math.sin(a) * crankR;
     const pistonY = -16 + Math.sin(a) * 9;
@@ -811,12 +900,12 @@
     /* intake + exhaust */
     c.path(g => { g.moveTo(-38, -40); g.quadraticCurveTo(-52, -38, -50, -22); }, null, 'soft', 7);
     c.path(g => { g.moveTo(42, -38); g.quadraticCurveTo(54, -30, 50, -8); }, null, 'dark', 7);
-    c.ctx.save(); c.ctx.globalAlpha *= .35 + .3 * Math.sin(t * TAU * 4);
+    c.ctx.save(); c.ctx.globalAlpha *= .35 + .3 * Math.sin(t * TAU * 2.2);
     c.circ(50, 2, 5, 'soft', null); c.circ(54, 10, 7, 'soft', null); c.ctx.restore();
   };
 
   DRAW['electric-motor'] = (c, t) => {
-    const rot = t * TAU * 3;
+    const rot = t * TAU * 1.6;
     /* stator housing + cooling fins */
     c.circ(0, 0, 40, 'fill', 'ink', 2.6);
     for (let i = 0; i < 12; i++) {
@@ -847,8 +936,8 @@
   /* Anatomical heart: aorta arch, great vessels, chambers, valves.
      Pulses with t (lub-dub: two beats per cycle). */
   DRAW.heart = (c, t) => {
-    const beat = Math.pow(Math.max(0, Math.sin(t * TAU * 2)), 3) * .05 +
-                 Math.pow(Math.max(0, Math.sin(t * TAU * 2 + .9)), 3) * .03;
+    const beat = Math.pow(Math.max(0, Math.sin(t * TAU * 1.15)), 3) * .05 +
+                 Math.pow(Math.max(0, Math.sin(t * TAU * 1.15 + .9)), 3) * .03;
     c.ctx.save(); c.ctx.translate(0, 5); c.ctx.scale(.94 + beat, .94 + beat);
     /* aorta arch + branches */
     c.stroke('accent', 11);
@@ -938,7 +1027,7 @@
     c.path(g => { g.moveTo(0, 26); g.quadraticCurveTo(sway, -6, sway * 1.6, -30); },
       null, 'paper', 1.6);
     /* leaves with veins, growing in with t */
-    const grow = .55 + .45 * easeOut(clamp(t / .7));
+    const grow = .55 + .45 * easeOut(clamp(c.p / .7));
     const leaf = (x, y, dir, s) => {
       c.ctx.save(); c.ctx.translate(x, y); c.ctx.scale(dir * s * grow, s * grow);
       c.path(g => { g.moveTo(0, 0); g.quadraticCurveTo(16, -14, 34, -8);
@@ -963,7 +1052,7 @@
       c.line(x, y, x + 7, y + 7, 'accent', 2.4);
     }
     c.ctx.restore();
-    const dy = lerp(24, -26, (t * 1.4) % 1);
+    const dy = lerp(24, -26, (t * .35) % 1);
     c.circ(sway * (26 - dy) / 52, dy, 3, 'soft', 'ink', 1.2);
   };
 
@@ -1007,14 +1096,14 @@
       c.line(x, cableY(x), x, 6, 'ink', 1.4);
     }
     /* car crossing with t */
-    const carX = lerp(-44, 38, (t * 1.15) % 1);
+    const carX = lerp(-44, 38, (t * .22) % 1);
     c.rr(carX, -4, 17, 7, 2.4, 'accent', 'ink', 1.8);
     c.poly([[carX + 3, -4], [carX + 6, -9], [carX + 12, -9], [carX + 14, -4]], 'accent', 'ink', 1.8);
     c.circ(carX + 4, 3.4, 2.8, 'dark', null); c.circ(carX + 13, 3.4, 2.8, 'dark', null);
   };
 
   DRAW.plane = (c, t) => {
-    const bob = Math.sin(t * TAU * 2) * 1.6;
+    const bob = Math.sin(t * TAU * .9) * 1.6;
     c.ctx.save(); c.ctx.translate(0, bob);
     /* fuselage */
     c.path(g => {
@@ -1032,7 +1121,7 @@
     c.poly([[-4, 10], [14, 10], [2, 38], [-16, 36]], 'soft', 'ink', 2.2);
     c.rr(-8, 22, 24, 11, 5.5, 'dark', 'ink', 2);
     c.ell(16, 27.5, 3.6, 5.5, 'paper', 'ink', 1.8);
-    const rot = t * TAU * 6;
+    const rot = t * TAU * 4;
     for (let i = 0; i < 3; i++) {
       const a = rot + i * TAU / 3;
       c.line(16, 27.5, 16 + Math.cos(a) * 1.8, 27.5 + Math.sin(a) * 4.6, 'ink', 1.8);
@@ -1057,7 +1146,7 @@
   };
 
   DRAW.rocket = (c, t) => {
-    const bob = Math.sin(t * TAU * 2) * 1.8;
+    const bob = Math.sin(t * TAU * .9) * 1.8;
     c.ctx.save(); c.ctx.translate(0, bob);
     /* flame, flickering */
     const fl = 16 + Math.sin(t * TAU * 9) * 4 + Math.sin(t * TAU * 23) * 2;
@@ -1077,11 +1166,11 @@
     /* propellant levels */
     c.ctx.save();
     c.ctx.beginPath(); c.ctx.rect(-15, -15, 30, 26); c.ctx.clip();
-    c.rect(-15, -15 + 26 * (1 - .75 * clamp(t)), 30, 26, 'soft', null);
+    c.rect(-15, -15 + 26 * (1 - .75 * clamp(c.p)), 30, 26, 'soft', null);
     c.ctx.restore();
     c.ctx.save();
     c.ctx.beginPath(); c.ctx.rect(-15, 13, 30, 20); c.ctx.clip();
-    c.rect(-15, 13 + 20 * (1 - .6 * clamp(t)), 30, 20, 'accent', null);
+    c.rect(-15, 13 + 20 * (1 - .6 * clamp(c.p)), 30, 20, 'accent', null);
     c.ctx.restore();
     /* window + nose stripe + nozzle */
     c.circ(0, -30, 7.5, 'paper', 'ink', 2.2);
@@ -1096,7 +1185,7 @@
   };
 
   DRAW.bulb = (c, t) => {
-    const glow = .35 + .65 * easeOut(clamp(t / .6));
+    const glow = (.35 + .65 * easeOut(clamp(c.p / .6))) * (.88 + .12 * Math.sin(t * TAU * 1.3));
     c.ctx.save(); c.ctx.globalAlpha *= .18 * glow;
     c.circ(0, -14, 42, 'accent', null); c.ctx.restore();
     /* rays */
@@ -1129,7 +1218,7 @@
   };
 
   DRAW.gears = (c, t) => {
-    const a = t * TAU * 1.6;
+    const a = t * TAU * .55;
     /* three meshing gears: ratios from tooth counts, directions alternate */
     c.gear(-24, 14, 27, 14, a, 'metal');
     c.gear(13, -12, 20, 10, -a * 14 / 10 + .31, 'soft');
@@ -1147,7 +1236,7 @@
   };
 
   DRAW.pulleys = (c, t) => {
-    const rot = t * TAU * 1.4;
+    const rot = t * TAU * .6;
     /* support beam + hangers */
     c.rect(-48, -46, 96, 7, 'dark', 'ink', 2);
     for (let i = 0; i < 6; i++) c.line(-42 + i * 16, -46, -36 + i * 16, -39, 'paper', 1.6);
@@ -1167,7 +1256,7 @@
     wheel(-26, -18, 24, 1);
     wheel(24, -8, 15, 1);
     /* rope + hook + load rising with t */
-    const lift = easeInOut(clamp(t)) * 12;
+    const lift = easeInOut(clamp(c.p)) * 12 + Math.sin(t * TAU * .5) * 1.2;
     c.line(39, -8, 39, 22 - lift, 'ink', 2.6);
     c.path(g => { g.arc(39, 26 - lift, 4.6, Math.PI * .9, Math.PI * 2.3); }, null, 'ink', 2.8);
     c.rr(24, 30 - lift, 30, 17, 3, 'soft', 'ink', 2.2);
@@ -1179,7 +1268,7 @@
   };
 
   DRAW.spring = (c, t) => {
-    const squeeze = 1 - .28 * Math.max(0, Math.sin(t * TAU * 2));
+    const squeeze = 1 - .28 * Math.pow(Math.max(0, Math.sin(t * TAU * .8)), 1.5);
     c.rect(-26, -46, 52, 8, 'dark', 'ink', 2);
     const top = -38, bot = top + 72 * squeeze;
     c.path(g => {
@@ -1211,7 +1300,7 @@
     }
     /* current pulses travelling along the middle conductor */
     for (let i = 0; i < 4; i++) {
-      const p = (t * 1.3 + i / 4) % 1;
+      const p = (t * .55 + i / 4) % 1;
       const x = lerp(-48, 46, p), y = Math.sin(p * Math.PI * 1.7) * 17 * (1 - p * .3);
       c.circ(x, y, 3.2, 'accent', 'ink', 1.2);
     }
@@ -1222,26 +1311,29 @@
   /* ---- single component ---------------------------------------------- */
   function draw(ctx, comp, opts) {
     const o = opts || {};
+    const { seconds, p: prog } = timing(o);
     const size = o.size || 160;
     const kind = normalizeKind(comp && comp.kind, comp && comp.label, comp && comp.id);
     ctx.save();
     ctx.translate(o.x || 0, o.y || 0);
     if (o.alpha != null) ctx.globalAlpha *= o.alpha;
     if (o.highlight || (comp && comp.highlight)) {
-      const pulse = .55 + .45 * Math.sin((o.t || 0) * TAU * 2);
+      const pulse = .55 + .45 * Math.sin(seconds * TAU * 1.1);
       ctx.save(); ctx.globalAlpha *= pulse;
       ctx.strokeStyle = (o.palette && o.palette.accent) || DEFAULT_PALETTE.accent;
       ctx.lineWidth = Math.max(1.6, size * .016);
       ctx.setLineDash([size * .05, size * .035]);
+      ctx.lineDashOffset = -seconds * size * .07; /* ring marches, never static */
       const r = size * .58;
       ctx.beginPath(); ctx.roundRect(-r, -r * .72, r * 2, r * 1.44, size * .07); ctx.stroke();
       ctx.restore();
     }
     ctx.scale(size / 100, size / 100);
-    const c = pen(ctx, o.palette, o.t || 0, comp, o.variant);
-    if (comp && typeof comp.draw === 'function') comp.draw(ctx, c, o.t || 0, comp);
+    const c = pen(ctx, o.palette, seconds, comp, o.variant, prog);
+    /* custom draw(ctx, pen, tSeconds, comp): pen.p = beat progress */
+    if (comp && typeof comp.draw === 'function') comp.draw(ctx, c, seconds, comp);
     else if (comp && Array.isArray(comp.parts) && comp.parts.length) drawParts(c, comp.parts);
-    else if (kind && DRAW[kind]) DRAW[kind](c, o.t || 0, comp || {});
+    else if (kind && DRAW[kind]) DRAW[kind](c, seconds, comp || {});
     else drawUnknown(c, comp || {});
     ctx.restore();
     return kind;
@@ -1328,13 +1420,24 @@
      lines, labels, highlight and dimension lines. Returns placements. */
   function drawComponents(ctx, components, opts) {
     const o = opts || {};
-    const st = o.st, t = o.t == null ? 1 : o.t;
+    const st = o.st;
+    const { seconds: t, p: prog } = timing(o.t == null && o.progress == null
+      ? Object.assign({}, o, { t: 1 }) : o);
     const variant = o.variant || 'teardown';
     const P = Object.assign({}, DEFAULT_PALETTE, o.palette || {});
     const area = o.area || {
       x: st.x, y: st.y, width: st.width,
       height: Math.max(st.height, st.noteY - st.y - st.u * .11),
     };
+    /* Portrait hardcore: the width dimension sits below the stack and
+       used to strike through the note line. Reserve its band by ending
+       the stack higher (parts are rowFit-bound, so they keep their
+       size; rows just tighten) — dimension, note and the caption zone
+       below stay clear of each other. */
+    if (!o.area && variant === 'hardcore' && st.vertical && o.widthLabel) {
+      area.height = Math.min(area.height,
+        Math.max(st.height * .8, st.noteY - st.u * .16 - area.y));
+    }
     const comps = (components || []).map((comp, i) => Object.assign({}, comp, {
       _i: i, layer: comp.layer == null ? i : comp.layer,
     }));
@@ -1353,7 +1456,9 @@
       ((maxRow - 1) / 2 * 1.04 + .58);
     const baseSize = Math.min(rowGap * (rows >= 6 ? 2.05 : rows === 5 ? 1.65 : 1.3), area.width * (st.vertical ? .4 : .38),
       free ? Infinity : rowFit);
-    const explode = easeInOut(clamp(t / .65));
+    /* overall explode follows progress; each row also has its own
+       spread/cue phase below so layers separate as narration reaches them */
+    const explode = easeInOut(cuePhase(prog, .02, .8));
     const cy = area.y + area.height / 2;
 
     const placed = comps.map(comp => {
@@ -1365,22 +1470,40 @@
         : baseSize * clamp(other.scale == null ? 1 : other.scale, .2, 3);
       const size = sizeOf(comp);
       const rowSize = Math.max(...rowComps.map(sizeOf));
+      /* reveal phase: narration cue if authored (compressed so late
+         layers and their labels finish inside the beat), else spread */
+      const cue = compressCue(comp.cueAt != null ? comp.cueAt
+        : (o.cues && comp.word != null && o.cues[comp.word] != null
+            ? o.cues[comp.word] : null));
+      const raw = cue != null ? cuePhase(prog, cue, .16)
+                              : spreadPhase(prog, row, rows);
+      const rowExplode = easeInOut(raw);
       let x, y;
       if (free) {
         x = area.x + comp.x / 100 * area.width;
-        y = area.y + comp.y / 100 * area.height;
+        y = area.y + comp.y / 100 * area.height + (1 - easeOut(raw)) * st.u * .05;
       } else {
         const rowY = area.y + rowGap * (row + .5);
-        y = cy + (rowY - cy) * (variant === 'teardown'
-          ? Math.max(.16 + .84 * explode, Math.min(1, size * .72 / rowGap))
-          : .45 + .55 * explode);
+        const e = variant === 'teardown'
+          ? Math.max(.16 + .84 * Math.max(explode * .55, rowExplode),
+                     Math.min(1, size * .72 / rowGap))
+          : .45 + .55 * Math.max(explode * .55, rowExplode);
+        y = cy + (rowY - cy) * e;
         if (comp.pin && comp.y != null) y = area.y + comp.y / 100 * area.height;
         x = comp.x != null
           ? area.x + comp.x / 100 * area.width
           : axisX + (idx - (rowComps.length - 1) / 2) * rowSize * 1.04;
       }
-      const alpha = easeOut(clamp((t - row * .07) / .4));
-      return { comp, x, y, size, row, alpha,
+      /* hero (first layer) is present from p≈0 — the assembled shell the
+         stack explodes from — instead of an empty stage until its cue;
+         its label still arrives on cue */
+      const alpha = Math.max(easeOut(clamp(raw * 1.5)), row === 0 ? .82 : 0);
+      /* idle float once revealed: parts hover, plates follow the row */
+      const floatY = alpha > .4
+        ? Math.sin(t * 1.05 + row * 1.9 + idx * .8) * st.u * .0045 * alpha : 0;
+      const floatX = alpha > .4
+        ? Math.cos(t * .83 + row * 2.4 + idx) * st.u * .0028 * alpha : 0;
+      return { comp, x: x + floatX, y: y + floatY, size, row, alpha, raw, cue,
                kind: normalizeKind(comp.kind, comp.label, comp.id) };
     }).sort((a, b) => a.row - b.row || a.x - b.x);
 
@@ -1389,6 +1512,7 @@
       ctx.save();
       ctx.strokeStyle = P.leader; ctx.lineWidth = 1;
       ctx.setLineDash([st.u * .012, st.u * .012]);
+      ctx.lineDashOffset = -t * st.u * .02;
       ctx.beginPath();
       ctx.moveTo(axisX, area.y + rowGap * .18);
       ctx.lineTo(axisX, area.y + area.height - rowGap * .18);
@@ -1448,12 +1572,12 @@
     /* the parts themselves */
     for (const p of placed) {
       if (p.alpha <= 0) continue;
-      draw(ctx, p.comp, { x: p.x, y: p.y, size: p.size, t,
+      draw(ctx, p.comp, { x: p.x, y: p.y, size: p.size, t, progress: prog,
         palette: P, variant, alpha: p.alpha });
       if (p.comp.dimension) {
         dimensionH(ctx, p.x - p.size / 2, p.x + p.size / 2,
           p.y + p.size * .56, String(p.comp.dimension), P, st.u,
-          clamp((t - .45) / .4));
+          cuePhase(prog, .55, .25));
       }
     }
 
@@ -1461,11 +1585,12 @@
     if (variant === 'hardcore') {
       const hero = placed.find(p => p.comp.highlight) || placed[0];
       if (hero) {
-        const lp = easeOut(clamp((t - .3) / .45));
+        const lp = easeOut(cuePhase(prog, .3, .4));
         if (lp > 0) {
           ctx.save(); ctx.globalAlpha = lp;
           ctx.strokeStyle = P.accent; ctx.lineWidth = 1.2;
           ctx.setLineDash([st.u * .03, st.u * .012, st.u * .008, st.u * .012]);
+          ctx.lineDashOffset = -t * st.u * .03;
           const x0 = area.x + st.u * .01, x1 = area.x + area.width - st.u * .01;
           ctx.beginPath(); ctx.moveTo(x0, hero.y);
           ctx.lineTo(lerp(x0, x1, lp), hero.y); ctx.stroke();
@@ -1482,15 +1607,19 @@
         const stackLeft = Math.min(...placed.map(p => p.x - p.size * .58));
         dimensionV(ctx, Math.max(area.x + st.u * .035, stackLeft - st.u * .045),
           first.y, last.y, o.dimensionLabel || '100', P, st.u,
-          clamp((t - .4) / .45));
+          cuePhase(prog, .5, .3));
         dimensionH(ctx, axisX - first.size / 2, axisX + first.size / 2,
           area.y + area.height + st.u * .045, o.widthLabel || null, P, st.u,
-          clamp((t - .5) / .4));
+          cuePhase(prog, .62, .25));
       }
     }
 
-    /* labels with leader lines; de-collided in the label column */
-    const labelled = placed.filter(p => p.comp.label && p.alpha > 0);
+    /* Labels with leader lines; de-collided in the label column with
+       space reserved for EVERY labelled layer from the start (total
+       known), so late labels slot into their row instead of pushing
+       the column down or never arriving. Label phase starts just
+       after its (compressed) cue and completes ~.91 for the last cue. */
+    const labelled = placed.filter(p => p.comp.label);
     const minGap = st.u * .056;
     let cursor = -Infinity;
     for (const p of labelled) {
@@ -1499,8 +1628,9 @@
     }
     const overflow = cursor - (area.y + area.height);
     if (overflow > 0) for (const p of labelled) p.labelY -= overflow;
-    labelled.forEach((p) => {
-      const lp = easeOut(clamp((t - .24 - p.row * .045) / .32));
+    labelled.filter(p => p.alpha > 0).forEach((p) => {
+      const lp = easeOut(cuePhase(prog,
+        (p.cue != null ? p.cue : slotStart(p.row, rows)) + .02, .09));
       if (lp <= 0) return;
       const freeSide = free && p.comp.x >= 50;
       const lx = free ? p.x + (freeSide ? -1 : 1) * p.size * .66 : labelX;
@@ -1572,7 +1702,7 @@
   }
 
   window.VESSemantic = {
-    version: 1,
+    version: 2, cuePhase, compressCue, slotStart, spreadPhase, timing,
     draw, drawComponents, extract, normalizeKind, mouseAssembly, pen,
     kinds: () => Object.keys(DRAW).sort(),
     has: kind => Boolean(DRAW[normalizeKind(kind)]),

@@ -14,9 +14,10 @@
     "#3d5588"
   ],
   "limitation": "Two/three spot-ink overprint with halftone field, grain and misregistration over authored silhouettes. Frame-by-frame plate animation and ink-density variation per element are not implemented.",
-  "validatedModuleSha256": "d411b8a98625a6f397d7668003fc2c78c02a3b2ebb5acc1a271dbc792d68dd05",
+  "validatedModuleSha256": "d4e8e2eef4487cdc01f4b04e0bdf57def5971c20cea0bf4846b41fee4761acc1",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

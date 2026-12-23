@@ -2,14 +2,20 @@
    carved silhouettes, serif capitals, white snow ground. */
 (() => {
   const P = { paper: '#f1e9d6', ink: '#141210', main: '#f1e9d6', accent: '#d8c9a3', soft: '#ffffff' };
-  VES.registerStyle('lemo:woodcut', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:woodcut', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     ctx.fillStyle = P.paper; ctx.fillRect(0, 0, w, h);
     /* the ink block */
     const bx = st.x - st.u * .02, by = h * (st.vertical ? .11 : .12);
     const bw = st.width + st.u * .04;
     const bh = st.noteY - st.u * .1 - by;
-    const carve = K.easeOut(K.clamp(t / .5));
+    const carve = K.easeOut(K.clamp(rp / .5));
     ctx.save();
     ctx.beginPath(); ctx.rect(bx, by, bw * carve, bh); ctx.clip();
     ctx.fillStyle = P.ink; ctx.fillRect(bx, by, bw, bh);
@@ -150,26 +156,33 @@
       ctx.beginPath(); ctx.moveTo(x - s * .9, y + s * .17); ctx.lineTo(x + s * .9, y + s * .17); ctx.stroke();
       ctx.restore();
     };
-    (m.elements || []).forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .09, .45));
+    const woodItems = m.elements || [];
+    woodItems.forEach((item, i) => {
+      const cue = K.resolveCue(item, i, {});
+      const raw = cue != null ? K.cuePhase(bp, cue, .18)
+        : K.spreadStagger(bp, i, woodItems.length);
+      const phase = K.easeOut(raw);
       if (phase <= 0) return;
+      const idl = K.idle(t, i * 1.37, st.u * .008 * phase);
       const size = base * (item.size || 26) / 100;
-      const x = bx + bw * .05 + item.at[0] / 100 * bw * .9;
+      const x = bx + bw * .05 + item.at[0] / 100 * bw * .9 + idl.x;
       let y = by + bh * .14 + item.at[1] / 100 * bh * .62;
       if (item.at[1] >= 55) y = seaY - size * .32;
       else if (item.at[1] >= 38) y = seaY - size * .48;
-      y += (1 - phase) * st.u * .08;
+      y += (1 - phase) * st.u * .08 + idl.y * .6;
       if (item.kind === 'wave') {
-        carvedWave(x, seaY - size * .34 + (1 - phase) * st.u * .08, size, phase);
+        carvedWave(x, seaY - size * .34 + (1 - phase) * st.u * .08 + idl.y,
+          size, phase);
       } else if (item.kind === 'boat') {
-        carvedBoat(x, seaY - size * .06 + (1 - phase) * st.u * .08, size,
+        carvedBoat(x, seaY - size * .06 + (1 - phase) * st.u * .08 + idl.y, size,
           P[item.tone] || P.accent, phase);
       } else {
         K.element(ctx, item.kind, x, y, size, P[item.tone] || P.main,
           { alpha: phase, outline: P.ink, outlineWidth: item.kind === 'sun' ? .03 : .07 });
       }
-      if (phase > .85 && item.label) {
-        ctx.save();
+      const la = K.clamp((raw - .55) / .3);
+      if (la > 0 && item.label) {
+        ctx.save(); ctx.globalAlpha = la;
         ctx.font = `700 ${st.u * .024}px Georgia, serif`; ctx.textAlign = 'center';
         const tw = Math.min(st.u * .4, ctx.measureText(item.label).width);
         const lx = Math.max(bx + tw / 2 + 8, Math.min(x, bx + bw - tw / 2 - 8));
@@ -197,5 +210,14 @@
     K.note(ctx, st, m.note, P.ink,
       { font: 'Georgia,serif', weight: 600, align: 'center' });
     K.grain(ctx, w, h, .7, 23);
+    /* continuous motion: slow light sweep across the stage */
+    ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
+    const sweepX = st.x + (((t * .07) % 1.4) - .2) * st.width;
+    const sweepG = ctx.createLinearGradient(sweepX - st.u * .16, 0, sweepX + st.u * .16, 0);
+    sweepG.addColorStop(0, 'rgba(0,0,0,0)'); sweepG.addColorStop(.5, 'rgba(255,240,210,.07)');
+    sweepG.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sweepG;
+    ctx.fillRect(st.x, st.y, st.width, st.height);
+    ctx.restore();
   }});
 })();

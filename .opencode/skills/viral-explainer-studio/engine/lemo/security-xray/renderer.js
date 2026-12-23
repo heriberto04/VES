@@ -2,7 +2,13 @@
    sweeping scan beam, one flagged item boxed. Illustrative only. */
 (() => {
   const P = { ink: '#eaf2ff', main: '#37e08b', accent: '#ff8a3c', soft: '#4da3ff' };
-  VES.registerStyle('lemo:security-xray', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:security-xray', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     const bg = ctx.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, '#0b1220'); bg.addColorStop(1, '#05080f');
@@ -46,7 +52,7 @@
     const centroid = items.length
       ? items.reduce((a, e) => a + e.at[0], 0) / items.length : 50;
     items.forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .12, .42));
+      const phase = K.easeOut(K.stagger(rp, i, .12, .42));
       if (phase <= 0) return;
       const size = base * (item.size || 26) / 100;
       /* spread contents across the bag so key and book do not stack */
@@ -99,7 +105,7 @@
     }
     ctx.restore();
     /* flagged item box, late in the beat */
-    const flagPhase = K.easeOut(K.clamp((t - .5) / .3));
+    const flagPhase = K.easeOut(K.clamp((rp - .5) / .3));
     if (flag && flagPhase > 0) {
       const [x, y, size] = flag;
       const bw2 = size * .92, bh2 = size * 1.18;

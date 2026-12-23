@@ -12,9 +12,10 @@
     "soft": "#dfe8ee"
   },
   "limitation": "Procedural illustrative terrain with bracket markers, coordinates and scanning reticle; no real satellite imagery or surveillance data.",
-  "validatedModuleSha256": "9a9e8264a333375b732075f5cc7dd71d5a0dba1dd436bc5ffbc34a358ab3227f",
+  "validatedModuleSha256": "f2aa6be63aaecf6bff2ccfe820517ac266440a1776afc43d4db377ef55ed63a9",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

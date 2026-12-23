@@ -12,9 +12,10 @@
     "soft": "#ff5964"
   },
   "limitation": "Black film strip with sprocket holes, colored scratches, painted blobs, scratched horizon and moon, drifting mark swarm and jittering multi-layer scratched pictograms at 12fps. No real scratched-film texture or hand-painted frames.",
-  "validatedModuleSha256": "09b46798ffdc689aa11858ab662e788441a285bcf382754c648af90c2cd8eb59",
+  "validatedModuleSha256": "260ac14006e4a302632a7688e94983feb0660035bfeae2602c38093a4e46ed17",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

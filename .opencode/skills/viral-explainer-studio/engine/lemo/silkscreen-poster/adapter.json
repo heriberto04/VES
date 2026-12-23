@@ -13,9 +13,10 @@
     "deep": "#2c4a9e"
   },
   "limitation": "Navy poster with flat limited inks, ringed sun, perspective path and huge destination type (extras.destination); no screen-print ink texture/misregistration beyond grain, landmarks are pictograms, not poster illustration.",
-  "validatedModuleSha256": "d25fb88de68945376fc9941e63136d2734d1a0fbf241c48a13b37fbb74f8cfbd",
+  "validatedModuleSha256": "527927d2a705effb943b1dffad6d00b0b8cee54d8a91f35b0a6f5d7a4f1620b5",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

@@ -2,7 +2,13 @@
    sites, coordinate readout and a scanning reticle. Illustrative only. */
 (() => {
   const P = { ink: '#eaf6ff', main: '#ffb300', accent: '#ff5a3c', soft: '#dfe8ee' };
-  VES.registerStyle('lemo:satellite-briefing', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:satellite-briefing', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     const rand = K.rng(77);
     /* terrain base: mottled greens and dry browns */
@@ -67,14 +73,12 @@
     ctx.fillText((m.coords || 'ILLUSTRATIVE VIEW') + '   ·   ORBITAL BRIEF', st.mx, st.titleY + st.u * .062, st.mw);
     /* bracket-marked sites */
     const base = Math.min(st.width, st.height) * (st.vertical ? .94 : 1.38);
-    const pts = [];
     (m.elements || []).forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .13, .4));
+      const phase = K.easeOut(K.stagger(rp, i, .13, .4));
       if (phase <= 0) return;
       const x = st.x + item.at[0] / 100 * st.width;
       const y = st.y + item.at[1] / 100 * st.height;
       const size = base * (item.size || 26) / 100 * .82;
-      pts.push([x, y]);
       ctx.save(); ctx.globalAlpha = .35 * phase; ctx.fillStyle = '#000';
       ctx.beginPath(); ctx.ellipse(x + size * .14, y + size * .42, size * .42, size * .13, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
@@ -153,20 +157,48 @@
         ctx.beginPath(); ctx.moveTo(lx + tw / 2, ly + st.u * .042); ctx.lineTo(x, y - r); ctx.stroke();
       }
     });
-    /* scanning reticle travelling between sites */
-    if (pts.length) {
-      const seg = Math.min(pts.length - 1, Math.floor(t * pts.length));
-      const f = K.easeInOut(K.clamp(t * pts.length - seg));
-      const a = pts[seg], b = pts[Math.min(seg + 1, pts.length - 1)];
-      const rx = K.lerp(a[0], b[0], f), ry = K.lerp(a[1], b[1], f);
-      const rr = st.u * .085 * (1 + Math.sin(t * 18) * .06);
+    /* Scanning reticle cycling the sites for the full beat: ping-pong
+       site -> ... -> last -> ... -> first across bp 0..1, so it is
+       still travelling in the final third instead of parking on the
+       last site. Positions come from every authored element (not only
+       revealed ones) so the path never jumps as brackets appear. */
+    const reticlePts = (m.elements || []).map(e =>
+      [st.x + e.at[0] / 100 * st.width, st.y + e.at[1] / 100 * st.height]);
+    if (reticlePts.length) {
+      let rx, ry;
+      if (reticlePts.length === 1) {
+        /* single site: slow orbit, never parked on the marker */
+        rx = reticlePts[0][0] + Math.cos(t * .9) * st.u * .045;
+        ry = reticlePts[0][1] + Math.sin(t * .9) * st.u * .032;
+      } else {
+        const legs = 2 * (reticlePts.length - 1);
+        const pos = Math.min(legs - 1e-6, bp * legs);
+        const seg = Math.floor(pos);
+        const raw = K.clamp(pos - seg);
+        /* mostly eased, but keep some linear velocity through each
+           site so arrivals read as a scan pass, not a stop */
+        const f = .35 * raw + .65 * K.easeInOut(raw);
+        const idx = k => k < reticlePts.length ? k : legs - k;
+        const a = reticlePts[idx(seg)], b = reticlePts[idx(seg + 1)];
+        rx = K.lerp(a[0], b[0], f); ry = K.lerp(a[1], b[1], f);
+      }
+      /* caption-safe: ring + ticks stay above the note/subtitle bands */
+      rx = Math.max(st.mx, Math.min(w - st.mx, rx));
+      ry = Math.max(st.y, Math.min(st.noteY - st.u * .14, ry));
+      const rr = st.u * .085 * (1 + Math.sin(t * 3.1) * .07);
       ctx.strokeStyle = 'rgba(125,215,255,.95)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.stroke();
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      /* rotating ticks + a trailing arc: motion even at a site pass */
+      const spin = t * .8;
+      for (let k = 0; k < 4; k++) {
+        const dx = Math.cos(spin + k * Math.PI / 2);
+        const dy = Math.sin(spin + k * Math.PI / 2);
         ctx.beginPath();
         ctx.moveTo(rx + dx * rr * .98, ry + dy * rr * .98);
         ctx.lineTo(rx + dx * rr * 1.45, ry + dy * rr * 1.45); ctx.stroke();
       }
+      ctx.strokeStyle = 'rgba(125,215,255,.45)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(rx, ry, rr * 1.18, spin * 1.7, spin * 1.7 + 1.1); ctx.stroke();
       ctx.fillStyle = '#7dd7ff';
       ctx.beginPath(); ctx.arc(rx, ry, 3, 0, Math.PI * 2); ctx.fill();
     }

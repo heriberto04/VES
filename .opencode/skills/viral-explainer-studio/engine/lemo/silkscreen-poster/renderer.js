@@ -2,7 +2,13 @@
    destination type, ringed sun, perspective path, landmark silhouettes. */
 (() => {
   const P = { ink: '#f4ead2', main: '#1f8a9e', accent: '#e4572e', soft: '#f2b01e', deep: '#2c4a9e' };
-  VES.registerStyle('lemo:silkscreen-poster', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:silkscreen-poster', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     /* poster sheet with cream border */
     ctx.fillStyle = '#f4ead2'; ctx.fillRect(0, 0, w, h);
@@ -22,7 +28,7 @@
     const sunX = sunItem ? st.x + sunItem.at[0] / 100 * st.width : px + pw * .76;
     const sunY = sunItem ? st.y + sunItem.at[1] / 100 * st.height : st.y + st.height * .3;
     const sunR = st.u * (st.vertical ? .085 : .1);
-    const sunIn = K.backOut(K.clamp(t / .4));
+    const sunIn = K.backOut(K.clamp(rp / .4));
     ctx.save(); ctx.translate(sunX, sunY); ctx.scale(sunIn, sunIn);
     ctx.strokeStyle = P.soft; ctx.lineWidth = st.u * .008;
     ctx.beginPath(); ctx.arc(0, 0, sunR * 1.35, 0, Math.PI * 2); ctx.stroke();
@@ -47,7 +53,7 @@
     const heroItem = (m.elements || []).find(e => e.kind !== 'sun') || (m.elements || [])[0];
     const pathCx = heroItem ? st.x + heroItem.at[0] / 100 * st.width : w / 2;
     const pathTop = st.y + st.height * .74, pathBot = st.noteY - st.u * .05;
-    const drawPath = K.easeOut(K.clamp((t - .15) / .5));
+    const drawPath = K.easeOut(K.clamp((rp - .15) / .5));
     ctx.fillStyle = '#e8dcc0';
     ctx.beginPath();
     ctx.moveTo(pathCx - w * .038, pathTop);
@@ -81,10 +87,16 @@
     const pxOf = e => inner.x + e.at[0] / 100 * inner.width;
     const pyOf = e => inner.y + e.at[1] / 100 * inner.height;
     const sizeOf = e => Math.min(inner.width, inner.height) * e.size / 100;
-    for (const e of posterItems) {
+    posterItems.forEach((e, i) => {
       const x = pxOf(e), y = pyOf(e), size = sizeOf(e), s2 = size / 2;
-      const rise = (1 - K.easeOut(K.stagger(t, posterItems.indexOf(e)))) * st.u * .16;
-      ctx.save(); ctx.translate(0, rise);
+      const cue = K.resolveCue(e, i, {});
+      const raw = cue != null ? K.cuePhase(bp, cue, .18)
+        : K.spreadStagger(bp, i, posterItems.length);
+      const phase = K.easeOut(raw);
+      const rise = (1 - phase) * st.u * .16;
+      const idl = K.idle(t, i * 1.37, st.u * .007 * phase);
+      ctx.save(); ctx.globalAlpha = phase;
+      ctx.translate(idl.x, rise + idl.y * (e.kind === 'mountain' ? .3 : 1));
       if (e.kind === 'mountain') {
         const baseY = y + s2 * .82;
         /* two peaks, lit facet left, shadow facet right, cream snowcaps */
@@ -133,13 +145,18 @@
         K.element(ctx, e.kind, x, y, size, P[e.tone] || P.main, {});
       }
       ctx.restore();
-    }
-    posterItems.forEach(e => {
-      if (!e.label || t < .7) return;
+    });
+    posterItems.forEach((e, i) => {
+      const cue = K.resolveCue(e, i, {});
+      const raw = cue != null ? K.cuePhase(bp, cue, .18)
+        : K.spreadStagger(bp, i, posterItems.length);
+      const la = K.clamp((raw - .55) / .3);
+      if (!e.label || la <= 0) return;
       const x = inner.x + e.at[0] / 100 * inner.width;
       const size = Math.min(inner.width, inner.height) * e.size / 100;
       const y = inner.y + e.at[1] / 100 * inner.height + size * .56 + st.u * .028;
-      ctx.save(); ctx.font = `700 ${st.u * .026}px sans-serif`;
+      ctx.save(); ctx.globalAlpha = la;
+      ctx.font = `700 ${st.u * .026}px sans-serif`;
       const lw = ctx.measureText(e.label).width + st.u * .045;
       ctx.fillStyle = 'rgba(10,24,68,.88)';
       ctx.fillRect(x - lw / 2, y - st.u * .033, lw, st.u * .048);
@@ -153,7 +170,7 @@
     /* destination in huge condensed yellow type */
     const dest = String(m.destination || scene.title).toUpperCase();
     ctx.save();
-    const slide = K.easeOut(K.clamp(t / .35));
+    const slide = K.easeOut(K.clamp(rp / .35));
     ctx.translate(-(1 - slide) * st.u * .2, 0);
     ctx.globalAlpha = slide;
     ctx.fillStyle = P.soft;
@@ -184,5 +201,14 @@
     }
     K.note(ctx, st, m.note, P.ink, { align: 'center', weight: 700 });
     K.grain(ctx, w, h, .5, 37, '255,240,210');
+    /* continuous motion: slow light sweep across the stage */
+    ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
+    const sweepX = st.x + (((t * .07) % 1.4) - .2) * st.width;
+    const sweepG = ctx.createLinearGradient(sweepX - st.u * .16, 0, sweepX + st.u * .16, 0);
+    sweepG.addColorStop(0, 'rgba(0,0,0,0)'); sweepG.addColorStop(.5, 'rgba(255,240,210,.09)');
+    sweepG.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sweepG;
+    ctx.fillRect(st.x, st.y, st.width, st.height);
+    ctx.restore();
   }});
 })();

@@ -12,9 +12,10 @@
     "soft": "#ff4d1c"
   },
   "limitation": "False-color heat illustration with layered glow and script-only readout; no real thermal imagery or measured temperatures.",
-  "validatedModuleSha256": "d8519bc37d3ad8366c4cdf064bbc2cf30dc6a45c93ca79ac03cdcde224f16b02",
+  "validatedModuleSha256": "81cebd0102a5f2c532299948a2af8e12b5a838bea55a3c900f0fb64d7c0a2a34",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

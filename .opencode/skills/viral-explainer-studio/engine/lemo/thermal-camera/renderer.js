@@ -2,7 +2,13 @@
    cores, crosshair locked on the subject with the script's readout. */
 (() => {
   const P = { ink: '#ffffff', main: '#ff7b1c', accent: '#ffe93c', soft: '#ff4d1c' };
-  VES.registerStyle('lemo:thermal-camera', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:thermal-camera', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     /* cold field: deep blue to violet, blotchy */
     const bg = ctx.createLinearGradient(0, 0, 0, h);
@@ -31,7 +37,7 @@
     const base = Math.min(st.width, st.height);
     let hero = null;
     (m.elements || []).forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .13, .45));
+      const phase = K.easeOut(K.stagger(rp, i, .13, .45));
       if (phase <= 0) return;
       const ax = 50 + (item.at[0] - 50) * (st.vertical ? .84 : 1.24);
       const size = base * (item.size || 26) / 100 * (st.vertical ? .8 : 1.28);

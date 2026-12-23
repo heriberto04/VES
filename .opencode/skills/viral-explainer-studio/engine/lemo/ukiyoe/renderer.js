@@ -3,7 +3,13 @@
 (() => {
   const P = { paper: '#e9dcbc', ink: '#26324a', main: '#b5502e', accent: '#2e5a88',
               soft: '#7fa3a1', deep: '#1d3a5f' };
-  VES.registerStyle('lemo:ukiyoe', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:ukiyoe', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     ctx.fillStyle = P.paper; ctx.fillRect(0, 0, w, h);
     const px = st.x, py = st.y - st.u * .015, pw = st.width,
@@ -68,9 +74,9 @@
                ? (waterY - size * bottoms[e.kind] - st.y) / st.height * 100
                : e.at[1]] };
     });
-    K.elements(ctx, st, items, P, t,
-      { mode: 'rise', outline: '#f2e8ce', outlineWidth: .075, labelColor: P.paper });
-    if (t > .5) {
+    K.elements(ctx, st, items, P, bp,
+      { seconds: t, mode: 'rise', outline: '#f2e8ce', outlineWidth: .075, labelColor: P.paper });
+    if (rp > .5) {
       ctx.save(); ctx.textAlign = 'center';
       ctx.font = `italic 700 ${st.u * .026}px Georgia, serif`;
       items.forEach((e, i) => {
@@ -94,7 +100,7 @@
     /* cartouche: vertical title block at left of the plate */
     const cw2 = st.u * .105, ch2 = ph * .52;
     const cx2 = px + st.u * .02, cy2 = py + st.u * .02;
-    const slide = K.easeOut(K.clamp(t / .35));
+    const slide = K.easeOut(K.clamp(rp / .35));
     ctx.save();
     ctx.translate(0, -(1 - slide) * ch2 * .4);
     ctx.globalAlpha = slide;

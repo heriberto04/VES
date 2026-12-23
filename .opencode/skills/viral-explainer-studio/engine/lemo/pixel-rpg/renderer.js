@@ -65,7 +65,12 @@
       R(ax, ay, 1.1, 1.1, '#e05252'); /* apples */
   }
   let low = null;
-  VES.registerStyle('lemo:pixel-rpg', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:pixel-rpg', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress; authored reveals spread
+       across ~85% of the beat, t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
     const K = window.VESKit, m = scene.lemo;
     const LW = 320, LH = Math.round(320 * h / w);
     if (!low) low = document.createElement('canvas');
@@ -87,7 +92,7 @@
     }
     c.globalAlpha = 1;
     for (let i = 0; i < 3; i++) {
-      const cloudX = ((i * 137 + t * 6) % (LW + 90)) - 45, cloudY = 34 + i * 30;
+      const cloudX = ((i * 137 + t * 9) % (LW + 90)) - 45, cloudY = 34 + i * 30;
       c.fillStyle = 'rgba(255,255,255,.82)';
       c.fillRect(cloudX, cloudY, 52, 10); c.fillRect(cloudX + 10, cloudY - 8, 30, 8);
       c.fillStyle = 'rgba(168,198,221,.9)';
@@ -123,6 +128,17 @@
       c.fillRect(gx, gy2, 3, i % 9 ? 6 : 3);
       if (i % 9) c.fillRect(gx + 4, gy2 + 2, 3, 4);
     }
+    /* fireflies drifting over the field (above the dialog/caption zone):
+       the ambient that keeps the post-reveal hold alive */
+    for (let i = 0; i < 16; i++) {
+      const fx = ((i * 67 + t * (5 + i % 4 * 2)) % (LW + 16)) - 8;
+      const fy = gy + 10 + (i * 37) % Math.max(20, dy - gy - 26)
+        + Math.round(Math.sin(t * 2.2 + i * 1.9) * 3 / 2) * 2;
+      c.globalAlpha = .35 + .65 * Math.abs(Math.sin(t * 3.1 + i * 2.4));
+      c.fillStyle = i % 3 ? '#ffe98a' : '#b8f2a0';
+      c.fillRect(Math.round(fx / 2) * 2, fy, 3, 3);
+    }
+    c.globalAlpha = 1;
     /* sprites grounded on one field line, scaled to the frame */
     const items = m.elements || [];
     const groundLine = gy + (dy - gy) * .42;
@@ -164,7 +180,12 @@
       if (!moved) break;
     }
     items.forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .09, .45));
+      /* authored reveals spread to 85% of the beat (or their narration
+         cue), never the old seconds-style stagger that ended by ~.4 */
+      const cue = K.resolveCue(item, i, m);
+      const raw = cue != null ? K.cuePhase(bp, cue, .18)
+        : K.spreadStagger(bp, i, items.length);
+      const phase = K.easeOut(raw);
       if (phase <= 0) return;
       const { x, size } = spots[i];
       const FOOT = {person:.5, house:.45, tree:.5, building:.5, castle:.475, mountain:.425, car:.36, train:.455, bridge:.5, door:.475, flag:.5, pin:.5};
@@ -172,17 +193,25 @@
       const cy = SKY[item.kind] ? gy - size * .7
         : groundLine - size * (FOOT[item.kind] == null ? .45 : FOOT[item.kind]);
       const color = P[item.tone] || P.main;
+      /* idle sway, quantized to the pixel grid: sky sprites drift,
+         planted sprites only breathe so their feet stay grounded */
+      const idl = K.idle(t, i * 1.37 + 2, (SKY[item.kind] ? 2.2 : .7) * phase);
+      const ix = Math.round(idl.x), iy = SKY[item.kind] ? Math.round(idl.y) : 0;
       c.save(); c.globalAlpha = phase;
-      const pop = Math.max(.05, K.backOut(phase));
-      if (item.kind === 'person') hero(c, x, groundLine, size * pop, color, t);
-      else if (item.kind === 'house') house(c, x, groundLine, size * pop);
-      else if (item.kind === 'tree') tree(c, x, groundLine, size * pop);
-      else K.element(c, item.kind, x, cy, size, color,
+      const pop = Math.max(.05, K.backOut(phase)) * (SKY[item.kind] ? idl.scale : 1);
+      if (item.kind === 'person') hero(c, x + ix, groundLine, size * pop, color, t);
+      else if (item.kind === 'house') house(c, x + ix, groundLine, size * pop);
+      else if (item.kind === 'tree') tree(c, x + ix, groundLine, size * pop);
+      else K.element(c, item.kind, x + ix, cy + iy, size, color,
         { alpha: 1, scale: pop, outline: P.ink, outlineWidth: .1 });
       c.restore();
-      if (phase > .85 && item.label) {
-        c.save(); c.textAlign = 'center'; c.font = 'bold 8px monospace';
-        const ly = groundLine + 11;
+      /* label cues in just after its sprite's reveal slot */
+      const labelP = K.easeOut(K.cuePhase(bp,
+        (cue != null ? cue : K.slotStart(i, items.length)) + .06, .14));
+      if (labelP > 0 && item.label) {
+        c.save(); c.globalAlpha = labelP;
+        c.textAlign = 'center'; c.font = 'bold 8px monospace';
+        const ly = groundLine + 11 + Math.round((1 - labelP) * 3);
         c.fillStyle = 'rgba(16,14,32,.75)';
         const tw = c.measureText(item.label).width + 6;
         c.fillRect(x - tw / 2, ly - 8, tw, 11);
@@ -199,7 +228,7 @@
     const hp = Math.max(0, Math.min(100, m.hp == null ? 82 : m.hp));
     c.fillStyle = '#3a3550'; c.fillRect(14, 27, 92, 7);
     c.fillStyle = hp > 30 ? '#7bc96f' : '#e05252';
-    c.fillRect(14, 27, 92 * hp / 100 * K.easeOut(K.clamp(t / .4)), 7);
+    c.fillRect(14, 27, 92 * hp / 100 * K.easeOut(K.cuePhase(bp, .04, .55)), 7);
     c.fillStyle = '#f4f1e8'; c.textAlign = 'right';
     c.fillText('LV 12', LW - 10, 20); c.textAlign = 'left';
     /* dialog box with typewriter text (dy/dh set with the field layout) */
@@ -209,10 +238,11 @@
     c.fillStyle = '#ffd76a'; c.font = 'bold 11px monospace';
     c.fillText(scene.title.toUpperCase().slice(0, 34), 16, dy + 16);
     const dialog = m.dialog || m.note || '';
-    const shown = dialog.slice(0, Math.floor(dialog.length * K.clamp((t - .12) / .55)));
+    /* typewriter paced to the narration: text completes at ~85% */
+    const shown = dialog.slice(0, Math.floor(dialog.length * K.cuePhase(bp, .08, .77)));
     c.fillStyle = '#f4f1e8'; c.font = '11px monospace';
     K.wrap(c, shown, LW - 36, 2).forEach((line, i) => c.fillText(line, 16, dy + 31 + i * 12));
-    if (t > .72 && Math.floor(t * 2.4) % 2 === 0) {
+    if (bp > .87 && Math.floor(t * 2.4) % 2 === 0) {
       c.fillStyle = '#ffd76a';
       c.beginPath(); c.moveTo(LW - 26, dy + dh - 14); c.lineTo(LW - 16, dy + dh - 14);
       c.lineTo(LW - 21, dy + dh - 6); c.closePath(); c.fill();

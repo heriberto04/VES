@@ -121,3 +121,18 @@ sequentially while the visuals overlap; legacy scene types do not receive
 that separate title treatment. Grouped vector artwork requires explicit
 authoring, so inspect all multi-part objects instead of assuming the renderer
 automatically recognizes which shapes belong together.
+
+## Continuous motion: parts appear as they are named
+
+Each component (and each model element) carries `cueAt`, the 0-1
+fraction of the beat at which it is revealed or acts, tied to the
+narration word that names it (`cueWord` optional). Cues spread across
+the whole beat with the last reveal near 0.85; all cues in the first
+20% are rejected, missing cues are derived from the narration word
+position, and idle/camera/flow motion keeps the scene alive between
+reveals (no static stretch over ~1.5 s except a declared
+`dramaticPause` on the styleScene). Mouse example: scroll wheel
+~0.05, encoder ~0.25, optical sensor ~0.45, battery ~0.70, circuit
+board ~0.85 for "The scroll wheel turns an encoder while the optical
+sensor reads the desk, and the battery feeds the circuit board."
+See references/animation-techniques.md.

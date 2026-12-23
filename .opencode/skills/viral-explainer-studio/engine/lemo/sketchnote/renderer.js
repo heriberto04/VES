@@ -14,7 +14,13 @@
     pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
     ctx.closePath();
   }
-  VES.registerStyle('lemo:sketchnote', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:sketchnote', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = P.paper; ctx.fillRect(0, 0, w, h);
     /* dot-grid notebook paper */
@@ -73,7 +79,7 @@
     ctx.save();
     ctx.strokeStyle = P.ink; ctx.lineWidth = st.u * .008; ctx.lineCap = 'round';
     for (let i = 0; i + 1 < centers.length; i++) {
-      const drawn = K.easeInOut(K.clamp((t - .3 - i * .18) / .3));
+      const drawn = K.easeInOut(K.clamp((rp - .25 - i * .2) / .3));
       if (drawn <= 0) continue;
       /* arrow runs box-edge to box-edge so its head lands on the next box */
       const [cx1, cy1] = centers[i], [cx2, cy2] = centers[i + 1];
@@ -105,9 +111,10 @@
     ctx.restore();
     /* each step: numbered doodle box, element, handwritten label */
     items.forEach((e, i) => {
-      const phase = K.easeOut(K.stagger(t, i));
+      const phase = K.easeOut(K.stagger(rp, i, .16, .5));
       if (phase <= 0) return;
-      const [cx, cy] = centers[i];
+      const [cx, cy0] = centers[i];
+      const cy = cy0 + Math.sin(t * 1.4 + i * 1.7) * st.u * .005 * phase; /* idle bob */
       const size = boxSize(e);
       const bw2 = size * (st.vertical ? 1.6 : 1.14), bh2 = size * 1.3;
       ctx.save();
@@ -140,10 +147,10 @@
     /* margin doodles: star, check, squiggle underline for the note */
     ctx.save();
     ctx.strokeStyle = P.soft; ctx.lineWidth = st.u * .007; ctx.lineCap = 'round';
-    const starPh = K.clamp((t - .6) / .3);
+    const starPh = K.clamp((rp - .7) / .3);
     if (starPh > 0) {
       K.element(ctx, 'star', w * .9, st.y + st.height * .06, st.u * .07, P.soft,
-        { alpha: starPh, scale: K.backOut(starPh), rotate: (1 - starPh) * .8 });
+        { alpha: starPh, scale: K.backOut(starPh) * (1 + Math.sin(t * 2.2) * .08), rotate: (1 - starPh) * .8 + Math.sin(t * 1.3) * .15 }); /* star twinkle idle */
     }
     ctx.restore();
     if (m.note) {
