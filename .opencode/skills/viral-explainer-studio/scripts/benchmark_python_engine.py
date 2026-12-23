@@ -5,7 +5,7 @@ Chromium Canvas2D fast path, at 1920x1080.
 Question this answers with numbers, not opinions: if VES had its own
 Python renderer (no browser), how many ms/frame would a representative
 adapter-style scene cost on this machine, and would it beat realtime
-(30 fps => 33.3 ms/frame budget) once encoding is included?
+(24 fps => 41.7 ms/frame budget) once encoding is included?
 
 Scene (deterministic pure function of t, seeded, no wall clock):
   static layer  : 3-stop diagonal gradient + radial glow + diagonal hatch
@@ -54,7 +54,7 @@ import time
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-W, H, FPS = 1920, 1080, 30
+W, H, FPS = 1920, 1080, 24
 SS = 2  # supersample factor for the dynamic layer
 # Dynamic-layer bounding box (x0, y0, x1, y1): everything that moves lives
 # inside it, so the supersampled layer never pays for the full frame.
@@ -495,7 +495,7 @@ def main():
                 "route": name, "frames": frames, "wall_s": round(wall, 3),
                 "ms_per_frame": round(ms, 2),
                 "eff_fps": round(frames / wall, 1),
-                "ratio_vs_realtime_30fps": round(frames / wall / FPS, 2),
+                "ratio_vs_realtime_24fps": round(frames / wall / FPS, 2),
                 "out_mb": (round(os.path.getsize(outp) / 1e6, 2)
                            if outp and os.path.isfile(outp) else None),
             })

@@ -84,7 +84,7 @@ with sync_playwright() as pw:
         page = context.new_page()
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.set_content(template, wait_until='load')
-        page.evaluate('(cfg) => window.__CFG__=cfg', {'width':width,'height':height,'fps':30,'burnSubtitles':True})
+        page.evaluate('(cfg) => window.__CFG__=cfg', {'width':width,'height':height,'fps':24,'burnSubtitles':True})
         for example in examples:
             scene = {**example, 'durationSec':6, 'composition':{'engine':'editorial-v1','variant':example.get('variant',1)}}
             page.evaluate('(scene) => window.__SCENE__=scene', scene)

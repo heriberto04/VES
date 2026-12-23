@@ -15,5 +15,5 @@
 ## Defaults
 - Local AI inference only. No cloud AI/media generation.
 - Voice: set `VES_VOICE_NAME` to the exact name of an installed English profile.
-- Long-form: 1920x1080 30fps. Short-form: 1080x1920 30fps.
+- Long-form: 1920x1080 24fps. Short-form: 1080x1920 24fps.
 - Preview before full production when possible.

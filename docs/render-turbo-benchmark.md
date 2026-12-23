@@ -43,7 +43,10 @@ depending on narration.
   scenes), rendered by `render_video.py --quality production
   --capture auto --subtitle-mode burned --workers W`, exactly as
   production invokes it. 1920×1080 long-form / 1080×1920 short-form
-  at 30 fps.
+  at 24 fps. All final VES videos are 24 fps (explainer content;
+  fast and film, short and long-form). Fast used to render 30 fps,
+  so it now renders 20% fewer frames for the same duration and the
+  frame-bound part of its ratio should improve roughly in proportion.
 - **Film**: a synthetic deterministic `scenes/film.js`, rendered by
   the production route: W parallel `film_render.mjs --segment`
   processes (WebCodecs prefer-hardware, else JPEG into the detected
@@ -231,7 +234,8 @@ That number must be measured on the PC, not promised.
 
 ## Real PC results (Windows, NVENC) — 2026-12-23, before PC-findings fix
 
-Medians, 12 s, 1080p, `--workers 1,2,4 --repeats 3`:
+Medians, 12 s, 1080p, `--workers 1,2,4 --repeats 3` (fast measured
+at the old 30 fps; re-measure at 24 fps):
 
 | mode | workers | wall s | ratio | eff fps | encoder |
 |---|---|---|---|---|---|

@@ -12,7 +12,7 @@ import psutil
 def encode(source, output, codec, value):
     options = (['-preset', 'medium', '-crf', str(value)] if codec == 'libx264'
                else ['-preset', 'p4', '-cq', str(value), '-b:v', '0'])
-    command = ['ffmpeg', '-v', 'error', '-f', 'mjpeg', '-framerate', '30', '-i', str(source),
+    command = ['ffmpeg', '-v', 'error', '-f', 'mjpeg', '-framerate', '24', '-i', str(source),
                '-c:v', codec, *options, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(output)]
     start = time.perf_counter()
     process = subprocess.Popen(command, stderr=subprocess.PIPE)
@@ -34,7 +34,7 @@ def encode(source, output, codec, value):
     seconds = time.perf_counter()-start
     if process.returncode:
         raise RuntimeError(error[-3000:])
-    compare = subprocess.run(['ffmpeg', '-hide_banner', '-f', 'mjpeg', '-framerate', '30',
+    compare = subprocess.run(['ffmpeg', '-hide_banner', '-f', 'mjpeg', '-framerate', '24',
                               '-i', str(source), '-i', str(output), '-lavfi', 'ssim', '-f', 'null', '-'],
                              capture_output=True, text=True,encoding='utf-8',errors='replace', check=True)
     match = re.search(r'All:([0-9.]+)', compare.stderr)

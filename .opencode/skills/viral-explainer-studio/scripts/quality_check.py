@@ -56,7 +56,7 @@ else:
             try:
                 num,den=fps.split('/'); fpsv=float(num)/float(den) if float(den)!=0 else 0
             except: fpsv=0
-            add('video.fps','video','pass' if abs(fpsv-30)<0.001 else 'fail','critical',f'FPS {fpsv:.2f}',fps)
+            add('video.fps','video','pass' if abs(fpsv-24)<0.001 else 'fail','critical',f'FPS {fpsv:.2f}',fps)
             add('video.codec','video','pass' if v.get('codec_name')=='h264' else 'fail','critical',f"Codec {v.get('codec_name')}")
             frames=v.get('nb_frames')
             if frames and fpsv:

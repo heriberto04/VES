@@ -48,7 +48,7 @@ RENDER_VIDEO = SCRIPTS / "render_video.py"
 FILM_RENDER = SCRIPTS / "film_render.mjs"
 FILM_VENDOR = SKILL / "engine" / "lemo" / "crayon-world" / "vendor"
 FAST_STYLE = "lemo:dataviz"
-FAST_FPS = 30
+FAST_FPS = 24  # all final videos are 24 fps, fast and film alike
 FILM_FPS = 24  # film_mode.FILM_STYLES['lemo:crayon-world']['fps']
 DIMS = {"long-form": (1920, 1080), "short-form": (1080, 1920)}
 

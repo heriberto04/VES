@@ -106,7 +106,7 @@ source_paths={'timeline':timeline_path,'narration':proj/'production/narration/na
 if subtitle_mode!='none' and not args.scene:
     source_paths['subtitles']=proj/'production/subtitles'/f'subtitles.{args.format}.srt'
 source_hashes={name:digest_file(path) for name,path in source_paths.items()}
-W = int(tl['width']); H=int(tl['height']); FPS=int(tl.get('fps',30))
+W = int(tl['width']); H=int(tl['height']); FPS=24  # all final videos are 24 fps (explainer content); timeline fps is not an override
 scenes = tl['scenes']
 scene_start = 0.0
 scene_suffix = ''

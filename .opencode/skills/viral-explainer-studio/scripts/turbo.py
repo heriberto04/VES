@@ -451,7 +451,7 @@ def unique_frame_times(duration, fps, unique_fps=12.0):
 
     ``duration`` seconds at output ``fps`` needs ``round(duration * fps)``
     output frames; a style drawing at ``unique_fps`` (e.g. Crayon at 12/s
-    shown at 24 or 30 fps) only needs each drawing rendered once.  Returns
+    shown at 24 fps) only needs each drawing rendered once.  Returns
     one dict per unique drawing ``{index, time_sec, start_frame, end_frame
     (exclusive), repeat, repeat_count, dur_sec}`` whose repeat counts sum
     exactly to the output frame count.  Repeat patterns follow the real

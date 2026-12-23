@@ -118,7 +118,7 @@ def main():
                         writer.setparams(audio[0])
                         writer.writeframes(b''.join(pcm for pcm,_ in audio[1]))
             write(timeline,
-                  {'format': 'long-form', 'width': 1920, 'height': 1080, 'fps': 30,
+                  {'format': 'long-form', 'width': 1920, 'height': 1080, 'fps': 24,
                    'durationSec': sum(durations), 'scenes': scenes},overwrite=args.overwrite_gallery)
 
 

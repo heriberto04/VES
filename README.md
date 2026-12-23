@@ -65,7 +65,7 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
   measured audio. An optional synthetic narrator voice ships with the skill.
 - **🎞️ Fully local rendering** — Chromium renders the animated scenes, FFmpeg
   encodes the MP4 (CPU works everywhere; optional NVENC is probed with CPU
-  fallback). Output is 1080×1920 or 1920×1080 at 30 fps, with burned-in
+  fallback). Output is 1080×1920 or 1920×1080 at 24 fps, with burned-in
   captions, a selectable subtitle track plus SRT sidecar, or no captions.
 - **🎬 Film mode (Crayon World 3D)** — bespoke scene code per movie over
   the ported MIT crayon engine, directed from the upstream guides in your

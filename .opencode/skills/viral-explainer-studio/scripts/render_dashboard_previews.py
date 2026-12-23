@@ -87,7 +87,7 @@ def render(output):
         browser=playwright.chromium.launch(executable_path=browser_executable(),args=['--force-color-profile=srgb'])
         page=browser.new_page(offline=True)
         page.set_content(template,wait_until='load')
-        page.evaluate('window.__CFG__={width:1024,height:576,fps:30,showSceneCaption:false,suppressCaptions:true}')
+        page.evaluate('window.__CFG__={width:1024,height:576,fps:24,showSceneCaption:false,suppressCaptions:true}')
         for style,study in STUDIES.items():
             mode='full-bleed' if study['graphic'] in ('solar-energy','water-cycle','illustration-plate','vector-scene') else 'contained'
             scene={'id':style,'visualStyle':style,'stylePreset':style,'palette':STYLES[style]['palette'],
