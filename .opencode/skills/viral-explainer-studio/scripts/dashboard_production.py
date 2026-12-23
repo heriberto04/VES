@@ -314,8 +314,25 @@ def validate_authored_job(project, job):
             load_media(project,artwork=style in ART_STYLES)
         except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
             raise NeedsPreparation(str(exc)) from exc
+    # Story-structure warnings are advice, never blockers: persist them on
+    # the script, in authoring/story-warnings.json, and in the brief so the
+    # authoring agent can fix real weaknesses in this same project.
+    import story_structure
+    script['storyWarnings']=story_structure.script_warnings(script,fmt)
     # Persist normalized script (publish block, joined narration) for produce.
     lemo_styles.store(script_path,json.dumps(script,ensure_ascii=False,indent=2).encode('utf-8'))
+    try:
+        warnings_path=project/'authoring'/'story-warnings.json'
+        warnings_path.parent.mkdir(parents=True,exist_ok=True)
+        warnings_path.write_text(json.dumps(
+            {'warnings':script['storyWarnings']},ensure_ascii=False,indent=2),
+            encoding='utf-8')
+        if all(job.get(key) for key in ('id','topic','format','captions')):
+            from agent_authoring import write_brief
+            write_brief(project,{**job,'style':style},
+                        warnings=script['storyWarnings'])
+    except Exception:
+        pass  # warnings must never break validation or production
     if job.get('mode')=='film':
         # Film mode: bespoke scene code instead of a storyboard. Validation
         # renders style frames + contact sheet and bounces exact errors.

@@ -1,5 +1,10 @@
 # Scriptwriting
 
+Structure follows [story-structure.md](story-structure.md): the measured
+beat map (hook 0–5%, central question 5–15%, three causal blocks
+15–75%, payoff 75–90%, consequence 90–100%) wins on structure where the
+two disagree. This file owns promise, openings and read-aloud revision.
+
 1. **Define the promise and answer first.** In one sentence each, state why
    this viewer would care and what they should understand, see, or be able to
    do at the end. Match the title and thumbnail premise when supplied.
