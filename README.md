@@ -5,10 +5,11 @@
 **Turn one idea into a narrated, captioned explainer video — rendered entirely on your machine.**
 
 An [Agent Skills](https://agentskills.io/) skill with a local dashboard, a persistent
-production queue, **99 visual styles**, style-matched caption fonts and a fully local
-render pipeline. The only external piece is the AI model that writes the script,
-storyboard and scene code; narration, animation, rendering, captions and encoding
-all run locally.
+production queue, **99 visual styles**, two production modes (**Fast** adapters
+and bespoke **Film** mode), style-matched caption fonts, a turbo local render
+engine and compact encodes. Every final video is **24 fps**. The only external
+piece is the AI model that writes the script, storyboard and scene code;
+narration, animation, rendering, captions and encoding all run locally.
 
 [![CI](https://github.com/heriberto04/VES/actions/workflows/ci.yml/badge.svg)](https://github.com/heriberto04/VES/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -28,7 +29,9 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
 
 - [✨ Features](#-features)
 - [🎨 The 99 styles](#-the-99-styles)
+- [🎥 Production modes: Fast vs Film](#-production-modes-fast-vs-film)
 - [🧠 How it works](#-how-it-works)
+- [⚡ Render performance and file size](#-render-performance-and-file-size)
 - [🚀 Quickstart](#-quickstart)
 - [🖥️ Dashboard guide](#-dashboard-guide)
 - [🔤 Caption fonts](#-caption-fonts)
@@ -63,16 +66,34 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
 - **🎙️ Local narration** — English narration is synthesized by your local
   [VoiceStudio](#-narration-and-voice) backend, and the edit is timed to the
   measured audio. An optional synthetic narrator voice ships with the skill.
-- **🎞️ Fully local rendering** — Chromium renders the animated scenes, FFmpeg
-  encodes the MP4 (CPU works everywhere; optional NVENC is probed with CPU
-  fallback). Output is 1080×1920 or 1920×1080 at 24 fps, with burned-in
+- **🎞️ Fully local turbo rendering** — WebCodecs capture with
+  `prefer-hardware`, parallel render chunks with work-stealing joined
+  without re-encoding, and encoders detected by real probe
+  (NVENC > QSV > AMF > libx264, CPU fallback). Output is 1080×1920 or
+  1920×1080 at **exactly 24 fps** in every mode and format, with burned-in
   captions, a selectable subtitle track plus SRT sidecar, or no captions.
+- **📦 Compact encodes** — capped-VBR targeting about **86 MB per
+  7 minutes** at 1080p24 (instead of the 855 MB an uncapped encode produced
+  in testing), H.264 by default for browser-preview compatibility, with
+  AV1/HEVC opt-in when re-encoding for upload. A QA size-budget check warns
+  if an export grows past budget; it never fails the job for size alone.
 - **🎬 Film mode (Crayon World 3D)** — bespoke scene code per movie over
   the ported MIT crayon engine, directed from the upstream guides in your
   own local library copy, with style frames and a contact sheet on the job
   card before the full render. This is the mode that matches the official
   style gallery; fast mode (adapters, minutes) remains for all 99 styles.
-  Film mode costs roughly 30–60 minutes of agent work for a short film.
+  Film mode costs roughly 30–60 minutes of agent work for a short film,
+  more for long-form. Today it is verified for **Crayon World 3D
+  long-form only**; porting more style engines is in progress, not shipped.
+- **📖 Measured story structure** — the authoring brief carries a beat map
+  adapted from measured retention structure: premise in the first seconds,
+  central question with an open loop, three causal blocks that close on a
+  result, payoff reserved for 75–90%, consequence at the end, short
+  sentences, sourced numbers only. Soft warnings flag a long hook, runaway
+  sentences or an early payoff without blocking a good script.
+- **🔎 SEO publish package** — every finished video gets a keyword-first
+  publish title, short description and tags in `output/publish.json`, with
+  copy buttons on the job card; the single MP4 is named after the title.
 - **🧠 Agent authoring, no authoring service** — the AI agent running the
   skill (OpenCode, Claude Code, Codex, Hermes…) writes the script, storyboard
   and scenes itself. The dashboard parks each new job in **Waiting for AI
@@ -137,6 +158,34 @@ stick figure, game-show contestant, HD-2D hero, midcentury stride).
 
 </details>
 
+## 🎥 Production modes: Fast vs Film
+
+The dashboard asks for a production mode when you create a job, with the
+expected cost shown before you commit:
+
+| | **Fast** | **Film** |
+|---|---|---|
+| How scenes are made | Parameterized style adapters on a shared procedural kit | Bespoke scene code written per movie by your AI agent |
+| Styles | All 99, honestly labeled **Limited** | **Crayon World 3D long-form only** (verified today) |
+| Agent time | Minutes | ~30–60 min for a short film, more for long-form |
+| Look | Recognizable style approximation | Matches the official style gallery material: real wax-crayon tracing over a 3D world, fixed paper sheet, camera direction |
+| Review gate | Export QA + your editorial review | Style frames + contact sheet on the job card, correction round, then full render |
+
+Film mode exists because a parameterized adapter cannot reproduce a style
+whose look is a material and a camera, not a set of shapes. The crayon
+engine in this repo is the upstream MIT demo engine, ported with attribution
+(**Crayon World 3D by 2nd1st, in Lemo-Opuscar by Lemomo (LemoLab)**). The
+upstream direction guides (`DIRECTOR.md`, `TECHNIQUE.md`, `STYLE.md`) are
+CC BY-NC and are **never bundled into VES**: the brief points your agent at
+your own local library copy (`~/lemo-opuscar`, downloaded only on explicit
+setup), and scene code is validated locally for determinism, no network
+access and per-frame timeouts before anything renders. Errors bounce back
+to the agent on the same job — one job, one project, never a `-v2` copy.
+
+Porting the remaining style engines so they ship with the repo is
+**in progress**; until a style is verified with style frames against the
+official gallery, the dashboard keeps it Fast-only and says so.
+
 ## 🧠 How it works
 
 The architecture rule is simple: **the AI model is the only external
@@ -148,25 +197,68 @@ runs on your machine, offline.
 ```mermaid
 flowchart LR
     A["💡 Your idea"] --> B["🖥️ Dashboard<br/>127.0.0.1:8768"]
-    B --> C["🤖 AI model (external)<br/>script · storyboard · scene code"]
-    C --> D["🎙️ VoiceStudio (local)<br/>narration"]
-    D --> E["🎞️ Chromium render (local)<br/>99 style adapters"]
-    E --> F["🔤 Captions (local)<br/>style-matched fonts"]
-    F --> G["🎬 FFmpeg encode (local)"]
-    G --> H["📦 MP4 + SRT<br/>projects/&lt;job&gt;/output/"]
+    B --> C["⏳ Waiting for AI agent<br/>brief on disk"]
+    C --> D["🤖 AI model (external)<br/>script · storyboard · scene code"]
+    D --> E["✅ Local validation<br/>story warnings · style frames"]
+    E --> F["🎙️ VoiceStudio (local)<br/>narration"]
+    F --> G["⚡ Turbo render (local)<br/>WebCodecs · parallel chunks"]
+    G --> H["🔤 Captions + compact encode (local)"]
+    H --> I["📦 One MP4 + publish.json<br/>projects/&lt;job&gt;/output/"]
 ```
 
-1. **Idea → script.** The dashboard (or your agent) develops a viewer promise,
-   hook, early evidence and payoff, then plans narration-led scenes for the
-   selected orientation.
-2. **Script → narration.** VoiceStudio synthesizes the English narration
+1. **Idea → waiting job.** The dashboard writes an instruction package for
+   the job (format, style, mode, beat map, exact files to write) and parks
+   it in **Waiting for AI agent**. There is no authoring service to fail:
+   no endpoint, no 502/503, any model you already run works.
+2. **Agent authors, VES validates.** Your agent writes the script (with the
+   SEO publish block), storyboard or bespoke `scenes/film.js`, then
+   validates. Invalid work bounces back on the same job with the exact
+   error; soft story-structure warnings advise without blocking.
+3. **Script → narration.** VoiceStudio synthesizes the English narration
    locally; the timeline is built from the measured audio, not estimates.
-3. **Scenes → frames.** The selected style adapter renders each animated scene
-   in headless Chromium — procedural elements, no remote assets, no web fonts,
-   no network requests.
-4. **Frames → video.** Captions are burned in (or muxed as a selectable track
-   with an SRT sidecar) and FFmpeg encodes the final MP4, followed by export
-   quality checks.
+   Scripts are word-count checked *before* rendering, so a script that
+   cannot meet the duration target is fixed in the same project instead of
+   rendering a doomed video.
+4. **Scenes → frames.** Fast adapters or the Film engine render in headless
+   Chromium — no remote assets, no web fonts, no network requests. Turbo
+   capture encodes in-page via WebCodecs and parallel chunks are joined
+   without re-encoding.
+5. **Frames → one compact MP4.** Captions are burned in (or muxed as a
+   selectable track with an SRT sidecar), the encode targets the size
+   budget, export QA runs, and `output/` holds a single MP4 named after
+   the SEO publish title, plus `publish.json`.
+
+## ⚡ Render performance and file size
+
+Measured, not promised. Ratio is render wall time ÷ video duration;
+below 1.0 means faster than realtime.
+
+| Where | Mode | Result |
+|---|---|---|
+| 4-core VM, no GPU | Fast, 12 s 1080p, captions burned | **9.0 s, ratio 0.75** (was 24.8 s / 2.06 before turbo) |
+| Creator PC, NVENC | Fast, 12 s 1080p | **ratio 0.42–0.45**, 68–71 effective fps, `h264_nvenc` |
+| Creator PC | Film benchmark, 12 s | ratio 1.29 before the film-route fix; re-measurement pending |
+| Creator PC | First real Film long-form, 424.6 s narration | render 717.5 s, **ratio 1.69** — looks great, not yet faster than realtime |
+
+Fast mode is faster than realtime even without a GPU. Film mode's cost is
+the crayon engine drawing and capturing each unique frame (12 drawings per
+second at 24 fps); closing that gap on GPU hardware is active work, and
+this README will not claim it until it is measured.
+
+File size is capped by design: capped VBR targets ~1.49 Mbps video +
+128 kbps AAC at 1080p24, about **86 MB for 7 minutes**. Re-encode an
+existing MP4 without re-rendering:
+
+```sh
+python .opencode/skills/viral-explainer-studio/scripts/compact_encode.py "path/to/video.mp4" --codec h264
+# --codec hevc|av1|auto for upload destinations; original untouched unless --replace
+```
+
+Benchmark your own machine (no network, no VoiceStudio needed):
+
+```sh
+python .opencode/skills/viral-explainer-studio/scripts/benchmark_turbo.py --mode both --seconds 12 --format long-form --workers 1,2,4 --repeats 3 --out benchmark-pc.json
+```
 
 ## 🚀 Quickstart
 
@@ -213,6 +305,30 @@ they persist in `output/publish.json`, the MP4 itself is renamed after the
 title (e.g. `why-solar-panels-still-work-on-cloudy-days.mp4` — one file,
 no duplicate), and the dashboard download uses that name.
 
+**The way most people run it:** download the repo folder, open it in your
+AI agent (OpenCode, Claude Code, Codex…), and just ask. For example, Fast:
+
+> Use the viral-explainer-studio skill to create a long-form 16:9 video,
+> "Why most coasts get two high tides per day", style lemo:transit-map,
+> burned captions. Author the script and storyboard yourself from the
+> brief, validate, resume the job, and monitor until it says
+> "Exported · review needed". Report the publish title, the MP4 path and
+> its final size. One job = one project, never create a `-v2`.
+
+Or Film mode (Crayon World 3D, long-form):
+
+> Use the viral-explainer-studio skill in FILM MODE to create the video
+> "Why most coasts get two high tides per day", long-form 16:9, style
+> lemo:crayon-world, burned captions. If the local guide library is
+> missing, download it with the setup command in the brief (never copy
+> the guides into VES). Create the film job, read the brief and guides,
+> write the treatment, script (900–1100 words, SEO publish block) and
+> bespoke scene code in `scenes/film.js`, validate to render style
+> frames, inspect the contact sheet, fix scenes until each beat shows
+> what the narration says, then resume. Monitor until
+> "Exported · review needed" and report publish title, MP4 path, size
+> and total render time. One job = one project, never a `-v2`.
+
 > 💡 **No agent handy?** Enter the prepared topic
 > **"Why Solar Panels Still Work on Cloudy Days"** (exact text) with style **Auto**
 > and format **Short** to try
@@ -246,13 +362,21 @@ default; `--port` and `--workspace` are supported):
    Each format gets its own adapted script and storyboard.
 3. **Visual style** — browse the 99 Lemo-Opuscar styles with local preview
    images and their rendering status, or use the VES built-in styles.
-4. **Captions** — burned in, selectable subtitles + SRT, or none; plus the
+4. **Production mode** — **Fast** (style adapters, render in minutes) or
+   **Film** (bespoke scene code, 30–60 min of agent work for a short).
+   Film is enabled only where an engine is verified — today Crayon World
+   3D long-form — and the card says so honestly for every other style.
+5. **Captions** — burned in, selectable subtitles + SRT, or none; plus the
    caption-font picker (**Auto** matches the font to the style).
-5. **Queue** — jobs run one at a time in a persistent queue with states
-   (queued, running, blocked, failed, done), retry, per-job logs and output
-   links. **Clear finished jobs** tidies the list while keeping project files.
-   If VoiceStudio is not reachable, jobs block with a clear message instead of
-   failing silently.
+6. **Queue** — jobs run in a persistent queue with states (waiting for AI
+   agent, queued, running, blocked, failed, done), retry, per-job logs and
+   output links. Film cards show phases
+   (treatment → style frames → scenes → correction → render), the style
+   frame contact sheet, soft story-structure warnings, render progress
+   with workers/ETA, the SEO publish package with copy buttons, and the
+   final MP4 size. **Clear finished jobs** tidies the list while keeping
+   project files. If VoiceStudio is not reachable, jobs block early with a
+   clear message instead of failing after expensive authoring.
 
 Keep the server running to process the queue; closing the browser tab does not
 stop it.
@@ -355,6 +479,8 @@ workspace.
 | `VES_WHISPERX_EXECUTABLE` | Optional override; otherwise `whisperx` is looked up on `PATH`. |
 | `VES_TRENDS_REGION` | Two-letter country code for live trend research; defaults to `US`. |
 | `VES_YOUTUBE_API_KEY` | Optional YouTube Data API key. Without it, **Suggest an idea** uses Google Trending Now. |
+| `VES_RENDER_WORKERS` | Override parallel render workers. Default is auto-sized from cores/GPU/RAM; more workers is not always faster. |
+| `VES_LEMO_LIBRARY` | Film-mode guide library location; default `~/lemo-opuscar`. Downloaded only on explicit `lemo_library.py setup --yes`; guides are never bundled into VES. |
 | `VES_USE_NVENC` | Set to `1` to let the auto encoder probe NVENC (with CPU fallback). |
 
 Optional faster-whisper alignment takes an explicit path to a locally installed
@@ -369,19 +495,19 @@ for the long version.
 ```text
 VES/
 ├── install_skill.py                  # Install the skill into your agent client
-├── tests/                            # Offline Python unit tests
-├── docs/images/                      # README images (rendered by VES itself)
+├── tests/                            # Offline Python unit tests (137)
+├── docs/                             # Turbo/compact-encode notes + README images
 └── .opencode/skills/viral-explainer-studio/
     ├── SKILL.md                      # Agent skill definition
     ├── dashboard/                    # Local dashboard UI + style previews
     ├── engine/                       # Animation/render engine
-    │   └── lemo/                     # 99 style adapters (adapter.json + renderer)
-    ├── scripts/                      # Dashboard server, production pipeline, QA
+    │   └── lemo/                     # 99 style adapters; crayon-world/vendor = MIT film engine
+    ├── scripts/                      # Dashboard, agent authoring, turbo render, QA, benchmarks
     ├── templates/                    # Style catalog, caption-font mapping, config
     ├── assets/
     │   ├── fonts/                    # 10 bundled caption fonts + licenses
     │   └── voices/                   # Optional synthetic narrator reference
-    ├── references/                   # Authoring and integration references
+    ├── references/                   # Film mode, story structure, authoring references
     ├── integrations/                 # VoiceStudio integration notes
     └── docs/                         # User guide, architecture, troubleshooting
 ```
@@ -402,8 +528,9 @@ cd .opencode/skills/viral-explainer-studio/engine
 npm test
 ```
 
-CI runs both suites on every push and pull request. Useful audits while
-developing styles:
+Current suite: **137 Python tests** (1 skip where Playwright is absent) and
+**24 engine Node tests**. CI runs both on every push and pull request.
+Useful audits while developing styles:
 
 ```sh
 # Coverage: which styles render, and each one's documented limitation
@@ -415,11 +542,20 @@ python .opencode/skills/viral-explainer-studio/scripts/check_environment.py
 
 ## ⚠️ Limitations
 
-- **Styles are "Limited", honestly.** All 99 render end to end, but subsets are
-  documented per adapter. Styles whose reference look depends on licensed
-  footage/photography, character artwork, datasets, style audio/foley or true
-  3D/camera passes are only as good as the local assets you supply; VES
-  implements the workflow and procedural fallbacks instead of faking them.
+- **Styles are "Limited", honestly.** All 99 render end to end in Fast mode,
+  but subsets are documented per adapter. Styles whose reference look depends
+  on licensed footage/photography, character artwork, datasets, style
+  audio/foley or true 3D/camera passes are only as good as the local assets
+  you supply; VES implements the workflow and procedural fallbacks instead
+  of faking them.
+- **Film mode is one style today.** Crayon World 3D long-form is verified;
+  the other 98 styles are Fast-only until their engines are ported and
+  verified against the official gallery. That porting work is in progress.
+  Film long-form also costs real agent time (hours if every beat is a new
+  bespoke scene) and its render is not yet faster than realtime.
+- **Trend suggestions are the one online extra.** **Suggest an idea** can
+  query live trend sources; production itself — authoring brief, narration,
+  render, captions, encode — stays local.
 - **English narration.** The bundled narrator and the production defaults are
   English; caption fonts cover Latin/Latin-1 (including Spanish), and other
   scripts fall back to system glyphs.
@@ -434,17 +570,21 @@ python .opencode/skills/viral-explainer-studio/scripts/check_environment.py
 
 ## 🛣️ Roadmap and contributing
 
-Directions the project is heading (not promises): closing more of the
-documented Limited subsets where they can be done procedurally and honestly,
-richer style-native characters, and broader platform verification.
+Directions the project is heading (not promises): porting the remaining
+style engines into the repo family by family so Film mode needs no waiting
+(**in progress**), closing Film render time toward faster-than-realtime on
+GPU hardware, richer style-native characters, and broader platform
+verification.
 
 Contributions are welcome:
 
 1. Fork the repo and create a branch.
 2. Keep the architecture rule: only the AI model is external — no CDNs, web
    fonts, remote assets or cloud calls at render time.
-3. Style work must be original implementations; upstream style definitions are
-   references, and their code/assets are not copied in.
+3. Style work must be original implementations, or MIT-licensed upstream
+   engine code ported with its copyright notice and attribution intact.
+   Upstream style guides are CC BY-NC: never bundle them into this repo —
+   they live in the user's local library copy.
 4. Render and visually inspect your change in both orientations, keep the
    tests green, and update coverage metadata honestly — never claim a style is
    verified without render evidence.
@@ -456,12 +596,17 @@ style involved and, if possible, a frame showing the problem.
 ## 📄 License
 
 Original code and documentation are under the [MIT License](LICENSE).
+Ported upstream engine code (today: the Crayon World film engine) is MIT
+with its notice preserved in
+[`engine/LEMO-OPUSCAR-MIT.txt`](.opencode/skills/viral-explainer-studio/engine/LEMO-OPUSCAR-MIT.txt).
 Third-party components and media retain their own terms — see the
 [third-party notices](.opencode/skills/viral-explainer-studio/docs/THIRD_PARTY_NOTICES.md)
 and [`assets/fonts/FONTS.md`](.opencode/skills/viral-explainer-studio/assets/fonts/FONTS.md)
-for font licenses. This repository does not include VoiceStudio, model
-weights, project exports or upstream demo films; the one bundled voice
-reference is a synthetic narrator created for this project.
+for font licenses. Upstream style guides (CC BY-NC) are not included and
+must not be added; they are read from the user's local library. This
+repository does not include VoiceStudio, model weights, project exports or
+upstream demo films; the one bundled voice reference is a synthetic
+narrator created for this project. Films you make are yours.
 
 ## 👥 Contributors
 
@@ -481,7 +626,7 @@ VES is built by Heriberto with AI collaborators. Official accounts:
         <img src="https://github.com/meta-models.png" width="80" alt="Meta" /><br />
         <sub><b>Lucas — Muse by Meta</b></sub>
       </a><br />
-      <sub>Style adapters, polish, dashboard & docs</sub>
+      <sub>Style adapters, film mode, turbo render & docs</sub>
     </td>
     <td align="center" width="25%">
       <a href="https://github.com/anomalyco">
@@ -503,7 +648,9 @@ VES is built by Heriberto with AI collaborators. Official accounts:
 ## 🙏 Acknowledgements
 
 - **Lemo-Opuscar by Lemomo (LemoLab)** — the 99-style catalog and style
-  definitions this project adapts; adapted easing code retains its original
+  definitions this project adapts. **Crayon World 3D by 2nd1st**, in
+  Lemo-Opuscar by Lemomo (LemoLab) — its MIT demo engine is ported for
+  Film mode with attribution. Adapted easing code retains its original
   MIT notice.
 - **Natural Earth** — public-domain map outlines.
 - **VoiceStudio** — the local narration backend (supplied by the user).
