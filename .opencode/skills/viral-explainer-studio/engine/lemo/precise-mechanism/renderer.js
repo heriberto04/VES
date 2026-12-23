@@ -40,7 +40,15 @@
     ctx.fillRect(r * .52, -r * .04, r * .18, r * .08);
     ctx.restore();
   }
-  VES.registerStyle('lemo:precise-mechanism', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:precise-mechanism', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    /* progress guard: null/NaN/non-finite falls back to t/duration */
+    const bp = Number.isFinite(progress)
+      ? Math.max(0, Math.min(1, progress))
+      : Math.max(0, Math.min(1, (Number.isFinite(t) ? t : 0) /
+          Math.max(1, scene.durationSec || 5)));
+    const rp = Math.min(1, bp / .85);
     const st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = '#f4f1ea'; ctx.fillRect(0, 0, w, h);
     K.title(ctx, st, scene.title, '#26221c', { weight: 800 });
@@ -118,8 +126,25 @@
     const driver = pos[0] ? pos[0].size : base * .4;
     const spin = t * Math.PI * 2.2;
     pos.forEach((p, i) => {
-      const ph = K.easeOut(K.stagger(t, i, .1, .35));
+      /* reveal spread to 85% of the beat (was done by bp~.47), keyed to
+         the narration cue when the element carries one */
+      const cue = K.resolveCue(p.item, i, { cues: m.cues });
+      const ph = K.easeOut(cue != null ? K.cuePhase(bp, cue, .18)
+        : K.spreadStagger(bp, i, pos.length, { end: .85 }));
       if (ph <= 0) return;
+      /* travelling highlight: ring peaks as narration reaches this gear */
+      const hl = K.highlightTravel(bp, i, pos.length, { end: .85 });
+      if (hl > .02) {
+        ctx.save();
+        ctx.globalAlpha = ph * hl * .55;
+        ctx.strokeStyle = P[p.item.tone] || P.main;
+        ctx.lineWidth = st.u * .006;
+        ctx.setLineDash([st.u * .018, st.u * .012]);
+        ctx.lineDashOffset = -t * st.u * .04;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * .56, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
       const col = P[p.item.tone] || P.main;
       ctx.save(); ctx.globalAlpha = ph;
       if (p.item.kind === 'gear' || p.item.kind === 'ring' || p.item.kind === 'circle') {
@@ -131,8 +156,9 @@
           { alpha: ph, rotate: (i % 2 ? -1 : 1) * spin * .25 * (driver / p.size) });
       }
       ctx.restore();
-      if (ph > .85 && p.item.label) {
+      if (ph > .7 && p.item.label) {
         ctx.save();
+        ctx.globalAlpha = K.clamp((ph - .7) / .3);
         ctx.fillStyle = col; ctx.textAlign = 'center';
         ctx.font = `800 ${st.u * .026}px Arial, sans-serif`;
         /* labels on the outer side of each gear, clear of its neighbours */

@@ -22,7 +22,13 @@
     cache[key] = pts;
     return pts;
   }
-  VES.registerStyle('lemo:lidar-survey', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:lidar-survey', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     const bg = ctx.createRadialGradient(w / 2, h * .42, st.u * .08, w / 2, h * .5, Math.max(w, h) * .75);
     bg.addColorStop(0, '#0a1622'); bg.addColorStop(1, '#02060b');
@@ -49,7 +55,7 @@
     ctx.fillText('LIDAR SURVEY · ILLUSTRATIVE SCAN', st.mx, st.titleY + st.u * .058, st.mw);
     /* scan plane sweeps left to right, then holds */
     const sweep = K.lerp(st.x - st.u * .06, st.x + st.width + st.u * .06,
-      K.easeInOut(K.clamp(t / .65)));
+      K.easeInOut(K.clamp(rp / .65)));
     const base = Math.min(st.width, st.height);
     const boost = st.vertical ? 1.12 : 1.8;
     const grounded = { building: .5, tree: .5, house: .45, person: .5, crowd: .5,
@@ -120,7 +126,7 @@
     }
     ctx.globalAlpha = 1;
     /* laser fan from a scanner head, top right */
-    if (t < .72) {
+    if (rp < .72) {
       const ox = w - st.mx, oy = st.y - st.u * .02;
       ctx.strokeStyle = 'rgba(57,208,255,.3)'; ctx.lineWidth = 1;
       for (let i = 0; i <= 4; i++) {
@@ -141,5 +147,22 @@
       ctx.fillRect(sweep - 1, st.y - st.u * .05, 2, st.height + st.u * .12);
     }
     K.note(ctx, st, m.note, P.ink, { font: 'monospace', size: .03 });
+    /* continuous motion: radar sweep + pulse rings keep scanning */
+    ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
+    const cxr = st.x + st.width / 2, cyr = st.y + st.height / 2;
+    const ang = t * .55;
+    const sweepG = ctx.createLinearGradient(cxr, cyr,
+      cxr + Math.cos(ang) * st.width * .6, cyr + Math.sin(ang) * st.width * .6);
+    sweepG.addColorStop(0, 'rgba(57,208,255,.16)'); sweepG.addColorStop(1, 'rgba(57,208,255,0)');
+    ctx.fillStyle = sweepG;
+    ctx.beginPath(); ctx.moveTo(cxr, cyr);
+    ctx.arc(cxr, cyr, st.width * .6, ang - .5, ang); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(57,208,255,.35)'; ctx.lineWidth = 1.4;
+    for (let i = 0; i < 2; i++) {
+      const rr = ((t * .14 + i * .5) % 1) * st.width * .42;
+      ctx.globalAlpha = .5 * (1 - rr / (st.width * .42));
+      ctx.beginPath(); ctx.arc(cxr, cyr, rr, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
   }});
 })();

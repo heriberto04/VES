@@ -294,13 +294,17 @@ def script_requirements(topic, fmt, style):
             TITLE_GUIDANCE + ' Put it in the "publish" block: {"title", "description", "tags"}.',
             'Follow the story-structure beat map below (references/story-structure.md): premise in the first seconds, three causal blocks each closing on a result that opens the next, payoff reserved for 75-90%, consequence last. Short sentences (~9 words mean), sourced numbers only, few genuine questions.',
             'Follow references/scriptwriting.md and references/retention-engineering.md in the skill.',
+            'Dialogue/story/cartoon with characters: declare "characters": [{id, name, gender (hombre|mujer|neutro), age, role}] and give each section "speaker" or "lines": [{speaker, text}]. Each character gets a distinct VoiceStudio voice auto-cast by gender/age/language (narrator keeps the default narrator voice); announce the casting in chat and let the user override it there. Single-voice explainer: no characters, no friction.',
+            'In dialogue scenes the speaking character is highlighted with a speech bubble/gesture synced to their line while others listen; storyboard/styleScene carries "speaker" per beat.',
         ],
     }
 
 
 def storyboard_requirements(fmt, style, project=None, script=None):
+    from lemo_contracts import motion_cue_contract
     tag = 'short' if fmt == 'short-form' else 'long'
     base = {
+        'motion': motion_cue_contract(),
         'file': f'direction/storyboard.{tag}.json',
         'alternative': 'Embed a "styleScene" object in every script section instead of '
                        'writing a storyboard file; the queue builds and validates '
@@ -323,18 +327,30 @@ def storyboard_requirements(fmt, style, project=None, script=None):
                 'title': 'viewer-facing title up to 54 characters, distinct for this beat',
                 'setting': 'visible setting', 'subject': 'visible subject',
                 'action': 'visible action', 'background': 'visible background',
-                'model': 'scene model object following the direction and example above',
+                'model': 'scene model object following the direction and example above; '
+                         'model.elements[] entries carry cueAt (0-1 of the beat, tied '
+                         'to the narration word that names them)',
+                'dramaticPause': 'optional, sparingly: true or {at, seconds, reason} '
+                                 'declaring the one intentional static hold; without '
+                                 'it no scene may sit static over ~1.5 s',
                 **({'components': 'required whenever the narration names a '
                                   'real part of an object: one drawn, '
                                   'labelled entry per named part, each '
-                                  'exactly {id, label, kind, x, y, scale, '
-                                  'layer, highlight} (see the components '
-                                  'contract and mouse example); omit only '
+                                  '{id, label, kind, x, y, scale, layer, '
+                                  'highlight} plus cueAt/cueWord (see the '
+                                  'components and continuous-motion '
+                                  'contracts and mouse example); omit only '
                                   'when the beat names no part'}
                    if components else {}),
             },
             'rules': [
                 'One styleScene per script section, matching its narration beat.',
+                'Continuous motion: cueAt (0-1 of the beat, never seconds) on '
+                'every component/element, tied to the narration word that names '
+                'it, spread across the whole beat with the last reveal near '
+                '0.85; cues all in the first 20% are rejected. Idle/camera/flow '
+                'motion runs continuously; no static stretch over ~1.5 s except '
+                'a declared dramaticPause. See the motion contract below.',
                 'Keep section narration at most 23 words (short-form) or 30 words '
                 '(long-form) per scene, or split the section.',
             ] + ([
@@ -414,9 +430,32 @@ def film_requirements(style):
             'the bottom strip for burned captions; no label plates.',
             'No network at render time: validation blocks and reports any '
             'external request. Everything local.',
-            'Style frames first: validate renders two frames per scene '
-            'plus a contact sheet in authoring/style-frames/. Look at '
-            'them, correct the scenes, and re-validate before resuming.',
+            'Continuous motion, whole beat: bespoke scenes never finish '
+            'their animation in the first second and freeze. Stage each '
+            'reveal/action on the narration word that names it (word '
+            'cues: spread actions across the beat window, last reveal '
+            'near 85% of the scene), and keep idle/camera/flow motion '
+            'running continuously underneath through the end of the '
+            'beat; no static stretch over ~1.5 s and no frozen tail. '
+            'The only intentional hold is dramaticPause on that '
+            'SCENES entry, declared sparingly as {at, seconds, '
+            'reason} with seconds covering the hold and at+seconds '
+            'fitting inside the scene; bare dramaticPause: true only '
+            'covers a whole-scene hold up to 6 s.',
+            'Style frames first: validate renders five frames per scene '
+            '(at 15%, 40%, 65%, 90% and 98% of the scene) plus a '
+            'labelled contact sheet in authoring/style-frames/, '
+            'measures frame-to-frame visual diff, and bounces a '
+            'stalled scene (every interval below threshold, two or '
+            'more consecutive sub-threshold intervals, a frozen last '
+            'interval, or a static run over ~1.5 s, without a '
+            'dramaticPause covering it) back with the exact fix. '
+            'Look at the frames, correct the scenes, and '
+            're-validate before resuming.',
+            'Film authoring is script + treatment + scenes/film.js '
+            'only: do not author a Fast storyboard or per-section '
+            'scene objects for a film job, and dramaticPause goes on '
+            'the SCENES entry in scenes/film.js, nowhere else.',
         ],
         'rules': material_rule + [
             'Read DIRECTOR.md, TECHNIQUE.md and the style STYLE.md from '
@@ -526,13 +565,26 @@ def write_brief(project, job, errors=None, warnings=None):
         'project': str(project),
         'instruction': instruction_text(job, project),
         'script': script_requirements(job['topic'], job['format'], style),
-        'storyboard': storyboard_requirements(job['format'], style, project, script),
+        # Film jobs get no Fast storyboard section: validation never
+        # reads one, and its cue contract / per-section scene shape
+        # only invites authoring the wrong files (and putting
+        # dramaticPause in the wrong place).
+        'storyboard': ({'applicable': False,
+                        'note': 'Film mode: no Fast storyboard; author '
+                                'script + treatment + scenes/film.js '
+                                '(see the film section).'}
+                       if job.get('mode') == 'film' else
+                       storyboard_requirements(job['format'], style,
+                                               project, script)),
         'schemas': {
             'script': str(SKILL / 'schemas' / 'script.schema.json'),
-            'storyboard': str(SKILL / 'schemas' / 'storyboard.schema.json'),
+            **({} if job.get('mode') == 'film' else
+               {'storyboard': str(SKILL / 'schemas'
+                                  / 'storyboard.schema.json')}),
         },
         'playbooks': [
-            str(SKILL / 'references' / 'semantic-scene-planning.md'),
+            *([] if job.get('mode') == 'film' else
+              [str(SKILL / 'references' / 'semantic-scene-planning.md')]),
             str(SKILL / 'references' / 'story-structure.md'),
             str(SKILL / 'references' / 'scriptwriting.md'),
             str(SKILL / 'references' / 'retention-engineering.md'),
@@ -608,34 +660,49 @@ def render_brief_md(brief):
         lines += [f'- {line}' for line in structure['delivery']]
         lines.append('')
     board = brief['storyboard']
-    lines += ['', f'## 2. Storyboard — `{board["file"]}`', '', board['alternative'], '']
-    if board.get('direction'):
-        lines += [f'### {board["styleLabel"]} scene direction', '']
-        lines += [f'- {rule}' for rule in board['direction']]
-        lines += ['', 'Example scene `model`:', '',
-                  '```json', json.dumps(board['exampleModel'], ensure_ascii=False, indent=2), '```', '']
-        if board.get('context'):
-            lines += ['Context:', '', '```json',
-                      json.dumps(board['context'], ensure_ascii=False, indent=2), '```', '']
-    if board.get('components'):
-        components = board['components']
-        lines += ['### Semantic components — `styleScene.components[]`', '',
-                  'Real parts named in the narration are drawn and labelled, '
-                  'never replaced by a generic symbol. Location: '
-                  f"`{components['where']}`.", '']
-        lines += [f"- `{field}`: {spec}"
-                  for field, spec in components['fields'].items()]
-        lines += ['', f"Example — {components['exampleSubject']}. Copy the "
-                  'shape, not the parts: include every part THIS beat '
-                  'names, highlight the one it is about, and label in the '
-                  'narration language.', '',
-                  '```json',
-                  json.dumps(components['exampleComponents'],
-                             ensure_ascii=False, indent=2), '```', '']
-    lines += [f'- {rule}' for rule in board.get('rules', [])]
+    if board.get('applicable') is not False:
+        lines += ['', f'## 2. Storyboard — `{board["file"]}`', '', board['alternative'], '']
+        if board.get('direction'):
+            lines += [f'### {board["styleLabel"]} scene direction', '']
+            lines += [f'- {rule}' for rule in board['direction']]
+            lines += ['', 'Example scene `model`:', '',
+                      '```json', json.dumps(board['exampleModel'], ensure_ascii=False, indent=2), '```', '']
+            if board.get('context'):
+                lines += ['Context:', '', '```json',
+                          json.dumps(board['context'], ensure_ascii=False, indent=2), '```', '']
+        if board.get('components'):
+            components = board['components']
+            lines += ['### Semantic components — `styleScene.components[]`', '',
+                      'Real parts named in the narration are drawn and labelled, '
+                      'never replaced by a generic symbol. Location: '
+                      f"`{components['where']}`.", '']
+            lines += [f"- `{field}`: {spec}"
+                      for field, spec in components['fields'].items()]
+            lines += ['', f"Example — {components['exampleSubject']}. Copy the "
+                      'shape, not the parts: include every part THIS beat '
+                      'names, highlight the one it is about, and label in the '
+                      'narration language.', '',
+                      '```json',
+                      json.dumps(components['exampleComponents'],
+                                 ensure_ascii=False, indent=2), '```', '']
+        lines += [f'- {rule}' for rule in board.get('rules', [])]
+        motion = board.get('motion')
+        if motion:
+            lines += ['', '### Continuous motion — `cueAt` contract', '',
+                      'Animations spread across the whole beat and land on the '
+                      'word that names each thing; nothing freezes while the '
+                      f"narration is still speaking. Location: `{motion['where']}`.", '']
+            lines += [f"- `{field}`: {spec}"
+                      for field, spec in motion['fields'].items()]
+            lines += ['']
+            lines += [f'- {rule}' for rule in motion['rules']]
+            lines += ['', f"Example cues for: \"{motion['exampleNarration']}\"", '',
+                      '```json',
+                      json.dumps(motion['exampleCues'],
+                                 ensure_ascii=False, indent=2), '```', '']
     if brief.get('film'):
         film = brief['film']
-        lines += ['', '## Film mode — bespoke scene code', '',
+        lines += ['', '## 2. Film mode — bespoke scene code', '',
                   f"- Mode: **film** · {film_mode.COSTS['film']}",
                   f"- Local library: `{film['library']['root']}` "
                   f"({'ready' if film['library']['ready'] else 'NOT READY: missing ' + ', '.join(film['library']['missing'])})",

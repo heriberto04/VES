@@ -37,7 +37,13 @@
     }
     ctx.restore();
   }
-  VES.registerStyle('lemo:telestrator', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:telestrator', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = '#101410'; ctx.fillRect(0, 0, w, h);
     K.title(ctx, st, scene.title, P.ink, { size: .052 });
@@ -77,7 +83,7 @@
     };
     views.forEach((v, vi) => {
       items.forEach((e, i) => {
-        const phase = K.easeOut(K.stagger(t, i));
+        const phase = K.easeOut(K.stagger(rp, i));
         if (phase <= 0) return;
         const { x: cx, y: cy, size } = place(v, e);
         /* marker ring centred on the player's feet */
@@ -123,7 +129,7 @@
          last player's ring, not through their bodies */
       const x1 = pa.x, y1 = pa.y + pa.size * .42;
       const x2 = pb.x - pb.size * .3, y2 = pb.y + pb.size * .42;
-      const drawn = K.easeInOut(K.clamp((t - .35) / .45));
+      const drawn = K.easeInOut(K.clamp((rp - .35) / .45));
       if (drawn > 0) {
         const mx = (x1 + x2) / 2, my = Math.max(v.y + st.u * .05, Math.min(y1, y2) - st.u * .15);
         ctx.save();
@@ -153,7 +159,7 @@
     }
     /* play name as a broadcast lower-third chip */
     if (m.play) {
-      const slide = K.easeOut(K.clamp((t - .2) / .35));
+      const slide = K.easeOut(K.clamp((rp - .2) / .35));
       ctx.save(); ctx.globalAlpha = slide;
       ctx.font = `800 ${st.u * .034}px Arial, sans-serif`;
       const tw = Math.min(ctx.measureText(m.play).width + st.u * .09, st.mw);
@@ -167,5 +173,18 @@
     }
     K.note(ctx, st, m.note, P.ink);
     K.scanlines(ctx, w, h, .04, 4);
+    /* continuous motion: telestrator pen glow traveling the stage foot */
+    ctx.save();
+    const penX = st.x + ((t * .11) % 1) * st.width;
+    const penY = st.y + st.height - st.u * .02 + Math.sin(t * 3.2) * st.u * .008;
+    const glow = ctx.createRadialGradient(penX, penY, 0, penX, penY, st.u * .07);
+    glow.addColorStop(0, 'rgba(255,210,31,.55)'); glow.addColorStop(1, 'rgba(255,210,31,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(penX, penY, st.u * .07, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,210,31,.8)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(penX, penY, st.u * .016 * (1 + .25 * Math.sin(t * 5)), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }});
 })();

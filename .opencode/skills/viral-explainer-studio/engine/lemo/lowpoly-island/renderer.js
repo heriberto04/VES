@@ -2,16 +2,34 @@
    landing with a springy bounce. Orthographic 2:1 isometric projection. */
 (() => {
   const P = { ink: '#2f3e46', main: '#e76f51', accent: '#2a9d8f', soft: '#e9c46a', deep: '#264653' };
-  VES.registerStyle('lemo:lowpoly-island', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:lowpoly-island', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress; authored reveals are
+       cue-aware (item.cueAt / lemo.cues) or spread so the last piece
+       finishes landing at ~85% of the beat. t stays seconds and drives
+       the idle life (island sway, boat bob, water shimmer) so the
+       subject itself never freezes in the last third. */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
+    const items = m.elements || [];
+    const revealPhase = (item, i) => {
+      const cue = K.resolveCue ? K.resolveCue(item, i, { cues: m.cues || m.words }) : null;
+      return cue != null
+        ? K.cuePhase(bp, cue, cue > .78 ? Math.max(.07, .92 - cue) : .16)
+        : K.spreadStagger(bp, i, items.length, { start: .12, end: .85 });
+    };
     const dusk = m.variant === 'dusk';
     const grad = ctx.createLinearGradient(0, 0, 0, h);
     if (dusk) { grad.addColorStop(0, '#5b4a8a'); grad.addColorStop(.6, '#c86b98'); grad.addColorStop(1, '#f2a65a'); }
     else { grad.addColorStop(0, '#a8dadc'); grad.addColorStop(.6, '#d8f0ee'); grad.addColorStop(1, '#f7f3e3'); }
     ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
     /* sun + drifting low-poly clouds */
-    /* faceted sun: 12-gon core, triangular rays sharing its vertices */
-    ctx.save(); ctx.translate(w * .82, h * .16);
+    /* faceted sun: 12-gon core, triangular rays sharing its vertices;
+       rays turn slowly and the core breathes so the sky stays alive */
+    ctx.save(); ctx.translate(w * .82, h * .16 + Math.sin(t * .6) * st.u * .006);
+    ctx.rotate(t * .045);
+    const sunPulse = 1 + Math.sin(t * 1.4) * .035; ctx.scale(sunPulse, sunPulse);
     ctx.fillStyle = dusk ? '#ffd9a0' : '#f6d860';
     for (let i = 0; i < 8; i++) {
       const a = i * Math.PI / 4, r1 = st.u * .052, r2 = st.u * .085;
@@ -29,8 +47,9 @@
     }
     ctx.closePath(); ctx.fill(); ctx.restore();
     for (let i = 0; i < 3; i++) {
-      const cx = (.16 + ((i * .31 + t * .01) % .58)) * w;
-      const cy2 = h * (.15 + i * .06), cs = st.u * (.075 + i * .013);
+      const cx = (.16 + ((i * .31 + t * .02) % .58)) * w;
+      const cy2 = h * (.15 + i * .06) + Math.sin(t * .8 + i * 2.1) * st.u * .008;
+      const cs = st.u * (.075 + i * .013);
       ctx.save(); ctx.globalAlpha = .92;
       const bumps = [[-1, .25, .55], [-.35, -.3, .8], [.45, -.18, .68], [1, .25, .5]];
       bumps.forEach(([dx, dy, r], bi) => {
@@ -50,14 +69,29 @@
     const waterY = st.y + st.height * .86;
     ctx.fillStyle = dusk ? '#7a5c9e' : '#5db8c4';
     ctx.fillRect(0, waterY, w, h - waterY);
+    /* water shimmer: seeded facets drift sideways and twinkle on
+       de-synced phases, plus two slow highlight rows travelling the
+       surface — deterministic in t, kept below the note band */
     const rand = K.rng(3);
-    ctx.save(); ctx.globalAlpha = .35; ctx.fillStyle = '#ffffff';
-    for (let i = 0; i < 26; i++) {
-      const fx = rand() * w, fy = waterY + rand() * (h - waterY) * .8;
+    ctx.save(); ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 34; i++) {
+      const baseX = rand() * w, fy = waterY + rand() * (h - waterY) * .8;
+      const fx = baseX + Math.sin(t * .9 + i * 1.7) * st.u * .016;
+      ctx.globalAlpha = .14 + .34 * (.5 + .5 * Math.sin(t * 2.1 + i * 2.39));
       ctx.beginPath();
-      ctx.moveTo(fx, fy); ctx.lineTo(fx + st.u * .05, fy); ctx.lineTo(fx + st.u * .025, fy + st.u * .014);
+      ctx.moveTo(fx, fy); ctx.lineTo(fx + st.u * .055, fy); ctx.lineTo(fx + st.u * .027, fy + st.u * .015);
       ctx.closePath(); ctx.fill();
     }
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineCap = 'round';
+    for (let r = 0; r < 2; r++) {
+      const ry = waterY + (h - waterY) * (.3 + r * .34);
+      ctx.globalAlpha = .32 + .2 * Math.sin(t * 1.3 + r * 2.4);
+      ctx.lineWidth = Math.max(1.4, st.u * .004);
+      ctx.setLineDash([st.u * .07, st.u * .09]);
+      ctx.lineDashOffset = -t * st.u * (.06 + r * .03);
+      ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(w, ry); ctx.stroke();
+    }
+    ctx.setLineDash([]);
     ctx.restore();
     /* isometric island block: top diamond + two cliff faces. Width is
        capped by stage height in landscape so the diamond keeps 2:1 iso
@@ -67,16 +101,31 @@
     const iw = Math.min(st.width * .46, st.height * (st.vertical ? .52 : .8));
     const ih = iw * .5, depth = st.height * (st.vertical ? .24 : .3);
     const cy = waterY - ih - depth * .62;
-    const bounce = K.backOut(K.clamp(t / .4));
-    /* contact shadow + foam ring ground the floating chunk on the water */
+    const bounce = K.backOut(K.clamp(bp / .26));
+    /* idle island sway: the whole chunk (and every piece riding it)
+       bobs and tilts gently forever, amplitude caption-safe */
+    const swayX = Math.sin(t * .47) * st.u * .007;
+    const swayY = (Math.sin(t * 1.08) * .62 + Math.sin(t * .53 + 1.3) * .38) * st.u * .011;
+    const swayRot = Math.sin(t * .71) * .005;
+    /* contact shadow + foam ring ground the floating chunk on the
+       water; both breathe against the bob and the foam ring ripples */
     ctx.save();
+    const shadowScale = 1 - swayY / (st.u * .3);
     ctx.fillStyle = 'rgba(20,70,90,.28)';
-    ctx.beginPath(); ctx.ellipse(cx, waterY + st.u * .05, iw * .72, st.u * .045, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(1.6, st.u * .005);
-    ctx.beginPath(); ctx.ellipse(cx, waterY + st.u * .05, iw * .8, st.u * .058, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx + swayX * .6, waterY + st.u * .05, iw * .72 * shadowScale, st.u * .045 * shadowScale, 0, 0, Math.PI * 2); ctx.fill();
+    for (let r = 0; r < 2; r++) {
+      const ripple = ((t * .22 + r * .5) % 1);
+      ctx.strokeStyle = `rgba(255,255,255,${(.55 * (1 - ripple)).toFixed(3)})`;
+      ctx.lineWidth = Math.max(1.6, st.u * .005);
+      ctx.beginPath();
+      ctx.ellipse(cx + swayX * .6, waterY + st.u * .05,
+        iw * (.78 + ripple * .16), st.u * (.056 + ripple * .03), 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
     ctx.save();
-    ctx.translate(cx, cy + (1 - bounce) * st.u * .04);
+    ctx.translate(cx + swayX, cy + swayY + (1 - bounce) * st.u * .04);
+    ctx.rotate(swayRot);
     const top = [[0, -ih], [iw, 0], [0, ih], [-iw, 0]];
     const face = (pts, color) => {
       ctx.fillStyle = color; ctx.beginPath();
@@ -112,17 +161,23 @@
     const onIsland = { x: cx - iw * .78, y: cy - ih * .95, width: iw * 1.56, height: ih * 1.7 };
     const BOTTOM = { car: .31, check: .32, chart: .44, arrow: .34, house: .45,
                      boat: .43, plane: .44, truck: .36, train: .47, screen: .44 };
-    (m.elements || []).forEach((item, i) => {
-      const phase = K.clamp((t - .18 - i * .1) / .4);
+    items.forEach((item, i) => {
+      const phase = revealPhase(item, i);
       if (phase <= 0) return;
       const size = Math.min(st.width, st.height) * (item.size || 24) / 100
         * (st.vertical ? .86 : 1.3);
       const bf = BOTTOM[item.kind] == null ? .5 : BOTTOM[item.kind];
       let x = onIsland.x + item.at[0] / 100 * onIsland.width;
       let y = onIsland.y + item.at[1] / 100 * onIsland.height;
+      /* idle life once landed: boats bob/rock on the water, island
+         pieces ride the island sway plus a small seeded breathing */
+      const idleAmp = K.easeOut(phase);
+      const boatBob = item.kind === 'boat'
+        ? Math.sin(t * 1.7 + i * 2.1) * st.u * .013 * idleAmp : 0;
       if (item.kind === 'boat') {
-        x = cx + (item.at[0] >= 50 ? 1 : -1) * iw * .82;
-        y = waterY + st.u * .035 - size * bf; /* hull sits in the water */
+        x = cx + (item.at[0] >= 50 ? 1 : -1) * iw * .82
+          + Math.sin(t * .6 + i * 1.7) * st.u * .012 * idleAmp;
+        y = waterY + st.u * .035 - size * bf + boatBob; /* hull sits in the water */
       } else {
         if (st.vertical) x = cx + (x - cx) * 1.16; /* un-crowd the diamond */
         /* clamp the piece's base onto the diamond at its x position */
@@ -130,8 +185,15 @@
         const baseY = Math.max(cy - half + size * .12,
                                Math.min(y + size * bf, cy + half - 2));
         y = baseY - size * bf;
+        /* ride the island sway so pieces stay planted on the grass */
+        x += swayX + Math.sin(t * .9 + i * 2.3) * st.u * .003 * idleAmp;
+        y += swayY + (1 - bounce) * st.u * .04;
       }
-      const drop = (1 - K.easeOut(phase)) * st.u * .22;
+      /* drop-in, capped so a falling piece never crosses the title
+         band (title-safe) and boats settle from just above the water */
+      let drop = (1 - K.easeOut(phase)) * st.u * (item.kind === 'boat' ? .07 : .22);
+      const titleClear = st.titleY + st.u * .055;
+      drop = Math.min(drop, Math.max(0, (y - size * .52) - titleClear));
       /* contact shadow at the landing spot (shrinks as the piece falls) */
       ctx.save();
       ctx.fillStyle = item.kind === 'boat' ? 'rgba(20,70,90,.35)' : 'rgba(35,80,40,.3)';
@@ -141,17 +203,41 @@
         size * .42 * shScale, size * .09 * shScale, 0, 0, Math.PI * 2);
       ctx.fill();
       if (item.kind === 'boat') {
-        ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = Math.max(1.4, st.u * .004);
+        /* wake ring expands/fades on the bob cycle */
+        const wake = ((t * .45 + i * .37) % 1);
+        ctx.strokeStyle = `rgba(255,255,255,${(.65 * (1 - wake)).toFixed(3)})`;
+        ctx.lineWidth = Math.max(1.4, st.u * .004);
         ctx.beginPath();
-        ctx.ellipse(x, y + size * bf + st.u * .01, size * .58, size * .13, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, y - boatBob + size * bf + st.u * .01,
+          size * (.5 + wake * .3), size * (.11 + wake * .07), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      /* travelling highlight: a soft ring pulses at each landed
+         piece's base in turn (flowPulse), brightest near its cue */
+      const pulse = Math.max(K.flowPulse(t, i, items.length) * .8,
+        K.highlightTravel(bp, i, items.length, { start: .12, end: .85 }))
+        * K.clamp((phase - .7) / .3); /* only once nearly landed */
+      if (pulse > .04) {
+        ctx.strokeStyle = dusk ? `rgba(255,217,160,${(.75 * pulse).toFixed(3)})`
+                               : `rgba(255,255,255,${(.8 * pulse).toFixed(3)})`;
+        ctx.lineWidth = Math.max(1.8, st.u * .006);
+        ctx.beginPath();
+        ctx.ellipse(x, y + size * bf + st.u * .008,
+          size * (.46 + pulse * .12), size * (.1 + pulse * .03), 0, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.restore();
-      /* stretch while falling, settle round at touchdown */
+      /* stretch while falling, settle round at touchdown; landed
+         pieces keep a gentle seeded rock/breathing around their base */
       const stretch = phase >= 1 ? 1 : 1 + Math.sin(phase * Math.PI) * .07;
+      const rock = item.kind === 'boat'
+        ? Math.sin(t * 1.3 + i * 2.1) * .035 * idleAmp
+        : Math.sin(t * 1.05 + i * 1.9) * .012 * idleAmp;
+      const breathe = 1 + Math.sin(t * 1.57 + i * 2.7) * .014 * idleAmp;
       ctx.save();
-      ctx.translate(x, y - drop); ctx.scale(1 / stretch, stretch);
-      ctx.translate(-x, -(y - drop));
+      ctx.translate(x, y - drop + size * bf); ctx.rotate(rock);
+      ctx.scale(breathe / stretch, breathe * stretch);
+      ctx.translate(-x, -(y - drop + size * bf));
       if (['house', 'building', 'castle', 'factory'].includes(item.kind))
         K.element(ctx, item.kind, x + size * .08, y - drop - size * .045, size,
           'rgba(38,70,83,.35)');

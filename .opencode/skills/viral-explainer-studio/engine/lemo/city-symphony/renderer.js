@@ -29,7 +29,13 @@
     }
     ctx.restore();
   }
-  VES.registerStyle('lemo:city-symphony', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:city-symphony', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     const sky = ctx.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, '#aebfd0'); sky.addColorStop(.42, '#d9d5c8');
@@ -107,9 +113,9 @@
           at: [atX, (cy - echo.y) / echo.height * 100], label: undefined };
       });
       K.elements(ctx, echo, items, { ...P, main: '#e9e2cf', accent: '#c9ced6', soft: '#e8b64c' },
-        t, { mode: 'rise', allowOverlap: true, outline: 'rgba(20,22,26,.55)', outlineWidth: .04 });
+        bp, { seconds: t, mode: 'rise', allowOverlap: true, outline: 'rgba(20,22,26,.55)', outlineWidth: .04 });
       /* label chip above the motif: below it sits the note band */
-      if (dx === 0 && t > .55) {
+      if (dx === 0 && rp > .55) {
         for (const pl of placed) {
           if (!pl.label) continue;
           ctx.save();

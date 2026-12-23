@@ -2,7 +2,13 @@
    elements as scratched silhouettes jittering frame to frame. */
 (() => {
   const P = { ink: '#0a0a12', main: '#1fb39a', accent: '#ffc81c', soft: '#2f86ff' };
-  VES.registerStyle('lemo:scratch-film', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:scratch-film', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     const frame = Math.floor(t * 12); /* jittery 12fps hand-made feel */
     /* warm black emulsion, mottled — the whole frame is the drawing,
@@ -51,7 +57,7 @@
     const bottoms = { wave: .45, boat: .43, house: .45, tree: .5, person: .5,
       building: .5, castle: .47, car: .36, train: .46, chair: .48 };
     (m.elements || []).forEach((it, i) => {
-      const phase = K.easeOut(K.stagger(t, i));
+      const phase = K.easeOut(K.stagger(rp, i));
       if (phase <= 0) return;
       const size = base * (it.size || 26) / 100 * boost;
       const cx = st.x + it.at[0] / 100 * st.width + (K.hash(frame * 7 + i * 13) - .5) * st.u * .01;

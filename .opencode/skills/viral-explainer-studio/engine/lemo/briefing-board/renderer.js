@@ -2,7 +2,13 @@
    with magnets and tape, marker arrows in three meaning colours. */
 (() => {
   const P = { ink: '#23272e', main: '#c1272d', accent: '#1f6fb2', soft: '#2e8b57', deep: '#5a6270' };
-  VES.registerStyle('lemo:briefing-board', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:briefing-board', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     /* wall + board */
     ctx.fillStyle = '#d9d4c8'; ctx.fillRect(0, 0, w, h);
@@ -27,7 +33,7 @@
     ctx.strokeStyle = P.main; ctx.lineWidth = st.u * .009; ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(bx + bw * .05, by + bh * .145);
-    ctx.lineTo(bx + bw * (.05 + .5 * K.easeOut(K.clamp(t / .3))), by + bh * .14);
+    ctx.lineTo(bx + bw * (.05 + .5 * K.easeOut(K.clamp(rp / .3))), by + bh * .14);
     ctx.stroke();
     /* pinned cards with authored cut-outs */
     const items = m.elements || [];
@@ -42,7 +48,7 @@
     const cardY = by + bh * .19 + (bh * .69 - gridH) / 2;
     const centers = [];
     items.forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .12, .4));
+      const phase = K.easeOut(K.stagger(rp, i, .12, .4));
       if (phase <= 0) return;
       const col = i % cols, row = Math.floor(i / cols);
       const inRow = Math.min(cols, items.length - row * cols);
@@ -78,7 +84,7 @@
     ctx.strokeStyle = P.accent; ctx.fillStyle = P.accent;
     ctx.lineWidth = st.u * .008; ctx.lineCap = 'round';
     for (let i = 0; i + 1 < centers.length; i++) {
-      const phase = K.clamp((t - .35 - i * .12) / .25);
+      const phase = K.clamp((rp - .35 - i * .12) / .25);
       if (phase <= 0) continue;
       /* arrow runs edge to edge between consecutive cards, tip landing
          exactly on the next card's border */

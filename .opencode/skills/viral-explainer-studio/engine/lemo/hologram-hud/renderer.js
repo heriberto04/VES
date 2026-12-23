@@ -7,8 +7,14 @@
   const P = { main: '#7fe7ff', accent: '#2fd8f2', soft: '#b8f4ff', ink: '#dff8ff', warm: '#ffb547' };
   const MONO = 'ui-monospace, Menlo, Consolas, monospace';
   VES.registerStyle('lemo:hologram-hud', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
-    const p = progress == null ? K.clamp(t) : K.clamp(progress);
+    const p = bp;
     const bg = ctx.createRadialGradient(w / 2, h * .42, st.u * .08, w / 2, h * .5, Math.max(w, h) * .78);
     bg.addColorStop(0, '#07242e'); bg.addColorStop(.55, '#03141b'); bg.addColorStop(1, '#010608');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
@@ -16,19 +22,20 @@
     ctx.save(); ctx.fillStyle = 'rgba(110,220,250,.16)';
     const step = st.u * .062;
     for (let x = st.mx; x < w - st.mx; x += step)
-      for (let y = st.y - st.u * .04; y < h * .8; y += step) {
+      for (let y = st.y - st.u * .04; y < st.noteY - st.u * .05; y += step) {
         ctx.beginPath(); ctx.arc(x, y, Math.max(1, st.u * .0022), 0, Math.PI * 2); ctx.fill();
       }
     ctx.restore();
     /* corner brackets */
     ctx.save(); ctx.strokeStyle = 'rgba(127,231,255,.55)'; ctx.lineWidth = Math.max(1.5, st.u * .003);
     const bx = st.mx * .55, by = h * .035, bl = st.u * .045;
-    for (const [cx, cy, sx, sy] of [[bx, by, 1, 1], [w - bx, by, -1, 1], [bx, h * .965, 1, -1], [w - bx, h * .965, -1, -1]]) {
+    for (const [cx, cy, sx, sy] of [[bx, by, 1, 1], [w - bx, by, -1, 1], [bx, st.noteY + h * .055, 1, -1], [w - bx, st.noteY + h * .055, -1, -1]]) {
       ctx.beginPath(); ctx.moveTo(cx + sx * bl, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + sy * bl); ctx.stroke();
     }
     ctx.restore();
-    /* emitter disc low in the frame; elements live above it */
-    const discY = h * (st.vertical ? .735 : .775);
+    /* emitter disc low in the frame but clear of the note band: the note
+       sits above st.noteY, so the disc must end above that too */
+    const discY = h * (st.vertical ? .645 : .685);
     const discRx = Math.min(st.width * .36, st.u * .4);
     const discRy = Math.min(discRx * .19, st.u * .055);
     const cone = ctx.createLinearGradient(0, st.y, 0, discY);
@@ -72,10 +79,13 @@
     }
     /* beams from disc to each projection */
     placed.forEach((q, i) => {
-      const phase = K.easeOut(K.stagger(p, i, .12, .45));
+      const phase = K.easeOut(K.spreadStagger(p, i, placed.length, { end: .85 }));
       if (phase <= 0) return;
-      ctx.save(); ctx.globalAlpha = phase * .3; ctx.strokeStyle = P[q.item.tone] || P.main;
+      ctx.save();
+      ctx.globalAlpha = phase * (.2 + .28 * K.flowPulse(t, i, Math.max(placed.length, 1)));
+      ctx.strokeStyle = P[q.item.tone] || P.main;
       ctx.lineWidth = Math.max(1, st.u * .002); ctx.setLineDash([st.u * .01, st.u * .014]);
+      ctx.lineDashOffset = -t * st.u * .06;
       ctx.beginPath(); ctx.moveTo(w / 2, discY - discRy * .4);
       ctx.lineTo(q.x, q.y + q.size * .4); ctx.stroke(); ctx.restore();
     });
@@ -152,9 +162,10 @@
     };
     placed.forEach((q, i) => {
       const { item, size, rr } = q;
-      const phase = K.easeOut(K.stagger(p, i, .12, .45));
+      const phase = K.easeOut(K.spreadStagger(p, i, placed.length, { end: .85 }));
       if (phase <= 0) return;
-      const x = q.x, y = q.y + Math.sin(t * 2.2 + i * 2) * st.u * .004;
+      const idl = K.idle(t, i * 1.7 + 2, st.u * .008);
+      const x = q.x + idl.x * .6, y = q.y + idl.y;
       const color = P[item.tone] || P.main;
       /* scan reveal clip */
       ctx.save();
@@ -186,7 +197,7 @@
       ctx.restore();
       /* target brackets (square, HUD grammar) instead of a dashed ring
          that swallows neighbouring elements */
-      ctx.save(); ctx.globalAlpha = phase;
+      ctx.save(); ctx.globalAlpha = phase * (.62 + .38 * K.flowPulse(t, i, Math.max(placed.length, 1)));
       ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.2, st.u * .0028); ctx.lineCap = 'round';
       const bl2 = rr * .34, lock = 1 + (1 - phase) * .35;
       for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
@@ -212,8 +223,8 @@
         ctx.restore();
       }
     });
-    /* thin scan line, not a washing band */
-    const sweepY = st.y + ((p * 1.15) % 1) * (discY - st.y);
+    /* thin scan line cycling on seconds, not a washing band */
+    const sweepY = st.y + ((t * .16) % 1) * Math.max(1, discY - discRy - st.u * .09 - st.y);
     ctx.save();
     ctx.strokeStyle = 'rgba(184,244,255,.5)'; ctx.lineWidth = Math.max(1, st.u * .0025);
     ctx.shadowColor = P.accent; ctx.shadowBlur = st.u * .018;
@@ -226,17 +237,19 @@
       ctx.fillStyle = 'rgba(6,40,52,.78)'; ctx.fillRect(rx, ry, rw, st.u * .088);
       ctx.strokeStyle = 'rgba(127,231,255,.6)'; ctx.lineWidth = 1; ctx.strokeRect(rx, ry, rw, st.u * .088);
       /* warm accent is spent only once the value locks */
-      ctx.fillStyle = p > .68 ? P.warm : P.accent; ctx.textAlign = 'right';
+      ctx.fillStyle = p > .8 ? P.warm : P.accent; ctx.textAlign = 'right';
       ctx.font = `700 ${st.u * .035}px ${MONO}`;
       ctx.fillText(m.readout, rx + rw - st.u * .018, ry + st.u * .053, rw - st.u * .03);
       ctx.fillStyle = 'rgba(184,244,255,.8)'; ctx.font = `600 ${st.u * .017}px ${MONO}`;
-      ctx.fillText(p > .68 ? 'LOCKED · TELEMETRY' : 'TELEMETRY', rx + rw - st.u * .018, ry + st.u * .076);
+      ctx.fillText(p > .8 ? 'LOCKED · TELEMETRY' : 'TELEMETRY', rx + rw - st.u * .018, ry + st.u * .076);
       ctx.restore();
     }
     if (m.note) {
+      /* caption-safe: baseline above st.noteY (was discY + discRy + .055u
+         = .885h in landscape, inside the subtitle zone) */
       ctx.save(); ctx.fillStyle = P.soft;
       ctx.font = `500 ${st.u * .028}px ${MONO}`;
-      ctx.fillText(m.note, st.mx, discY + discRy + st.u * .055, st.mw);
+      ctx.fillText(m.note, st.mx, st.noteY - st.u * .008, st.mw);
       ctx.restore();
     }
   }});

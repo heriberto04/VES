@@ -78,7 +78,13 @@
     ctx.restore();
     return [headX, headY];
   }
-  VES.registerStyle('lemo:stick-explainer', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:stick-explainer', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = P.paper; ctx.fillRect(0, 0, w, h);
     /* title with the last word in red, like the reference */
@@ -107,7 +113,7 @@
     /* props first, staggered pops; person elements become stick figures */
     items.forEach((e, i) => {
       if (i === heroIdx) return;
-      const phase = K.easeOut(K.stagger(t, i));
+      const phase = K.easeOut(K.stagger(rp, i));
       if (phase <= 0) return;
       const size = base * (e.size || 28) / 100;
       let cx = st.x + e.at[0] / 100 * st.width;
@@ -161,7 +167,7 @@
     }
     ctx.restore();
     /* the hero, entering with a hop and pointing at the problem */
-    const enter = K.easeOut(K.clamp(t / .3));
+    const enter = K.easeOut(K.clamp(rp / .3));
     const hx = K.lerp(st.x - st.u * .1, heroX, enter);
     const heroH = base * (hero.size || 40) / 100 * 1.32;
     const prop = items.find((e, i) => i !== heroIdx && e.kind !== 'question');
@@ -170,7 +176,7 @@
       Math.max(st.x + prop.at[0] / 100 * st.width, heroX + propSize * .62 + st.u * .1)) : 0;
     const target = prop ? [propX - propSize * .42, groundY - propSize * .45] : null;
     const [headX, headY] = stick(ctx, K, hx, groundY, heroH, P.main, t,
-      { lean: .3 * K.clamp((t - .3) / .3), point: K.clamp((t - .3) / .3), target });
+      { lean: .3 * K.clamp((rp - .3) / .3), point: K.clamp((rp - .3) / .3), target });
     if (hero.label) {
       ctx.save();
       ctx.font = `800 ${st.u * .032}px Arial, sans-serif`;
@@ -184,7 +190,7 @@
       ctx.restore();
     }
     /* exclamation pops over the hero's head late — the punchline beat */
-    const pop = K.clamp((t - .68) / .18);
+    const pop = K.clamp((rp - .68) / .18);
     if (pop > 0) {
       ctx.save();
       ctx.translate(headX + heroH * .24, headY - heroH * .3);

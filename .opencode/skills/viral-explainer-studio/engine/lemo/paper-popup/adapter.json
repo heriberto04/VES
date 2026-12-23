@@ -13,9 +13,10 @@
     "deep": "#5b3a29"
   },
   "limitation": "Storybook paper layers (hills, path, pond, clouds) with brown outlines; elements fold up from paper tabs on the page crease with shadows and banner title. Fold is a 2D scaleY unfold with wobble, not true 3D paper mechanics with layered struts.",
-  "validatedModuleSha256": "b1fdc85a955405a56c413cc7f7732f3a3ea98d9833920ddb878060292f008a4c",
+  "validatedModuleSha256": "0bd6004eb381c127271e95c7e21d9b4c01953b6b197984b06c2b71615bc3b6e6",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

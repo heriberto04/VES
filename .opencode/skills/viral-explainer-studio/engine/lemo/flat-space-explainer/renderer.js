@@ -4,7 +4,13 @@
   'use strict';
   const K = window.VESKit;
   const P = { main: '#ffd166', accent: '#4cc9f0', soft: '#f1fa8c' };
-  VES.registerStyle('lemo:flat-space-explainer', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:flat-space-explainer', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const st = K.stage(w, h), m = scene.lemo || {};
     const g = ctx.createRadialGradient(w * .62, st.y + st.height * .45, st.u * .05,
                                        w * .5, h * .45, Math.max(w, h) * .8);
@@ -29,8 +35,8 @@
     const hero0 = (m.elements || [])[0] || { at: [50, 52] };
     const gx = st.x + hero0.at[0] / 100 * st.width;
     const gy = st.y + hero0.at[1] / 100 * st.height;
-    const push = 1 + K.easeInOut(t) * .12;
-    ctx.save(); ctx.translate(gx, gy); ctx.scale(push, push * .62); ctx.rotate(-.35 + t * .25);
+    const push = 1 + K.easeInOut(rp) * .12;
+    ctx.save(); ctx.translate(gx, gy); ctx.scale(push, push * .62); ctx.rotate(-.35 + bp * .25);
     const gr = st.u * (st.vertical ? .4 : .47);
     const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, gr);
     glow.addColorStop(0, 'rgba(90,140,255,.5)'); glow.addColorStop(.6, 'rgba(60,90,220,.22)');
@@ -80,7 +86,7 @@
     ctx.beginPath(); ctx.arc(gx, gy, st.u * .3, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     (m.elements || []).forEach((item, i) => {
-      const ph = K.easeOut(K.stagger(t, i, .12, .45));
+      const ph = K.easeOut(K.stagger(rp, i, .12, .45));
       if (ph <= 0) return;
       const x = st.x + item.at[0] / 100 * st.width;
       const y = st.y + item.at[1] / 100 * st.height;
@@ -98,7 +104,7 @@
     });
     /* scale label chip with dotted leader from hero */
     if (m.scaleLabel) {
-      const ph = K.easeOut(K.clamp((t - .4) / .35));
+      const ph = K.easeOut(K.clamp((rp - .4) / .35));
       if (ph > 0) {
         const hero = (m.elements || [])[0] || { at: [50, 50], size: 26 };
         const hx = st.x + hero.at[0] / 100 * st.width;

@@ -14,9 +14,10 @@
     "#bcd6ea"
   ],
   "limitation": "Octilinear schematic on a physical sheet with river band, stations, interchanges and glowing pen-tip line drawing. Perspective camera moves over the sheet and depth-of-field are not implemented.",
-  "validatedModuleSha256": "ac7d14d6813ca666f88182b9a561cf9da114b8082ab958d0acc1fbb31fdefcde",
+  "validatedModuleSha256": "4585529bebb9c9b39ec2a559996d13020b5d5d03329ce2baa32b5780269c52a0",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

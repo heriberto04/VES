@@ -12,9 +12,10 @@
     "soft": "#e3ccff"
   },
   "limitation": "Dark studio sweep, hero in an iridescent-edged glass slab with chromatic refraction offsets, sheen sweep, caustic pool/filaments, pedestal reflection and glass-orb satellites. Refraction is faked with offset copies; no true ray-traced glass or turntable geometry.",
-  "validatedModuleSha256": "4839602d69d6dafc58861c188237f208e15b9b29a1b5d2542c603afa3efc5145",
+  "validatedModuleSha256": "3594edf4f469dad4db5b0d37ecab1a71c1cefdefcb66fdfd0f3e8127c1ac605a",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

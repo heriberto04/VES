@@ -88,6 +88,32 @@ def film_note(style):
 
 
 PHASES = ('treatment', 'style-frames', 'scenes', 'correction', 'render')
+
+# Continuous-motion validation: five style frames per scene, spread
+# across the beat including a near-end 98% sample (so a freeze after
+# 90% is seen), with a visual diff between consecutive frames. A
+# scene bounces back for correction when it stalls: every diff below
+# threshold, OR two or more consecutive sub-threshold intervals, OR
+# the last interval sub-threshold, OR one sub-threshold run spanning
+# over ~1.5 s of the scene — unless its SCENES entry declares a
+# dramaticPause that actually covers the static stretch (bounded
+# below). One moving interval no longer excuses a long freeze.
+# Threshold: mean absolute per-pixel luminance change, normalized
+# 0-1, measured on a 160x90 grayscale downscale (fast, and JPEG noise
+# on identical frames measures ~0). 0.002 is a 0.2% mean luminance
+# change over a quarter-beat interval: a slow camera drift, flowing
+# water or a turning wheel clears it easily; a static plate with
+# only caption-zone shimmer does not. Shorter intervals (90%->98%)
+# scale the threshold down proportionally so slow-but-real motion
+# is not bounced for having less time to accumulate change, while
+# an exact freeze (~0) still fails.
+MOTION_FRAME_FRACTIONS = (0.15, 0.4, 0.65, 0.9, 0.98)
+MOTION_STATIC_LIMIT_SECONDS = 1.5
+# A bare dramaticPause: true covers a whole-scene hold only up to
+# this length; longer scenes must declare {at, seconds, reason}.
+DRAMATIC_PAUSE_TRUE_MAX_SECONDS = 6.0
+MOTION_DIFF_THRESHOLD = 0.002
+MOTION_DIFF_SIZE = (160, 90)
 COSTS = {
     'fast': 'Fast mode: agent authors script/storyboard, render in minutes.',
     'film': 'Film mode: agent writes bespoke scene code; expect roughly '
@@ -223,7 +249,8 @@ def style_frames(project):
     folder = Path(project) / 'authoring' / 'style-frames'
     if not folder.is_dir():
         return []
-    return sorted(p.name for p in folder.glob('*.jpg'))
+    return sorted(p.name for p in folder.glob('*.jpg')
+                  if p.name != 'contact-sheet.jpg')
 
 
 # --- scene-code validation: contract, network, determinism, frames ---
@@ -277,14 +304,141 @@ def _run_renderer(project, style, out_dir, times=None, clip=None,
     return report
 
 
+def _pil_available():
+    try:
+        import PIL.Image  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def _require_pil():
+    if not _pil_available():
+        raise FilmModeError(
+            'Film validation needs Pillow (PIL) to measure frame-to-'
+            'frame motion and build the contact sheet; without it '
+            'motion would go unmeasured, so validation stops here '
+            'instead of passing blind. Install it into the Python '
+            'running VES (`python -m pip install Pillow`, or rerun '
+            'the VES setup script), then validate this same project '
+            'again.')
+
+
+def frame_diff(path_a, path_b):
+    """Mean absolute luminance diff between two frames, normalized 0-1.
+
+    Downscaled grayscale, so a 1920x1080 pair costs milliseconds.
+    Returns None when PIL is unavailable; validate_scenes bounces
+    on that instead of passing unmeasured.
+    """
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    def load(path):
+        with Image.open(path) as image:
+            return list(image.convert('L').resize(MOTION_DIFF_SIZE)
+                        .getdata())
+    a, b = load(path_a), load(path_b)
+    return round(sum(abs(x - y) for x, y in zip(a, b))
+                 / (len(a) * 255), 6)
+
+
+def _interval_thresholds(fractions):
+    """Per-interval diff thresholds, scaled for short intervals.
+
+    MOTION_DIFF_THRESHOLD is calibrated for a quarter-beat interval;
+    the 90%->98% tail interval gets proportionally less, so slow
+    continuous motion is judged by rate, not raw accumulated change.
+    """
+    return [round(MOTION_DIFF_THRESHOLD
+                  * min(1.0, (fractions[i + 1] - fractions[i]) / 0.25), 6)
+            for i in range(len(fractions) - 1)]
+
+
+def scene_motion_metrics(frames_dir, names, fractions=MOTION_FRAME_FRACTIONS,
+                         span_seconds=None):
+    """Per-scene motion metrics from its ordered style frames.
+
+    {'fractions', 'diffs' (consecutive), 'intervalThresholds',
+    'subthresholdIntervals', 'longestStaticSec', 'meanDiff',
+    'maxDiff', 'threshold', 'frozen', 'stalled'} — stalled (the
+    bounce gate, mirrored in 'frozen' for existing readers) when
+    every interval is sub-threshold, or >=2 consecutive intervals
+    are, or the last interval is, or one sub-threshold run spans
+    over MOTION_STATIC_LIMIT_SECONDS of the scene (needs
+    span_seconds). diffs/frozen are None when PIL is missing.
+    """
+    frames_dir = Path(frames_dir)
+    thresholds = _interval_thresholds(fractions)
+    diffs = [frame_diff(frames_dir / names[i], frames_dir / names[i + 1])
+             for i in range(len(names) - 1)]
+    if any(diff is None for diff in diffs):
+        return {'fractions': list(fractions), 'diffs': None,
+                'intervalThresholds': thresholds,
+                'subthresholdIntervals': None, 'longestStaticSec': None,
+                'meanDiff': None, 'maxDiff': None,
+                'threshold': MOTION_DIFF_THRESHOLD, 'frozen': None,
+                'stalled': None,
+                'note': 'PIL unavailable; motion unmeasured'}
+    sub = [diff < limit for diff, limit in zip(diffs, thresholds)]
+    longest_run = run = 0
+    longest_static = 0.0
+    for i, flag in enumerate(sub):
+        run = run + 1 if flag else 0
+        longest_run = max(longest_run, run)
+        if flag and span_seconds:
+            # Static stretch approximated by the sampled run's span.
+            start = fractions[i + 1 - run]
+            longest_static = max(
+                longest_static,
+                (fractions[i + 1] - start) * span_seconds)
+    stalled = bool(diffs) and (
+        all(sub) or longest_run >= 2 or sub[-1]
+        or longest_static > MOTION_STATIC_LIMIT_SECONDS)
+    return {'fractions': list(fractions), 'diffs': diffs,
+            'intervalThresholds': thresholds,
+            'subthresholdIntervals': [i for i, flag in enumerate(sub)
+                                      if flag],
+            'longestStaticSec': round(longest_static, 3),
+            'meanDiff': round(sum(diffs) / len(diffs), 6) if diffs else 0,
+            'maxDiff': max(diffs) if diffs else 0,
+            'threshold': MOTION_DIFF_THRESHOLD,
+            'frozen': stalled, 'stalled': stalled}
+
+
+def _pause_covers_stall(pause, span_seconds, longest_static_sec):
+    """Whether a declared dramaticPause exempts a stalled scene.
+
+    Bounded: {seconds} must cover the measured static stretch
+    (one sampled interval of slack for sampling coarseness), and a
+    bare true only covers a whole-scene hold up to
+    DRAMATIC_PAUSE_TRUE_MAX_SECONDS — it never exempts a long scene.
+    """
+    if not pause:
+        return False
+    seconds = pause.get('seconds')
+    if seconds is None:
+        return span_seconds <= DRAMATIC_PAUSE_TRUE_MAX_SECONDS
+    slack = 0.25 * span_seconds
+    return longest_static_sec <= seconds + slack
+
+
 def validate_scenes(project, script, style, *, render=True, runner=subprocess.run):
     """Validate scenes/film.js against the script beats; make style frames.
 
     Contract: scenes/film.js exports DUR (seconds), SCENES
     [{beatId, start, end}] covering every script beat in order, optional
     init(), and frame(t) or render(t) deterministic in t. Validation
-    renders two frames per scene plus a repeated frame whose hash must
-    match (determinism), blocks network, and writes a contact sheet.
+    renders five frames per scene (15/40/65/90/98% of the scene)
+    plus a repeated frame whose hash must match (determinism),
+    blocks network, writes a labelled contact sheet with all five
+    frames per scene, measures consecutive frame diffs, and bounces
+    a stalled scene (see scene_motion_metrics) unless its SCENES
+    entry declares a dramaticPause covering the static stretch.
+    Motion metrics land in authoring/film-validation.json either
+    way. Pillow is required: without it validation bounces rather
+    than passing motion unmeasured.
     """
     project = Path(project)
     status = library_status(style)
@@ -310,6 +464,7 @@ def validate_scenes(project, script, style, *, render=True, runner=subprocess.ru
     beat_ids = [unit['id'] for unit in units]
     if not render:
         return {'beats': beat_ids, 'rendered': False}
+    _require_pil()
     # Probe first at t=0 to learn DUR/SCENES before choosing frame times.
     frames_dir = project / 'authoring' / 'style-frames'
     frames_dir.mkdir(parents=True, exist_ok=True)
@@ -332,11 +487,45 @@ def validate_scenes(project, script, style, *, render=True, runner=subprocess.ru
                 and 0 <= start < end <= dur + 0.001):
             raise FilmModeError(
                 f"Scene {scene.get('beatId')} needs 0 <= start < end <= DUR.")
-    # Two frames per scene + one repeat for the determinism hash check.
+    # Five frames per scene spread across the beat + one repeat for
+    # the determinism hash check. dramaticPause is validated here so
+    # the frozen-scene escape is explicit, never accidental, and
+    # bounded against the scene it claims to hold: declared seconds
+    # cannot exceed the scene, and at+seconds must fit inside it.
+    from lemo_contracts import validate_dramatic_pause
+    pauses = {}
+    for scene in scenes:
+        try:
+            pause = validate_dramatic_pause(
+                scene.get('dramaticPause'),
+                f"SCENES entry {scene.get('beatId')} dramaticPause")
+        except ValueError as exc:
+            raise FilmModeError(str(exc)) from exc
+        if pause is not None:
+            span = scene['end'] - scene['start']
+            seconds = pause.get('seconds')
+            if seconds is not None and seconds > span + 0.001:
+                raise FilmModeError(
+                    f"SCENES entry {scene['beatId']} dramaticPause "
+                    f'declares {seconds}s but the scene is only '
+                    f'{span:.1f}s long; a hold cannot outlast its '
+                    f'scene. Declare the real hold '
+                    f'{{at, seconds, reason}} within the scene, or '
+                    f'keep the scene moving, in THIS project.')
+            at = pause.get('at')
+            if (seconds is not None and at is not None
+                    and at * span + seconds > span + 0.001):
+                raise FilmModeError(
+                    f"SCENES entry {scene['beatId']} dramaticPause "
+                    f'at {at} + {seconds}s runs past the end of the '
+                    f'{span:.1f}s scene; move at earlier or shorten '
+                    f'seconds so the hold fits inside the scene, in '
+                    f'THIS project.')
+            pauses[scene['beatId']] = pause
     times, names = [], []
     for scene in scenes:
         span = scene['end'] - scene['start']
-        for suffix, frac in (('a', 0.3), ('b', 0.85)):
+        for suffix, frac in zip('abcde', MOTION_FRAME_FRACTIONS):
             times.append(round(scene['start'] + span * frac, 3))
             names.append(f"{scene['beatId']}-{suffix}.jpg")
     repeat_t = times[0]
@@ -355,34 +544,185 @@ def validate_scenes(project, script, style, *, render=True, runner=subprocess.ru
             source.replace(frames_dir / name)
         frame['file'] = name
     (frames_dir / rendered[-1]['file']).unlink(missing_ok=True)
-    sheet = make_contact_sheet(frames_dir, names)
+    # Clean stale frames from earlier validations (renamed/removed
+    # beats, old probe frames): style-frames/ is generated output,
+    # so anything not in this run's frame set goes.
+    keep = set(names) | {'contact-sheet.jpg'}
+    for stale in frames_dir.glob('*.jpg'):
+        if stale.name not in keep:
+            stale.unlink(missing_ok=True)
+    per_scene = len(MOTION_FRAME_FRACTIONS)
+    motion, frozen, unmeasured = {}, [], []
+    for index, scene in enumerate(scenes):
+        scene_names = names[index * per_scene:(index + 1) * per_scene]
+        span = scene['end'] - scene['start']
+        metrics = scene_motion_metrics(frames_dir, scene_names,
+                                       span_seconds=span)
+        metrics['frames'] = scene_names
+        pause = pauses.get(scene['beatId'])
+        metrics['dramaticPause'] = pause
+        metrics['dramaticPauseCoversStall'] = bool(
+            metrics['stalled'] and _pause_covers_stall(
+                pause, span, metrics['longestStaticSec'] or 0))
+        motion[scene['beatId']] = metrics
+        if metrics['stalled'] is None:
+            unmeasured.append(scene['beatId'])
+        elif metrics['stalled'] and not metrics['dramaticPauseCoversStall']:
+            frozen.append(scene['beatId'])
+    sheet = make_contact_sheet(
+        frames_dir, names,
+        scene_labels=[scene['beatId'] for scene in scenes],
+        frozen_beats=set(frozen))
     validation = {'dur': dur, 'scenes': scenes, 'frames': names,
                   'contactSheet': sheet.name if sheet else None,
-                  'deterministic': True, 'networkBlocked': True}
+                  'deterministic': True, 'networkBlocked': True,
+                  'motion': motion, 'frozenScenes': frozen}
     (project / 'authoring' / 'film-validation.json').write_text(
         json.dumps(validation, indent=2) + '\n', encoding='utf-8')
+    if unmeasured:
+        _require_pil()  # raises the clear install fix
+        raise FilmModeError(
+            'Motion went unmeasured for '
+            + ', '.join(unmeasured)
+            + ' (PIL unavailable); validation does not pass blind. '
+            'Install Pillow and validate this same project again.')
+    if frozen:
+        details = '; '.join(
+            f"{beat} diffs {motion[beat]['diffs']} "
+            f"(static ~{motion[beat]['longestStaticSec']}s"
+            + (f", declared dramaticPause "
+               f"{motion[beat]['dramaticPause']} does not cover it"
+               if motion[beat]['dramaticPause'] else '')
+            + ')'
+            for beat in frozen)
+        raise FilmModeError(
+            f'Frozen scene(s): {", ".join(frozen)} stall between '
+            f'the style frames at 15/40/65/90/98% of the scene '
+            f'({details}; threshold {MOTION_DIFF_THRESHOLD} mean '
+            f'luminance diff per quarter-beat interval), so part of '
+            f'the beat sits static while narration continues. '
+            f'Spread reveals/actions across the whole beat, each '
+            f'landing on the narration word that names it with the '
+            f'last reveal near 85% of the scene, and keep '
+            f'idle/camera/flow motion running continuously through '
+            f'the end (no static stretch over ~1.5 s, no frozen '
+            f'tail). Fix scenes/film.js in THIS project and '
+            f'validate again; declare dramaticPause '
+            f'{{at, seconds, reason}} on the SCENES entry only for '
+            f'a genuinely intentional hold, with seconds covering '
+            f'the hold and fitting inside the scene (bare true '
+            f'only covers a whole-scene hold up to '
+            f'{DRAMATIC_PAUSE_TRUE_MAX_SECONDS:.0f}s). Frames, '
+            f'contact sheet and motion metrics are in '
+            f'authoring/style-frames/ and '
+            f'authoring/film-validation.json.')
     return validation
 
 
-def make_contact_sheet(frames_dir, names):
-    """Grid the style frames into one sheet the card can show."""
+def write_film_timeline(project, fmt='long-form', duration=None):
+    """Write production/timeline.<long|short>.json from film validation.
+
+    Post-render QA maps freeze segments to timeline scenes and
+    exempts declared dramaticPause holds; produce_film never wrote
+    that timeline, so film pauses were not honoured in QA. Scene
+    times are scaled from validation DUR to the narration duration
+    when both are known. Returns the path, or None when there is no
+    film-validation.json to read.
+    """
+    project = Path(project)
+    source = project / 'authoring' / 'film-validation.json'
+    if not source.is_file():
+        return None
     try:
-        from PIL import Image
+        validation = json.loads(source.read_text(encoding='utf-8-sig'))
+    except (OSError, ValueError):
+        return None
+    scenes = validation.get('scenes') or []
+    if not scenes:
+        return None
+    dur = validation.get('dur')
+    scale = (duration / dur) if duration and dur else 1.0
+    motion = validation.get('motion') or {}
+    rows = []
+    for scene in scenes:
+        if not isinstance(scene, dict):
+            continue
+        start, end = scene.get('start'), scene.get('end')
+        if not (isinstance(start, (int, float))
+                and isinstance(end, (int, float)) and end > start):
+            continue
+        beat = scene.get('beatId')
+        pause = (motion.get(beat) or {}).get('dramaticPause')
+        if pause is None:
+            pause = scene.get('dramaticPause')
+        row = {'id': beat, 'startSec': round(start * scale, 3),
+               'durationSec': round((end - start) * scale, 3),
+               'source': 'film-validation'}
+        if pause:
+            row['dramaticPause'] = pause
+        rows.append(row)
+    if not rows:
+        return None
+    tag = 'long' if fmt == 'long-form' else 'short'
+    out = project / 'production' / f'timeline.{tag}.json'
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(
+        {'scenes': rows, 'source': 'film-validation',
+         'dur': dur, 'durationSec': duration}, indent=2) + '\n',
+        encoding='utf-8')
+    return out
+
+
+def make_contact_sheet(frames_dir, names, scene_labels=None,
+                       frozen_beats=()):
+    """Grid the style frames into one labelled sheet the card can show.
+
+    One row per scene with a label bar (beatId, plus FROZEN in red
+    for bounced rows) and a fraction label on every thumb, so rows
+    are identifiable without film-validation.json. Thumb width
+    shrinks as scene count grows, capping the sheet instead of
+    emitting a 1920x14000+ giant for long-form.
+    """
+    try:
+        from PIL import Image, ImageDraw, ImageFont
     except ImportError:
         return None
     frames_dir = Path(frames_dir)
     images = [Image.open(frames_dir / name).convert('RGB') for name in names]
     if not images:
         return None
-    thumb_w = 640
+    cols = len(MOTION_FRAME_FRACTIONS)  # one row per scene
+    rows = (len(images) + cols - 1) // cols
+    thumb_w = 480 if rows <= 12 else 320 if rows <= 24 else \
+        240 if rows <= 40 else 192
+    label_h = 28 if thumb_w >= 320 else 24
     thumbs = [im.resize((thumb_w, round(im.height * thumb_w / im.width)))
               for im in images]
-    cols = 2
-    rows = (len(thumbs) + cols - 1) // cols
-    cell_h = max(t.height for t in thumbs)
+    cell_h = max(t.height for t in thumbs) + label_h
     sheet = Image.new('RGB', (cols * thumb_w, rows * cell_h), (24, 24, 24))
+    draw = ImageDraw.Draw(sheet)
+    try:
+        font = ImageFont.load_default(size=16 if thumb_w >= 320 else 13)
+    except TypeError:  # older Pillow: fixed-size default font
+        font = ImageFont.load_default()
+    frozen = set(frozen_beats or ())
+    labels = list(scene_labels or [])
+    for row in range(rows):
+        beat = labels[row] if row < len(labels) else f'scene {row + 1}'
+        text = f'{beat}  FROZEN' if beat in frozen else str(beat)
+        draw.rectangle([0, row * cell_h, cols * thumb_w,
+                        row * cell_h + label_h],
+                       fill=(90, 24, 24) if beat in frozen else (38, 38, 38))
+        draw.text((8, row * cell_h + 5), text, fill=(255, 255, 255),
+                  font=font)
     for i, thumb in enumerate(thumbs):
-        sheet.paste(thumb, ((i % cols) * thumb_w, (i // cols) * cell_h))
+        x = (i % cols) * thumb_w
+        y = (i // cols) * cell_h + label_h
+        sheet.paste(thumb, (x, y))
+        frac = MOTION_FRAME_FRACTIONS[i % cols]
+        tag = f'{round(frac * 100)}%'
+        draw.rectangle([x, y, x + 52, y + 22], fill=(0, 0, 0))
+        draw.text((x + 5, y + 3), tag, fill=(255, 255, 255), font=font)
     out = frames_dir / 'contact-sheet.jpg'
     sheet.save(out, quality=86)
     return out
@@ -553,6 +893,9 @@ def produce_film(project, job, script, update):
               flush=True)
     ensure_publish(project, job['topic'], fmt, script)
     final = final_video_path(project, fmt)
+    # QA maps freeze segments to timeline scenes and exempts declared
+    # dramaticPause holds; film must write that timeline itself.
+    write_film_timeline(project, fmt, duration=duration)
     update('Film mode: checking export (QA)')
     report = project / 'reports' / f'quality-report.{fmt}.production.film.json'
     report.parent.mkdir(parents=True, exist_ok=True)

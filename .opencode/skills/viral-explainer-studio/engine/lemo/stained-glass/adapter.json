@@ -13,9 +13,10 @@
     "deep": "#8e2434"
   },
   "limitation": "One glowing lancet of jewel panes with lead lines, rose window and floor light pool in a dark stone interior; panes are a procedural grid/diamond pattern, figures are pictograms, and light refraction/caustics are not simulated.",
-  "validatedModuleSha256": "84571142de7a77af8278b5f4d0dead94ff80c8e876ac2644e1a096069c34224e",
+  "validatedModuleSha256": "103fa9dd9bc9be441d8d9c15f3b5eee007c8a3308d651426ec46085baaf8955b",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

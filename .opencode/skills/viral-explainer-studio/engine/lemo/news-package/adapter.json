@@ -13,9 +13,10 @@
     "#f4f1e8"
   ],
   "limitation": "Code-built broadcast package: bug, headline strap, ticker and framed graphic panel with authored evidence elements. Licensed footage, split-flap boards and map graphics are not implemented; elements are procedural pictograms, not photography.",
-  "validatedModuleSha256": "75b151dd7d318c321131cf8eaa5240398c57057d8b1cc02689c2888e34f03b90",
+  "validatedModuleSha256": "90d867a7585c3eb5f0c66114dafda08194d77ef45280ed1e961e80f5f151e586",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

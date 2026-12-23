@@ -2,7 +2,13 @@
    green hills, patterned border, one gold-leaf dropped initial. */
 (() => {
   const P = { ink: '#f3e3b3', main: '#c8433c', accent: '#e8b64c', soft: '#3f7d4e' };
-  VES.registerStyle('lemo:gilded-illumination', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:gilded-illumination', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     /* miniature panel inside a patterned border */
     const bx = st.u * .045, by = st.u * .045, bw = w - bx * 2, bh = h - by * 2;
@@ -45,7 +51,7 @@
     });
     /* great gold sun with ray halo, top right of the miniature */
     const sunX = bx + bw * .82, sunY = by + bh * (st.vertical ? .17 : .2), sunR = st.u * .062;
-    const sunIn = K.backOut(K.clamp(t / .4));
+    const sunIn = K.backOut(K.clamp(rp / .4));
     ctx.save(); ctx.translate(sunX, sunY); ctx.scale(sunIn, sunIn);
     ctx.strokeStyle = P.accent; ctx.lineCap = 'round';
     for (let i = 0; i < 16; i++) {
@@ -85,10 +91,15 @@
       ctx.fill();
     }
     /* elements as flat miniature figures with gold halos */
-    (m.elements || []).forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .12, .5));
+    const gildedItems = m.elements || [];
+    gildedItems.forEach((item, i) => {
+      const cue = K.resolveCue(item, i, {});
+      const raw = cue != null ? K.cuePhase(bp, cue, .18)
+        : K.spreadStagger(bp, i, gildedItems.length);
+      const phase = K.easeOut(raw);
       if (phase <= 0) return;
-      const x = st.x + item.at[0] / 100 * st.width;
+      const idl = K.idle(t, i * 1.37, st.u * .007 * phase);
+      const x = st.x + item.at[0] / 100 * st.width + idl.x;
       const size = Math.min(st.width, st.height) * (item.size || 26) / 100 * (st.vertical ? 1.3 : 1.55);
       const FOOT = {castle:.475, house:.45, building:.5, tree:.5, factory:.475,
         person:.5, crowd:.5, mountain:.425, car:.36, truck:.36, train:.455,
@@ -96,19 +107,23 @@
       let y = st.y + item.at[1] / 100 * st.height;
       if (FOOT[item.kind] != null) y = hillY + bh * .035 - size * FOOT[item.kind];
       else if (item.kind === 'leaf' || item.kind === 'flower') y = hillY + bh * .1;
-      y += (1 - phase) * st.u * .04;
+      y += (1 - phase) * st.u * .04 + idl.y * (FOOT[item.kind] != null ? .35 : 1);
       K.element(ctx, item.kind, x, y, size, P[item.tone] || P.main,
         { alpha: phase, outline: 'rgba(232,182,76,.9)', outlineWidth: .045 });
-      if (phase > .85 && item.label)
+      const la = K.clamp((raw - .55) / .3);
+      if (la > 0 && item.label) {
+        ctx.save(); ctx.globalAlpha = la;
         K.elementLabel(ctx, x, y + size * .62 + st.u * .03, item.label, P.ink, st.u,
           'rgba(20,32,79,.85)');
+        ctx.restore();
+      }
     });
     ctx.restore();
     /* gold-leaf dropped initial in a decorated square */
     const initial = String(m.initial || scene.title.trim().charAt(0) || 'A').toUpperCase().slice(0, 2);
     const isz = st.u * .145;
     const ix = bx + st.u * .035, iy = st.titleY + st.u * .045;
-    const pop = K.backOut(K.clamp(t / .35));
+    const pop = K.backOut(K.clamp(rp / .35));
     ctx.save();
     ctx.translate(ix + isz / 2, iy + isz / 2); ctx.scale(pop, pop);
     ctx.fillStyle = '#7a1f1f'; ctx.fillRect(-isz / 2, -isz / 2, isz, isz);

@@ -12,9 +12,10 @@
     "soft": "#2ec4b6"
   },
   "limitation": "Mint lab interior with flask shelves, swirling green portal behind the hero, starbursts and orbit-ring title badge; bold-ink procedural pictograms instead of drawn cartoon characters.",
-  "validatedModuleSha256": "48c22318a5a4d2c36753e6dccdd29a1c5f4253437a57c7345a65b2ca229f9029",
+  "validatedModuleSha256": "e4aca0605b701aa0abaef07ccedfe735a691519a9fed54dd071987b43ef647cf",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

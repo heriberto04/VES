@@ -87,7 +87,13 @@
     }
     ctx.restore();
   }
-  VES.registerStyle('lemo:silhouette-rhythm', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:silhouette-rhythm', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const st = K.stage(w, h), m = scene.lemo || {};
     const horizon = h * (st.vertical ? .66 : .72);
     const sky = ctx.createLinearGradient(0, 0, 0, horizon);
@@ -95,7 +101,7 @@
     sky.addColorStop(.68, '#f27059'); sky.addColorStop(1, '#ffb347');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, w, horizon);
     /* sun disc sinking toward the horizon */
-    const sunR = st.u * .175, sunY = horizon - sunR * (.35 + .45 * K.easeInOut(t));
+    const sunR = st.u * .175, sunY = horizon - sunR * (.35 + .45 * K.easeInOut(rp));
     const sg = ctx.createRadialGradient(w / 2, sunY, sunR * .2, w / 2, sunY, sunR * 1.9);
     sg.addColorStop(0, 'rgba(255,236,190,.95)'); sg.addColorStop(.45, 'rgba(255,190,110,.55)');
     sg.addColorStop(1, 'rgba(255,160,90,0)');
@@ -133,7 +139,7 @@
     K.title(ctx, st, scene.title, '#ffffff', { align: 'center', weight: 800 });
     /* dancers: enter, dance on the beat, freeze near the end */
     const base = Math.min(st.width, st.height) * (st.vertical ? 1.12 : 1.6);
-    const beat = Math.min(t / .8, 1);
+    const beat = Math.min(rp / .8, 1);
     const SKY = {music:1, sun:1, moon:1, star:1, bird:1, heart:1, question:1, bolt:1};
     const placed = (m.elements || []).map((item, i) => {
       const size = base * (item.size || 26) / 100;
@@ -157,7 +163,7 @@
     }
     let dancerIdx = 0;
     for (const { item, i, size, x } of placed) {
-      const ph = K.easeOut(K.stagger(t, i, .12, .4));
+      const ph = K.easeOut(K.stagger(rp, i, .12, .4));
       if (ph <= 0) continue;
       const enterX = x + (i % 2 ? 1 : -1) * (1 - ph) * w * .16;
       const dancePh = beat * 2 + i * .5;

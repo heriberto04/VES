@@ -4,7 +4,9 @@
    drawn as real schematic parts from shared/semantic-components.js —
    exploded by `layer` or placed by x/y — with section hatching, an
    A—A section line through the highlighted part and dimension lines.
-   Without components the legacy authored-elements path runs. */
+   Without components the legacy authored-elements path runs.
+   Timing: draw(ctx,w,h,scene,t,p) — t seconds (idle/cycles), p beat
+   progress 0..1 (reveals spread to ~85%, labels at their cue). */
 (() => {
   'use strict';
   const K = window.VESKit;
@@ -16,7 +18,9 @@
     label: '#17191d', leader: 'rgba(60,65,72,.55)', halo: 'rgba(251,251,250,.92)',
   };
   const LINE = '#9aa0a8';
-  VES.registerStyle('lemo:hardcore-info', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:hardcore-info', { draw(ctx, w, h, scene, t, p) {
+    if (p == null) { p = t <= 1 ? t : K.clamp(t / 6); if (t <= 1) t = p * 6; }
+    t = t || 0; p = K.clamp(p);
     const st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = '#fbfbfa'; ctx.fillRect(0, 0, w, h);
     /* faint engineering grid */
@@ -34,28 +38,40 @@
             { weight: 800, size: .05 });
     ctx.save();
     ctx.fillStyle = P.accent;
-    ctx.fillRect(st.mx, st.titleY + st.u * .028, st.u * .09 * K.easeOut(K.clamp(t / .4)), st.u * .008);
+    ctx.fillRect(st.mx, st.titleY + st.u * .028, st.u * .09 * K.easeOut(K.cuePhase(p, 0, .35)), st.u * .008);
     ctx.fillStyle = P.soft; ctx.textAlign = 'left';
     ctx.font = `600 ${st.u * .02}px 'Courier New', monospace`;
     ctx.fillText('SECTION A—A · SCALE 1:1 · SHEET 01', st.mx + st.u * .11, st.titleY + st.u * .036);
     ctx.restore();
     const components = S && S.extract(scene);
     if (components) {
+      ctx.save();
+      K.applyCamera(ctx, K.cameraDrift(t, p, 2), w / 2, st.y + st.height / 2, st.u);
       S.drawComponents(ctx, components, {
-        st, t, variant: 'hardcore', palette: SEMANTIC,
+        st, t, progress: p, cues: m.cues, variant: 'hardcore', palette: SEMANTIC,
         dimensionLabel: m.dimensionLabel, widthLabel: m.widthLabel,
       });
+      ctx.restore();
       K.note(ctx, st, m.note, P.main, { font: "'Courier New', monospace", weight: 700 });
       return;
     }
     /* exploded plate stack behind elements: offset line-art slabs */
     const base = Math.min(st.width, st.height);
     const items = m.elements || [];
+    ctx.save();
+    K.applyCamera(ctx, K.cameraDrift(t, p, 2), w / 2, st.y + st.height / 2, st.u);
     items.forEach((item, i) => {
-      const ph = K.easeOut(K.stagger(t, i, .13, .45));
+      /* compress late cues so the last layer + label finish in-beat */
+      const cue = S && S.compressCue ? S.compressCue(K.resolveCue(item, i, m))
+                                     : K.resolveCue(item, i, m);
+      const raw = cue != null ? K.cuePhase(p, cue, .16)
+                              : K.spreadStagger(p, i, items.length);
+      /* hero present from p≈0 instead of an empty sheet */
+      const ph = Math.max(K.easeOut(K.clamp(raw * 1.5)), i === 0 ? .82 : 0);
       if (ph <= 0) return;
-      const x = st.x + item.at[0] / 100 * st.width;
-      const y = st.y + item.at[1] / 100 * st.height + (1 - ph) * st.u * .05;
+      const idl = ph > .4 ? K.idle(t, i * 1.37, st.u * .005 * ph) : { x: 0, y: 0 };
+      const x = st.x + item.at[0] / 100 * st.width + idl.x;
+      const y = st.y + item.at[1] / 100 * st.height + (1 - ph) * st.u * .05 + idl.y;
       const size = base * (item.size || 26) / 100 * (st.vertical ? .78 : 1.5);
       const isAccent = item.tone === 'accent';
       /* section hatch disc behind hero */
@@ -91,7 +107,7 @@
       }
       /* dimension callout: leader + ticks + mono label */
       if (item.label) {
-        const lp = K.easeOut(K.clamp((t - .3 - i * .12) / .35));
+        const lp = K.easeOut(K.cuePhase(p, (cue != null ? cue : K.slotStart(i, items.length)) + .02, .09));
         if (lp > 0) {
           ctx.save(); ctx.globalAlpha = lp;
           ctx.font = `700 ${st.u * .024}px 'Courier New', monospace`;
@@ -154,7 +170,7 @@
       ctx.moveTo(dx, st.y + (hero ? hero.at[1] / 100 * st.height : 0) + hSize * .52);
       ctx.lineTo(dx, dy + st.u * .02); ctx.stroke();
     }
-    const dp = K.easeInOut(K.clamp((t - .25) / .5));
+    const dp = K.easeInOut(K.cuePhase(p, .5, .35));
     ctx.strokeStyle = P.main; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(dx0, dy); ctx.lineTo(K.lerp(dx0, dx1, dp), dy); ctx.stroke();
     for (const dx of (dp >= 1 ? [dx0, dx1] : [dx0])) {
@@ -166,6 +182,7 @@
     ctx.strokeText('◂ 100 ▸', hx, dy - st.u * .014);
     ctx.fillText('◂ 100 ▸', hx, dy - st.u * .014);
     ctx.restore();
+    ctx.restore(); /* camera */
     K.note(ctx, st, m.note, P.main, { font: "'Courier New', monospace", weight: 700 });
   }});
 })();

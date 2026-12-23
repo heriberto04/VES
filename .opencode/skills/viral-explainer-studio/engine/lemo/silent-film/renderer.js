@@ -2,7 +2,13 @@
    flicker and scratches, then an ornate intertitle card carries the line. */
 (() => {
   const P = { ink: '#141414', main: '#1e1e1e', accent: '#3d3d3d', soft: '#4f4f4f' };
-  VES.registerStyle('lemo:silent-film', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:silent-film', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     const frame = Math.floor(t * 18);
     ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0, 0, w, h);
@@ -66,7 +72,7 @@
         : Math.max(15, Math.min(92, (cy - inner.y) / inner.height * 100));
       return { ...it, size: sizePct,
         at: [50 + (it.at[0] - 50) * (st.vertical ? .9 : 1.08), atY] };
-    }), P, t, { mode: 'rise', allowOverlap: true, outline: 'rgba(240,240,240,.85)', outlineWidth: .035, labelColor: P.ink, labelHalo: 'rgba(230,230,230,.85)' });
+    }), P, bp, { seconds: t, mode: 'rise', allowOverlap: true, outline: 'rgba(240,240,240,.85)', outlineWidth: .035, labelColor: P.ink, labelHalo: 'rgba(230,230,230,.85)' });
     ctx.restore();
     /* flicker */
     ctx.fillStyle = `rgba(255,255,255,${K.hash(frame * 4.3) * .09})`;
@@ -98,7 +104,7 @@
       }
     }
     /* iris vignette closing in a touch at the end */
-    const iris = K.clamp((t - .88) / .12) * .25;
+    const iris = K.clamp((rp - .88) / .12) * .25;
     const rg = ctx.createRadialGradient(w / 2, h * .46, Math.min(w, h) * (.42 - iris), w / 2, h * .46, Math.max(w, h) * .72);
     rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,.92)');
     ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
@@ -110,11 +116,11 @@
       ctx.fillText(line, w / 2, st.titleY + i * st.u * .062));
     ctx.restore();
     /* intertitle card rises over the lower picture */
-    const cardIn = K.easeInOut(K.clamp((t - .5) / .18));
+    const cardIn = K.easeInOut(K.clamp((bp - .55) / .3)); /* intertitle lands ~85% */
     if (cardIn > 0 && m.intertitle) {
       const cw = Math.min(st.mw * .92, w * .74), ch = st.u * (st.vertical ? .175 : .135);
       const cx = (w - cw) / 2;
-      const cy = Math.min(py + ph + st.u * .025, st.noteY - ch - st.u * .045) + (1 - cardIn) * st.u * .3;
+      const cy = Math.min(py + ph + st.u * .025, st.noteY - ch - st.u * .045) + (1 - cardIn) * st.u * .05; /* small rise: .3u dropped the card into the caption zone */
       ctx.save(); ctx.globalAlpha = cardIn;
       ctx.fillStyle = '#101010';
       ctx.fillRect(cx, cy, cw, ch);

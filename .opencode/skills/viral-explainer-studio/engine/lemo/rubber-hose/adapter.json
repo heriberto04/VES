@@ -12,9 +12,10 @@
     "soft": "#a8a8a8"
   },
   "limitation": "Grayscale 1930s cartoon: kitchen set, pie eyes, bendy hose limbs with white gloves, beat sway/squash, grain and title plate. Elements are procedural pictograms, not hand-drawn character animation.",
-  "validatedModuleSha256": "3d70a12a9397fab954a77b84ed19a89b8ccf37fe7003db54ffa420d60d6ed755",
+  "validatedModuleSha256": "1ff698b194a5530aa229fa693f5dc868732a2e694b23e6547ad10c12e1c5e40d",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

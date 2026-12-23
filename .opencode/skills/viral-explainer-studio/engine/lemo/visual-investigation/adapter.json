@@ -12,9 +12,10 @@
     "soft": "#9a968c"
   },
   "limitation": "Dark evidence wall of pinned monochrome exhibit cards joined by sagging red string with one highlighted reading. Exhibits are procedural pictograms, not photographs or real case material.",
-  "validatedModuleSha256": "98b11c6d7c7e043bd73bd5c0ba75595114bdf4856472fdd4ba417f3afcb41d7d",
+  "validatedModuleSha256": "913319db4f47c057dab58c6e955e6a285c0a8b07ce6385d35e2604f5f8304d93",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

@@ -13,9 +13,10 @@
     "deep": "#2e9e5b"
   },
   "limitation": "Stacked procedural blocks under authored elements with script-only stat; values are not measured or computed from datasets.",
-  "validatedModuleSha256": "893a983f46f61c3f0e5f01ca92a3f8a99b4c90588ede6b23f47a344bed000157",
+  "validatedModuleSha256": "1947c73f4586e80edd340a5c455cc411dd30acad46b87243ca68372c7843bb4b",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

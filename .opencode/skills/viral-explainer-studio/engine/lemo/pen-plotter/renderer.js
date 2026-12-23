@@ -5,7 +5,13 @@
   const K = window.VESKit;
   const P = { main: '#5a3a22', accent: '#8a5a33', soft: '#b07a45' };
   const INK = '#4a2f1c';
-  VES.registerStyle('lemo:pen-plotter', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:pen-plotter', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = '#efe6d4'; ctx.fillRect(0, 0, w, h);
     /* graph paper */
@@ -34,7 +40,7 @@
     ctx.save();
     ctx.beginPath(); ctx.rect(frame.x, frame.y, frame.w, frame.h); ctx.clip();
     ctx.strokeStyle = 'rgba(110,68,34,.42)'; ctx.lineWidth = 1.1;
-    const rings = 20, drawn = Math.max(2, Math.floor(rings * K.clamp(t * 1.15)));
+    const rings = 20, drawn = Math.max(2, Math.floor(rings * K.clamp(rp * 1.15)));
     for (let i = 1; i <= drawn; i++) {
       const r = i * st.u * .02;
       ctx.beginPath();
@@ -81,7 +87,7 @@
     const base = Math.min(st.width, st.height);
     let penX = null, penY = null, restX = w * .8, restY = frame.y + frame.h * .2;
     (m.elements || []).forEach((item, i) => {
-      const ph = K.easeInOut(K.stagger(t, i, .16, .5));
+      const ph = K.easeInOut(K.stagger(rp, i, .16, .5));
       if (ph <= 0) return;
       const x = st.x + item.at[0] / 100 * st.width;
       const y = frame.y + frame.h * .08 + item.at[1] / 100 * frame.h * .8;

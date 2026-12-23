@@ -106,7 +106,13 @@
     }
     ctx.restore();
   }
-  VES.registerStyle('lemo:game-show', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:game-show', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     /* rotating sunburst */
     ctx.fillStyle = '#fff3d6'; ctx.fillRect(0, 0, w, h);
@@ -191,7 +197,7 @@
       if (!moved) break;
     }
     for (const { item, i, size, x, cy, sky } of placed) {
-      const phase = K.easeOut(K.stagger(t, i, .09, .45));
+      const phase = K.easeOut(K.stagger(rp, i, .09, .45));
       if (phase <= 0) continue;
       const pop = Math.max(.05, K.backOut(phase));
       const color = P[item.tone] || P.main;
@@ -232,7 +238,7 @@
     });
     ctx.restore();
     /* judgement word pops on the final hits */
-    const judge = K.clamp((t - .62) / .14);
+    const judge = K.clamp((rp - .62) / .14);
     if (judge > 0) {
       ctx.save();
       ctx.translate(st.x + castW * (st.vertical ? .36 : .42), h * (st.vertical ? .235 : .27));

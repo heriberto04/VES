@@ -6,7 +6,7 @@
     "shared/webgl-stage.js"
   ],
   "status": "Limited",
-  "validatedModuleSha256": "177ba49b3bd99dab896b0f5bd1273edd7f8a2a1e0f836afef071dad40fa92e69",
+  "validatedModuleSha256": "6f1be6e65c6c28e2966607d1fdd2f0034bf620a6bb0a459146b2e8c22fe8e2d9",
   "validation": {
     "project": "projects/ves-brick-toy-validation",
     "formats": [
@@ -18,7 +18,8 @@
     "narratedLandscapeFixture": {
       "project": "projects/ves-priority-brick-toy-20261221-214527",
       "media": "New OpenCode-directed brick builds, English VoiceStudio narration, and burned captions at 1920x1080. A 28-second test fixture, below the full landscape production duration."
-    }
+    },
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   },
   "description": "Studded plastic constructions on a wood desk, with pose-stepped placement and smooth perspective cameras.",
   "topics": [

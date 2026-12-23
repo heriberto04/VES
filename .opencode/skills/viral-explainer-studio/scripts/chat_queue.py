@@ -418,6 +418,10 @@ _STYLE_POOLS = [
       'oscuro', 'dark'),
      ('dark-documentary', 'dark-keynote', 'archive-lighttable',
       'caption-news', 'ink-wash')),
+    (('cartoon', 'caricatura', 'dibujos animados', 'personajes', 'cuento',
+      'dialogo', 'diálogo', 'hablan', 'conversan'),
+     ('rubber-hose', 'midcentury-toon', 'cel-anime-80s', 'scifi-toon',
+      'hd-2d')),
     (('historia', 'history', 'antiguo', 'ancient', 'siglo', 'century',
       'guerra', 'war', 'imperio', 'empire', 'rey', 'king', 'reina',
       'queen', 'pasado', 'past'),
@@ -461,6 +465,12 @@ _STYLE_LOOK = {
               '2.5D pixel art with depth'),
     'cel-anime-80s': ('anime clásico de los 80',
                        'classic 80s cel anime'),
+    'rubber-hose': ('caricatura clásica con personajes expresivos',
+                    'classic cartoon with expressive characters'),
+    'midcentury-toon': ('caricatura retro de formas simples',
+                        'retro mid-century cartoon shapes'),
+    'scifi-toon': ('caricatura de ciencia ficción colorida',
+                   'colorful sci-fi cartoon'),
     'dark-documentary': ('documental oscuro tipo radar',
                          'dark radar-sweep documentary'),
     'archive-lighttable': ('fotos y documentos sobre mesa de luz',
@@ -853,6 +863,32 @@ def plan_intake(request):
         'askOnlyFor': ['style-or-format-change', 'real-material'],
     }
 
+    # Multi-voice dialogue: story/cartoon topics or declared characters.
+    import dialogue as _dialogue
+    characters = request.get('characters') or []
+    dialogue_detected = bool(characters) or any(
+        _dialogue.detect_dialogue(topic, style) for topic in topics)
+    if dialogue_detected and characters:
+        unknown = [c.get('name') or c.get('id') for c in characters
+                   if isinstance(c, dict) and not (
+                       c.get('gender') or c.get('genero') or c.get('género'))]
+        if unknown:
+            questions.append(
+                ('¿Qué género y edad aproximada tiene cada personaje '
+                 f"({', '.join(map(str, unknown))})? Lo necesito para "
+                 'escoger voces distintas de VoiceStudio.'
+                 if lang == 'es' else
+                 'What gender and approximate age is each character '
+                 f"({', '.join(map(str, unknown))})? I need it to cast "
+                 'distinct VoiceStudio voices.'))
+    dialogue_info = {
+        'detected': dialogue_detected,
+        'characters': characters,
+        'casting': ('auto: distinct VoiceStudio voice per character by '
+                    'gender/age/language, announced in chat, manual '
+                    'override in chat wins' if dialogue_detected else None),
+        'askOnlyIfUnknown': ['character-gender', 'character-age'],
+    }
     caption_font = str(request.get('caption_font')
                        or request.get('captionFont') or 'auto')
     normalized = {
@@ -876,6 +912,8 @@ def plan_intake(request):
         'promiseComponents': semantic_capability['promiseComponents'],
         'capabilityLine': capability_line,
         'defaults': defaults,
+        'dialogue': dialogue_info,
+        'characters': characters,
         'requests': [{
             'topic': topic, 'format': fmt, 'style': style,
             'captions': captions, 'caption_font': caption_font,
@@ -888,6 +926,8 @@ def plan_intake(request):
             'can_show_components': bool(can_show),
             'promise_components':
                 semantic_capability['promiseComponents'],
+            'dialogue': dialogue_info,
+            'characters': characters,
         } for topic in topics],
     }
     summary = text['summary'].format(
@@ -898,6 +938,14 @@ def plan_intake(request):
         summary += ' ' + text['defaults'].format(items=items)
     else:
         summary += ' ' + text['no_defaults']
+    if dialogue_detected:
+        summary += (' Voces: una distinta por personaje, auto-seleccionada '
+                    'de VoiceStudio por género/edad; te anuncio el casting '
+                    'y puedes cambiarlo en el chat.'
+                    if lang == 'es' else
+                    ' Voices: a distinct VoiceStudio voice per character, '
+                    'auto-cast by gender/age; casting announced in chat, '
+                    'changeable there.')
     if capability_line:
         # The one-line Film-16:9 vs Fast-authored-components note rides
         # in the summary the user sees before production starts.
@@ -916,6 +964,7 @@ def plan_intake(request):
         'capabilityLine': capability_line,
         'normalized': normalized,
         'summary': summary,
+        'dialogue': dialogue_info,
     }
 
 

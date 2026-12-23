@@ -2,12 +2,18 @@
    scratched lines, redrawn contours, slow camera drift, one take. */
 (() => {
   const P = { ink: '#f2ede2', main: '#f2ede2', accent: '#c9c2b2', soft: '#e0a83c' };
-  VES.registerStyle('lemo:printed-long-take', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:printed-long-take', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     ctx.fillStyle = '#0c0b09'; ctx.fillRect(0, 0, w, h);
     /* slow drift of the whole plate: the long take */
-    const driftX = (t - .5) * st.u * .045;
-    const driftY = Math.sin(t * Math.PI) * st.u * .012;
+    const driftX = (bp - .5) * st.u * .045;
+    const driftY = Math.sin(bp * Math.PI) * st.u * .012;
     ctx.save();
     ctx.translate(driftX, driftY);
     /* scratches stay inside the plate frame */
@@ -21,7 +27,7 @@
     for (let y = st.y - st.u * .06; y < horizon; y += st.u * .011) {
       const depth = (y - st.y) / Math.max(1, horizon - st.y);
       const goldMix = Math.pow(Math.max(0, depth), 2.2);
-      const reveal = K.clamp(t * 1.6 - depth * .35);
+      const reveal = K.clamp(rp * 1.6 - depth * .35);
       if (reveal <= 0) continue;
       for (let x = -st.u * .08; x < w; x += st.u * (.09 + rand() * .14)) {
         if (rand() > .32 + depth * .68) continue;
@@ -40,7 +46,7 @@
     /* low sun glow scratched through */
     const sunX = w * .68, sunY = horizon - st.u * .02;
     const glow = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, st.u * .34);
-    glow.addColorStop(0, `rgba(224,168,60,${.5 * K.clamp(t * 1.4)})`);
+    glow.addColorStop(0, `rgba(224,168,60,${.5 * K.clamp(rp * 1.4)})`);
     glow.addColorStop(1, 'rgba(224,168,60,0)');
     ctx.fillStyle = glow;
     ctx.fillRect(sunX - st.u * .34, sunY - st.u * .34, st.u * .68, st.u * .68);
@@ -78,7 +84,7 @@
     const BOTTOM = { person: .5, crowd: .55, building: .5, house: .45, tree: .5,
                      car: .31, truck: .36, train: .47, castle: .47, chair: .48 };
     (m.elements || []).forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .14, .55));
+      const phase = K.easeOut(K.stagger(rp, i, .14, .55));
       if (phase <= 0) return;
       const size = base * (item.size || 26) / 100 * (KIND_SCALE[item.kind] || 1);
       const x = w * .06 + item.at[0] / 100 * w * .88;

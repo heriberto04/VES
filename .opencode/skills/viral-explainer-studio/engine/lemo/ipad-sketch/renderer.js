@@ -2,7 +2,13 @@
    swatches and toolbar chrome, elements sketched in with undo ghosts. */
 (() => {
   const P = { paper: '#f6f0e2', ink: '#3a3428', main: '#b5502e', accent: '#5d7d4f', soft: '#d9a441' };
-  VES.registerStyle('lemo:ipad-sketch', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:ipad-sketch', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     ctx.fillStyle = P.paper; ctx.fillRect(0, 0, w, h);
     /* faint dotted sketch grid */
@@ -46,7 +52,7 @@
       ctx.strokeRect(swX + i * st.u * .052, st.u * .07, st.u * .04, st.u * .04);
     });
     /* hand-lettered title with highlighter swipe */
-    const swipe = K.easeOut(K.clamp(t / .3));
+    const swipe = K.easeOut(K.clamp(rp / .45));
     ctx.save();
     ctx.font = `italic 700 ${st.u * .052}px "Segoe Print","Comic Sans MS",cursive`;
     const lines = K.wrap(ctx, scene.title, st.mw * .72, 2);
@@ -83,9 +89,9 @@
       if (!moved) break;
     }
     (m.elements || []).forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .13, .5));
+      const phase = K.easeOut(K.stagger(rp, i, .16, .52));
       if (phase <= 0) return;
-      const x = placed[i].x, y = placed[i].y;
+      const x = placed[i].x, y = placed[i].y + Math.sin(t * 1.3 + i * 1.9) * st.u * .005 * phase; /* idle bob */
       const size = sizeOf(item);
       /* undo ghost: earlier attempt, offset and pale, gone once settled
          so it never reads as a misregistered double edge */
@@ -133,6 +139,7 @@
     /* annotation arrow + note in handwriting */
     ctx.save();
     ctx.strokeStyle = P.main; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.setLineDash([7, 5]); ctx.lineDashOffset = -t * 24; /* annotation dash idle */
     /* hand-drawn underline arrow registered under the note's first line */
     const ax = st.mx, ay = st.noteY + st.u * .024;
     ctx.beginPath(); ctx.moveTo(ax, ay);

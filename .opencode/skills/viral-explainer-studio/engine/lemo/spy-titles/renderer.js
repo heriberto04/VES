@@ -4,13 +4,19 @@
   'use strict';
   const K = window.VESKit;
   const P = { main: '#141414', accent: '#f4ead8', soft: '#7d0d08' };
-  VES.registerStyle('lemo:spy-titles', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:spy-titles', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = '#d92315'; ctx.fillRect(0, 0, w, h);
     /* split-screen panels sliding in */
     const panels = ['#b81a0e', '#e8341f', '#a31408', '#d92315'];
     panels.forEach((c, i) => {
-      const ph = K.easeInOut(K.stagger(t, i, .07, .4));
+      const ph = K.easeInOut(K.stagger(rp, i, .07, .4));
       const pw = w / panels.length;
       ctx.fillStyle = c;
       ctx.fillRect(i * pw, (i % 2 ? -1 : 1) * (1 - ph) * h * .5, pw + 1, h);
@@ -18,13 +24,13 @@
     /* giant soft circle, gun-barrel echo */
     ctx.save(); ctx.globalAlpha = .16; ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(w * .78, st.y + st.height * .34, st.u * .3 * K.easeOut(K.clamp(t / .5)), 0, Math.PI * 2);
+    ctx.arc(w * .78, st.y + st.height * .34, st.u * .3 * K.easeOut(K.clamp(rp / .5)), 0, Math.PI * 2);
     ctx.fill(); ctx.restore();
     /* rooftops / wire line the silhouettes travel on */
     const wireY = st.y + st.height * .82;
     ctx.save(); ctx.strokeStyle = P.main; ctx.lineWidth = st.u * .005;
     ctx.beginPath(); ctx.moveTo(0, wireY);
-    ctx.quadraticCurveTo(w / 2, wireY + st.u * .03, w, wireY); ctx.stroke();
+    ctx.quadraticCurveTo(w / 2, wireY + st.u * (.03 + Math.sin(t * 1.8) * .006), w, wireY); ctx.stroke(); /* wire breathe idle */
     ctx.restore();
     /* rooftop skyline under the wire, so figures travel a roofline */
     ctx.save(); ctx.fillStyle = 'rgba(20,20,20,.32)';
@@ -48,7 +54,7 @@
                      key: .26, eye: .3, person: .5, crowd: .55 };
     const STANDING = { person: 1, crowd: 1, house: 1, building: 1, tree: 1, car: 1 };
     (m.elements || []).forEach((item, i) => {
-      const ph = K.easeInOut(K.stagger(t, i, .13, .5));
+      const ph = K.easeInOut(K.stagger(rp, i, .16, .52));
       if (ph <= 0) return;
       const tx = st.x + item.at[0] / 100 * st.width;
       const size = base * (item.size || 26) / 100 * (st.vertical ? 1.1 : 1.7);
@@ -61,12 +67,13 @@
       const fromX = i % 2 ? w + st.u * .2 : -st.u * .2;
       const x = K.lerp(fromX, tx, ph);
       const col = item.tone === 'accent' ? P.accent : P.main;
-      K.element(ctx, item.kind, x, ty, size, col, { alpha: Math.min(1, ph * 2) });
+      const bobY = Math.sin(t * 2 + i * 1.7) * st.u * .006 * ph; /* idle sway on wire */
+      K.element(ctx, item.kind, x, ty + bobY, size, col, { alpha: Math.min(1, ph * 2) });
       if (item.kind === 'person') {
         /* fedora on the kit head (centre ty-.385*size, r .11*size):
            crown + brim turn the pictogram into the agent */
         ctx.save(); ctx.globalAlpha = Math.min(1, ph * 2); ctx.fillStyle = col;
-        const hy = ty - size * .385;
+        const hy = ty + bobY - size * .385;
         ctx.beginPath();
         ctx.ellipse(x, hy - size * .055, size * .21, size * .038, -.06, 0, Math.PI * 2);
         ctx.fill();
@@ -107,7 +114,7 @@
     });
     ctx.fillStyle = P.main;
     ctx.fillRect(st.mx, st.titleY + lines.length * st.u * .085 - st.u * .055,
-                 st.u * .16 * K.easeOut(K.clamp(t / .4)), st.u * .012);
+                 st.u * .16 * K.easeOut(K.clamp(rp / .4)), st.u * .012);
     ctx.restore();
     /* black band with the note in spaced caps */
     ctx.fillStyle = P.main;

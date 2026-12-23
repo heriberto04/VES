@@ -12,9 +12,10 @@
     "soft": "#8fe3ff"
   },
   "limitation": "Green PCB with fan traces, 45-degree routed traces between chip-packaged elements, traveling pulses, copper bus and silkscreen refs. Routing is decorative (pairwise + bus drops), not a solvable netlist; no solder-mask texture beyond via field.",
-  "validatedModuleSha256": "292fffe48b2308d0ce6edd756ff9cd5459dd2738477301d2a42d73dca71f5547",
+  "validatedModuleSha256": "a1a19ad2337d49be7b7c23d20965d62fd5f9cee8995a1dc80870e5763b1be5b9",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

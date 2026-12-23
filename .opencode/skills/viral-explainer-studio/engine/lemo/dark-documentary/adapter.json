@@ -12,9 +12,10 @@
     "soft": "#cfd8e3"
   },
   "limitation": "Procedural pool-of-light scene with archival caption over authored silhouettes; no real archival photography.",
-  "validatedModuleSha256": "2ac05dbd55756309d4234f06c64b8cbb70a5bffc24c68ae6d95c3df888fdabf2",
+  "validatedModuleSha256": "123354c71b9ee8d28528ebf376d80ca9a6cdac83eab69c4786b69c5db1dc159d",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

@@ -55,6 +55,12 @@
   }
 
   VES.registerStyle('lemo:brick-toy',{draw(ctx,width,height,scene,t,progress){
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     if(!stage) stage=VES.webglStage.create();
     const portrait=height>width;
     const {shot,pieces}=scene.lemo;
@@ -71,7 +77,7 @@
     const extent=Math.max(maxX-minX,maxZ-minZ,topY*1.6,3);
     const distance=extent*(portrait?2.55:1.72)+3.6;
     const target=[(minX+maxX)/2,Math.max(.7,topY*.42),(minZ+maxZ)/2];
-    const angle=shot==='orbit'?lerp(-.45,.54,smooth(progress)):lerp(.24,.03,progress);
+    const angle=shot==='orbit'?lerp(-.45,.54,smooth(bp)):lerp(.24,.03,bp);
     const elevation=shot==='overhead'?1.19:shot==='low'?.24:.46;
     const radius=Math.cos(elevation)*distance;
     const eye=[target[0]+Math.sin(angle)*radius,
@@ -81,7 +87,7 @@
     /* preview harnesses pass t=progress with a 1s duration; treat that as
        a 4s scene so delays/travel read at production proportions */
     const dur=scene.durationSec>1.01?scene.durationSec:4;
-    const tt=scene.durationSec>1.01?t:progress*dur;
+    const tt=scene.durationSec>1.01?t:bp*dur;
     for(const piece of pieces) brick(stage,piece,tt,dur,pieces);
     stage.composite(ctx,width,height);
 
@@ -97,7 +103,7 @@
     ctx.strokeStyle='#2b2222';
     ctx.lineJoin='round';
     ctx.save();
-    ctx.globalAlpha=smooth(Math.floor(t*12)/12/.33);
+    ctx.globalAlpha=smooth(Math.floor(tt*12)/12/.33);
     const lines=wrapLines(ctx,scene.title,width*.83,2);
     for(const [i,line] of lines.entries()){
       const y=top+i*size*1.12;

@@ -11,7 +11,13 @@
     ctx.arc(x,y,r,0,Math.PI*2);
     ctx.fill();
   }
-  VES.registerStyle('lemo:pictogram-motion',{draw(ctx,w,h,scene,t){
+  VES.registerStyle('lemo:pictogram-motion',{draw(ctx,w,h,scene,t, progress){
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const {glyph,hue,index,total,label}=scene.lemo;
     const palette=palettes[hue],u=Math.min(w,h),vertical=h>w;
     const cell=u*.17;
@@ -46,10 +52,10 @@
        every piece (opposing per-piece offsets tore head from body), with
        only opacity staggered. Glyph box is inset so authored corners stay
        inside the disc. */
-    const slide=-(1-ease(t/.45))*u*.12;
-    const g=size*.92, gx=cx-g/2+slide, gy=cy-g/2;
+    const slide=-(1-ease(rp/.8))*u*.12; /* spread to ~85% of beat (rp=bp/.85) */
+    const g=size*.92, gx=cx-g/2+slide, gy=cy-g/2+Math.sin(t*1.6)*u*.008; /* idle bob */
     for(const [i,item] of glyph.entries()){
-      const entry=ease((t-.055*i)/.27);
+      const entry=ease((rp-.09*i)/.55);
       if(!entry)continue;
       ctx.save();ctx.globalAlpha=entry;
       const [x,y]=item.from;
@@ -86,7 +92,7 @@
     while(ctx.measureText(scene.title).width>tw&&titleSize>u*.04){
       titleSize*=.94;ctx.font=`900 ${titleSize}px sans-serif`;
     }
-    const lift=ease((t-.16)/.25);
+    const lift=ease((rp-.35)/.45);
     ctx.save();ctx.globalAlpha=lift;
     ctx.fillText(scene.title,left,textY+(1-lift)*u*.035);
     ctx.restore();

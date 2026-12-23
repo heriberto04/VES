@@ -47,7 +47,8 @@ class FakeRenderer:
             name = f'frame-{i:03d}.jpg'
             # Tiny valid JPEG via PIL so the contact sheet can open it.
             from PIL import Image
-            Image.new('RGB', (64, 36), (30 + i * 20, 80, 140)).save(out / name)
+            Image.new('RGB', (64, 36),
+                      (min(250, 30 + i * 12), 80, 140)).save(out / name)
             digest = f'hash-{t}'
             if self.nondeterministic and i == len(times) - 1 and len(times) > 1:
                 digest = 'different'
@@ -115,14 +116,29 @@ class FilmModeTest(unittest.TestCase):
             self.assertIn('clone', calls[0])
 
     def test_validate_scenes_frames_determinism_and_sheet(self):
+        frames = self.project / 'authoring/style-frames'
+        frames.mkdir(parents=True)
+        (frames / 'old-beat-a.jpg').write_bytes(b'stale')
         result = film_mode.validate_scenes(
             self.project, script_fixture(), 'lemo:crayon-world',
             runner=FakeRenderer())
         self.assertTrue(result['deterministic'])
-        self.assertEqual(len(result['frames']), 6)
-        frames = self.project / 'authoring/style-frames'
+        self.assertEqual(len(result['frames']), 15)  # 5 per scene
         self.assertTrue((frames / 'contact-sheet.jpg').is_file())
         self.assertTrue((frames / 'beat-1-a.jpg').is_file())
+        self.assertTrue((frames / 'beat-1-e.jpg').is_file())  # 98% frame
+        self.assertEqual(result['motion']['beat-1']['fractions'],
+                         [0.15, 0.4, 0.65, 0.9, 0.98])
+        # Stale frames cleaned; the sheet is not counted as a frame.
+        self.assertFalse((frames / 'old-beat-a.jpg').exists())
+        self.assertNotIn('contact-sheet.jpg',
+                         film_mode.style_frames(self.project))
+        self.assertEqual(len(film_mode.style_frames(self.project)), 15)
+        # Labelled sheet: 5 thumbs wide, label bar above each row.
+        from PIL import Image
+        with Image.open(frames / 'contact-sheet.jpg') as sheet:
+            self.assertEqual(sheet.width, 5 * 480)
+            self.assertEqual(sheet.height, 3 * (270 + 28))
         self.assertEqual(film_mode.phase(self.project)['name'], 'correction')
 
     def test_validate_scenes_rejects_nondeterminism_and_network(self):
@@ -161,6 +177,11 @@ class FilmModeTest(unittest.TestCase):
         self.assertIn('Film mode', text)
         self.assertIn('scenes/film.js', text)
         self.assertNotIn('style guide', text)  # guide content not embedded
+        # No Fast storyboard/cue section in a film brief.
+        self.assertFalse(brief['storyboard']['applicable'])
+        self.assertNotIn('cueAt', text)
+        self.assertNotIn('## 2. Storyboard', text)
+        self.assertIn('## 2. Film mode', text)
         self.assertIn('FILM MODE', agent_authoring.instruction_text(
             job, self.project))
 

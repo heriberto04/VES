@@ -4,14 +4,23 @@
   'use strict';
   const K = window.VESKit;
   const P = { main: '#e8321e', accent: '#1555c0', soft: '#ffd21f', deep: '#111111' };
-  VES.registerStyle('lemo:pop-art', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:pop-art', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const st = K.stage(w, h), m = scene.lemo || {};
     const split = st.y + st.height * .42;
+    /* caption zone stays calm: motif stops above the note strip */
+    const captionTop = st.noteY - st.u * .06;
     ctx.fillStyle = P.accent; ctx.fillRect(0, 0, w, split);
     ctx.fillStyle = P.soft; ctx.fillRect(0, split, w, h - split);
     /* repeating motif: white discs with a colored wedge, offset rows */
     const cell = w / Math.max(4, Math.round(w / (st.u * .185))), r = cell * .42;
     const row0 = split - cell / 2 - Math.ceil((split - cell / 2) / cell) * cell;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, captionTop); ctx.clip();
     for (let row = 0, y = row0; y < h + cell; row++, y += cell) {
       for (let x = cell / 2 + (row % 2) * cell / 2 - (row % 2) * cell; x < w + cell; x += cell) {
         ctx.save();
@@ -26,9 +35,10 @@
         ctx.restore();
       }
     }
-    /* Ben-Day dot veil over the lower field */
+    ctx.restore();
+    /* Ben-Day dot veil over the lower field, clear of the caption zone */
     ctx.save(); ctx.globalAlpha = .35;
-    K.halftone(ctx, 0, split, w, st.noteY - split, P.main, st.u * .028, () => st.u * .006);
+    K.halftone(ctx, 0, split, w, Math.max(0, captionTop - split), P.main, st.u * .028, () => st.u * .006);
     ctx.restore();
     /* title in a white box with hard offset shadow, top-left */
     ctx.save();
@@ -111,25 +121,36 @@
       ctx.beginPath(); ctx.moveTo(-s2 * 1.08, s2 * .62); ctx.lineTo(s2 * 1.08, s2 * .62); ctx.stroke();
       ctx.restore();
     };
+    const rawPhase = (item, i, n) => { const cue = K.resolveCue(item, i, {});
+      return cue != null ? K.cuePhase(bp, cue, .18) : K.spreadStagger(bp, i, n); };
     big.forEach((e, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .09, .45));
+      const phase = K.easeOut(rawPhase(e, i, big.length));
       if (phase <= 0) return;
-      const x = inner.x + e.at[0] / 100 * inner.width;
-      const y = inner.y + e.at[1] / 100 * inner.height;
+      const idl = K.idle(t, i * 1.37, st.u * .011 * phase);
+      const hl = K.highlightTravel(bp, i, big.length);
+      const x = inner.x + e.at[0] / 100 * inner.width + idl.x;
+      const y = inner.y + e.at[1] / 100 * inner.height + idl.y;
       const size = Math.min(inner.width, inner.height) * e.size / 100;
-      if (e.kind === 'car') drawCar(x, y, size, P[e.tone] || P.main, phase, K.backOut(phase));
+      const pop = K.backOut(phase) * idl.scale * (1 + .04 * hl);
+      if (e.kind === 'car') drawCar(x, y, size, P[e.tone] || P.main, phase, pop);
       else K.element(ctx, e.kind, x, y, size, P[e.tone] || P.main,
-        { alpha: phase, scale: K.backOut(phase), outline: P.deep, outlineWidth: .09 });
+        { alpha: phase, scale: pop, rotate: idl.rotate * 2.5,
+          outline: P.deep, outlineWidth: .09 });
     });
     (m.elements || []).forEach((e, i) => {
-      if (!e.label || t < .7) return;
+      /* each label pops at its own element's cue, not in a batch */
+      const la = K.clamp((rawPhase(e, i, (m.elements || []).length) - .55) / .3);
+      if (!e.label || la <= 0) return;
       const x = inner.x + e.at[0] / 100 * inner.width;
       const size = Math.min(inner.width, inner.height) * big[i].size / 100;
       const y = Math.min(inner.y + e.at[1] / 100 * inner.height + size * .56 + st.u * .03,
                          sheet.y + sheet.h - st.u * .045);
-      ctx.save(); ctx.font = `800 ${st.u * .027}px Arial, sans-serif`;
+      ctx.font = `800 ${st.u * .027}px Arial, sans-serif`;
       const lw = ctx.measureText(e.label).width + st.u * .045;
       const lx = Math.max(sheet.x + lw / 2 + 4, Math.min(x, sheet.x + sheet.w - lw / 2 - 4));
+      ctx.save(); ctx.globalAlpha = la;
+      ctx.translate(lx, y); ctx.scale(K.backOut(la), K.backOut(la));
+      ctx.translate(-lx, -y);
       ctx.fillStyle = '#ffffff'; ctx.strokeStyle = P.deep; ctx.lineWidth = st.u * .005;
       ctx.fillRect(lx - lw / 2, y - st.u * .034, lw, st.u * .05);
       ctx.strokeRect(lx - lw / 2, y - st.u * .034, lw, st.u * .05);
@@ -139,10 +160,10 @@
     });
     /* starburst with the exclamation */
     if (m.burst) {
-      const ph = K.backOut(K.clamp((t - .45) / .3));
+      const ph = K.backOut(K.cuePhase(bp, .5, .25)) * (1 + .03 * Math.sin(t * 2.2));
       if (ph > 0) {
         const cx = w - st.u * .16, cy = st.y + st.height * .07, R = st.u * .13 * ph;
-        ctx.save(); ctx.translate(cx, cy); ctx.rotate(-.12 + (1 - ph) * .5);
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(-.12 + Math.sin(t * 1.8) * .045);
         ctx.beginPath();
         for (let i = 0; i < 24; i++) {
           const a = i * Math.PI / 12, rr = i % 2 ? R * .72 : R;
@@ -169,5 +190,18 @@
       ctx.fillText(m.note, st.mx * .7 + st.u * .03, st.noteY, nw - st.u * .05);
       ctx.restore();
     }
+    /* continuous motion: halftone dots breathing over the panel */
+    ctx.save(); ctx.beginPath(); ctx.rect(sheet.x, sheet.y, sheet.w, sheet.h); ctx.clip();
+    ctx.fillStyle = P.accent;
+    const stepD = st.u * .055;
+    for (let gy = 0; gy < sheet.h / stepD; gy++)
+      for (let gx = 0; gx < sheet.w / stepD; gx++) {
+        const pulse = .5 + .5 * Math.sin(t * 2.4 + (gx + gy) * .55);
+        ctx.globalAlpha = .07 + .12 * pulse;
+        ctx.beginPath();
+        ctx.arc(sheet.x + gx * stepD, sheet.y + gy * stepD, stepD * .2 * (.6 + .4 * pulse), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    ctx.restore();
   }});
 })();

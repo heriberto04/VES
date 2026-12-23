@@ -12,9 +12,10 @@
     "soft": "#ffd23f"
   },
   "limitation": "Purple stage with framed game screen, huge instruction marquee, draining segmented timer bar, lives icons, confetti and OK! stamp. Game pieces are procedural pictograms; no actual playable microgame logic.",
-  "validatedModuleSha256": "ae5a34170cc91c82f79af4f1523d87261e72cac478255837ee1172adc51d0f0f",
+  "validatedModuleSha256": "e40288a48c300db069359ee822fd567db62430c5d3987edf195cce910e20ee31",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

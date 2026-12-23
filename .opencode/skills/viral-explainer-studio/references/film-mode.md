@@ -64,17 +64,40 @@ left silently waiting. The agent writes, in the same project (never a
    1920×1080. `engine/lemo/crayon-world/film-pilot/tides.js` is a
    worked example of the form, not content to copy.
 
-Each scene shows what the narration says in its beat window. Reserve
-the bottom strip for burned captions; no label plates. No network at
-render time.
+Each scene shows what the narration says in its beat window, with
+continuous motion across the whole beat: reveals/actions land on the
+narration word that names them (word cues spread across the scene,
+last reveal near 85%), idle/camera/flow motion never stops, and no
+static stretch exceeds ~1.5 s. The only intentional hold is a
+bounded `dramaticPause` on that SCENES entry, declared sparingly as
+`{at, seconds, reason}` with `seconds` ≤ 6, covering the hold and
+`at` + `seconds` fitting inside the scene; bare
+`dramaticPause: true` only covers a whole-scene hold up to 6 s. A
+pause that does not cover the measured static stretch does not
+exempt the scene. Reserve the bottom strip for burned
+captions; no label plates. No network at render time.
 
 ## Validation and style frames
 
 `agent_authoring.py validate <job-id>` checks the library, treatment,
-scene contract and beat coverage, then renders two style frames per
-scene plus a repeated frame (hash must match: determinism), blocks and
-reports any external request, enforces a per-frame timeout, and writes
-`authoring/style-frames/` with a contact sheet. Look at the frames
+scene contract and beat coverage, then renders five style frames per
+scene (at 15%, 40%, 65%, 90% and 98% of the scene, so a freeze after
+90% is seen) plus a repeated frame
+(hash must match: determinism), blocks and reports any external
+request, enforces a per-frame timeout, and writes
+`authoring/style-frames/` with a contact sheet (one row of five frames
+per scene). Consecutive frames are diffed (mean luminance change on a
+160x90 grayscale downscale; threshold 0.002 per quarter-beat interval,
+scaled down proportionally for the shorter 90%→98% tail interval). A
+scene stalls — and bounces back with the exact fix — when ≥2
+consecutive intervals are sub-threshold, the last interval is
+sub-threshold, or one sub-threshold run spans over ~1.5 s of the
+scene, unless its SCENES entry declares a bounded `dramaticPause`
+covering that static stretch. Pillow (PIL) is required for this
+measurement and the contact sheet; without it validation bounces
+with the install fix instead of passing motion unmeasured.
+Per-scene motion metrics land in
+`authoring/film-validation.json`. Look at the frames
 yourself, correct the scenes, re-validate — that correction round is
 part of the fidelity; show frames to the user in chat only if useful.
 Page errors return to authoring with the exact error; fix them in the

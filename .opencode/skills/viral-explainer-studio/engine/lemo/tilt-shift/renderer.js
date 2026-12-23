@@ -3,7 +3,13 @@
 (() => {
   'use strict';
   const P = { main: '#ff7a45', accent: '#ffd23f', soft: '#4ecdc4', ink: '#22304a' };
-  VES.registerStyle('lemo:tilt-shift', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:tilt-shift', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     const sky = ctx.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, '#8ec9e8'); sky.addColorStop(.45, '#cfe8f2'); sky.addColorStop(1, '#f2e3c2');
@@ -70,7 +76,7 @@
       ? layout[layout.length - 1].x + layout[layout.length - 1].size * .5 - (w - st.u * .03) : 0;
     if (overflow > 0) layout.forEach(q => { q.x -= overflow; });
     items.forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .13, .45));
+      const phase = K.easeOut(K.stagger(rp, i, .13, .45));
       if (phase <= 0) return;
       const x = layout[i].x;
       const size = layout[i].size;

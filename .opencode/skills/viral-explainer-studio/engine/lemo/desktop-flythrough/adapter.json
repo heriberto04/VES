@@ -12,9 +12,10 @@
     "soft": "#7c5cff"
   },
   "limitation": "Pale desk plane with floating app windows, parallax mini-windows, dotted route, gliding cursor and dock. Camera flythrough is a gentle drift/scale pass in 2D, not a true 3D dolly through a window city.",
-  "validatedModuleSha256": "fcb7915081842745d955befd10d1b8b193a9784427b03935904d16fd8f91c666",
+  "validatedModuleSha256": "e48e23714ec21ad4e02195e6d57fa271c8a9ee17d058294d0df8a7433b56f0e5",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

@@ -5,17 +5,24 @@
   const K = window.VESKit;
   const P = { main: '#c9a227', accent: '#e8cf7a', soft: '#8a6d1c' };
   const GOLD = '#c9a227', PALE = '#e8cf7a';
-  VES.registerStyle('lemo:art-deco', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:art-deco', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = '#0a0906'; ctx.fillRect(0, 0, w, h);
     const cx = w / 2, cy = st.y + st.height * .98;
     /* sunburst rays fanning from low center, opening with t */
-    const open = K.easeOut(K.clamp(t / .55));
+    const open = K.easeOut(K.cuePhase(bp, 0, .6));
     ctx.save();
     for (let i = 0; i < 25; i++) {
       const a = Math.PI + (i / 24) * Math.PI;
-      const len = Math.max(w, h) * .95 * open;
-      ctx.strokeStyle = i % 2 ? 'rgba(201,162,39,.34)' : 'rgba(201,162,39,.13)';
+      const len = Math.max(w, h) * .95 * open * (1 + .018 * Math.sin(t * 1.3 + i * .5));
+      const rayA = (i % 2 ? .34 : .13) * (.7 + .55 * (.5 + .5 * Math.sin(t * 1.6 + i * .55)));
+      ctx.strokeStyle = `rgba(201,162,39,${rayA.toFixed(3)})`;
       ctx.lineWidth = st.u * (i % 2 ? .012 : .03);
       ctx.beginPath(); ctx.moveTo(cx, cy);
       ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len); ctx.stroke();
@@ -24,8 +31,11 @@
     /* concentric arches */
     ctx.save(); ctx.strokeStyle = GOLD;
     [.34, .42, .5].forEach((r, i) => {
-      ctx.globalAlpha = .85 - i * .22; ctx.lineWidth = st.u * .004;
-      ctx.beginPath(); ctx.arc(cx, cy, st.u * r * 1.55 * open, Math.PI, 0); ctx.stroke();
+      ctx.globalAlpha = (.85 - i * .22) * (.75 + .35 * Math.sin(t * 1.2 + i * 1.4));
+      ctx.lineWidth = st.u * .004;
+      ctx.beginPath();
+      ctx.arc(cx, cy, st.u * r * 1.55 * open * (1 + .012 * Math.sin(t * 1.1 + i)), Math.PI, 0);
+      ctx.stroke();
     });
     ctx.restore();
     /* stepped frame corners */
@@ -99,7 +109,7 @@
     ctx.restore();
     /* stepped deco tower by hand: setbacks, spire and a window grid
        instead of the kit slab */
-    const decoTower = (x, y, size, alpha) => {
+    const decoTower = (x, y, size, alpha, glow = 0) => {
       const s2 = size / 2, baseY = y + s2;
       ctx.save(); ctx.globalAlpha = alpha;
       ctx.fillStyle = GOLD;
@@ -117,6 +127,13 @@
         ctx.fillRect(x - s2 * .44 + c * s2 * .33, y + s2 * .02 + r * s2 * .24, s2 * .18, s2 * .15);
       for (let c = 0; c < 2; c++)
         ctx.fillRect(x - s2 * .28 + c * s2 * .36, y - s2 * .38, s2 * .16, s2 * .2);
+      /* window light travels up the facade, brighter at its cue */
+      ctx.fillStyle = PALE;
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
+        ctx.globalAlpha = alpha * (.12 + .55 * K.flowPulse(t, r + c * .4, 4)) * (.4 + glow);
+        ctx.fillRect(x - s2 * .44 + c * s2 * .33, y + s2 * .02 + r * s2 * .24, s2 * .18, s2 * .15);
+      }
+      ctx.globalAlpha = alpha; ctx.fillStyle = '#0a0906';
       ctx.beginPath(); ctx.arc(x, baseY - s2 * .3, s2 * .14, Math.PI, 0); ctx.fill();
       ctx.fillRect(x - s2 * .14, baseY - s2 * .3, s2 * .28, s2 * .3);
       /* gold mullion lines over the dark windows' columns */
@@ -125,14 +142,22 @@
       ctx.restore();
     };
     const heroLabel = (items.find(e => e.label) || {}).label;
+    const rawPhase = (item, i, n) => { const cue = K.resolveCue(item, i, {});
+      return cue != null ? K.cuePhase(bp, cue, .18) : K.spreadStagger(bp, i, n); };
     items.forEach((e, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .09, .45));
+      const phase = K.easeOut(rawPhase(e, i, items.length));
       if (phase <= 0) return;
-      const x = st.x + e.at[0] / 100 * st.width;
-      const y = st.y + e.at[1] / 100 * st.height + (1 - phase) * st.u * .16;
+      const planted = e.kind === 'building';
+      const idl = K.idle(t, i * 1.37, st.u * (planted ? .003 : .013) * phase);
+      const x = st.x + e.at[0] / 100 * st.width + idl.x;
+      const y = st.y + e.at[1] / 100 * st.height + (1 - phase) * st.u * .16
+        + idl.y * (planted ? .3 : 1);
       const size = Math.min(st.width, st.height) * e.size / 100;
-      if (e.kind === 'building') decoTower(x, y, size, phase);
-      else K.element(ctx, e.kind, x, y, size, P[e.tone] || P.main, { alpha: phase });
+      const hl = K.highlightTravel(bp, i, items.length);
+      if (planted) decoTower(x, y, size, phase, hl);
+      else K.element(ctx, e.kind, x, y, size, P[e.tone] || P.main,
+        { alpha: phase, rotate: idl.rotate * 2,
+          scale: idl.scale * (1 + .05 * Math.sin(t * 2.4 + i * 2) + .06 * hl) });
     });
     /* chevron floor line */
     ctx.save(); ctx.strokeStyle = GOLD; ctx.lineWidth = st.u * .004;
@@ -145,9 +170,15 @@
       ctx.moveTo(x, fy2); ctx.lineTo(x + chevW / 2, fy2 - st.u * .018);
       ctx.lineTo(x + chevW, fy2);
     }
-    ctx.stroke(); ctx.restore();
+    ctx.stroke();
+    /* light bead travelling the chevron floor */
+    const beadX = st.mx + ((t * .07) % 1) * (w - st.mx * 2);
+    ctx.fillStyle = PALE; ctx.globalAlpha = .9;
+    ctx.beginPath(); ctx.arc(beadX, fy2 - st.u * .009, st.u * .009, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
     if (heroLabel) {
-      ctx.save(); ctx.fillStyle = PALE; ctx.textAlign = 'center';
+      ctx.save(); ctx.globalAlpha = K.cuePhase(bp, .55, .25);
+      ctx.fillStyle = PALE; ctx.textAlign = 'center';
       ctx.font = `600 ${st.u * .026}px Georgia, 'Times New Roman', serif`;
       ctx.fillText(heroLabel, cx, fy2 + st.u * .042, st.mw);
       ctx.restore();
@@ -155,5 +186,20 @@
     K.note(ctx, { ...st, noteY: fy2 + st.u * (heroLabel ? .088 : .05) }, m.note, PALE,
       { align: 'center', font: "Georgia, 'Times New Roman', serif", weight: 600 });
     K.vignette(ctx, w, h, .5);
+    /* continuous motion: gold sparkles twinkling on the deco field */
+    ctx.save(); ctx.fillStyle = P.accent;
+    for (let i = 0; i < 16; i++) {
+      const sx = st.x + K.hash(i * 4.3) * st.width;
+      const sy = st.y + K.hash(i * 8.1) * st.height;
+      const sr = st.u * .017 * (.4 + .6 * Math.abs(Math.sin(t * 2.2 + i * 1.7)));
+      ctx.globalAlpha = .85 * Math.abs(Math.sin(t * 2.2 + i * 1.7));
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - sr); ctx.lineTo(sx + sr * .28, sy - sr * .28);
+      ctx.lineTo(sx + sr, sy); ctx.lineTo(sx + sr * .28, sy + sr * .28);
+      ctx.lineTo(sx, sy + sr); ctx.lineTo(sx - sr * .28, sy + sr * .28);
+      ctx.lineTo(sx - sr, sy); ctx.lineTo(sx - sr * .28, sy - sr * .28);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
   }});
 })();

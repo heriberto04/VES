@@ -156,6 +156,10 @@ for i,sc in enumerate(scenes):
     sc2=dict(sc)
     apply_selection(sc2,selection)
     sc2['durationSec']=round(dur,3)
+    if sc.get('speaker') or sc.get('lines'):
+        sc2['speaker']=sc.get('speaker')
+        sc2['lines']=sc.get('lines')
+        sc2['speakingCharacter']=sc.get('speaker')
     sc2['startSec']=round(t,3)
     scene_type = infer_type(sc2)
     explicit_type = ((sc2.get('visual') or {}).get('type') or sc2.get('type') or sc2.get('layout'))

@@ -2,7 +2,9 @@
    each on a floating plate with a leader line to its part label.
    With styleScene.components[] (scene.lemo.components) each layer is a
    real schematic part from shared/semantic-components.js, exploded by
-   `layer`; without components the legacy authored-elements path runs. */
+   `layer`; without components the legacy authored-elements path runs.
+   Timing: draw(ctx,w,h,scene,t,p) — t seconds (idle/cycles), p beat
+   progress 0..1 (reveals spread to ~85%, labels at their cue). */
 (() => {
   'use strict';
   const K = window.VESKit;
@@ -13,7 +15,10 @@
     paper: '#20232a', metal: '#8a929c', dark: '#2b2f36',
     label: '#f2f0e9', leader: 'rgba(232,230,223,.55)', halo: 'rgba(12,13,16,.85)',
   };
-  VES.registerStyle('lemo:teardown', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:teardown', { draw(ctx, w, h, scene, t, p) {
+    /* legacy harnesses pass progress as t (<=1) with no p */
+    if (p == null) { p = t <= 1 ? t : K.clamp(t / 6); if (t <= 1) t = p * 6; }
+    t = t || 0; p = K.clamp(p);
     const st = K.stage(w, h), m = scene.lemo || {};
     const g = ctx.createRadialGradient(w * .42, st.y + st.height * .5, st.u * .05,
                                        w * .5, h * .5, Math.max(w, h) * .75);
@@ -22,8 +27,11 @@
     K.title(ctx, st, scene.title, '#f2f0e9', { weight: 800 });
     const components = S && S.extract(scene);
     if (components) {
+      ctx.save();
+      K.applyCamera(ctx, K.cameraDrift(t, p, 1), w / 2, st.y + st.height / 2, st.u);
       S.drawComponents(ctx, components,
-        { st, t, variant: 'teardown', palette: SEMANTIC });
+        { st, t, progress: p, cues: m.cues, variant: 'teardown', palette: SEMANTIC });
+      ctx.restore();
       K.note(ctx, st, m.note, '#b9bcc4');
       K.vignette(ctx, w, h, .45);
       return;
@@ -32,20 +40,30 @@
     const n = Math.max(items.length, 1);
     const axisX = st.x + st.width * (st.vertical ? .34 : .37);
     const cy = st.y + st.height * .5;
-    const explode = K.easeInOut(K.clamp(t / .65));
+    const explode = K.easeInOut(K.cuePhase(p, .02, .8));
     const spread = st.height * (st.vertical ? .66 : .84);
     /* central axis with tick marks */
     ctx.save();
     ctx.strokeStyle = 'rgba(232,230,223,.35)'; ctx.lineWidth = 1;
     ctx.setLineDash([st.u * .012, st.u * .012]);
+    ctx.lineDashOffset = -t * st.u * .02;
     ctx.beginPath(); ctx.moveTo(axisX, cy - spread / 2 - st.u * .04);
     ctx.lineTo(axisX, cy + spread / 2 + st.u * .04); ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
     const base = Math.min(st.width, st.height);
+    ctx.save();
+    K.applyCamera(ctx, K.cameraDrift(t, p, 1), w / 2, st.y + st.height / 2, st.u);
     items.forEach((item, i) => {
-      const ph = K.easeOut(K.stagger(t, i, .1, .4));
+      /* compress late cues so the last layer + label finish in-beat */
+      const cue = S && S.compressCue ? S.compressCue(K.resolveCue(item, i, m))
+                                     : K.resolveCue(item, i, m);
+      const raw = cue != null ? K.cuePhase(p, cue, .16)
+                              : K.spreadStagger(p, i, n);
+      /* hero present from p≈0; the stack explodes from it */
+      const ph = Math.max(K.easeOut(K.clamp(raw * 1.5)), i === 0 ? .82 : 0);
       if (ph <= 0) return;
+      const itemExplode = K.easeInOut(raw);
       const slot = n === 1 ? 0 : (i / (n - 1) - .5);
       const labelX = st.x + st.width * (st.vertical ? .7 : .64);
       /* plate right vertex must stay left of the label column */
@@ -55,7 +73,9 @@
         maxPw / (st.vertical ? 1.9 : 2.1));
       const gap = spread / Math.max(n - 1, 1);
       const minFactor = n > 1 ? Math.min(1, size * 1.12 / gap) : 1;
-      const y = cy + slot * spread * Math.max(0.18 + 0.82 * explode, minFactor);
+      const idleY = ph > .4 ? Math.sin(t * 1.05 + i * 1.9) * st.u * .0045 * ph : 0;
+      const y = cy + slot * spread *
+        Math.max(0.18 + 0.82 * Math.max(explode * .55, itemExplode), minFactor) + idleY;
       const pw = size * (st.vertical ? 1.9 : 2.1), phh = size * .52;
       /* floating plate: iso-ish parallelogram with thickness */
       ctx.save(); ctx.globalAlpha = ph;
@@ -97,7 +117,7 @@
         /* leader starts on the plate's right vertex, label on that line */
         const lx = labelX;
         const ly = y + size * .34;
-        const lp = K.easeOut(K.clamp((t - .35 - i * .1) / .3));
+        const lp = K.easeOut(K.cuePhase(p, (cue != null ? cue : K.slotStart(i, n)) + .02, .09));
         if (lp > 0) {
           ctx.save(); ctx.globalAlpha = lp;
           ctx.strokeStyle = 'rgba(232,230,223,.55)'; ctx.lineWidth = 1;
@@ -121,6 +141,7 @@
         }
       }
     });
+    ctx.restore();
     K.note(ctx, st, m.note, '#b9bcc4');
     K.vignette(ctx, w, h, .45);
   }});

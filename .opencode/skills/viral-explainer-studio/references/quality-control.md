@@ -1,5 +1,5 @@
 # Quality Control
-Automated checks: ffprobe metadata (resolution/fps/duration/codec), black/freeze/silence detection, subtitle coverage/timing, narration manifest voice/language, scene/timeline schema, file existence. Produce quality-report.json with pass/fail/warn, severity, evidence, fix. Bounded correction loop (max passes from config). Never declare complete on critical fails.
+Automated checks: ffprobe metadata (resolution/fps/duration/codec), black/freeze/silence detection (freeze: warn over 1.5 s static, production fail over 2.5 s, segments mapped to timeline scenes in the report's `motion` block; a freeze segment is exempt only when a bounded declared `dramaticPause` covers it — declared `seconds` covering the segment inside its scene (authoring caps `seconds` at 6, fitting inside the scene, and bare `true` at a whole-scene hold up to 6 s)), subtitle coverage/timing, narration manifest voice/language, scene/timeline schema, file existence. Produce quality-report.json with pass/fail/warn, severity, evidence, fix. Bounded correction loop (max passes from config). Never declare complete on critical fails.
 
 Semantic-components check (before render, in job validation): every real
 part named in a beat's narration, English or Spanish, must be drawn and
@@ -43,3 +43,17 @@ caption timing disagreements. `create_sync_review_pack.py` produces
 listening clips for the flagged cues. After a timing correction, rerender
 burned captions while reusing the verified narration master, then diagnose
 and review the new export. Report timing estimates as estimates.
+
+Continuous-motion check (before render, in job validation): authored
+`cueAt` values (0-1 of the beat, on components and model elements,
+tied to the narration word that names each thing) are normalized and
+missing cues derived from the narration; three or more cues all in
+the first 20% of a beat block validation, missing/late cues warn, and
+a bounded declared `dramaticPause` covering the hold is the only
+static escape. Film validation diffs five style frames per scene
+(15/40/65/90/98%) and bounces a stalled scene (≥2 consecutive
+sub-threshold intervals, a sub-threshold last interval, or a static
+run over ~1.5 s) unless that pause covers it. Pillow (PIL) is
+required for the Film frame diff; without it validation bounces
+rather than passing motion unmeasured. See
+references/animation-techniques.md.

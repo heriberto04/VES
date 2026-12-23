@@ -3,7 +3,13 @@
 (() => {
   const P = { ink: '#171410', main: '#2b2620', accent: '#4e4638', soft: '#a89a86',
               paper: '#e9e2d2' };
-  VES.registerStyle('lemo:newsreel', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:newsreel', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = '#0d0c0a'; ctx.fillRect(0, 0, w, h);
     /* sprocket holes marching down both edges */
@@ -69,11 +75,11 @@
         items[bldI].at[0] - bSize * .3 / inner.width * 100 + fSize * .36 / inner.width * 100,
         (groundY - bSize - fSize / 2 - inner.y) / inner.height * 100];
     }
-    K.elements(ctx, inner, items, P, t,
-      { mode: 'rise', allowOverlap: true, outline: 'rgba(233,226,210,.65)', outlineWidth: .045, labelColor: '#f2ecdc' });
+    K.elements(ctx, inner, items, P, bp,
+      { seconds: t, mode: 'rise', allowOverlap: true, outline: 'rgba(233,226,210,.65)', outlineWidth: .045, labelColor: '#f2ecdc' });
     /* hero label in the street band under its subject, clear of the circle */
     const heroItem = items[0];
-    if (heroItem && (m.elements || [])[0] && m.elements[0].label && t > .5) {
+    if (heroItem && (m.elements || [])[0] && m.elements[0].label && rp > .5) {
       ctx.save(); ctx.textAlign = 'center';
       ctx.font = `italic 600 ${st.u * .03}px Georgia, serif`;
       const lx = inner.x + heroItem.at[0] / 100 * inner.width;
@@ -87,7 +93,7 @@
     }
     /* white grease-pencil circle around the hero detail, drawn on late */
     const hero = (m.elements || [])[0];
-    const circ = K.clamp((t - .45) / .3);
+    const circ = K.clamp((rp - .45) / .3);
     if (hero && circ > 0) {
       const hx = inner.x + items[0].at[0] / 100 * inner.width;
       const hy = inner.y + items[0].at[1] / 100 * inner.height;
@@ -116,10 +122,10 @@
     ctx.strokeStyle = 'rgba(233,226,210,.35)'; ctx.lineWidth = 2;
     K.rounded(ctx, fx, fy, fw, fh, st.u * .035); ctx.stroke();
     /* intertitle card overlapping the frame's lower edge */
-    const card = K.easeOut(K.clamp((t - .25) / .35));
+    const card = K.easeOut(K.clamp((bp - .5) / .35)); /* intertitle lands ~85% */
     if (m.intertitle && card > 0) {
       const cw = Math.min(fw * .86, st.u * .95), ch = st.u * .13;
-      const cx = w / 2 - cw / 2, cy = fy + fh - ch * .42 + (1 - card) * st.u * .05;
+      const cx = w / 2 - cw / 2, cy = fy + fh - ch * .72 + (1 - card) * st.u * .05;
       ctx.save(); ctx.globalAlpha = card;
       ctx.fillStyle = '#14110d'; ctx.fillRect(cx, cy, cw, ch);
       ctx.strokeStyle = P.paper; ctx.lineWidth = 2; ctx.strokeRect(cx + 5, cy + 5, cw - 10, ch - 10);
@@ -129,7 +135,8 @@
       ctx.fillText(String(m.intertitle).toUpperCase(), w / 2, cy + ch * .63, cw - st.u * .08);
       ctx.restore();
     }
-    K.note(ctx, { ...st, noteY: st.noteY + st.u * .08 }, m.note, P.paper,
+    /* note on the standard note band: +.08u put it in the subtitle zone */
+    K.note(ctx, st, m.note, P.paper,
       { align: 'center', font: "italic Georgia, 'Times New Roman', serif", weight: 400 });
     K.grain(ctx, w, h, 1.6, 23, '233,226,210');
   }});

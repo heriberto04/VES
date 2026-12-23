@@ -12,9 +12,10 @@
     "soft": "#e07b39"
   },
   "limitation": "Dot-grid notebook page with banner title, numbered wobbly doodle boxes in speaking order, marker arrows and highlighter accents. Doodles are procedural pictograms, not hand-drawn lettering or sketches.",
-  "validatedModuleSha256": "6a93cfc643aeae587b87bf3eaf82d582884363a522f9611da8f34573b6da10d4",
+  "validatedModuleSha256": "e7cdf8032f769f3085220c38e5e611d470d979f020f0ede1ed03c573037651ed",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

@@ -4,7 +4,13 @@
 (() => {
   const P = { paper: '#f4eee2', ink: '#3d3a34', main: '#ff48b0', accent: '#00838a',
               soft: '#ffb511', deep: '#3d5588' };
-  VES.registerStyle('lemo:risograph', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:risograph', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     ctx.fillStyle = P.paper; ctx.fillRect(0, 0, w, h);
     const groundY = st.y + st.height * .8;
@@ -18,10 +24,10 @@
        teal screen does not speckle it black; yellow plate misregisters */
     const sunX = st.x + st.width * (st.vertical ? .83 : .875), sunY = st.y + st.height * .2;
     const sunR = st.u * (st.vertical ? .125 : .15);
-    const grow = K.backOut(K.clamp(t / .35));
+    const grow = K.backOut(K.cuePhase(bp, 0, .3)) * (1 + .02 * Math.sin(t * 1.4));
     ctx.save();
     ctx.globalAlpha = .8; ctx.fillStyle = P.soft;
-    ctx.beginPath(); ctx.arc(sunX + st.u * .013, sunY + st.u * .011, sunR * grow, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(sunX + st.u * (.013 + .006 * Math.sin(t * .9)), sunY + st.u * (.011 + .005 * Math.cos(t * .8)), sunR * grow, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = .94; ctx.fillStyle = '#ff6a3d';
     ctx.beginPath(); ctx.arc(sunX, sunY, sunR * grow, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
@@ -44,8 +50,11 @@
     const FLYING = { bird: 1, plane: 1, star: 1, sun: 1, moon: 1, cloud: 1,
                      satellite: 1, rocket: 1, arrow: 1 };
     const plate2 = { ...P, main: P.accent, accent: P.main, soft: P.deep, deep: P.main };
+    const rawPhase = (item, i, n) => { const cue = K.resolveCue(item, i, {});
+      return cue != null ? K.cuePhase(bp, cue, .18) : K.spreadStagger(bp, i, n); };
     const placed = (m.elements || []).map((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i));
+      const raw = rawPhase(item, i, (m.elements || []).length);
+      const phase = K.easeOut(raw);
       let x = st.x + item.at[0] / 100 * st.width;
       const size = base * (item.size || 26) / 100 * scaleK;
       const bf = BOTTOM[item.kind] == null ? .5 : BOTTOM[item.kind];
@@ -57,7 +66,11 @@
         const clear = sunR + size * .52;
         if (d < clear) { x = sunX + dx / d * clear; y = sunY + dy / d * clear; }
       }
-      return { item, phase, x, y, size };
+      const idl = K.idle(t, i * 1.37, st.u * (FLYING[item.kind] ? .015 : .007) * phase);
+      return { item, i, raw, phase, x: x + idl.x,
+        y: y + idl.y * (FLYING[item.kind] ? 1 : .35),
+        size: size * idl.scale,
+        hl: K.highlightTravel(bp, i, (m.elements || []).length) };
     });
     /* hand-printed bird: the kit bird's wing cutout reads as a hole */
     const bird = (x, y, size, color, alpha) => {
@@ -94,15 +107,27 @@
     ctx.save(); ctx.globalCompositeOperation = 'multiply';
     for (const p of placed) {
       if (p.phase <= 0) continue;
-      drawItem(p, p.x + st.u * .008, p.y + st.u * .007,
+      drawItem(p, p.x + st.u * (.008 + .005 * Math.sin(t * 1.1 + p.i * 1.9)),
+        p.y + st.u * (.007 + .004 * Math.cos(t * .95 + p.i * 1.3)),
         plate2[p.item.tone] || plate2.main, .5 * p.phase, false);
       drawItem(p, p.x, p.y, P[p.item.tone] || P.main, .92 * p.phase, false);
     }
     ctx.restore();
+    /* highlight ring travels element to element with the narration */
+    for (const p of placed) {
+      if (p.hl <= .02 || p.phase <= 0) continue;
+      ctx.save(); ctx.globalAlpha = p.hl * .55;
+      ctx.strokeStyle = P.main; ctx.lineWidth = st.u * .006;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, p.size * .56 * (1 + .05 * Math.sin(t * 3 + p.i)),
+        p.size * .5, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
     /* label pills and note on knockout paper, source-over for contrast */
     for (const p of placed) {
-      if (p.phase <= .85 || !p.item.label) continue;
-      ctx.save();
+      const la = K.clamp((p.raw - .55) / .3);
+      if (la <= 0 || !p.item.label) continue;
+      ctx.save(); ctx.globalAlpha = la;
+      ctx.translate(0, (1 - la) * st.u * .02);
       ctx.font = `700 ${st.u * .026}px sans-serif`;
       const tw = ctx.measureText(p.item.label).width + st.u * .036;
       const lx = Math.max(st.x, Math.min(p.x - tw / 2, st.x + st.width - tw));
@@ -129,6 +154,16 @@
     /* feed streaks */
     ctx.save(); ctx.globalAlpha = .05; ctx.fillStyle = P.deep;
     for (let i = 0; i < 4; i++) ctx.fillRect(w * (.15 + i * .22), 0, st.u * .01, h);
+    ctx.restore();
+    /* continuous motion: ink specks drifting like fresh print dust */
+    ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
+    for (let i = 0; i < 30; i++) {
+      const dx = st.x + ((K.hash(i * 5.3) + t * .022 * (1 + i % 2)) % 1) * st.width;
+      const dy = st.y + (K.hash(i * 9.7) + Math.cos(t * .8 + i * 1.6) * .014) * st.height;
+      ctx.globalAlpha = .34 * (.5 + .5 * Math.sin(t * 1.8 + i * 2.1));
+      ctx.fillStyle = i % 2 ? P.main : P.accent;
+      ctx.fillRect(dx, dy, st.u * .009, st.u * .009);
+    }
     ctx.restore();
   }});
 })();

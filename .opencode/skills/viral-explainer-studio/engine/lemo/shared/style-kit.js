@@ -10,6 +10,120 @@
   const easeInOut = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
   const backOut = t => { t = clamp(t); const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
   const stagger = (t, i, step = .09, span = .45) => clamp((t - i * step) / span);
+
+  /* ---- continuous-motion timing --------------------------------------
+     Time model for every adapter: draw(ctx, w, h, scene, t, p) where
+     t = visual seconds inside the beat and p = beat progress 0..1.
+     One-shot reveals MUST key off p (or a narration cue), never off t:
+     stagger(t_seconds, ...) finishes in ~1s and the scene freezes for
+     the rest of the narration. Cyclic/idle motion keys off t so it
+     keeps moving at a constant real-time rate however long the beat is. */
+
+  /* Reveal phase for something the narration mentions at cueAt (0..1 of
+     the beat): 0 before the word, easing to 1 over `span` of the beat. */
+  const cuePhase = (p, cueAt, span = .16) =>
+    clamp(((p == null ? 1 : p) - (cueAt || 0)) / Math.max(span, .001));
+
+  /* Item i of `count` reveals spread across the beat: first starts at
+     `start`, last finishes at `end` (default 85% — the final 15% is
+     settle + idle, never a frozen hold). Returns raw 0..1 phase. */
+  function slotStart(i, count, opts = {}) {
+    const start = opts.start == null ? .04 : opts.start;
+    const end = opts.end == null ? .85 : opts.end;
+    const n = Math.max(count || 1, 1);
+    const span = opts.span == null
+      ? Math.min(.22, Math.max(.1, (end - start) / Math.max(n, 2) * 1.6))
+      : opts.span;
+    return n === 1 ? start : start + (end - span - start) * (i / (n - 1));
+  }
+  function spreadStagger(p, i, count, opts = {}) {
+    const n = Math.max(count || 1, 1);
+    const span = opts.span == null
+      ? Math.min(.22, Math.max(.1, ((opts.end == null ? .85 : opts.end) -
+          (opts.start == null ? .04 : opts.start)) / Math.max(n, 2) * 1.6))
+      : opts.span;
+    return cuePhase(p, slotStart(i, count, opts), span);
+  }
+
+  /* Deterministic idle motion from seconds: gentle drift + breathing.
+     Returns offsets in units of `amp` (pass st.u * .006 etc.) plus a
+     scale multiplier around 1 and a tiny rotation. Same seed = same
+     path on every frame/render; different seeds de-sync neighbours. */
+  function idle(t, seed = 0, amp = 1) {
+    const s = seed * 1.618;
+    return {
+      x: (Math.sin(t * 1.13 + s * 2.1) * .62 + Math.sin(t * .47 + s) * .38) * amp,
+      y: (Math.cos(t * .91 + s * 1.7) * .58 + Math.sin(t * .53 + s * 2.9) * .42) * amp,
+      scale: 1 + Math.sin(t * 1.57 + s * 3.3) * .012,
+      rotate: Math.sin(t * .71 + s * 1.3) * .008,
+    };
+  }
+
+  /* Slow camera drift/parallax for a whole stage: translate by x/y
+     (fractions of st.u) and scale about the stage centre. Driven by p
+     for the push-in (monotonic, ends settled) + t for a barely-there
+     handheld sway. Keep amounts small: caption-safe by construction. */
+  function cameraDrift(t, p, seed = 0) {
+    const push = easeInOut(clamp(p == null ? 1 : p));
+    return {
+      x: (push - .5) * .012 + Math.sin(t * .43 + seed) * .0022,
+      y: (push - .5) * -.008 + Math.cos(t * .37 + seed * 1.7) * .0018,
+      scale: 1 + push * .028,
+    };
+  }
+  /* Apply cameraDrift around (cx, cy); caller save()/restore()s. */
+  function applyCamera(ctx, cam, cx, cy, u) {
+    ctx.translate(cx + cam.x * u, cy + cam.y * u);
+    ctx.scale(cam.scale, cam.scale);
+    ctx.translate(-cx, -cy);
+  }
+
+  /* Travelling pulse 0..1 along a path/row: phase advances with real
+     seconds (period ~1.6s), offset per index so a highlight visibly
+     flows item to item instead of blinking in place. */
+  const flowPulse = (t, i = 0, count = 1) => {
+    const ph = ((t / 1.6) - (count > 1 ? i / count : 0)) % 1;
+    const d = Math.min(ph < 0 ? ph + 1 : ph, 1 - (ph < 0 ? ph + 1 : ph));
+    return Math.max(0, 1 - d * 3.2);
+  };
+  /* Beat-progress highlight sweep: intensity peaks when the narration
+     reaches item i (its spreadStagger slot), then decays — use to ring
+     or brighten the part currently being talked about. */
+  function highlightTravel(p, i, count, opts = {}) {
+    const start = opts.start == null ? .04 : opts.start;
+    const end = opts.end == null ? .85 : opts.end;
+    const n = Math.max(count || 1, 1);
+    const at = n === 1 ? start : start + (end - start) * (i / (n - 1));
+    const d = Math.abs((p == null ? 1 : p) - at);
+    return Math.max(0, 1 - d / (opts.width || .16));
+  }
+
+  /* Resolve an item's narration cue (0..1) from, in order: item.cueAt,
+     opts.cues as parallel array, opts.cues as {word|id|label: at} map,
+     opts.cues/opts.words as [{word, at|cueAt}] matched on item.word
+     (falling back to id/label). Returns null when uncued. */
+  function resolveCue(item, i, opts = {}) {
+    if (!item) return null;
+    if (item.cueAt != null) return clamp(item.cueAt);
+    const cues = opts.cues || opts.words;
+    if (!cues) return null;
+    if (Array.isArray(cues)) {
+      const direct = cues[i];
+      if (typeof direct === 'number') return clamp(direct);
+      const key = String(item.word || item.id || item.label || '').toLowerCase();
+      if (key) for (const c of cues) {
+        if (c && String(c.word || c.id || c.label || '').toLowerCase() === key) {
+          const at = c.at == null ? c.cueAt : c.at;
+          if (at != null) return clamp(at);
+        }
+      }
+      return null;
+    }
+    for (const key of [item.word, item.id, item.label]) {
+      if (key != null && cues[key] != null) return clamp(cues[key]);
+    }
+    return null;
+  }
   function rng(seed) {
     let state = (seed >>> 0) || 1;
     return () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
@@ -751,15 +865,39 @@
     }
     return placed;
   }
-  /* Place authored elements inside the stage with staggered entrances.
+  /* Place authored elements inside the stage, revealing as the
+     narration reaches them and idling (never freezing) afterwards.
      item: {kind, at:[x,y] 0-100, size: percent of stage min dimension,
-            tone, label}. palette maps tone -> color. mode picks motion. */
+            tone, label, cueAt?, word?}. palette maps tone -> color.
+     Timing — preferred call:
+       elements(ctx, st, items, palette, p, { seconds: t, cues })
+     where p = beat progress 0..1, t = visual seconds. Also accepted:
+       elements(..., t, { progress: p, cues })   (seconds in arg 5)
+       elements(..., t, { duration: secs })      (legacy: p = t/duration,
+                                                  default duration 6s)
+     Reveals spread to opts.end (default .85 of the beat) unless an item
+     carries a narration cue (cueAt / word + opts.cues), in which case it
+     appears when that word is spoken. After revealing, every element
+     keeps a deterministic idle drift/breath from seconds (opts.idle:
+     false to disable, number = amplitude multiplier). A highlight ring
+     travels item to item with the narration (opts.highlight: false to
+     disable). mode picks the entrance: pop|rise|drop|drift|pulse|spin. */
   function elements(ctx, st, items, palette, t, opts = {}) {
     const base = Math.min(st.width, st.height);
     const list = items || [];
+    let p, seconds;
+    if (opts.seconds != null) { p = clamp(t == null ? 1 : t); seconds = opts.seconds; }
+    else if (opts.progress != null) { seconds = t || 0; p = clamp(opts.progress); }
+    else { seconds = t || 0; p = clamp(seconds / (opts.duration || 6)); }
     const placed = opts.allowOverlap ? null : separate(list, st, base);
+    const idleAmp = opts.idle === false ? 0
+      : st.u * .007 * (typeof opts.idle === 'number' ? opts.idle : 1);
     list.forEach((item, i) => {
-      const phase = easeOut(stagger(t, i, opts.step == null ? .09 : opts.step));
+      const cue = resolveCue(item, i, opts);
+      const raw = cue != null
+        ? cuePhase(p, cue, opts.cueSpan == null ? .16 : opts.cueSpan)
+        : spreadStagger(p, i, list.length, opts);
+      const phase = easeOut(raw);
       if (phase <= 0) return;
       let x = placed ? placed[i].x : st.x + item.at[0] / 100 * st.width;
       let y = placed ? placed[i].y : st.y + item.at[1] / 100 * st.height;
@@ -768,19 +906,51 @@
       if (opts.mode === 'pop') scale = backOut(phase);
       else if (opts.mode === 'rise') y += (1 - phase) * st.u * .16;
       else if (opts.mode === 'drop') y -= (1 - easeInOut(phase)) * st.height * .55;
-      else if (opts.mode === 'drift') { x += Math.sin(t * 6.28 + i * 1.7) * st.u * .006; y += Math.cos(t * 5.1 + i) * st.u * .008; }
-      else if (opts.mode === 'pulse') scale = 1 + Math.sin(t * 12.56 + i * 2.1) * .045 * phase;
+      else if (opts.mode === 'pulse')
+        scale = 1 + Math.sin(seconds * 3.6 + i * 2.1) * .04 * phase;
       if (opts.mode === 'spin') rotate = (1 - phase) * .6;
+      /* continuous idle after (and during the tail of) the reveal */
+      if (idleAmp > 0 && phase > .35) {
+        const idl = idle(seconds, i * 1.37 + (item.seed || 0), idleAmp * phase);
+        x += idl.x; y += idl.y;
+        scale *= idl.scale; rotate += idl.rotate;
+      }
+      /* travelling highlight: ring + slight lift on the item the
+         narration is currently on */
+      const hl = opts.highlight === false || list.length < 2 ? 0
+        : highlightTravel(p, i, list.length, opts) * phase;
+      if (hl > .04) {
+        ctx.save();
+        ctx.globalAlpha = hl * .55;
+        ctx.strokeStyle = opts.highlightColor || palette.accent || '#e4572e';
+        ctx.lineWidth = Math.max(1.6, st.u * .005);
+        ctx.setLineDash([st.u * .02, st.u * .014]);
+        ctx.lineDashOffset = -seconds * st.u * .05;
+        ctx.beginPath();
+        ctx.arc(x, y, size * (.62 + .05 * Math.sin(seconds * 3.1 + i)), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        scale *= 1 + hl * .05;
+      }
       element(ctx, item.kind, x, y, size, palette[item.tone] || palette.main || '#222',
         { alpha, scale, rotate, outline: opts.outline, outlineWidth: opts.outlineWidth });
-      if (phase > .85 && item.label)
-        elementLabel(ctx, x, y + size * .62 + st.u * .03, item.label,
-          opts.labelColor || palette.ink || '#222', st.u, opts.labelHalo);
+      /* label lands with its item's cue, not in a batch at the start */
+      const labelPhase = cue != null
+        ? cuePhase(p, cue + .05, .1)
+        : clamp((raw - .55) / .45);
+      if (labelPhase > 0 && item.label) {
+        ctx.save(); ctx.globalAlpha = easeOut(labelPhase);
+        elementLabel(ctx, x, y + size * .62 + st.u * .03 - (1 - easeOut(labelPhase)) * st.u * .012,
+          item.label, opts.labelColor || palette.ink || '#222', st.u, opts.labelHalo);
+        ctx.restore();
+      }
     });
   }
 
   window.VESKit = {
     clamp, lerp, easeOut, easeInOut, backOut, stagger, rng, hash,
+    cuePhase, spreadStagger, slotStart, idle, cameraDrift, applyCamera,
+    flowPulse, highlightTravel, resolveCue,
     stage, wrap, title, note, rounded, grain, halftone, vignette, scanlines,
     element, elements, elementLabel, separate, KINDS,
   };

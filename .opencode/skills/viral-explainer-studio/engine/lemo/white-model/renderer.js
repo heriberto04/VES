@@ -2,7 +2,13 @@
    shadows, one accent marking the proposal. */
 (() => {
   const P = { ink: '#2c2c30', main: '#f8f6f0', accent: '#e4572e', soft: '#ddd9d0' };
-  VES.registerStyle('lemo:white-model', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:white-model', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     /* studio backdrop */
     const bg = ctx.createLinearGradient(0, 0, 0, h);
@@ -90,7 +96,7 @@
     /* foam elements: extruded side, white face, soft shadow */
     const base = Math.min(st.width, st.height) * (st.vertical ? 1.08 : 1.42);
     (m.elements || []).forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(t, i, .09, .35));
+      const phase = K.easeOut(K.stagger(rp, i, .09, .35));
       if (phase <= 0) return;
       const x = st.x + item.at[0] / 100 * st.width;
       const y = st.y + item.at[1] / 100 * st.height;
@@ -183,5 +189,14 @@
     ctx.strokeStyle = P.ink; ctx.lineWidth = 1.2;
     ctx.strokeRect(bx + st.u * .03, by + bh + st.u * .012, st.u * .27, st.u * .013);
     K.note(ctx, st, m.note, '#4c4a44', { size: .03 });
+    /* continuous motion: slow light sweep across the stage */
+    ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
+    const sweepX = st.x + (((t * .07) % 1.4) - .2) * st.width;
+    const sweepG = ctx.createLinearGradient(sweepX - st.u * .16, 0, sweepX + st.u * .16, 0);
+    sweepG.addColorStop(0, 'rgba(0,0,0,0)'); sweepG.addColorStop(.5, 'rgba(90,90,100,.07)');
+    sweepG.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sweepG;
+    ctx.fillRect(st.x, st.y, st.width, st.height);
+    ctx.restore();
   }});
 })();

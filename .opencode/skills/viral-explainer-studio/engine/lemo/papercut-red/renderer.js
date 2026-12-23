@@ -2,7 +2,13 @@
    cut into silhouettes and lanterns, pale snow ground, banner title. */
 (() => {
   const P = { ink: '#f6ead2', main: '#d8261c', accent: '#f2a03d', soft: '#f6ead2' };
-  VES.registerStyle('lemo:papercut-red', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:papercut-red', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     /* night layers */
     const sky = ctx.createLinearGradient(0, 0, 0, h);
@@ -32,7 +38,7 @@
     /* red cut-paper cloud band across the top of the stage, scalloped
        punched edge with negative-space dots */
     const bandY = st.y - st.u * .01, bandH = st.height * .24;
-    const unfold = K.easeOut(K.clamp(t / .4));
+    const unfold = K.easeOut(K.clamp(rp / .4));
     ctx.save();
     ctx.beginPath(); ctx.rect(0, bandY, w * unfold, bandH + st.u * .06); ctx.clip();
     ctx.fillStyle = P.main;
@@ -133,12 +139,19 @@
       ctx.restore();
     }
     /* elements as cut silhouettes with cream punched outline */
-    const heroLabel = (items.find(e => e.label) || {});
-    K.elements(ctx, st, items.map(e => ({ ...e, label: undefined })), P, t,
-      { mode: 'pop', outline: 'rgba(246,234,210,.9)', outlineWidth: .04, labelColor: P.ink });
-    if (heroLabel.label && t > .5) {
+    const heroIdx = items.findIndex(e => e.label);
+    const heroLabel = heroIdx >= 0 ? items[heroIdx] : {};
+    const heroCue = heroIdx >= 0 ? K.resolveCue(heroLabel, heroIdx, {}) : null;
+    const heroRaw = heroIdx < 0 ? 0 : heroCue != null
+      ? K.cuePhase(bp, heroCue, .16)
+      : K.spreadStagger(bp, heroIdx, items.length);
+    const heroLa = K.clamp((heroRaw - .5) / .3);
+    K.elements(ctx, st, items.map(e => ({ ...e, label: undefined })), P, bp,
+      { seconds: t, mode: 'pop', outline: 'rgba(246,234,210,.9)', outlineWidth: .04, labelColor: P.ink });
+    if (heroLabel.label && heroLa > 0) {
       const hs = Math.min(st.width, st.height) * heroLabel.size / 100;
-      ctx.save(); ctx.fillStyle = P.ink; ctx.textAlign = 'center';
+      ctx.save(); ctx.globalAlpha = heroLa;
+      ctx.fillStyle = P.ink; ctx.textAlign = 'center';
       ctx.shadowColor = 'rgba(90,10,8,.8)'; ctx.shadowBlur = 4;
       ctx.font = `700 ${st.u * .03}px Georgia, serif`;
       /* label lettered across the hero cutout itself */

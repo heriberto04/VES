@@ -5,7 +5,12 @@
 (() => {
   const P = { ink: '#1b1c1e', main: '#e3002b', accent: '#24346e', soft: '#009b77', deep: '#4a4740' };
   const LINE_COLORS = { main: '#e3002b', accent: '#24346e', soft: '#009b77', deep: '#f2a900', ink: '#7d3c98' };
-  VES.registerStyle('lemo:transit-map', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:transit-map', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress; line reveals are
+       cue-aware and spread to 85%, t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     const lines = m.lines || [];
     /* table + sheet */
@@ -44,6 +49,14 @@
       river.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
       ctx.stroke();
     }
+    /* river current: pale dashes flow along the band all beat */
+    ctx.save();
+    ctx.strokeStyle = 'rgba(240,248,255,.8)'; ctx.lineWidth = st.u * .008;
+    ctx.setLineDash([st.u * .04, st.u * .034]);
+    ctx.lineDashOffset = -t * st.u * .09;
+    ctx.beginPath();
+    river.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.stroke(); ctx.restore();
     ctx.fillStyle = '#5f88ad'; ctx.font = `italic 600 ${st.u * .024}px sans-serif`;
     ctx.fillText('River', sx + sw * .15, riverY + st.u * .045);
     /* faint street grid */
@@ -144,8 +157,18 @@
       out.push(pts[pts.length - 1]);
       return out;
     };
+    /* each line draws across its own slot, last line done at 85%;
+       a line's cueAt (or m.cues[li]) overrides its slot start */
+    const linePhase = lines.map((l, li) => {
+      const cue = K.resolveCue(l, li, m);
+      if (cue != null) return K.easeInOut(K.cuePhase(bp, cue, .3));
+      const span = lines.length === 1 ? .81 : .5;
+      const start = lines.length === 1 ? .04
+        : .04 + (.85 - span - .04) * li / (lines.length - 1);
+      return K.easeInOut(K.cuePhase(bp, start, span));
+    });
     const drawnLen = lines.map((l, li) =>
-      pathLen(offsetPts[li]) * K.easeInOut(K.clamp((t - li * .14) / .55)));
+      pathLen(offsetPts[li]) * linePhase[li]);
     /* ---- lines ---- */
     lines.forEach((line, li) => {
       const pts = fillet(offsetPts[li]);
@@ -171,6 +194,63 @@
       };
       strokePartial('rgba(242,238,229,.9)', lineW + st.u * .008);
       strokePartial(color, lineW);
+      /* service flow: white dashes march along the drawn line */
+      if (drawn > lineW) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,.55)';
+        ctx.lineWidth = lineW * .34; ctx.lineCap = 'round';
+        ctx.setLineDash([st.u * .026, st.u * .03]);
+        ctx.lineDashOffset = -t * st.u * .11 - li * st.u * .02;
+        ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+        let walkedF = 0;
+        for (let i = 1; i < pts.length; i++) {
+          const len = segLen(pts[i - 1], pts[i]);
+          if (walkedF + len <= drawn) { ctx.lineTo(pts[i][0], pts[i][1]); walkedF += len; }
+          else {
+            const f = len ? (drawn - walkedF) / len : 0;
+            ctx.lineTo(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f,
+                       pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f);
+            break;
+          }
+        }
+        ctx.stroke(); ctx.restore();
+      }
+      /* train: a glowing three-car convoy ping-pongs along the drawn
+         line for the whole beat, with a bright trail behind it */
+      if (drawn > st.u * .12) {
+        const cyc = (t * .13 + li * .37) % 1;
+        const tri = cyc < .5 ? cyc * 2 : 2 - cyc * 2;
+        const head = st.u * .05 + tri * Math.max(0, drawn - st.u * .1);
+        const dirSign = cyc < .5 ? 1 : -1;
+        ctx.save();
+        ctx.shadowColor = color; ctx.shadowBlur = st.u * .026;
+        ctx.strokeStyle = color; ctx.globalAlpha = .28;
+        ctx.lineWidth = lineW * 1.3; ctx.lineCap = 'round';
+        ctx.beginPath();
+        const trailFrom = Math.max(0, Math.min(drawn, head - dirSign * st.u * .16));
+        const trailTo = Math.max(0, Math.min(drawn, head));
+        const lo = Math.min(trailFrom, trailTo), hi = Math.max(trailFrom, trailTo);
+        for (let sIdx = 0; sIdx <= 8; sIdx++) {
+          const [tx0, ty0] = pointAt(pts, lo + (hi - lo) * sIdx / 8);
+          if (sIdx === 0) ctx.moveTo(tx0, ty0); else ctx.lineTo(tx0, ty0);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        for (let car = 0; car < 3; car++) {
+          const at = Math.max(0, Math.min(drawn,
+            head - dirSign * car * st.u * .042));
+          const [cx2, cy2] = pointAt(pts, at);
+          const r = st.u * (car === 0 ? .019 : .015)
+            * (1 + .07 * Math.sin(t * 4 + car * 1.6 + li * 2));
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = color;
+          ctx.lineWidth = st.u * .007;
+          ctx.beginPath(); ctx.arc(cx2, cy2, r, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = color;
+          ctx.beginPath(); ctx.arc(cx2, cy2, r * .42, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
       if (drawn > 0 && drawn < total) {
         const tip = pointAt(pts, drawn);
         ctx.save();
@@ -221,11 +301,20 @@
     /* interchanges first so their labels win the clear space */
     const stationList = [...stationMap.values()]
       .sort((a, b) => b.arrivals.length - a.arrivals.length);
-    stationList.forEach(({ station, arrivals }) => {
+    stationList.forEach(({ station, arrivals }, si) => {
       const arrived = arrivals.filter(a => a.arrived);
       if (!arrived.length) return;
       const cx = arrived.reduce((s, a) => s + a.pos[0], 0) / arrived.length;
       const cy = arrived.reduce((s, a) => s + a.pos[1], 0) / arrived.length;
+      /* station pulse rings out in sequence once the line arrives */
+      const ring = (t * .55 + si / Math.max(1, stationList.length)) % 1;
+      ctx.save();
+      ctx.globalAlpha = .55 * (1 - ring);
+      ctx.strokeStyle = LINE_COLORS[lines[arrived[0].li].tone] || P.main;
+      ctx.lineWidth = st.u * .006;
+      ctx.beginPath();
+      ctx.arc(cx, cy, st.u * (.02 + ring * .045), 0, Math.PI * 2);
+      ctx.stroke(); ctx.restore();
       ctx.fillStyle = '#ffffff'; ctx.strokeStyle = P.ink;
       if (arrived.length > 1) {
         /* interchange capsule: stadium over both tracks */
@@ -327,6 +416,7 @@
       lines.forEach((line, li) => {
         const y = legendY + st.u * (.088 + li * .058);
         const color = LINE_COLORS[line.tone] || P.main;
+        ctx.save(); ctx.globalAlpha = .25 + .75 * linePhase[li];
         ctx.fillStyle = color;
         ctx.beginPath(); ctx.arc(legendX + st.u * .05, y - st.u * .008, st.u * .024, 0, Math.PI * 2);
         ctx.fill();
@@ -335,6 +425,7 @@
         ctx.textAlign = 'left';
         ctx.fillStyle = P.ink; ctx.font = `600 ${st.u * .026}px sans-serif`;
         ctx.fillText(line.label || '', legendX + st.u * .095, y);
+        ctx.restore();
       });
     }
     /* cartouche sized to its title, with an ink bar */
@@ -351,5 +442,8 @@
     ctx.fillText(scene.title, sx + sw * .075, sy + sh * .1);
     ctx.fillStyle = P.deep; ctx.font = `600 ${st.u * .024}px sans-serif`;
     ctx.fillText(m.note || 'Schematic — not to scale', sx + sw * .075, sy + sh * .145);
+    /* idle motion lives on the lines themselves (trains, flow dashes,
+       station pulses, river current) — nothing drifts into the
+       caption zone at the sheet's foot */
   }});
 })();

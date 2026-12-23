@@ -15,7 +15,12 @@
   }
   VES.registerStyle('lemo:instruction-manual',{draw(ctx,w,h,scene,t,progress){
     const {step,parts}=scene.lemo,u=Math.min(w,h);
-    const active=parts.find(item=>item.added);
+    const active=parts.find(item=>item.added)||parts[parts.length-1];
+    /* progress guard: null/NaN used to poison join/lift with NaN */
+    const bp=Number.isFinite(progress)
+      ? Math.max(0,Math.min(1,progress))
+      : Math.max(0,Math.min(1,(Number.isFinite(t)?t:0)/
+          Math.max(1,scene.durationSec||5)));
     const projected=([x,y,z])=>[(x-z)*Math.sqrt(3)/2,(x+z)/2-y];
     /* frame on the seated assembly; the lifted part may rise toward the
        step number but never off the page */
@@ -29,7 +34,11 @@
       const [x,y]=projected(point);
       return [w*.5+(x-(minX+maxX)/2)*unit,centreY+(y-(minY+maxY)/2)*unit];
     };
-    const join=smooth((progress-.23)/.45);
+    /* join spread across the beat: starts at the part's cue (default
+       .12) and seats at bp=.85 (was .23-.68, then only the ring moved) */
+    const joinStart=Number.isFinite(active.cueAt)
+      ? Math.max(0,Math.min(.6,active.cueAt)) : .12;
+    const join=smooth((bp-joinStart)/Math.max(.25,.85-joinStart));
     const lift=(1-join)*active.travel;
     ctx.fillStyle=paper;ctx.fillRect(0,0,w,h);
     ctx.strokeStyle=ink;ctx.lineWidth=Math.max(1.2,u*.0023);
@@ -43,7 +52,9 @@
       const fy1=Math.max(...foot.map(p=>p[1]));
       ctx.save();ctx.fillStyle='rgba(37,35,31,.14)';
       ctx.beginPath();
-      ctx.ellipse((fx0+fx1)/2,fy1+u*.002,(fx1-fx0)*.52,u*.024,0,0,Math.PI*2);
+      /* shadow tightens as the part descends */
+      const shScale=.82+.18*join;
+      ctx.ellipse((fx0+fx1)/2,fy1+u*.002,(fx1-fx0)*.52*shScale,u*.024*shScale,0,0,Math.PI*2);
       ctx.fill();ctx.restore();
     }
     /* guide lines run from the active part's lifted bottom corners down
@@ -51,6 +62,7 @@
     if(join<1){
       const corners=points(active,0).slice(0,4);
       ctx.setLineDash([u*.009,u*.006]);
+      ctx.lineDashOffset=-t*u*.03; /* guides flow toward the seat */
       for(const corner of corners){
         const lifted=[corner[0],corner[1]+lift,corner[2]];
         ctx.beginPath();
@@ -59,7 +71,7 @@
       ctx.setLineDash([]);
       const [x,y]=project([active.at[0]+active.size[0]/2,active.at[1],
         active.at[2]+active.size[2]/2]);
-      const ax=x+u*.045,ay=y-u*.01;
+      const ax=x+u*.045,ay=y-u*.01+Math.sin(t*3.2)*u*.006; /* arrow bobs */
       ctx.beginPath();ctx.moveTo(ax-u*.016,ay-u*.024);ctx.lineTo(ax,ay);ctx.lineTo(ax+u*.016,ay-u*.024);ctx.stroke();
     }
     /* face-level painter sort for the (+x,+z,above) camera: a leg top
@@ -67,7 +79,13 @@
     const faces=[];
     for(const part of parts){
       const nodes=points(part,part.added?lift:0);
-      const color=part.added&&progress<.78?fresh:fitted;
+      /* yellow fades to fitted grey over bp .85-.97 instead of snapping */
+      const fade=part.added?smooth((bp-.85)/.12):1;
+      const color=part.added?fresh.map((c,k)=>{
+        const a=parseInt(c.slice(1),16),b=parseInt(fitted[k].slice(1),16);
+        const mix=sh=>Math.round(((a>>sh)&255)*(1-fade)+((b>>sh)&255)*fade);
+        return `rgb(${mix(16)},${mix(8)},${mix(0)})`;
+      }):fitted;
       /* group by part: low parts first, then back-to-front, so a leg
          top never paints over the slab that seats on it */
       const group=part.at[1]*10+part.at[0]+part.at[2];
@@ -82,6 +100,13 @@
     ctx.fillStyle=ink;
     ctx.font=`800 ${u*.127}px sans-serif`;
     ctx.fillText(String(step),w*.075,h*.177);
+    /* beat-progress rule under the step number (caption-safe, top band) */
+    ctx.save();
+    ctx.fillStyle='rgba(37,35,31,.18)';
+    ctx.fillRect(w*.078,h*.195,u*.16,Math.max(2,u*.006));
+    ctx.fillStyle='#ddb02d';
+    ctx.fillRect(w*.078,h*.195,u*.16*bp,Math.max(2,u*.006));
+    ctx.restore();
     /* parts callout box aligned with the step number's cap height,
        quantity centred inside it */
     const boxW=Math.min(w*.19,u*.24),boxX=w*.925-boxW,boxY=h*.177-u*.127,boxH=u*.127;
@@ -90,5 +115,14 @@
     ctx.textAlign='center';
     ctx.fillText(`1 ×`,boxX+boxW/2,boxY+boxH*.63,boxW*.8);
     ctx.textAlign='left';
+    /* continuous motion: callout ring pulsing around the fitted part */
+    ctx.save();
+    const [ringX, ringY] = project([active.at[0], active.at[1] + active.size[1] / 2, active.at[2]]);
+    ctx.strokeStyle = 'rgba(221,176,45,.85)'; ctx.lineWidth = Math.max(1.5, u * .004);
+    ctx.setLineDash([u * .02, u * .014]); ctx.lineDashOffset = -t * u * .05;
+    ctx.beginPath();
+    ctx.arc(ringX, ringY, u * .17 * (1 + .05 * Math.sin(t * 2.6)), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }});
 })();

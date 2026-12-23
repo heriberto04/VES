@@ -12,6 +12,12 @@
   }
 
   VES.registerStyle('lemo:chalkboard', {draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: ink is spread across ~85% of the beat (never keyed
+       to raw seconds, which froze the final stretch); t = idle seconds */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const K = window.VESKit;
     const u = Math.min(w,h), margin = u*.035, rail = u*.03;
     const frame = {x:margin, y:h*.04, w:w-2*margin, h:h*.87};
     const slate = {x:frame.x+rail, y:frame.y+rail,
@@ -47,17 +53,6 @@
     ctx.fillRect(frame.x+frame.w-u*.17,trayY-u*.01,u*.11,u*.01);
     const old = window.__PREV_SCENE__;
     const wipe = scene.lemo.wipe && old?.visualStyle==='lemo:chalkboard';
-    /* erased-lesson smudges left in the slate */
-    ctx.save();
-    for (const [fx,fy,fr] of [[.22,.3,.3],[.78,.62,.36],[.45,.85,.28]]) {
-      const sm = ctx.createRadialGradient(slate.x+slate.w*fx,slate.y+slate.h*fy,0,
-        slate.x+slate.w*fx,slate.y+slate.h*fy,slate.w*fr);
-      sm.addColorStop(0,'rgba(233,233,214,.07)');
-      sm.addColorStop(1,'rgba(233,233,214,0)');
-      ctx.fillStyle = sm;
-      ctx.fillRect(slate.x,slate.y,slate.w,slate.h);
-    }
-    ctx.restore();
     /* authored coordinates are square (0-100 x 0-100): map onto a square
        box (<=8% stretch) so circles and figures keep proportions */
     const wide=Math.min(slate.w*.96,slate.h*.98);
@@ -72,8 +67,66 @@
       ctx.restore();
       return;
     }
-    const available = Math.max(.12,scene.durationSec*.76-(wipe ? .55 : 0));
-    VES.boardInk.draw(ctx,scene.lemo.strokes,x,y,wide,tall,
-      Math.min(1,Math.max(0,(t-(wipe ? .55 : 0))/available)),palette,true);
+    /* slate contents (smudges, ink, dust) ride a slow camera drift,
+       clipped to the slate so frame/tray/caption zone stay put */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(slate.x,slate.y,slate.w,slate.h); ctx.clip();
+    K.applyCamera(ctx, K.cameraDrift(t, bp, 3),
+      slate.x+slate.w/2, slate.y+slate.h*.44, u);
+    /* erased-lesson smudges left in the slate */
+    for (const [fx,fy,fr] of [[.22,.3,.3],[.78,.62,.36],[.45,.85,.28]]) {
+      const sm = ctx.createRadialGradient(slate.x+slate.w*fx,slate.y+slate.h*fy,0,
+        slate.x+slate.w*fx,slate.y+slate.h*fy,slate.w*fr);
+      sm.addColorStop(0,'rgba(233,233,214,.07)');
+      sm.addColorStop(1,'rgba(233,233,214,0)');
+      ctx.fillStyle = sm;
+      ctx.fillRect(slate.x,slate.y,slate.w,slate.h);
+    }
+    /* strokes finish at 85% of the beat; a wipe only delays the start */
+    const inkStart = wipe ? Math.min(.12, .55/Math.max(1,scene.durationSec||5)) : .02;
+    const inkP = K.cuePhase(bp, inkStart, .85-inkStart);
+    VES.boardInk.draw(ctx,scene.lemo.strokes,x,y,wide,tall,inkP,palette,true);
+    /* chalk dust drifting in front of the slate, kept above the tray /
+       caption strip; this is the idle that carries the post-ink hold */
+    ctx.fillStyle = '#e9e9d6';
+    for (let i = 0; i < 34; i++) {
+      const hx = Math.abs(Math.sin(i * 127.1) * 43758.5) % 1;
+      const hy = Math.abs(Math.sin(i * 311.7) * 12543.8) % 1;
+      const dx = slate.x + ((hx + t * .014 * (1 + (i % 3) * .6)) % 1) * slate.w;
+      const dy = slate.y + (hy * .84 + Math.sin(t * .7 + i * 2.1) * .016) * slate.h;
+      ctx.globalAlpha = .3 * (.45 + .55 * Math.abs(Math.sin(t * 1.5 + i * 2.6)));
+      ctx.beginPath(); ctx.arc(dx, dy, u * (.0028 + (i % 4) * .0009), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    /* post-ink: the chalk taps the final stroke point like a teacher
+       underlining the point, puffing a little dust on each tap */
+    const strokes = scene.lemo.strokes || [];
+    const lastStroke = strokes[strokes.length-1];
+    const tapIn = K.easeOut(K.cuePhase(bp, .85, .07));
+    if (tapIn > 0 && lastStroke?.points?.length) {
+      const [lx,ly] = lastStroke.points[lastStroke.points.length-1];
+      const tx = x + lx*wide/100, ty = y + ly*tall/100;
+      const tap = Math.max(0, Math.sin(t * 6.4)) ** 2; /* 0 = touching */
+      const lift = tap * u * .02, idl = K.idle(t, 5, u * .0025);
+      ctx.save(); ctx.globalAlpha = tapIn;
+      if (tap < .25) { /* dust puff ring on contact */
+        ctx.strokeStyle = 'rgba(233,233,214,.5)'; ctx.lineWidth = u * .0022;
+        ctx.beginPath();
+        ctx.arc(tx, ty, u * (.012 + (.25-tap) * .05), 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.translate(tx + lift * .7 + idl.x, ty - lift + idl.y);
+      ctx.rotate(-.72 - tap * .14);
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; /* soft shadow on the slate */
+      ctx.fillRect(u * .006, -u * .004, u * .075, u * .015);
+      ctx.fillStyle = palette[lastStroke.ink] || palette.main;
+      ctx.beginPath(); /* worn tip at the tap point, body trailing up-right */
+      ctx.moveTo(0, 0); ctx.lineTo(u * .02, -u * .0075);
+      ctx.lineTo(u * .085, -u * .0075); ctx.lineTo(u * .085, u * .0075);
+      ctx.lineTo(u * .02, u * .0075); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,.18)';
+      ctx.fillRect(u * .02, u * .002, u * .065, u * .0055);
+      ctx.restore();
+    }
+    ctx.restore();
   }});
 })();

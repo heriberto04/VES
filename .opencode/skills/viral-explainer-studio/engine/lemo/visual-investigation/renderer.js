@@ -3,7 +3,13 @@
 (() => {
   const P = { ink: '#f2efe8', main: '#2a2a2e', accent: '#2e3440', soft: '#3d3d45',
               red: '#d92b2b', board: '#17181c' };
-  VES.registerStyle('lemo:visual-investigation', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:visual-investigation', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = P.board; ctx.fillRect(0, 0, w, h);
     /* faint board grid + pinned scraps in the corners */
@@ -18,13 +24,17 @@
     K.title(ctx, st, scene.title, P.ink, { size: .056 });
     const items = m.elements || [];
     const base = Math.min(st.width, st.height);
-    const centers = items.map(e => [
-      st.x + (50 + (e.at[0] - 50) * (st.vertical ? 1.02 : 1.18)) / 100 * st.width,
-      st.y + e.at[1] * (st.vertical ? 1.06 : 1) / 100 * st.height]);
+    /* idle sway lives in centers so cards and string pins move together */
+    const centers = items.map((e, i) => {
+      const idl = K.idle(t, i * 1.37, st.u * .006);
+      return [
+        st.x + (50 + (e.at[0] - 50) * (st.vertical ? 1.02 : 1.18)) / 100 * st.width + idl.x,
+        st.y + e.at[1] * (st.vertical ? 1.06 : 1) / 100 * st.height + idl.y];
+    });
     const cardSize = e => base * (e.size || 28) / 100 * (st.vertical ? .66 : 1.24);
     /* each exhibit: a tilted grainy photo card with a pin */
     items.forEach((e, i) => {
-      const phase = K.easeOut(K.stagger(t, i));
+      const phase = K.easeOut(K.spreadStagger(bp, i, items.length)); /* last card lands ~85% */
       if (phase <= 0) return;
       const [cx, cy] = centers[i];
       const size = cardSize(e);
@@ -55,6 +65,12 @@
       ctx.beginPath(); ctx.arc(0, -ch / 2 + ch * .045, st.u * .014, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.75)';
       ctx.beginPath(); ctx.arc(-st.u * .005, -ch / 2 + ch * .038, st.u * .005, 0, Math.PI * 2); ctx.fill();
+      /* continuous pin pulse so the wall never sits frozen */
+      ctx.save(); ctx.globalAlpha = .22 + .16 * Math.sin(t * 2.6 + i * 2.1);
+      ctx.strokeStyle = P.red; ctx.lineWidth = st.u * .003;
+      ctx.beginPath();
+      ctx.arc(0, -ch / 2 + ch * .045, st.u * (.024 + .006 * Math.sin(t * 2.6 + i * 2.1)), 0, Math.PI * 2);
+      ctx.stroke(); ctx.restore();
       ctx.restore();
     });
     /* string over the cards, pin to pin, so the connection reads */
@@ -62,7 +78,7 @@
     ctx.strokeStyle = P.red; ctx.lineWidth = st.u * .0045; ctx.lineCap = 'round';
     ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 2;
     for (let i = 0; i + 1 < centers.length; i++) {
-      const drawn = K.clamp((t - .18 - i * .16) / .3);
+      const drawn = K.spreadStagger(bp, i, Math.max(2, centers.length - 1), { start: .3, end: .85 });
       if (drawn <= 0) continue;
       const pinAt = j => {
         const sz = cardSize(items[j]), chh = sz * 1.24;
@@ -81,7 +97,7 @@
     }
     ctx.restore();
     /* highlighted reading: red bar + bold line, wipes in late */
-    const read = K.easeOut(K.clamp((t - .5) / .35));
+    const read = K.easeOut(K.clamp((bp - .62) / .23)); /* caption lands ~85% */
     if (m.reading && read > 0) {
       ctx.save(); ctx.globalAlpha = read;
       const ry = st.noteY - st.u * .055;
@@ -97,6 +113,14 @@
     K.note(ctx, st, m.note, 'rgba(242,239,232,.85)',
       { font: "'Courier New', monospace", size: .028 });
     K.grain(ctx, w, h, 1.1, 53, '242,239,232');
+    /* continuous motion: slow investigator spotlight sweep */
+    ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
+    const sweepX = st.x + (((t * .06) % 1.4) - .2) * st.width;
+    const sweepG = ctx.createLinearGradient(sweepX - st.u * .18, 0, sweepX + st.u * .18, 0);
+    sweepG.addColorStop(0, 'rgba(0,0,0,0)'); sweepG.addColorStop(.5, 'rgba(255,240,210,.07)');
+    sweepG.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sweepG; ctx.fillRect(st.x, st.y, st.width, st.height);
+    ctx.restore();
     K.vignette(ctx, w, h, .42);
   }});
 })();

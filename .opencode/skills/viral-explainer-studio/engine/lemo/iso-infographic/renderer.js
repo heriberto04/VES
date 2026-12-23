@@ -4,7 +4,15 @@
   'use strict';
   const K = window.VESKit;
   const P = { main: '#1d7a8c', accent: '#e4572e', soft: '#f2b705', deep: '#175263' };
-  VES.registerStyle('lemo:iso-infographic', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:iso-infographic', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    /* progress guard: null/NaN/non-finite falls back to t/duration */
+    const bp = Number.isFinite(progress)
+      ? Math.max(0, Math.min(1, progress))
+      : Math.max(0, Math.min(1, (Number.isFinite(t) ? t : 0) /
+          Math.max(1, scene.durationSec || 5)));
+    const rp = Math.min(1, bp / .85);
     const st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = '#f6f1e3'; ctx.fillRect(0, 0, w, h);
     K.title(ctx, st, scene.title, '#22303a', { weight: 800 });
@@ -15,7 +23,7 @@
     const rx = Math.min(st.width * .47, st.vertical ? st.height * 1.24 : h * .62);
     const ry = rx * .5, depth = st.u * .07;
     const cy = st.vertical ? st.y + st.height * .52 : h * .54;
-    const rise = K.easeOut(K.clamp(t / .45));
+    const rise = K.easeOut(K.cuePhase(bp, 0, .4));
     const top = cy - (1 - rise) * st.u * .06;
     const L = [cx - rx, top], T = [cx, top - ry], R = [cx + rx, top], B = [cx, top + ry];
     const poly = pts => {
@@ -44,12 +52,21 @@
       ctx.moveTo(K.lerp(T[0], R[0], f), K.lerp(T[1], R[1], f));
       ctx.lineTo(K.lerp(L[0], B[0], f), K.lerp(L[1], B[1], f)); ctx.stroke();
     }
-    /* river band across the blue half */
+    /* river band across the blue half, with a flowing dash overlay so
+       the slab keeps moving after the elements land (t-driven) */
     ctx.strokeStyle = 'rgba(220,240,255,.55)'; ctx.lineWidth = st.u * .014; ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(cx + rx * .02, top - ry * 1.15);
     ctx.quadraticCurveTo(cx + rx * .45, top - ry * .1, cx + rx * .22, top + ry * 1.15);
     ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = st.u * .005;
+    ctx.setLineDash([st.u * .02, st.u * .026]);
+    ctx.lineDashOffset = -t * st.u * .045;
+    ctx.beginPath();
+    ctx.moveTo(cx + rx * .02, top - ry * 1.15);
+    ctx.quadraticCurveTo(cx + rx * .45, top - ry * .1, cx + rx * .22, top + ry * 1.15);
+    ctx.stroke();
+    ctx.setLineDash([]);
     ctx.restore();
     ctx.strokeStyle = 'rgba(34,48,58,.35)'; ctx.lineWidth = st.u * .004;
     poly([L, T, R, B]); ctx.stroke();
@@ -64,27 +81,46 @@
     const ordered = (m.elements || []).map((item, i) => ({ item, i }))
       .sort((a, b) => a.item.at[1] - b.item.at[1]);
     ordered.forEach(({ item, i }) => {
-      const ph = K.easeOut(K.stagger(t, i, .13, .45));
+      /* reveal spread to 85% of the beat (was frozen after bp~.60),
+         cue-keyed when authored */
+      const cue = K.resolveCue(item, i, { cues: m.cues });
+      const ph = K.easeOut(cue != null ? K.cuePhase(bp, cue, .18)
+        : K.spreadStagger(bp, i, ordered.length, { end: .85 }));
       if (ph <= 0) return;
       const u = (item.at[0] - 50) / 50, v = (item.at[1] - 52) / 52;
       const x = cx + u * rx * .78;
       const groundY = top + v * ry * .72 + Math.abs(u) * ry * .18;
       const size = base * (item.size || 26) / 100 * (st.vertical ? .58 : .95);
       const bf = BOTTOM[item.kind] == null ? .48 : BOTTOM[item.kind];
-      const y = groundY - size * bf - (1 - ph) * st.u * .09;
+      /* planted idle: tiny bob once landed, shadow breathes against it */
+      const idl = K.idle(t, i * 1.9 + 2, st.u * .004 * ph);
+      const ex = x + idl.x, y = groundY - size * bf - (1 - ph) * st.u * .09 + idl.y;
       ctx.save(); ctx.globalAlpha = ph;
       ctx.fillStyle = 'rgba(34,48,58,.28)';
       ctx.beginPath();
-      ctx.ellipse(x, groundY + size * .035, size * .42, size * .11, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, groundY + size * .035,
+        size * .42 * (1 - idl.y / (st.u * .09)), size * .11, 0, 0, Math.PI * 2);
       ctx.fill(); ctx.restore();
+      /* ground highlight travelling with the narration */
+      const hl = K.highlightTravel(bp, i, ordered.length, { end: .85 });
+      if (hl > .02) {
+        ctx.save(); ctx.globalAlpha = ph * hl * .5;
+        ctx.strokeStyle = P[item.tone] || P.main;
+        ctx.lineWidth = st.u * .005;
+        ctx.setLineDash([st.u * .016, st.u * .011]);
+        ctx.lineDashOffset = -t * st.u * .035;
+        ctx.beginPath();
+        ctx.ellipse(x, groundY + size * .035, size * .52, size * .15, 0, 0, Math.PI * 2);
+        ctx.stroke(); ctx.restore();
+      }
       /* extruded shade copy for fake iso depth */
-      K.element(ctx, item.kind, x + st.u * .008, y, size, P.deep,
+      K.element(ctx, item.kind, ex + st.u * .008, y, size, P.deep,
         { alpha: .22 * ph });
-      K.element(ctx, item.kind, x, y, size, P[item.tone] || P.main, { alpha: ph });
+      K.element(ctx, item.kind, ex, y, size, P[item.tone] || P.main, { alpha: ph });
       /* callout: leader line up to a small label chip */
       if (item.label && ph > .6) {
         const topY = y - size * (TOP[item.kind] == null ? .5 : TOP[item.kind]);
-        const ax = x + size * (ANCHOR[item.kind] || 0);
+        const ax = ex + size * (ANCHOR[item.kind] || 0);
         const ly = topY - st.u * .055;
         ctx.save(); ctx.globalAlpha = K.clamp((ph - .6) / .4);
         ctx.strokeStyle = '#22303a'; ctx.lineWidth = 1;
@@ -102,8 +138,12 @@
         ctx.restore();
       }
     });
-    /* info box, bottom-left above the note */
-    ctx.save();
+    /* info box, bottom-left above the note; slides in late in the beat
+       and its bars keep growing to bp=.85 */
+    const boxPh = K.easeOut(K.cuePhase(bp, .48, .3));
+    if (boxPh > 0) {
+    ctx.save(); ctx.globalAlpha = boxPh;
+    ctx.translate(0, (1 - boxPh) * st.u * .025);
     const bw = st.u * .34, bh = st.u * .085;
     const bx = w - st.mx - bw;
     const by = st.vertical
@@ -118,9 +158,13 @@
     ctx.font = `800 ${st.u * .022}px Arial, sans-serif`;
     ctx.fillText('AT A GLANCE', bx + st.u * .028, by + st.u * .032);
     ctx.fillStyle = 'rgba(34,48,58,.35)';
-    [0.62, 0.45].forEach((f, i) =>
-      ctx.fillRect(bx + st.u * .028, by + st.u * (.048 + i * .02), bw * f, st.u * .008));
+    [0.62, 0.45].forEach((f, i) => {
+      const grow = K.easeOut(K.cuePhase(bp, .55 + i * .14, .16));
+      ctx.fillRect(bx + st.u * .028, by + st.u * (.048 + i * .02),
+        bw * f * grow, st.u * .008);
+    });
     ctx.restore();
+    }
     K.note(ctx, st, m.note, '#44555f');
   }});
 })();

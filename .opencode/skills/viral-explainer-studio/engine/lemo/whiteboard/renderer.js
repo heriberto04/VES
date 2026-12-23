@@ -1,14 +1,15 @@
 /* Marker marks on a glossy board, with adjacent regions on the same surface. */
 (() => {
   const palette = {main:'#23262c',process:'#2a5cb3',accent:'#c95d41'};
-  function marker(ctx, nib, unit) {
+  function marker(ctx, nib, unit, lift = 0) {
     const {x,y,color} = nib;
     ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(-.73);
-    ctx.fillStyle = '#0003';
+    /* lift pulls the tip off the board along the marker's own axis */
+    ctx.translate(x + lift * .74, y - lift * .67);
+    ctx.rotate(-.73 - lift / Math.max(unit, 1) * 2.2);
+    ctx.fillStyle = '#0002';
     ctx.beginPath();
-    ctx.ellipse(unit * .062, unit * .022, unit * .058, unit * .011, 0, 0, Math.PI * 2);
+    ctx.ellipse(unit * .055, unit * .018, unit * .04, unit * .009, 0, 0, Math.PI * 2);
     ctx.fill();
     /* nib tip exactly at the stroke end; body segments butt-join */
     ctx.fillStyle = '#262629';
@@ -23,6 +24,12 @@
   }
 
   VES.registerStyle('lemo:whiteboard', {draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: ink spread across ~85% of the beat, then the
+       marker taps/idles instead of vanishing into a frozen hold */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const K = window.VESKit;
     const unit = Math.min(w,h), vertical = h > w;
     const old = window.__PREV_SCENE__;
     const continuation = old?.visualStyle === 'lemo:whiteboard';
@@ -51,6 +58,11 @@
     const tall = Math.min(h*(vertical?.6:.74), w*(vertical?.92:1.06));
     const wide = tall*(vertical?.96:1.1);
     const left = (w-wide)/2, top = h*(vertical?.12:.07);
+    /* board contents ride a slow camera drift, clipped above the tray
+       so magnets/eraser/caption zone stay put */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, h * .03, w, h * .83); ctx.clip();
+    K.applyCamera(ctx, K.cameraDrift(t, bp, 7), w / 2, top + tall * .44, unit);
     /* ghosts of old lessons, barely-there grey under the live ink */
     ctx.save();
     ctx.strokeStyle = 'rgba(90,105,125,.09)';
@@ -73,11 +85,38 @@
     ctx.save();
     ctx.globalCompositeOperation = 'multiply';
     if (continuation && offset > 0) VES.boardInk.draw(ctx,old.lemo.strokes,left+offset-w,top,wide,tall,1,palette);
-    const inkTime = Math.max(0,(progress * scene.durationSec - (continuation ? .5 : 0)) /
-      Math.max(.15,scene.durationSec*.78 - (continuation ? .5 : 0)));
-    const nib = VES.boardInk.draw(ctx,scene.lemo.strokes,left+offset,top,wide,tall,Math.min(1,inkTime),palette);
+    /* strokes finish at 85% of the beat; a continuation only delays start */
+    const inkStart = continuation ? Math.min(.12, .5/Math.max(1,scene.durationSec||5)) : .02;
+    const inkP = K.cuePhase(bp, inkStart, .85-inkStart);
+    const nib = VES.boardInk.draw(ctx,scene.lemo.strokes,left+offset,top,wide,tall,inkP,palette);
     ctx.restore();
     if (nib) marker(ctx,nib,unit);
+    else if (inkP >= 1) {
+      /* post-ink: marker stays and taps the final stroke point (with a
+         small ink ring on contact) instead of disappearing */
+      const strokes = scene.lemo.strokes || [];
+      const lastStroke = strokes[strokes.length-1];
+      if (lastStroke?.points?.length) {
+        const [lx,ly] = lastStroke.points[lastStroke.points.length-1];
+        const tx = left+offset + lx*wide/100, ty = top + ly*tall/100;
+        const tap = Math.max(0, Math.sin(t * 6.4 + 1.2)) ** 2;
+        const idl = K.idle(t, 9, unit * .0025);
+        ctx.save();
+        ctx.globalAlpha = K.easeOut(K.cuePhase(bp, .85, .07));
+        if (tap < .25) {
+          ctx.strokeStyle = palette[lastStroke.ink] || palette.main;
+          ctx.globalAlpha *= .45; ctx.lineWidth = unit * .0022;
+          ctx.beginPath();
+          ctx.arc(tx, ty, unit * (.011 + (.25-tap) * .045), 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = K.easeOut(K.cuePhase(bp, .85, .07));
+        }
+        marker(ctx, {x: tx + idl.x, y: ty + idl.y,
+                     color: palette[lastStroke.ink] || palette.main},
+               unit, tap * unit * .022);
+        ctx.restore();
+      }
+    }
+    ctx.restore(); /* end camera-clipped board contents */
     /* glossy magnets holding the board's top corners, cast shadow first */
     for (const [i,x] of [w*.10,w*.88].entries()) {
       const my = h*.075, mr = unit*.024;
@@ -103,6 +142,24 @@
     ctx.fillRect(-unit*.06, -unit*.026, unit*.12, unit*.026);
     ctx.fillStyle = '#4a4d52';
     ctx.fillRect(-unit*.06, 0, unit*.12, unit*.014);
+    ctx.restore();
+    /* continuous motion: glare drifting across the board + dust motes
+       catching it, both kept above the tray / caption strip */
+    ctx.save();
+    const glareX = (((t * .09) % 1.4) - .2) * w;
+    const glare = ctx.createLinearGradient(glareX - unit * .18, 0, glareX + unit * .18, 0);
+    glare.addColorStop(0, 'rgba(0,0,0,0)'); glare.addColorStop(.5, 'rgba(150,175,200,.11)');
+    glare.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glare; ctx.fillRect(0, 0, w, h * .865); /* edges land on frame/tray, no hard slab */
+    ctx.fillStyle = '#7d8ea3';
+    for (let i = 0; i < 26; i++) {
+      const hx = Math.abs(Math.sin(i * 149.3) * 28001.8) % 1;
+      const hy = Math.abs(Math.sin(i * 271.9) * 12543.8) % 1;
+      const dx = ((hx + t * .013 * (1 + (i % 3) * .6)) % 1) * w;
+      const dy = h * (.1 + hy * .68) + Math.sin(t * .7 + i * 2.3) * unit * .012;
+      ctx.globalAlpha = .22 * (.45 + .55 * Math.abs(Math.sin(t * 1.5 + i * 2.9)));
+      ctx.beginPath(); ctx.arc(dx, dy, unit * (.0024 + (i % 4) * .0008), 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
   }});
 })();

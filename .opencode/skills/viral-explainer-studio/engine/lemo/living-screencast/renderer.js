@@ -3,7 +3,13 @@
 (() => {
   const P = { ink: '#2b2b2b', main: '#4f7cff', accent: '#ff8a3d', soft: '#2fbf71' };
   VES.registerStyle('lemo:living-screencast', { draw(ctx, w, h, scene, t, progress) {
-    const pr = progress == null ? Math.max(0, Math.min(1, t)) : Math.max(0, Math.min(1, progress));
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
+    const pr = bp;
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     /* calm desktop gradient */
     const g = ctx.createLinearGradient(0, 0, w, h);
@@ -35,7 +41,7 @@
     ctx.fillStyle = '#f7f3e8'; ctx.fillRect(wx, wy + st.u * .062, sideW, wh);
     ctx.fillStyle = 'rgba(80,65,45,.15)'; ctx.fillRect(wx + sideW, wy + st.u * .062, 1.5, wh);
     const navLabels = ['Home', 'Search', 'Library', 'Projects', 'Shared', 'Settings'];
-    const navActive = Math.min(navLabels.length - 1, 1 + Math.floor(pr * 3));
+    const navActive = Math.min(navLabels.length - 1, 1 + Math.floor(K.clamp(bp / .85) * 3));
     for (let i = 0; i < navLabels.length; i++) {
       const iy = wy + st.u * .125 + i * Math.min(st.u * .092, (wh - st.u * .26) / 5);
       const active = i === navActive;
@@ -87,8 +93,8 @@
         : content.y + content.height / 2,
       size: cardW * .66, it,
     }));
-    /* cursor path: visits each card in turn */
-    const travel = K.clamp((pr - .1) / .74);
+    /* cursor path: visits each card in turn, arriving at the last by 85% */
+    const travel = K.clamp((bp - .06) / .79);
     const seg = Math.min(centers.length - 1, Math.floor(travel * Math.max(1, centers.length)));
     let cursor = { x: wx + ww * .3, y: wy + wh * .3 };
     let clickPulse = 0;
@@ -102,9 +108,15 @@
         y: K.lerp(from.y, to.y, move) - Math.sin(move * Math.PI) * st.u * .04,
       };
       clickPulse = K.clamp((local - .68) / .2);
+      /* after arrival the cursor keeps idling around the final card and
+         re-clicks on a slow cycle instead of freezing for the tail */
+      const idleAmp = st.u * (.006 + .02 * K.clamp((bp - .78) / .12));
+      const idl = K.idle(t, 3.7, idleAmp);
+      cursor.x += idl.x; cursor.y += idl.y;
+      if (travel >= 1) clickPulse = (t * .625) % 1;
     }
     centers.forEach((c, i) => {
-      const phase = K.easeOut(K.stagger(pr, i, .1, .4));
+      const phase = K.easeOut(K.spreadStagger(bp, i, centers.length, { end: .85 }));
       if (phase <= 0) {
         ctx.save(); ctx.strokeStyle = 'rgba(80,65,45,.28)'; ctx.lineWidth = 1.5;
         ctx.setLineDash([st.u * .012, st.u * .012]);
@@ -113,7 +125,8 @@
       }
       const clicked = travel * centers.length > i + .68;
       const hovered = i === seg && travel < 1;
-      const lift = (hovered ? st.u * .01 : 0) + (clicked ? st.u * .004 : 0);
+      const lift = (hovered ? st.u * .01 : 0) + (clicked ? st.u * .004 : 0)
+        + K.flowPulse(t, i, centers.length) * st.u * .007 * phase;
       const cw = cardW, ch = cardH;
       ctx.save();
       ctx.globalAlpha = phase;
@@ -129,6 +142,13 @@
       ctx.strokeStyle = clicked ? P.soft : hovered ? P.main : 'rgba(80,65,45,.22)';
       ctx.lineWidth = st.u * (clicked || hovered ? .006 : .003);
       K.rounded(ctx, -cw / 2, -ch / 2, cw, ch, st.u * .024); ctx.stroke();
+      /* travelling highlight ring: idle life on every revealed card */
+      ctx.save();
+      ctx.globalAlpha = .45 * K.flowPulse(t, i, centers.length) * phase;
+      ctx.strokeStyle = P[c.it.tone] || P.main; ctx.lineWidth = st.u * .005;
+      K.rounded(ctx, -cw / 2 - st.u * .008, -ch / 2 - st.u * .008,
+        cw + st.u * .016, ch + st.u * .016, st.u * .03); ctx.stroke();
+      ctx.restore();
       const optical = { check: .58, document: .78, chart: .92, bolt: .8, shield: .84, clock: .86 }[c.it.kind] || .88;
       K.element(ctx, c.it.kind, 0, -ch * .12, Math.min(cw, ch) * .6 * optical, P[c.it.tone] || P.main);
       if (c.it.label) {
@@ -147,19 +167,28 @@
     ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(80,65,45,.3)'; ctx.lineWidth = 1.5;
     K.rounded(ctx, barX, barY, barW, st.u * .072, st.u * .02); ctx.fill(); ctx.stroke();
     const typed = String(m.note || '');
-    const shown = typed.slice(0, Math.floor(typed.length * K.clamp((pr - .06) / .62)));
+    const shown = typed.slice(0, Math.floor(typed.length * K.clamp((bp - .06) / .79)));
     ctx.fillStyle = '#4a4234'; ctx.font = `500 ${st.u * .027}px sans-serif`; ctx.textAlign = 'left';
     ctx.fillText(shown || 'Ask anything…', barX + st.u * .03, barY + st.u * .046, barW - st.u * .13);
-    if (Math.floor(t * 3) % 2 === 0) {
+    if (Math.floor(t * 2.2) % 2 === 0) {
       const tw = Math.min(barW - st.u * .13, ctx.measureText(shown).width);
       ctx.fillStyle = P.main;
-      ctx.fillRect(barX + st.u * .032 + tw, barY + st.u * .02, 2.5, st.u * .034);
+      ctx.fillRect(barX + st.u * .032 + tw, barY + st.u * .018, 3.5, st.u * .038);
     }
     /* send button */
     ctx.fillStyle = P.accent;
     ctx.beginPath(); ctx.arc(barX + barW - st.u * .042, barY + st.u * .036, st.u * .026, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.font = `800 ${st.u * .03}px sans-serif`; ctx.textAlign = 'center';
     ctx.fillText('↑', barX + barW - st.u * .042, barY + st.u * .047);
+    /* send-button pulse ring, always cycling */
+    ctx.save();
+    const sendPulse = K.flowPulse(t, 0, 1);
+    ctx.globalAlpha = .5 * sendPulse;
+    ctx.strokeStyle = P.accent; ctx.lineWidth = st.u * .004;
+    ctx.beginPath();
+    ctx.arc(barX + barW - st.u * .042, barY + st.u * .036,
+      st.u * (.03 + .014 * sendPulse), 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
 
     /* pixel mascot: the software made visible. Square pixels on one grid,
        feet planted exactly on the top edge of the card being worked on,
@@ -180,8 +209,11 @@
         : K.lerp(topY(centers[i0]), topY(centers[i1]), K.easeInOut(hop)))
         - Math.sin((st.vertical ? K.clamp(travel * 3 % 1) : hop) * Math.PI) * st.u * .045;
       const px = st.u * .0105;
+      /* helper idle: breathing squash + bob keyed off seconds, so it
+         never freezes once the hopping tour ends */
       const squash = hop > 0 && hop < 1 ? 1 + Math.sin(hop * Math.PI) * .14
-        : 1 - Math.max(0, Math.sin(pr * Math.PI * 6)) * .04;
+        : 1 + Math.sin(t * 3.1) * .045;
+      const helperIdle = K.idle(t, 7.3, st.u * .007);
       const rows = [
         '..X....X..',
         '.XXXXXXXX.',
@@ -195,7 +227,7 @@
       ];
       const cols = { X: P.accent, W: '#ffffff', K: '#26221c', L: '#ffe3c2' };
       ctx.save();
-      ctx.translate(mxp, myp);
+      ctx.translate(mxp + helperIdle.x, myp + helperIdle.y);
       ctx.scale(2 - squash > 1.14 ? .93 : 1 / Math.sqrt(squash), squash);
       /* soft contact shadow only when planted */
       if (hop === 0 || hop === 1) {

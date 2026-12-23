@@ -40,6 +40,12 @@
     return canvas;
   }
   VES.registerStyle('lemo:shadow-puppet',{draw(ctx,w,h,scene,t,progress){
+    /* beat progress: bp = narration progress; authored reveals spread
+       across ~85% of the beat, t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const K = window.VESKit;
     const model=scene.lemo,u=Math.min(w,h),portrait=h>w;
     const edge=u*.039, top=h*(portrait?.06:.084),bottom=h*(portrait?.76:.79);
     const light=ctx.createRadialGradient(w*.50,h*.40,u*.08,w*.50,h*.41,Math.max(w,h)*.57);
@@ -49,6 +55,8 @@
     ctx.save();ctx.beginPath();ctx.rect(edge,top,w-2*edge,bottom-top);ctx.clip();
     ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
     ctx.fillStyle=ctx.createPattern(grain,'repeat');ctx.fillRect(0,0,w,h);
+    /* slow camera drift inside the cloth; frame/plaque/caption zone stay */
+    K.applyCamera(ctx,K.cameraDrift(t,bp,11),w*.5,top+(bottom-top)*.44,u);
     const flicker=.025+.017*Math.sin(t*19.8)+.012*Math.sin(t*47.2);
     ctx.fillStyle=`rgba(83,36,7,${flicker})`;ctx.fillRect(0,0,w,h);
     /* Pieces are authored in a square 0-100 space. Cap the screen aspect
@@ -60,37 +68,51 @@
     const screen=Math.min(clothW,clothH)*.97;
     const screenW=screen,screenH=screen;
     const left=(w-screenW)/2,screenTop=top+(clothH-screenH)/2;
-    const drift=u*(model.travel==='left'?-.1:model.travel==='right'?.1:0)*(smooth(progress)-.5);
-    const entry=(1-smooth(t/.53))*u*.13;
+    const drift=u*(model.travel==='left'?-.1:model.travel==='right'?.1:0)*(smooth(bp)-.5);
     ctx.globalCompositeOperation='multiply';
-    for(const [i,piece] of model.pieces.entries()){
+    const pieceCount=(model.pieces||[]).length;
+    for(const [i,piece] of (model.pieces||[]).entries()){
+      /* each piece is an authored beat: entrances spread to 85% of the
+         beat (or its narration cue), rod swing is the idle on top */
+      const cue=K.resolveCue(piece,i,model);
+      const raw=cue!=null?K.cuePhase(bp,cue,.18)
+        :K.spreadStagger(bp,i,pieceCount);
+      const enter=K.easeOut(raw);
+      if(enter<=0)continue;
       const [px,py]=piece.pivot;
       const x=px*screenW/100,y=py*screenH/100;
-      const pivotX=left+drift+entry+x,pivotY=screenTop+y;
+      const dir=model.travel==='left'?-1:model.travel==='right'?1:(i%2?1:-1);
+      const idl=K.idle(t,i*1.37+3,u*.004*enter);
+      const pivotX=left+drift+(1-enter)*dir*u*.11+idl.x+x;
+      const pivotY=screenTop+(1-enter)*u*.035+idl.y+y;
       if(piece.rod){
         /* rod runs straight from the pivot to the cloth's bottom edge and
            does not swing with the piece it holds */
+        ctx.save();ctx.globalAlpha=enter;
         ctx.strokeStyle='#563716ad';ctx.lineWidth=u*.0035;
         ctx.beginPath();ctx.moveTo(pivotX,pivotY);ctx.lineTo(pivotX,bottom);ctx.stroke();
+        ctx.restore();
       }
       const phase=Math.sin(t*2.7+i*.67)*piece.swing*Math.PI/180
         +Math.sin(t*8.3+i)*.009;
       ctx.save(); /* cast shadow on the cloth, offset from the light */
       ctx.translate(pivotX+u*.014,pivotY+u*.02);
       ctx.rotate(phase);
-      ctx.globalAlpha=.3;
+      ctx.globalAlpha=.3*enter;
       ctx.filter='brightness(0)';
       ctx.drawImage(carve(piece),-x,-y,screenW,screenH);
       ctx.restore();
       ctx.save();
       ctx.translate(pivotX,pivotY);
       ctx.rotate(phase);
-      ctx.globalAlpha=.92;
+      ctx.globalAlpha=.92*enter;
       ctx.drawImage(carve(piece),-x,-y,screenW,screenH);
       ctx.restore();
       if(piece.rod){
         /* pivot pin drawn over the piece, joining rod to puppet */
+        ctx.save();ctx.globalAlpha=enter;
         ctx.fillStyle='#67432b';ctx.beginPath();ctx.arc(pivotX,pivotY,u*.008,0,Math.PI*2);ctx.fill();
+        ctx.restore();
       }
     }
     ctx.restore();
@@ -103,10 +125,24 @@
     }
     const plaqueW=ctx.measureText(scene.title).width+u*.07;
     const plaqueX=portrait?(w-plaqueW)/2:w*.07;
+    /* plaque cues in early; a lamp glint sweeps it late in the beat */
+    const plaqueP=K.easeOut(K.cuePhase(bp,.04,.2));
+    ctx.save();ctx.globalAlpha=plaqueP;
+    ctx.translate(0,(1-plaqueP)*u*.016);
     ctx.fillStyle='#573521';ctx.fillRect(plaqueX,labelY-u*.046,plaqueW,u*.066);
     ctx.strokeStyle='#e7b86d';ctx.lineWidth=u*.0017;
     ctx.strokeRect(plaqueX+u*.005,labelY-u*.041,plaqueW-u*.01,u*.056);
+    const glint=K.cuePhase(bp,.68,.27);
+    if(glint>0&&glint<1){
+      const gx=plaqueX+plaqueW*glint;
+      const gg=ctx.createLinearGradient(gx-u*.05,0,gx+u*.05,0);
+      gg.addColorStop(0,'rgba(255,220,150,0)');
+      gg.addColorStop(.5,'rgba(255,220,150,.28)');
+      gg.addColorStop(1,'rgba(255,220,150,0)');
+      ctx.fillStyle=gg;ctx.fillRect(plaqueX,labelY-u*.046,plaqueW,u*.066);
+    }
     ctx.fillStyle='#f7ddb2';
     ctx.fillText(scene.title,plaqueX+u*.035,labelY);
+    ctx.restore();
   }});
 })();

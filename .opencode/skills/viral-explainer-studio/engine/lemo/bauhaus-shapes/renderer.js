@@ -3,6 +3,7 @@
   const palette={paper:'#f7f6ef',protagonist:'#087b69',field:'#283ac2',pivot:'#edb937',
     secondary:'#cbd2e6',ink:'#191d32'};
   const clamp = v => Math.max(0,Math.min(1,v));
+  const K = window.VESKit;
   function shape(ctx, kind, x, y, area) {
     if (kind==='square') {
       const side=Math.sqrt(area);
@@ -23,6 +24,12 @@
   }
 
   VES.registerStyle('lemo:bauhaus-shapes',{draw(ctx,w,h,scene,t,progress){
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const {shapes,label}=scene.lemo;
     const u=Math.min(w,h),vertical=h>w;
     const mx=w*.085,my=h*(vertical?.17:.19),ww=w*.83,hh=h*(vertical?.5:.52);
@@ -51,8 +58,11 @@
     }
     ctx.fillStyle=palette.paper;
     ctx.fillRect(0,0,w,h);
-    const grid=clamp(t/.22)*clamp((.67-progress)*5);
-    ctx.fillStyle='rgba(25,29,50,.16)';
+    /* grid draws in early, then settles to a faint persistent field
+       instead of vanishing two-thirds through the beat */
+    const grid=clamp(bp/.25);
+    const gridA=.16*(.45+.55*clamp((.95-bp)*3));
+    ctx.fillStyle=`rgba(25,29,50,${gridA.toFixed(3)})`;
     const cell=Math.min(ww,hh)/8;
     for(let x=mx;x<=mx+ww+1;x+=cell) ctx.fillRect(x,my,Math.max(1,u*.0016),hh*grid);
     for(let y=my;y<=my+hh+1;y+=cell) ctx.fillRect(mx,y,ww*grid,Math.max(1,u*.0016));
@@ -62,22 +72,45 @@
     ctx.fillStyle=palette.ink;
     ctx.fillRect(mx,baseline,ww,Math.max(1.6,u*.0035));
     ctx.fillStyle=palette.pivot;
-    ctx.fillRect(mx,baseline,u*.07,Math.max(3,u*.008));
+    ctx.fillRect(mx+((t*.06)%1)*(ww-u*.07),baseline,u*.07,Math.max(3,u*.008));
     for(const [i,item] of shapes.entries()){
-      const phase=clamp((t-.12-i*.1)/.42);
+      const cue=K.resolveCue(item,i,{});
+      const raw=cue!=null?K.cuePhase(bp,cue,.18):K.spreadStagger(bp,i,shapes.length);
+      const phase=raw*raw*(3-2*raw);
       const area=bound*item.amount/max;
       const x=Math.max(mx+halfW(item.kind,area),Math.min(mx+ww-halfW(item.kind,area),
         mx+item.at[0]*ww/100));
       /* bottom of the shape rests on the baseline (triangle: base edge) */
       const y=baseline-halfH(item.kind,area)*(item.kind==='triangle'?1:1);
+      /* breathing + sway per shape; satellite dot orbits it so the
+         comparison never sits frozen, ring marks the narrated shape */
+      const breathe=1+.03*Math.sin(t*1.7+i*2.1)*phase;
+      const bob=u*.008*Math.sin(t*1.35+i*1.9)*phase;
+      const sway=u*.006*Math.cos(t*1.1+i*2.4)*phase;
+      const hl=K.highlightTravel(bp,i,shapes.length);
+      if(hl>.02&&phase>0){
+        ctx.save(); ctx.globalAlpha=hl*.55; ctx.strokeStyle=palette.ink;
+        ctx.lineWidth=Math.max(1.6,u*.004);
+        ctx.beginPath();
+        ctx.arc(x+sway,y+bob,halfW(item.kind,area)*1.22*(1+.04*Math.sin(t*3+i)),0,Math.PI*2);
+        ctx.stroke(); ctx.restore();
+      }
       ctx.fillStyle=palette[item.role];
-      shape(ctx,item.kind,x,y+u*.1*(1-phase)**2,area*phase);
-      if(phase>.8){
-        ctx.save(); ctx.globalAlpha=(phase-.8)/.2;
+      shape(ctx,item.kind,x+sway,y+bob+u*.1*(1-phase)**2,area*phase*breathe);
+      if(phase>.3){
+        const oa=t*.95+i*2.09, orad=halfW(item.kind,area)*1.3;
+        ctx.save(); ctx.globalAlpha=.85*phase; ctx.fillStyle=palette[item.role];
+        ctx.beginPath();
+        ctx.arc(x+sway+Math.cos(oa)*orad,y+bob+Math.sin(oa)*orad*.55,u*.01,0,Math.PI*2);
+        ctx.fill(); ctx.restore();
+      }
+      const la=clamp((raw-.55)/.3);
+      if(la>0){
+        ctx.save(); ctx.globalAlpha=la;
         ctx.fillStyle=palette.ink;
         ctx.font=`600 ${u*.026}px sans-serif`;
         ctx.textAlign='center';
-        ctx.fillText(item.label,x,baseline+u*.042,ww*.38);
+        ctx.fillText(item.label,x,baseline+u*.042+(1-la)*u*.016,ww*.38);
         ctx.restore();
         ctx.textAlign='left';
       }
@@ -90,6 +123,26 @@
     }
     ctx.fillText(scene.title,mx,h*.12);
     ctx.font=`600 ${u*.034}px sans-serif`;
-    ctx.fillText(label,mx,my+hh+u*.075,ww);
+    ctx.save(); ctx.globalAlpha=K.cuePhase(bp,.5,.25);
+    ctx.fillText(label,mx,my+hh+u*.075,ww); ctx.restore();
+    /* continuous motion: primary dots orbiting slowly above the baseline */
+    ctx.save();
+    /* dashed orbit track with marching dashes + larger primary dots */
+    ctx.save();
+    ctx.globalAlpha=.35; ctx.strokeStyle=palette.ink;
+    ctx.lineWidth=Math.max(1.2,u*.0025);
+    ctx.setLineDash([u*.014,u*.01]); ctx.lineDashOffset=-t*u*.05;
+    ctx.beginPath();
+    ctx.ellipse(mx+ww*.5,my+hh*.15,ww*.38,u*.052,0,0,Math.PI*2);
+    ctx.stroke(); ctx.restore();
+    ['#c0392b','#2456a6','#e0a81c'].forEach((col,i)=>{
+      const a=t*.65+i*2.09;
+      ctx.globalAlpha=.9; ctx.fillStyle=col;
+      ctx.beginPath();
+      ctx.arc(mx+ww*(.5+.38*Math.cos(a)),my+hh*.15+u*.052*Math.sin(a),
+        u*.016*(1+.15*Math.sin(t*2.6+i*2)),0,Math.PI*2);
+      ctx.fill();
+    });
+    ctx.restore();
   }});
 })();

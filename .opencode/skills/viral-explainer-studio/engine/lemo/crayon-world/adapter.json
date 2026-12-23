@@ -13,9 +13,10 @@
     "deep": "#2456a6"
   },
   "limitation": "Procedural crayon texture (scribble hatch, rough double-stroke edges, paper flecks) with variant backgrounds (landscape/coast/ocean/space/city) around authored elements; no real crayon photography or scanned artwork, and element shapes are pictorial, not detailed illustration.",
-  "validatedModuleSha256": "21de8d1397023db7417da9c21edc6479d1ed9b7e3334ba4ba7dcf8fbb386ec6e",
+  "validatedModuleSha256": "26054d1ce47b6614788679be8cc10eb73bace88b5563924ff911c28079b37f3d",
   "validation": {
     "media": "Headless Chromium frames at 1920x1080 and 1080x1920 (t=0.5/0.85) for coast/space/ocean/landscape/city variants, visually inspected 2026-12-22 after the real-crayon rework; evidence in VES-styles/previews/crayon-*.png.",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model; variant must be landscape/coast/ocean/space/city, old models without variant default to landscape."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model; variant must be landscape/coast/ocean/space/city, old models without variant default to landscape.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

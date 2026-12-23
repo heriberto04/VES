@@ -218,7 +218,13 @@
     return marks;
   }
 
-  VES.registerStyle('lemo:urban-sketch',{draw(ctx,W,H,scene,t,p){
+  VES.registerStyle('lemo:urban-sketch',{draw(ctx,W,H,scene,t,progress){
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const portrait=H>W, {view,detail=1}=scene.lemo;
     const key=view==='field'?`${scene.id}/${portrait}`:`${view}/${detail}/${portrait}`;
     let byContext=pages.get(ctx);
@@ -241,14 +247,14 @@
     ctx.fillStyle=ink;
     wrapLines(ctx,scene.title,W*.82,2).forEach((line,i)=>ctx.fillText(line,W*.09,H*.16+i*s*60));
     ctx.translate(W/2,H*.52);
-    const reveal=smooth(t/1.9);
-    const camera=s*(1+smooth(p)*(view==='cell'?.065:.029));
+    const reveal=smooth(rp);
+    const camera=s*(1+smooth(progress)*(view==='cell'?.065:.029));
     ctx.scale(camera,camera);
-    ctx.translate(-410+(detail%3-1)*9*smooth(p),-(portrait?275:218));
+    ctx.translate(-410+(detail%3-1)*9*smooth(progress),-(portrait?275:218));
     marks.forEach((mark,i)=>{
       const start=.42*i/marks.length;
-      pen(ctx,mark.p,smooth((t-start)/.68),i+21,mark.w);
-      if(mark.c) glaze(ctx,mark,13+i,smooth((t-start-.52)/1.27));
+      pen(ctx,mark.p,smooth((rp-start)/.36),i+21,mark.w);
+      if(mark.c) glaze(ctx,mark,13+i,smooth((rp-start-.27)/.67));
     });
     if(view==='scatter'||view==='cell'||view==='circuit'||view==='roof'){
       const paths=view==='scatter'?[[[158,174],[209,228],[portrait?243:267,portrait?352:263]],
@@ -258,14 +264,14 @@
         [[[238,150],[266,224],[276,256]],[[529,142],[503,210],[489,240]]];
       paths.forEach((path,i)=>{
         ctx.globalAlpha=.64*reveal;
-        pen(ctx,path,smooth((t-.7-i*.27)/1.6),i,3.1,'#b37b42');
+        pen(ctx,path,smooth((rp-.37-i*.14)/.84),i,3.1,'#b37b42');
       });
       ctx.globalAlpha=1;
     }
     ctx.setTransform(1,0,0,1,0,0);
     ctx.fillStyle=paperPattern(ctx);ctx.fillRect(0,0,W,H);
     const title={x:W*.09,y:H*.073,w:W*.82,h:H*.18};
-    const artwork={x:W/2+(-410+(detail%3-1)*9*smooth(p))*camera,
+    const artwork={x:W/2+(-410+(detail%3-1)*9*smooth(progress))*camera,
       y:H*(portrait?.53:.495)-(portrait?275:218)*camera,w:800*camera,h:(portrait?510:445)*camera};
     const valid=[title,artwork].every(r=>r.x>=0&&r.y>=0&&r.x+r.w<=W&&r.y+r.h<=H);
     window.__VES_LAYOUT_REPORT__={engine:'lemo:urban-sketch',valid,coverage:'adapter composition bounds',

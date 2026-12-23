@@ -7,8 +7,14 @@
   const P = { main: '#2f6fed', accent: '#ff8a3d', soft: '#7c5cff', ink: '#22304a' };
   const MONO = 'ui-monospace, Menlo, Consolas, monospace';
   VES.registerStyle('lemo:desktop-flythrough', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
-    const p = progress == null ? K.clamp(t) : K.clamp(progress);
+    const p = bp;
     /* wooden desk: warm planks with faint grain */
     const desk = ctx.createLinearGradient(0, 0, w, h);
     desk.addColorStop(0, '#e3cda6'); desk.addColorStop(1, '#cdb088');

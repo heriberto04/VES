@@ -3,7 +3,13 @@
 (() => {
   'use strict';
   const P = { main: '#cfe4ff', accent: '#8ab6ff', soft: '#e3ccff', ink: '#f2f6ff' };
-  VES.registerStyle('lemo:glass-product', { draw(ctx, w, h, scene, t) {
+  VES.registerStyle('lemo:glass-product', { draw(ctx, w, h, scene, t, progress) {
+    /* beat progress: bp = narration progress, rp spreads authored
+       reveals across ~85% of the beat; t stays seconds for idle motion */
+    const bp = progress == null
+      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
+      : Math.max(0, Math.min(1, progress));
+    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     const bg = ctx.createRadialGradient(w / 2, h * .42, st.u * .06, w / 2, h * .5, Math.max(w, h) * .8);
     bg.addColorStop(0, '#232c3d'); bg.addColorStop(.55, '#0d1220'); bg.addColorStop(1, '#04060c');
@@ -57,7 +63,7 @@
     ctx.beginPath(); ctx.ellipse(hx, floorY, slabW * .56, st.u * .042, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(hx, floorY + st.u * .028, slabW * .4, st.u * .032, 0, 0, Math.PI); ctx.stroke();
     ctx.restore();
-    const phase = K.easeOut(K.clamp(t / .55));
+    const phase = K.easeOut(K.clamp(rp / .55));
     const turn = Math.cos(t * Math.PI * 1.1) * .045; /* gentle, no aspect squash */
     /* reflection of the hero below the pedestal */
     ctx.save(); ctx.globalAlpha = .16 * phase;
@@ -117,7 +123,7 @@
     }
     /* satellite elements in floating glass orbs */
     items.slice(1).forEach((item, i) => {
-      const ph = K.easeOut(K.stagger(t, i + 1, .15, .45));
+      const ph = K.easeOut(K.stagger(rp, i + 1, .15, .45));
       if (ph <= 0) return;
       /* satellites straddle the slab corners in their authored quadrant */
       const qx = item.at[0] >= 50 ? 1 : -1, qy = item.at[1] >= 50 ? 1 : -1;

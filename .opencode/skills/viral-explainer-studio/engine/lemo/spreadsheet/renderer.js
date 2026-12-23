@@ -14,7 +14,7 @@
   const fmt = v => String(Number(v.toPrecision(7)));
   const clamp = n => Math.max(0, Math.min(1, n));
   VES.registerStyle('lemo:spreadsheet', { draw(ctx, w, h, scene, t, progress) {
-    const { functionName, values, label } = scene.lemo;
+    const { functionName, values, label, cues: mCues } = scene.lemo;
     const u = Math.min(w, h), vertical = h > w;
     /* progress drives the beat; t (seconds) only blinks/marches. Fall back
        to scene duration so the formula can never divide by undefined. */
@@ -35,8 +35,28 @@
     const rowH = gridH / rows;
     const gridX = x + rowHeader;
     const formula = `=${functionName}(A2:A${dataRows + 1})`;
-    const typed = clamp((p - .06) / .34);
-    const entered = p >= .44;
+    /* reveals spread to 85%: formula types to .42, Enter at .46, then
+       conditional fills/share bars sweep row by row, last done at .85.
+       m.cues (parallel beat fractions) overrides a row's start. */
+    const typed = clamp((p - .04) / .38);
+    const entered = p >= .46;
+    const rowPhase = i => {
+      const cue = Array.isArray(mCues) && typeof mCues[i] === 'number'
+        ? clamp(mCues[i]) : null;
+      if (cue != null) return clamp((p - cue) / .15);
+      const start = dataRows === 1 ? .5
+        : .5 + (.85 - .15 - .5) * i / (dataRows - 1);
+      return clamp((p - start) / .15);
+    };
+    const ease = v => v * v * (3 - 2 * v);
+    /* idle cursor tour: inputs in order, then the result cell, looping
+       in real seconds; segment = dwell, then glide to the next cell */
+    const tourLen = dataRows + 1;
+    const tourPos = (t / .85) % tourLen;
+    const tourIdx = Math.floor(tourPos);
+    const tourFrac = tourPos - tourIdx;
+    const tourNext = (tourIdx + 1) % tourLen;
+    const glide = ease(clamp((tourFrac - .38) / .62));
     const result = operations[functionName](values);
     const lo = Math.min(...values), hi = Math.max(...values);
     const total = values.reduce((a, b) => a + Math.abs(b), 0) || 1;
@@ -88,7 +108,9 @@
     ctx.strokeRect(x, barY, width, barH);
     ctx.beginPath(); ctx.moveTo(gridX, barY); ctx.lineTo(gridX, barY + barH); ctx.stroke();
     ctx.fillStyle = ink; ctx.font = `600 ${u * .026}px monospace`; ctx.textAlign = 'center';
-    ctx.fillText('B2', x + rowHeader / 2, barY + barH * .67, rowHeader * .92);
+    const cursorCell = glide > .5 ? tourNext : tourIdx;
+    ctx.fillText(entered && cursorCell < dataRows ? `A${cursorCell + 2}` : 'B2',
+      x + rowHeader / 2, barY + barH * .67, rowHeader * .92);
     ctx.textAlign = 'left';
     const visible = formula.slice(0, Math.ceil(typed * formula.length));
     /* formula in ink, referenced range in the reference-box hue */
@@ -127,17 +149,40 @@
       return f < .34 ? '#c9dcf2' : f < .67 ? '#ffe1a8' : '#cdeea6';
     };
     values.forEach((value, i) => {
-      if (entered && p >= .46 + i * .028) {
+      const phase = entered ? rowPhase(i) : 0;
+      if (phase > 0) {
+        /* conditional fill sweeps across the cell as its row lands */
+        ctx.save(); ctx.globalAlpha = .35 + .65 * phase;
         ctx.fillStyle = scaleColor(value);
-        ctx.fillRect(gridX, gridY + (i + 2) * rowH, colW, rowH);
-        /* in-cell share bar in column C */
+        ctx.fillRect(gridX, gridY + (i + 2) * rowH, colW * ease(phase), rowH);
+        ctx.restore();
+        /* in-cell share bar in column C, growing with the row, then a
+           light band shimmers along it for the rest of the beat */
         const share = Math.abs(value) / Math.max(...values.map(v => Math.abs(v)), 1);
+        const barX = gridX + colW * 2 + u * .014;
+        const barY2 = gridY + (i + 2) * rowH + rowH * .3;
+        const barW = Math.max(u * .012, (colW - u * .115) * share) * ease(phase);
         ctx.fillStyle = 'rgba(42,95,158,.75)';
-        ctx.fillRect(gridX + colW * 2 + u * .014, gridY + (i + 2) * rowH + rowH * .3,
-          Math.max(u * .012, (colW - u * .115) * share), rowH * .4);
+        ctx.fillRect(barX, barY2, barW, rowH * .4);
+        if (phase >= 1 && barW > u * .03) {
+          ctx.save();
+          ctx.beginPath(); ctx.rect(barX, barY2, barW, rowH * .4); ctx.clip();
+          const shX = barX - u * .05 + ((t * .45 + i * .19) % 1) * (barW + u * .1);
+          const shimmer = ctx.createLinearGradient(shX - u * .035, 0, shX + u * .035, 0);
+          shimmer.addColorStop(0, 'rgba(255,255,255,0)');
+          shimmer.addColorStop(.5, 'rgba(255,255,255,.75)');
+          shimmer.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = shimmer;
+          ctx.fillRect(shX - u * .035, barY2, u * .07, rowH * .4);
+          ctx.restore();
+        }
       }
     });
-    if (entered) { ctx.fillStyle = '#b9e195'; ctx.fillRect(sx, sy, colW, rowH); }
+    if (entered) {
+      /* result fill breathes so the hero cell never sits dead */
+      ctx.fillStyle = `rgba(150,214,110,${.72 + .28 * (.5 + .5 * Math.sin(t * 2.4))})`;
+      ctx.fillRect(sx, sy, colW, rowH);
+    }
     /* merged label row under the data */
     const labelRow = dataRows + 2;
     ctx.fillStyle = '#f4f1e4';
@@ -173,17 +218,22 @@
       const cy = gridY + (i + 2) * rowH;
       ctx.fillStyle = ink;
       ctx.fillText(fmt(value), gridX + colW - u * .018, cy + rowH * .68, colW - u * .032);
-      if (entered && p >= .46 + i * .028 && columns >= 3) {
+      const phase = entered ? rowPhase(i) : 0;
+      if (phase > 0 && columns >= 3) {
+        ctx.save(); ctx.globalAlpha = phase;
         ctx.font = `600 ${Math.min(rowH * .44, u * .024)}px monospace`;
         ctx.fillText(`${Math.round(Math.abs(value) / total * 100)}%`,
           gridX + colW * 3 - u * .014, cy + rowH * .66, u * .07);
+        ctx.restore();
         ctx.font = `600 ${Math.min(rowH * .55, u * .03)}px monospace`;
       }
-      if (entered && p >= .46 + i * .028 && columns >= 4) {
+      if (phase > 0 && columns >= 4) {
         const rank = 1 + values.filter(v => v > value).length;
+        ctx.save(); ctx.globalAlpha = phase;
         ctx.textAlign = 'left';
         ctx.fillText(`#${rank}`, gridX + colW * 3 + u * .016, cy + rowH * .68, colW - u * .03);
         ctx.textAlign = 'right';
+        ctx.restore();
       }
     });
     /* merged label text */
@@ -198,7 +248,7 @@
     }
     /* hero result cell: thick border, marching ants, fill handle, pop */
     if (entered) {
-      const pop = 1 + Math.max(0, .3 - (p - .44) * 2.2) * .5;
+      const pop = 1 + Math.max(0, .3 - (p - .46) * 2.2) * .5;
       ctx.save();
       ctx.translate(sx + colW / 2, sy + rowH / 2); ctx.scale(pop, pop);
       ctx.translate(-(sx + colW / 2), -(sy + rowH / 2));
@@ -215,6 +265,55 @@
     ctx.setLineDash([]);
     ctx.fillStyle = '#224837';
     ctx.fillRect(sx + colW - u * .007, sy + rowH - u * .007, u * .014, u * .014);
+    /* visited-cell highlight travels with the cursor tour */
+    const cellRect = idx => idx < dataRows
+      ? [gridX, gridY + (idx + 2) * rowH] : [sx, sy];
+    if (entered) {
+      const [hx, hy] = cellRect(cursorCell);
+      ctx.save();
+      ctx.globalAlpha = .16 + .1 * Math.sin(t * 4);
+      ctx.fillStyle = '#2a5f9e'; ctx.fillRect(hx, hy, colW, rowH);
+      ctx.globalAlpha = .9;
+      ctx.strokeStyle = '#2a5f9e'; ctx.lineWidth = Math.max(2, u * .0034);
+      ctx.strokeRect(hx + 1.5, hy + 1.5, colW - 3, rowH - 3);
+      ctx.restore();
+    }
+    ctx.restore();
+    /* mouse cursor: hovers the formula while typing, then tours the
+       input cells and result, gliding between dwells (inside the sheet,
+       clear of the caption zone below it) */
+    const waypoint = idx => {
+      const [cx0, cy0] = cellRect(idx);
+      return [cx0 + colW * .62, cy0 + rowH * .58];
+    };
+    let cursorX, cursorY;
+    if (!entered) {
+      cursorX = fx + u * .035 + Math.sin(t * 2.2) * u * .006;
+      cursorY = barY + barH * .72 + Math.cos(t * 2.7) * u * .005;
+    } else {
+      const [ax, ay] = waypoint(tourIdx), [bx2, by2] = waypoint(tourNext);
+      cursorX = ax + (bx2 - ax) * glide;
+      cursorY = ay + (by2 - ay) * glide
+        - Math.sin(glide * Math.PI) * rowH * .35
+        + Math.sin(t * 3.1) * u * .003;
+    }
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = u * .008;
+    ctx.shadowOffsetY = u * .004;
+    const cs = u * .034;
+    ctx.beginPath();
+    ctx.moveTo(cursorX, cursorY);
+    ctx.lineTo(cursorX, cursorY + cs);
+    ctx.lineTo(cursorX + cs * .34, cursorY + cs * .76);
+    ctx.lineTo(cursorX + cs * .52, cursorY + cs * 1.08);
+    ctx.lineTo(cursorX + cs * .68, cursorY + cs);
+    ctx.lineTo(cursorX + cs * .5, cursorY + cs * .68);
+    ctx.lineTo(cursorX + cs * .82, cursorY + cs * .68);
+    ctx.closePath();
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.4, u * .0024);
+    ctx.lineJoin = 'round'; ctx.stroke();
     ctx.restore();
     /* sheet tab + status bar */
     const footY = bottom - footerH - statusH;
@@ -233,5 +332,11 @@
       x + u * .022, bottom - statusH * .32, width * .6);
     ctx.textAlign = 'right';
     ctx.fillText(`n = ${dataRows}`, x + width - u * .025, bottom - statusH * .32);
+    /* live-status dot pulses in the status bar */
+    ctx.fillStyle = `rgba(34,140,70,${.55 + .45 * (.5 + .5 * Math.sin(t * 3.4))})`;
+    ctx.beginPath();
+    ctx.arc(x + width - u * .085, bottom - statusH * .42,
+      u * .009 * (1 + .25 * Math.sin(t * 3.4)), 0, Math.PI * 2);
+    ctx.fill();
   }});
 })();

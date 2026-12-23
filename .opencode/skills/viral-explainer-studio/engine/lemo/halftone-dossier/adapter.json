@@ -14,9 +14,10 @@
     "#e8b64c"
   ],
   "limitation": "Case-file exhibit frame with Ben-Day halftone shading, misregistered headline and rubber stamp. Photographic exhibits and mugshot height-chart staging are not implemented.",
-  "validatedModuleSha256": "d0119f90de4f4eb834cf9e6d3673bf4cea6c0de2a4f307641192b369abaa1e4c",
+  "validatedModuleSha256": "4ba35d77a87de8be25a54c1d94dd501fa8b98286d6113548f475c920a989dfb8",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model."
+    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }
