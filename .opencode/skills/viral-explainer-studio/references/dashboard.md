@@ -46,7 +46,7 @@ remain local. The VES built-ins tab shows offline, locally rendered examples.
 The style field accepts a built-in name, an upstream Lemo-Opuscar name, or its
 `lemo:<slug>` ID. An official preview does not mean VES can yet render that
 style unattended; check the status on the card. Of the 96 catalog styles,
-93 are film-verified (Film mode, 16:9 only today) and 3 are Fast-only.
+all 96 styles are Film-verified, vertical and horizontal, 10 s-30 min. The dashboard must not offer a production mode.
 
 **Start creating** (legacy intake) adds the brief to the queue with the
 selected format, style and caption mode. The Caption font picker controls

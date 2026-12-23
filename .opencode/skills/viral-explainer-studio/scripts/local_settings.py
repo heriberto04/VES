@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_VOICE = 'El Narrador - Ingles'
+DEFAULT_VOICE_ES = 'El Narrador - Espanol'
 
 
 def workspace_root():
@@ -23,6 +24,16 @@ def workspace_root():
 
 def voice_name():
     return os.environ.get('VES_VOICE_NAME', DEFAULT_VOICE).strip() or DEFAULT_VOICE
+
+
+def voice_name_es():
+    """Configured Spanish narrator profile name, or None if not set.
+
+    Unlike the English default there is no bundled Spanish voice, so an
+    unset value means "cast a Spanish narrator from installed profiles"
+    rather than assuming a profile exists.
+    """
+    return os.environ.get('VES_VOICE_NAME_ES', '').strip() or None
 
 
 def voice_url():

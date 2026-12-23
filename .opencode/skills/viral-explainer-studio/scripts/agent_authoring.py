@@ -20,7 +20,7 @@ from uuid import uuid4
 import film_mode
 import lemo_styles
 import story_structure
-from publish_metadata import TITLE_GUIDANCE
+from publish_metadata import TITLE_GUIDANCE, title_guidance
 
 SCRIPTS = Path(__file__).resolve().parent
 SKILL = SCRIPTS.parent
@@ -267,19 +267,76 @@ def style_authoring_spec(style, fmt, script=None, project=None):
     return {'label': label, 'direction': direction, 'example': example, 'context': context}
 
 
-def script_requirements(topic, fmt, style):
-    short = fmt == 'short-form'
+def job_orientation(job):
+    """Orientation for a job dict; legacy format implies it."""
+    orientation = (job or {}).get('orientation')
+    if orientation in ('vertical', 'horizontal'):
+        return orientation
+    return 'vertical' if (job or {}).get('format') == 'short-form' \
+        else 'horizontal'
+
+
+def job_duration(job, fmt=None):
+    """durationSeconds for a job dict, legacy-defaulted by format."""
+    job = job or {}
+    return story_structure.resolve_duration(
+        job.get('duration_sec') or job.get('durationSec'),
+        fmt or job.get('format'), job)
+
+
+def job_language(job):
+    """'es'/'en' for a job dict; old jobs default to English."""
+    value = str((job or {}).get('language') or 'en').strip().lower()
+    return 'es' if value in ('es', 'español', 'espanol', 'spanish') \
+        else 'en'
+
+
+def script_requirements(topic, fmt, style, duration_seconds=None,
+                        orientation=None, language=None, duration_sec=None):
+    if isinstance(duration_seconds, str) and language is None:
+        language, duration_seconds = duration_seconds, None
+    if duration_sec is not None:
+        duration_seconds = story_structure.validate_duration(duration_sec)
+    """Script brief scaled to durationSeconds (10 s-30 min).
+
+    Words target duration x 2.4 (+/-15%), beats roughly one per 9 s,
+    in either orientation: vertical never implies a minimum length
+    and short never implies vertical. A legacy format-only call
+    defaults short-form to 45 s and long-form to 7 minutes.
+    """
+    seconds = story_structure.resolve_duration(duration_seconds, fmt) \
+        or story_structure.DEFAULT_LONG_SECONDS
+    orientation = orientation if orientation in ('vertical', 'horizontal') \
+        else ('vertical' if fmt == 'short-form' else 'horizontal')
+    language = 'es' if str(language or 'en').lower() in (
+        'es', 'español', 'espanol', 'spanish') else 'en'
+    plan = story_structure.duration_plan(seconds, language)
+    short = plan['lengthClass'] == 'short'
     return {
         'file': 'writing/script.json',
-        'language': 'English',
+        'language': 'Spanish' if language == 'es' else 'English',
+        'languageCode': language,
         'format': fmt,
-        'beats': '6-10' if short else '38-54',
-        'words': '95-130 total' if short else '900-1100 total',
+        'orientation': orientation,
+        'durationSeconds': seconds,
+        'durationSec': seconds,
+        'wordsPerSecond': plan['wordsPerSecond'],
+        'lengthClass': plan['lengthClass'],
+        'targetWords': plan['targetWords'],
+        'wordRange': plan['wordRange'],
+        'targetBeats': plan['targetBeats'],
+        'beatRange': plan['beatRange'],
+        'beats': f"{plan['beatRange'][0]}-{plan['beatRange'][1]} "
+                 f"(about {plan['targetBeats']}, one per ~9s)",
+        'words': f"{plan['wordRange'][0]}-{plan['wordRange'][1]} total "
+                 f"(about {plan['targetWords']} at {plan['wordsPerSecond']} words/second "
+                 f"for {seconds}s)",
         'pacing': ('One question, one takeaway, an immediate concrete hook and one compact payoff.'
                    if short else
                    'Establish the title promise immediately, deliver useful evidence before '
                    'extended setup, and give each chapter its own payoff.'),
-        'storyStructure': story_structure.structure_requirements(fmt),
+        'storyStructure': story_structure.structure_requirements(
+            duration_seconds=seconds, language=language),
         'rules': [
             'Stay with the submitted topic. Use a specific, filmable object or setting whenever relevant.',
             'Do not invent facts, statistics, citations, quotes, or sources. Put real sources in '
@@ -291,17 +348,32 @@ def script_requirements(topic, fmt, style):
             '"hook" is the exact opening sentence.',
             '"retention": {"promise", "hook", "firstValue", "payoff"} where hook/firstValue/'
             'payoff quote the narration exactly, in order.',
-            TITLE_GUIDANCE + ' Put it in the "publish" block: {"title", "description", "tags"}.',
+            title_guidance(language) + ' Put it in the "publish" block: {"title", "description", "tags"}.',
             'Follow the story-structure beat map below (references/story-structure.md): premise in the first seconds, three causal blocks each closing on a result that opens the next, payoff reserved for 75-90%, consequence last. Short sentences (~9 words mean), sourced numbers only, few genuine questions.',
             'Follow references/scriptwriting.md and references/retention-engineering.md in the skill.',
-            'Dialogue/story/cartoon with characters: declare "characters": [{id, name, gender (hombre|mujer|neutro), age, role}] and give each section "speaker" or "lines": [{speaker, text}]. Each character gets a distinct VoiceStudio voice auto-cast by gender/age/language (narrator keeps the default narrator voice); announce the casting in chat and let the user override it there. Single-voice explainer: no characters, no friction.',
-            'In dialogue scenes the speaking character is highlighted with a speech bubble/gesture synced to their line while others listen; storyboard/styleScene carries "speaker" per beat.',
+            ('Write EVERYTHING viewer-facing in Spanish: narration, headings, '
+             'scene labels/titles, captions and the publish title/description/tags. '
+             'Full Spanish orthography (acentos, ñ, ¿¡), numbers as spoken, '
+             'consistent tú, "language": "es" in script.json. Spanish needs '
+             '~8% fewer words than English for the same duration (2.2 vs 2.4 '
+             'words/second); never translate word-for-word keeping the count.'
+             if language == 'es' else
+             'Write everything viewer-facing in English: narration, headings, '
+             'scene labels, captions and publish title/description/tags.'),
+            'Dialogue/story/cartoon: ONE character registry. Declare "characterCount" (on-screen characters, narrator excluded) and "characters": [{id, name, gender (hombre|mujer|neutro), age, role, appearance: {silhouette, clothing, hair, accessory, colors, position}}] — exactly one entry per speaking character, distinctive appearance each, same look in every scene. Give each section "speaker" or "lines": [{speaker: character-id, text}]. Voice is tied to character id and auto-cast distinct by gender/age/language (narrator separate, keeps the narrator voice); announce casting in chat, manual override there. Unknown gender/age/appearance: ask in chat before producing. Single-voice explainer: no characters, no friction.',
+            'Character presence is validated per beat: every scene declares "charactersPresent": [ids actually drawn] and "speakingCharacter": id (or id list when several speak in one beat). Every speaking character MUST be present and drawn with their registered appearance in that scene, highlighted with speech bubble/gesture while others listen; a voice over a missing character, or on another character\'s body, is rejected before render.',
         ],
     }
 
 
-def storyboard_requirements(fmt, style, project=None, script=None):
+def storyboard_requirements(fmt, style, project=None, script=None,
+                            duration_seconds=None, language=None):
+    language = story_structure.normalize_language(
+        language or (script or {}).get('language') or 'en')
     from lemo_contracts import motion_cue_contract
+    seconds = story_structure.resolve_duration(
+        duration_seconds, fmt, script or {})
+    word_limit = (21 if language == 'es' else 23) if seconds and seconds <= 90 else (28 if language == 'es' else 30)
     tag = 'short' if fmt == 'short-form' else 'long'
     base = {
         'motion': motion_cue_contract(),
@@ -351,8 +423,11 @@ def storyboard_requirements(fmt, style, project=None, script=None):
                 '0.85; cues all in the first 20% are rejected. Idle/camera/flow '
                 'motion runs continuously; no static stretch over ~1.5 s except '
                 'a declared dramaticPause. See the motion contract below.',
-                'Keep section narration at most 23 words (short-form) or 30 words '
-                '(long-form) per scene, or split the section.',
+                f'Keep section narration at most {word_limit} words '
+                'per scene, or split the section.',
+                ('Etiquetas de escena en español: títulos y labels en '
+                 'español con acentos y ñ.' if language == 'es' else
+                 'Scene labels in English.'),
             ] + ([
                 'Every component named in the narration (English or Spanish: '
                 'scroll wheel/rueda de desplazamiento, optical sensor/sensor '
@@ -395,8 +470,47 @@ def storyboard_requirements(fmt, style, project=None, script=None):
     return base
 
 
-def film_requirements(style):
-    """Film-mode brief: guides by path, treatment, scene-code contract."""
+def film_requirements(style, orientation=None, duration_seconds=None,
+                      language=None):
+    if orientation in ('es', 'en', 'español', 'english'):
+        language, orientation = orientation, None
+    language = story_structure.normalize_language(language or 'en')
+    """Film-mode brief: guides by path, treatment, scene-code contract.
+
+    Orientation/duration come from the job spec (vertical 1080x1920
+    or horizontal 1920x1080, durationSeconds 10-1800); vertical jobs
+    get explicit portrait composition rules below.
+    """
+    orientation = film_mode.normalize_orientation(orientation)
+    width, height = film_mode.ORIENTATION_DIMENSIONS[orientation]
+    vertical = orientation == 'vertical'
+    zone = film_mode.caption_safe_zone(orientation)
+    composition = ([
+        'PORTRAIT COMPOSITION (vertical 1080x1920, 9:16): compose '
+        'for the tall frame, never letterbox or centre-crop a '
+        'landscape staging. One large subject, centred horizontally '
+        'and sitting in the upper-middle of the frame (roughly '
+        'y 300-1150), big enough to read on a phone: faces, hands '
+        'and the named object fill the width. Stack secondary '
+        'elements above/below the subject along the vertical axis '
+        'instead of spreading them sideways.',
+        'Vertical UI safe zones: keep titles, faces and key action '
+        'out of the top ~230 px and the bottom ~345 px (Shorts/'
+        'Reels chrome, title/channel block) and clear of the '
+        'right-hand action rail. Burned captions are placed by VES '
+        f"in the lower safe band (box bottom ~{zone['bottomPx']} px, "
+        f"right margin {zone['marginR']} px): keep that band "
+        'visually quiet and never put the subject, title text or '
+        'labels under it. Any in-scene text stays inside '
+        'x 80-930, y 260-1280, large and short.',
+    ] if vertical else [
+        'LANDSCAPE COMPOSITION (horizontal 1920x1080, 16:9): '
+        'subject and staging use the wide frame; reserve the bottom '
+        'strip for burned captions and keep titles/labels clear of '
+        'it.',
+    ])
+    import camera_direction
+    camera = camera_direction.camera_grammar(style)
     status = film_mode.library_status(style)
     entry = film_mode.film_style(style) or {}
     vendor_dir = entry.get('vendor')
@@ -407,7 +521,13 @@ def film_requirements(style):
                       'data or imagery.'] if entry.get('material') else [])
     return {
         'style': style,
+        'language': language,
+        'orientation': orientation,
+        'width': width, 'height': height, 'fps': film_mode.FILM_FPS,
+        'durationSeconds': duration_seconds,
+        'captionSafeZone': zone,
         'credit': entry.get('credit'),
+        'camera': camera,
         'library': status,
         'guides': status['guides'],
         'treatment': 'authoring/TREATMENT.md',
@@ -424,16 +544,34 @@ def film_requirements(style):
             'crt.js, fonts/); three.js is the bare specifier \'three\' and '
             'addons are \'three/addons/...\'. Read the vendored module '
             'exports before writing scenes; never copy the upstream demo '
-            'film\'s story. The canvas is #gl at 1920x1080.',
+            f'film\'s story. The canvas is #gl at {width}x{height} '
+            f'({orientation}); read its real size (or '
+            'window.__VES_WIDTH/__VES_HEIGHT/__VES_ORIENTATION) and '
+            'compose for that frame — engine helpers with landscape '
+            'coordinates must be re-staged, not scaled down.',
+            *composition,
+            ('Etiquetas y títulos de escena en español, con acentos y ñ. '
+             if language == 'es' else 'Scene labels in English. '),
             'Each scene shows what the narration says in its beat window: '
-            'staging, camera and action follow the spoken line. Reserve '
-            'the bottom strip for burned captions; no label plates.',
+            'staging, camera and action follow the spoken line; no '
+            'label plates.',
+            'Dialogue identity: SCENES entries for a story also carry '
+            'charactersPresent [ids drawn] and speakingCharacter (id or '
+            'id list). Draw EVERY speaking character in that scene with '
+            'their registered appearance (same silhouette/clothing/hair/'
+            'accessory in every scene; define each character once in '
+            'scenes/film.js keyed by id and reuse it), highlight the '
+            'speaker, and never put a character\'s voice on another '
+            'body. Validation blocks a speaker missing from '
+            'charactersPresent and labels the contact sheet with who '
+            'is present/speaking per scene.',
             'No network at render time: validation blocks and reports any '
             'external request. Everything local.',
             'Continuous motion, whole beat: bespoke scenes never finish '
             'their animation in the first second and freeze. Stage each '
-            'reveal/action on the narration word that names it (word '
-            'cues: spread actions across the beat window, last reveal '
+            'reveal/action on the narration word that names it (cueAt '
+            'timing inside scenes/film.js: each reveal lands at its '
+            'word cue, spread across the beat window, last reveal '
             'near 85% of the scene), and keep idle/camera/flow motion '
             'running continuously underneath through the end of the '
             'beat; no static stretch over ~1.5 s and no frozen tail. '
@@ -442,6 +580,7 @@ def film_requirements(style):
             'reason} with seconds covering the hold and at+seconds '
             'fitting inside the scene; bare dramaticPause: true only '
             'covers a whole-scene hold up to 6 s.',
+            *camera['rules'],
             'Style frames first: validate renders five frames per scene '
             '(at 15%, 40%, 65%, 90% and 98% of the scene) plus a '
             'labelled contact sheet in authoring/style-frames/, '
@@ -477,7 +616,11 @@ def cli_command(*args):
 
 def instruction_text(job, project):
     """Copyable instruction the user can paste to their AI agent."""
-    fmt = 'Short 9:16' if job['format'] == 'short-form' else 'Long-form 16:9'
+    orientation = job_orientation(job)
+    seconds = job_duration(job)
+    language = 'Spanish' if job_language(job) == 'es' else 'English'
+    fmt = (f"{orientation.capitalize()} {'9:16' if orientation == 'vertical' else '16:9'}"
+           f", {seconds}s, language {job_language(job)} ({language})")
     if job.get('mode') == 'film':
         return (
             f'Use the viral-explainer-studio skill in FILM MODE to author VES job {job["id"]} '
@@ -522,7 +665,7 @@ def sound_requirements(job):
         selection = sound_design.select_bed(
             style=job.get('style') or 'auto', topic=job.get('topic') or '',
             fmt=job.get('format') or 'long-form',
-            mode=job.get('mode') or 'fast', override=override)
+            mode=job.get('mode') or 'film', override=override)
         if selection.get('bed') and not selection.get('label'):
             selection['label'] = sound_design.BEDS[selection['bed']]['label']
     except Exception as exc:
@@ -543,10 +686,49 @@ def sound_requirements(job):
     }
 
 
+
+def _character_registry(job, script):
+    """Normalized character registry for the brief (intake or script)."""
+    raw = (script or {}).get('characters') or job.get('characters') or []
+    if not raw and job.get('project'):
+        # Intake characters persist beside the brief so claim/validate
+        # regenerating it cannot lose the registry.
+        for root in (Path(job['project']), Path('projects') / str(job['project'])):
+            saved = root / 'authoring' / 'characters.json'
+            if saved.is_file():
+                try:
+                    raw = json.loads(saved.read_text(encoding='utf-8-sig'))
+                except (OSError, ValueError):
+                    raw = []
+                break
+    if not raw:
+        return []
+    prepared = []
+    for char in raw if isinstance(raw, list) else []:
+        if isinstance(char, dict):
+            char = dict(char)
+            if not char.get('id') and char.get('name'):
+                char['id'] = re.sub(r'[^a-z0-9]+', '-',
+                                    str(char['name']).lower()).strip('-')
+        prepared.append(char)
+    try:
+        import dialogue as _dialogue
+        return _dialogue.normalize_characters(
+            {'characters': prepared,
+             'characterCount': (script or {}).get('characterCount')})
+    except Exception:
+        return raw
+
+
 def write_brief(project, job, errors=None, warnings=None):
     """Write authoring/brief.json + AUTHORING.md into the project folder."""
     project = Path(project)
     style = job['style']
+    # Spec jobs may carry orientation/durationSeconds without a
+    # legacy format; derive the file-naming tag from orientation.
+    fmt = job.get('format') or film_mode.legacy_format(
+        film_mode.job_orientation(job))
+    job = {**job, 'format': fmt}
     script = None
     script_path = project / 'writing' / 'script.json'
     if script_path.is_file():
@@ -554,17 +736,33 @@ def write_brief(project, job, errors=None, warnings=None):
             script = json.loads(script_path.read_text(encoding='utf-8-sig'))
         except (ValueError, OSError):
             script = None
+    orientation = job_orientation(job)
+    seconds = job_duration(job)
+    language = job_language(job)
+    plan = story_structure.duration_plan(seconds, language)
     brief = {
         'jobId': job['id'],
         'topic': job['topic'],
         'format': job['format'],
+        'orientation': orientation,
+        'durationSeconds': seconds,
+        'durationSec': seconds,
+        'lengthClass': plan['lengthClass'],
+        'targetWords': plan['targetWords'],
+        'wordRange': plan['wordRange'],
+        'targetBeats': plan['targetBeats'],
+        'beatRange': plan['beatRange'],
+        'language': language,
         'style': style,
         'captions': job['captions'],
         'captionFont': job.get('caption_font') or 'auto',
-        'mode': job.get('mode') or 'fast',
+        'mode': job.get('mode') or 'film',
         'project': str(project),
         'instruction': instruction_text(job, project),
-        'script': script_requirements(job['topic'], job['format'], style),
+        'script': script_requirements(
+            job['topic'], job['format'], style,
+            duration_seconds=seconds, orientation=orientation,
+            language=language),
         # Film jobs get no Fast storyboard section: validation never
         # reads one, and its cue contract / per-section scene shape
         # only invites authoring the wrong files (and putting
@@ -574,8 +772,9 @@ def write_brief(project, job, errors=None, warnings=None):
                                 'script + treatment + scenes/film.js '
                                 '(see the film section).'}
                        if job.get('mode') == 'film' else
-                       storyboard_requirements(job['format'], style,
-                                               project, script)),
+                       storyboard_requirements(
+                           job['format'], style, project, script,
+                           duration_seconds=seconds)),
         'schemas': {
             'script': str(SKILL / 'schemas' / 'script.schema.json'),
             **({} if job.get('mode') == 'film' else
@@ -595,8 +794,12 @@ def write_brief(project, job, errors=None, warnings=None):
             'validate': cli_command('validate', job['id']),
             'resume': cli_command('resume', job['id']),
         },
-        'film': film_requirements(style) if job.get('mode') == 'film' else None,
+        'film': (film_requirements(
+            style, orientation=film_mode.job_orientation(job),
+            duration_seconds=film_mode.job_duration_seconds(job))
+            if job.get('mode') == 'film' else None),
         'sound': sound_requirements({**job, 'style': style}),
+        'characters': _character_registry(job, script),
         'errors': list(errors or []),
         'warnings': list(warnings or []),
         'notes': [
@@ -609,6 +812,10 @@ def write_brief(project, job, errors=None, warnings=None):
     }
     folder = project / 'authoring'
     folder.mkdir(parents=True, exist_ok=True)
+    if job.get('characters'):
+        (folder / 'characters.json').write_text(
+            json.dumps(job['characters'], ensure_ascii=False, indent=2),
+            encoding='utf-8')
     (folder / 'brief.json').write_text(
         json.dumps(brief, ensure_ascii=False, indent=2), encoding='utf-8')
     (folder / 'AUTHORING.md').write_text(render_brief_md(brief), encoding='utf-8')
@@ -620,7 +827,13 @@ def render_brief_md(brief):
         f'# Author this video: {brief["topic"]}',
         '',
         f'- Job: `{brief["jobId"]}`',
-        f'- Format: {brief["format"]} · Style: `{brief["style"]}` · '
+        f'- Format: {brief["format"]} · '
+        f'Orientation: {brief.get("orientation")} · '
+        f'Duration: {brief.get("durationSeconds")}s '
+        f'({brief.get("lengthClass")}) · '
+        f'Language: {brief.get("language")} '
+        f'({"Spanish (español)" if brief.get("language") == "es" else "English"}) · '
+        f'Style: `{brief["style"]}` · '
         f'Captions: {brief["captions"]} · Caption font: {brief["captionFont"]}',
         f'- Project folder: `{brief["project"]}`',
         '',
@@ -642,7 +855,8 @@ def render_brief_md(brief):
     lines += [
         f'## 1. Script — `{script["file"]}`',
         '',
-        f'English, {script["beats"]} beats, {script["words"]}. {script["pacing"]}',
+        f'{script.get("language", "English")}, {script["beats"]} beats, '
+        f'{script["words"]}. {script["pacing"]}',
         '',
     ]
     lines += [f'- {rule}' for rule in script['rules']]
@@ -714,6 +928,19 @@ def render_brief_md(brief):
         lines += ['', 'Scene-code contract:', '']
         lines += [f'- {line}' for line in film['contract']]
         lines.append('')
+    if brief.get('characters'):
+        lines += ['', '## Characters — one registry, voice tied to body', '']
+        for char in brief['characters']:
+            if not isinstance(char, dict):
+                continue
+            appearance = ((char.get('appearance') or {}).get('signature', '') if isinstance(char.get('appearance'), dict) else str(char.get('appearance') or ''))
+            lines.append(
+                f"- `{char.get('id')}` {char.get('name')}: "
+                f"{char.get('gender')}, age {char.get('age')}, "
+                f"appearance: {appearance}")
+        lines += ['', 'Draw every speaking character in their scene '
+                  '(charactersPresent + speakingCharacter per beat/scene); '
+                  'never put a voice on another character.', '']
     sound = brief.get('sound') or {}
     if sound:
         bed_line = (f"Music bed: **{sound.get('selectedBed')}**"
@@ -768,14 +995,20 @@ def connect(projects):
         status TEXT NOT NULL, stage TEXT NOT NULL, created REAL NOT NULL,
         started REAL, finished REAL,
         caption_font TEXT NOT NULL DEFAULT 'auto',
-        mode TEXT NOT NULL DEFAULT 'fast',
+        mode TEXT NOT NULL DEFAULT 'film',
         music_bed TEXT DEFAULT 'auto',
         music_volume REAL DEFAULT 1,
-        sfx_volume REAL DEFAULT 1)''')
+        sfx_volume REAL DEFAULT 1,
+        orientation TEXT,
+        duration_seconds REAL,
+        language TEXT DEFAULT 'en')''')
     columns = {row[1] for row in db.execute('PRAGMA table_info(jobs)')}
     for column, ddl in (('music_bed', "ALTER TABLE jobs ADD COLUMN music_bed TEXT DEFAULT 'auto'"),
                         ('music_volume', "ALTER TABLE jobs ADD COLUMN music_volume REAL DEFAULT 1"),
-                        ('sfx_volume', "ALTER TABLE jobs ADD COLUMN sfx_volume REAL DEFAULT 1")):
+                        ('sfx_volume', "ALTER TABLE jobs ADD COLUMN sfx_volume REAL DEFAULT 1"),
+                        ('orientation', "ALTER TABLE jobs ADD COLUMN orientation TEXT"),
+                        ('duration_seconds', "ALTER TABLE jobs ADD COLUMN duration_seconds REAL"),
+                        ('language', "ALTER TABLE jobs ADD COLUMN language TEXT DEFAULT 'en'")):
         if columns and column not in columns:
             db.execute(ddl)
     db.commit()
@@ -807,9 +1040,17 @@ def pending_jobs(projects):
     return [dict(row) for row in rows]
 
 
-def create_job(projects, topic, fmt, style, captions, caption_font='auto', mode='fast',
-               music_bed='auto', music_volume=1, sfx_volume=1):
-    """Agent-first job creation: same row + brief the dashboard would make."""
+def create_job(projects, topic, fmt, style, captions, caption_font='auto', mode='film',
+               music_bed='auto', music_volume=1, sfx_volume=1,
+               orientation=None, duration_seconds=None, language=None,
+               characters=None):
+    """Agent-first job creation: same row + brief the dashboard would make.
+
+    Film is the default mode; an explicit legacy mode is still stored
+    so old jobs keep working. Orientation and duration are
+    independent (vertical 45 s and horizontal 30 s are both valid);
+    fmt only carries the legacy dimensions. Language is 'es' or 'en'.
+    """
     from dashboard_production import needs_authoring, production_style
     from visual_styles import resolve_style
     import caption_fonts
@@ -821,6 +1062,18 @@ def create_job(projects, topic, fmt, style, captions, caption_font='auto', mode=
     style = resolve_style(style)
     caption_font = caption_fonts.validate(caption_font)
     mode = film_mode.validate_mode(mode)
+    if orientation is None:
+        orientation = 'vertical' if fmt == 'short-form' else 'horizontal'
+    if orientation not in ('vertical', 'horizontal'):
+        raise SystemExit('Choose orientation vertical or horizontal.')
+    fmt = 'short-form' if orientation == 'vertical' else 'long-form'
+    try:
+        duration_seconds = story_structure.normalize_duration(
+            duration_seconds) if duration_seconds is not None else \
+            story_structure.legacy_duration(fmt)
+    except ValueError as exc:
+        raise SystemExit(str(exc))
+    language = job_language({'language': language})
     import sound_design
     music_bed = sound_design.validate_bed(music_bed)
     music_volume = sound_design.validate_volume(music_volume)
@@ -833,7 +1086,10 @@ def create_job(projects, topic, fmt, style, captions, caption_font='auto', mode=
     waiting = mode == 'film' or needs_authoring(topic, fmt, resolved, Path(projects) / project_name)
     job = {'id': job_id, 'topic': topic, 'format': fmt, 'style': style,
            'captions': captions, 'project': project_name, 'caption_font': caption_font, 'mode': mode,
-           'music_bed': music_bed, 'music_volume': music_volume, 'sfx_volume': sfx_volume}
+           'music_bed': music_bed, 'music_volume': music_volume, 'sfx_volume': sfx_volume,
+           'orientation': orientation, 'durationSeconds': duration_seconds,
+           'duration_seconds': duration_seconds, 'language': language,
+           'characters': characters or []}
     with connect(projects) as db, db:
         columns = {row[1] for row in db.execute('PRAGMA table_info(jobs)')}
         if columns and 'mode' not in columns:
@@ -842,16 +1098,21 @@ def create_job(projects, topic, fmt, style, captions, caption_font='auto', mode=
             db.execute("ALTER TABLE jobs ADD COLUMN caption_font TEXT NOT NULL DEFAULT 'auto'")
         for column, ddl in (('music_bed', "ALTER TABLE jobs ADD COLUMN music_bed TEXT DEFAULT 'auto'"),
                             ('music_volume', "ALTER TABLE jobs ADD COLUMN music_volume REAL DEFAULT 1"),
-                            ('sfx_volume', "ALTER TABLE jobs ADD COLUMN sfx_volume REAL DEFAULT 1")):
+                            ('sfx_volume', "ALTER TABLE jobs ADD COLUMN sfx_volume REAL DEFAULT 1"),
+                            ('orientation', "ALTER TABLE jobs ADD COLUMN orientation TEXT"),
+                            ('duration_seconds', "ALTER TABLE jobs ADD COLUMN duration_seconds REAL"),
+                            ('language', "ALTER TABLE jobs ADD COLUMN language TEXT DEFAULT 'en'")):
             if columns and column not in columns:
                 db.execute(ddl)
         db.execute("""INSERT INTO jobs (id,topic,format,style,captions,project,status,stage,
-                      created,started,finished,caption_font,mode,music_bed,music_volume,sfx_volume)
-                      VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,?,?,?,?,?)""",
+                      created,started,finished,caption_font,mode,music_bed,music_volume,sfx_volume,
+                      orientation,duration_seconds,language)
+                      VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,?,?,?,?,?,?,?,?)""",
                    (job_id, topic, fmt, style, captions, project_name,
                     'waiting-agent' if waiting else 'queued',
                     WAITING_STAGE if waiting else 'Waiting in queue',
-                    time.time(), caption_font, mode, music_bed, music_volume, sfx_volume))
+                    time.time(), caption_font, mode, music_bed, music_volume, sfx_volume,
+                    orientation, duration_seconds, language))
     project = Path(projects) / project_name
     project.mkdir(parents=True, exist_ok=True)
     if waiting:
@@ -911,11 +1172,19 @@ def main(argv=None):
     sub.add_parser('list', help='Jobs waiting for an AI agent to author them')
     create = sub.add_parser('create', help='Create a job and its authoring brief')
     create.add_argument('--topic', required=True)
-    create.add_argument('--format', required=True, choices=['short-form', 'long-form'])
+    create.add_argument('--format', choices=['short-form', 'long-form'],
+                        help='Legacy dimensions; prefer --orientation')
+    create.add_argument('--orientation', choices=['vertical', 'horizontal'])
+    create.add_argument('--duration-seconds', type=float,
+                        help='Exact duration 10-1800 seconds')
+    create.add_argument('--language', '--idioma', dest='language',
+                        choices=['es', 'en', 'español', 'english'],
+                        help='Video/audio language')
     create.add_argument('--style', default='auto')
     create.add_argument('--captions', default='burned', choices=['burned', 'none', 'selectable'])
     create.add_argument('--caption-font', default='auto')
-    create.add_argument('--mode', default='fast', choices=['fast', 'film'])
+    create.add_argument('--mode', default='film', choices=['fast', 'film'],
+                        help=argparse.SUPPRESS)  # compat; film default
     create.add_argument('--music-bed', default='auto')
     create.add_argument('--music-volume', type=float, default=1)
     create.add_argument('--sfx-volume', type=float, default=1)
@@ -932,13 +1201,21 @@ def main(argv=None):
         print(json.dumps([{
             'id': job['id'], 'topic': job['topic'], 'format': job['format'],
             'style': job['style'], 'captions': job['captions'], 'status': job['status'],
+            'orientation': job_orientation(job),
+            'durationSeconds': job_duration(job),
+            'language': job_language(job),
             'stage': job['stage'], 'project': str(projects / job['project']),
             'brief': str(projects / job['project'] / 'authoring' / 'AUTHORING.md'),
         } for job in jobs], ensure_ascii=False, indent=2))
     elif args.command == 'create':
-        job, waiting = create_job(projects, args.topic, args.format, args.style,
+        fmt = args.format or ('short-form' if args.orientation == 'vertical'
+                              else 'long-form')
+        job, waiting = create_job(projects, args.topic, fmt, args.style,
                                   args.captions, args.caption_font, args.mode,
-                                  args.music_bed, args.music_volume, args.sfx_volume)
+                                  args.music_bed, args.music_volume, args.sfx_volume,
+                                  orientation=args.orientation,
+                                  duration_seconds=args.duration_seconds,
+                                  language=args.language)
         project = projects / job['project']
         print(json.dumps({'id': job['id'], 'project': str(project),
                           'status': 'waiting-agent' if waiting else 'queued',

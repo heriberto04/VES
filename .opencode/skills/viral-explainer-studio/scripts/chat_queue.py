@@ -2,22 +2,21 @@
 
 The AI agent in chat is the only creation surface. This module:
 
-1. ``plan_intake(request)`` -- decide whether a chat request is complete.
-   A missing topic, format or style (or a real conflict) earns questions,
-   grouped and numbered. A missing style always asks, showing at least
-   four recommended styles for the topic/format/mode plus Auto as an
-   extra option; everything else falls back to recommended defaults
-   (captions burned, music auto, mode fast, quantity = number of
-   topics) and is reported in a summary. Technical topics that need
-   their parts shown (a mouse inside, a motor, a circuit...) get an
-   honest semantic-capability check at intake, before any project is
-   created: component styles are recommended first, each option is
-   marked with whether it can actually show parts, and a chosen style
-   that cannot show them in Fast but could in Film earns one numbered
-   conflict question -- 1) Film with the same style (16:9, more agent
-   time), 2) a Fast style that can show the parts (at least four),
-   3) Fast schematic accepting the limitation -- instead of a promise
-   intake cannot keep.
+1. ``plan_intake(request)`` -- ONE question per message, little by
+   little, never a grouped round. Film is the only mode and is never
+   asked about. Steps in order, asking only what is missing (given
+   data is skipped): 1 topic, 2 vertical-or-horizontal, 3 duration
+   (short/long or exact 10 s-30 min), 4 style (at least four
+   recommended, all Film, each with its photo, plus a link to the
+   contact sheet with every style; pick a number or write a style),
+   5 language Spanish-or-English, 6 captions burned-or-track, 7
+   music bed Auto-or-options, 8 characters/voices when it is a
+   story. The result carries ``nextQuestion`` (the single question
+   to send now, with options/photos) plus ``answers``/``state`` --
+   feed that state back with the user's answer to continue the
+   sequence. When nothing is missing, a brief summary precedes
+   production. Technical topics get component styles first; in Film
+   the parts are drawn bespoke in any style/orientation.
 2. ``create_batch(projects, requests)`` -- create N jobs through
    ``agent_authoring.create_job`` (same SQLite queue + authoring briefs
    the dashboard used) and write a manifest under
@@ -47,6 +46,7 @@ incomplete (questions printed); 3 batch ran but jobs need authoring.
 import argparse
 import json
 from pathlib import Path
+import re
 import sqlite3
 import sys
 import time
@@ -54,44 +54,65 @@ from uuid import uuid4
 
 import agent_authoring
 import dashboard_production
+import story_structure
 
-# Film engines ported (MIT) but not yet verified against the official
-# gallery: film mode cannot render these today (see film_mode.py /
-# templates/film-engines.json). Fast mode can.
-PORTED_FILM_STYLES = ('halftone-dossier', 'vintage-collage', 'colored-pencil')
+# Film engines not yet verified (see film_mode.py /
+# templates/film-engines.json): none — all 96 styles verified
+# 2026-12-23. Kept as the single gate if a style ever regresses.
+PORTED_FILM_STYLES = ()
+
+# Style photos: one rendered preview per style in the repo, plus
+# the contact sheet showing every style. The style question shows
+# each recommended style's photo and links the full sheet.
+_GITHUB_RAW = 'https://raw.githubusercontent.com/heriberto04/VES/main'
+_GITHUB_BLOB = 'https://github.com/heriberto04/VES/blob/main'
+STYLE_PHOTO_DIR = ('.opencode/skills/viral-explainer-studio'
+                   '/dashboard/previews')
+STYLES_CONTACT_SHEET = {
+    'path': 'docs/images/styles-contact-sheet.jpg',
+    'url': _GITHUB_BLOB + '/docs/images/styles-contact-sheet.jpg',
+    'rawUrl': _GITHUB_RAW + '/docs/images/styles-contact-sheet.jpg',
+}
+
+
+def style_photo(slug):
+    """Photo (repo path + GitHub URLs) for one style slug."""
+    path = f'{STYLE_PHOTO_DIR}/{slug}.jpg'
+    return {'slug': slug, 'path': path,
+            'url': f'{_GITHUB_BLOB}/{path}',
+            'rawUrl': f'{_GITHUB_RAW}/{path}'}
 
 # --- semantic component capability ------------------------------------------
-# Semantic capability levels for a topic that needs its parts shown:
-# - authored-components: Fast adapter with an authored component
-#   contract; draws separated, labeled parts (teardown/hardcore-info/
-#   blueprint).
-# - authored-diagram-components: Fast style whose authored diagram can
-#   draw the parts schematically with labels (whiteboard strokes,
-#   instruction-manual part diagrams) -- schematic, honestly marked.
-# - film-bespoke-components: any film-verified style in Film 16:9;
-#   bespoke scene code authors the parts for that one movie. The same
-#   style in Fast is only a generic illustration, so intake must say
-#   "that style for this topic only works in Film, not Fast" and ask:
-#   1) Film with the same style, 2) a Fast style that can show the
-#   parts, or 3) Fast schematic accepting the limitation.
-# - data-labels-only: dataviz in Fast; numbers/labels, not parts.
-# - generic-only: every other Fast style; never promise parts.
-# Film does not render vertical Shorts today.
+# Semantic capability levels for a topic that needs its parts shown.
+# Film is the only mode, so bespoke scene code authors the parts for
+# that one movie in any style and either orientation:
+# - authored-components: teardown/hardcore-info/blueprint draw
+#   separated, labeled parts natively.
+# - authored-diagram-components: whiteboard/instruction-manual draw
+#   the parts schematically with labels.
+# - film-bespoke-components: every other style (dataviz included, and
+#   the formerly ported styles included) authors the parts bespoke.
+# There is no style/mode conflict to ask about; intake only orders
+# the component styles first for a technical-parts topic.
 AUTHORED_COMPONENT_STYLES = ('teardown', 'hardcore-info', 'blueprint')
 DIAGRAM_COMPONENT_STYLES = ('whiteboard', 'instruction-manual')
 DATA_ONLY_STYLES = ('dataviz',)
-# Recommended order for a technical-parts topic, by format: an exploded
-# teardown needs width, so it leads in 16:9; a cutaway stacks vertically,
-# so it leads in a 9:16 Short. Dataviz is last in both: numbers/labels,
-# not physical parts.
-COMPONENT_STYLES_LONG = ('teardown', 'hardcore-info', 'blueprint', 'dataviz')
-COMPONENT_STYLES_SHORT = ('hardcore-info', 'teardown', 'blueprint', 'dataviz')
-# Fast alternatives offered when the chosen style cannot show the parts:
-# at least four, every one of them actually able to show parts in Fast
-# (authored components first, then an authored schematic diagram).
-FAST_COMPONENT_ALTERNATIVES_LONG = (
+# Recommended order for a technical-parts topic, by orientation: an
+# exploded teardown needs width, so it leads horizontal; a cutaway
+# stacks vertically, so it leads vertical. Dataviz is last in both:
+# numbers/labels lead, parts are authored bespoke around them.
+COMPONENT_STYLES_HORIZONTAL = ('teardown', 'hardcore-info', 'blueprint',
+                               'dataviz')
+COMPONENT_STYLES_VERTICAL = ('hardcore-info', 'teardown', 'blueprint',
+                             'dataviz')
+# Legacy names (old format bundled orientation with duration).
+COMPONENT_STYLES_LONG = COMPONENT_STYLES_HORIZONTAL
+COMPONENT_STYLES_SHORT = COMPONENT_STYLES_VERTICAL
+# Component alternatives that can show parts, all in Film: authored
+# components first, then an authored schematic diagram.
+COMPONENT_ALTERNATIVES_HORIZONTAL = (
     'teardown', 'hardcore-info', 'blueprint', 'instruction-manual')
-FAST_COMPONENT_ALTERNATIVES_SHORT = (
+COMPONENT_ALTERNATIVES_VERTICAL = (
     'hardcore-info', 'teardown', 'blueprint', 'whiteboard')
 _COMPONENT_PHRASES = (
     'piezas', 'componentes', 'por dentro', 'despiece', 'corte transversal',
@@ -121,170 +142,336 @@ _RATON_CONTEXT = {
     'funciona', 'inalámbrico', 'inalambrico', 'óptico', 'optico',
 }
 
-_FORMAT_ALIASES = {
-    'short': 'short-form', 'short-form': 'short-form', 'shorts': 'short-form',
-    'vertical': 'short-form', '9:16': 'short-form', 'corto': 'short-form',
-    'long': 'long-form', 'long-form': 'long-form', 'horizontal': 'long-form',
-    '16:9': 'long-form', 'largo': 'long-form', 'youtube': 'long-form',
+# Orientation and duration are independent Film axes. Legacy format
+# words split across them: short/corto and long/largo name only the
+# duration class; vertical/9:16 and horizontal/16:9 name only the
+# orientation. Neither implies the other.
+_ORIENTATION_ALIASES = {
+    'vertical': 'vertical', '9:16': 'vertical', 'portrait': 'vertical',
+    'horizontal': 'horizontal', '16:9': 'horizontal',
+    'landscape': 'horizontal',
 }
+_LENGTH_ALIASES = {
+    'short': 'short', 'short-form': 'short', 'shorts': 'short',
+    'corto': 'short', 'corta': 'short',
+    'long': 'long', 'long-form': 'long', 'largo': 'long',
+    'larga': 'long',
+}
+# Legacy pipeline format derives from orientation alone (dimensions);
+# duration travels separately as durationSeconds.
+_FORMAT_BY_ORIENTATION = {'vertical': 'short-form',
+                          'horizontal': 'long-form'}
 _CAPTION_ALIASES = {
     'burned': 'burned', 'quemados': 'burned', 'quemado': 'burned',
     'none': 'none', 'sin': 'none', 'no': 'none', 'off': 'none',
     'selectable': 'selectable', 'seleccionables': 'selectable',
 }
-_MODE_ALIASES = {
-    'fast': 'fast', 'rapido': 'fast', 'rápido': 'fast',
-    'film': 'film', 'pelicula': 'film', 'película': 'film', 'cine': 'film',
-}
 _SPANISH_MARKERS = {
     'el', 'la', 'los', 'las', 'de', 'del', 'por', 'que', 'qué', 'como',
     'cómo', 'porque', 'porqué', 'un', 'una', 'en', 'y', 'es', 'son',
     'video', 'videos', 'tema', 'corto', 'largo', 'quiero', 'hazme', 'crea',
+    'segundos', 'minutos', 'vertical', 'horizontal',
 }
 
 _TEXT = {
     'es': {
-        'topic': '¿Sobre qué tema es el video? (puedes dar varios temas, '
-                 'uno por video)',
+        'topic': '¿De qué trata el video?',
+        'topic_neutral': '¿De qué trata el video? / What is the '
+                         'video about?',
         'topics_missing': 'Diste {have} tema(s) para {want} videos: '
                           '¿cuáles son los {missing} temas que faltan?',
-        'format': '¿Formato corto vertical 9:16 (short) o largo '
-                  'horizontal 16:9 (long)?',
+        'duration': '¿Lo quieres corto (10–90 segundos) o largo (más de '
+                    '90 segundos, hasta 30 minutos)? También puedes '
+                    'darme una duración exacta, por ejemplo 45 '
+                    'segundos, 3 minutos o 1:30.',
+        'duration_range': 'La duración tiene que estar entre 10 '
+                          'segundos y 30 minutos. ¿Cuánto quieres que '
+                          'dure: corto (10–90 segundos), largo (más de '
+                          '90 segundos, hasta 30 minutos) o una '
+                          'duración exacta en ese rango?',
+        'orientation': '¿Vertical 9:16 u horizontal 16:9?',
+        'language': '¿El video y el audio en español o en inglés? '
+                    'Por el tema te sugiero español; puedes '
+                    'cambiarlo.',
+        'language_neutral': '¿El video y el audio en español o en '
+                            'inglés? / Video and audio in Spanish '
+                            'or English?',
         'style': 'No reconozco el estilo "{style}". ¿Cuál estilo quieres?',
-        'style_pick': '¿Qué estilo quieres? Recomendados para este tema:',
+        'style_pick': '¿Qué estilo quieres? Estos son los '
+                      'recomendados para este tema (escoge el '
+                      'número o escribe el estilo que quieras):',
+        'style_all': 'Todos los estilos en una foto: {url}',
         'style_auto': 'Auto — escoge tú el que mejor pegue',
-        'film_verified': 'Film-verified',
-        'fast_only': 'Fast-only',
-        'fast_short': 'Fast en Short (Film es solo 16:9)',
-        'captions': 'No reconozco captions "{captions}". ¿Quemados '
-                    '(burned, recomendado), seleccionables o sin captions?',
-        'mode': 'No reconozco el modo "{mode}". ¿Fast (recomendado) o film?',
-        'film_short': 'Film solo renderiza 16:9 hoy, no short vertical. '
-                      'Opciones: A) largo 16:9 en film (recomendado si '
-                      'quieres la calidad film) o B) short vertical en '
-                      'fast. ¿Cuál escoges?',
-        'film_ported': 'El estilo {style} está ported pero aún no '
-                       'verificado para film. Opciones: A) ese estilo en '
-                       'fast (recomendado, conserva el look) o B) otro '
-                       'estilo verificado en film. ¿Cuál escoges?',
+        'film': 'Film',
+        'captions': '¿Captions quemados en el video (recomendado), '
+                    'pista seleccionable o sin captions?',
+        'captions_invalid': 'No reconozco captions "{captions}". ',
+        'music': '¿Cama musical Auto (recomendada, la escojo según '
+                 'el tema y el estilo), otra cama de las opciones '
+                 'o sin música?',
+        'characters': 'Como es una historia: ¿quiénes son los '
+                      'personajes? Dame cuántos son y, de cada uno, '
+                      'nombre, género, edad aproximada y una '
+                      'apariencia distintiva (ropa, pelo, '
+                      'accesorio) para amarrar su voz a su '
+                      'personaje en pantalla, o dime "una '
+                      'sola voz".',
+        'characters_unknown': '¿Qué género, edad aproximada y '
+                              'apariencia distintiva (ropa, pelo, '
+                              'accesorio) tiene cada personaje '
+                              '({names})? Lo necesito para que '
+                              'cada voz salga de su personaje.',
         'defaults': 'Defaults recomendados aplicados: {items}.',
         'no_defaults': 'Sin defaults: todo fue especificado.',
-        'summary': '{quantity} video(s) {format}, estilo {style}, '
-                   'captions {captions}, música {music}, modo {mode}.',
+        'summary': '{quantity} video(s) {orientation}, {duration}, '
+                   'idioma {language}, estilo {style}, captions '
+                   '{captions}, música {music}, modo film.',
         'component_authored': 'piezas: componentes autorados',
         'component_diagram': 'piezas: diagrama autorado esquemático '
                              'con etiquetas',
-        'component_data': 'piezas: no, solo datos y etiquetas',
-        'component_generic': 'piezas: no, ilustración general',
-        'component_film': 'piezas: a medida en Film 16:9',
-        'capability_line': 'Piezas técnicas: en Film 16:9 las dibujo a '
-                           'medida para este video; en Fast solo las '
-                           'prometo con componentes autorados '
-                           '(Exploded Teardown, Line-Art Cutaway, '
-                           'Blueprint; Data Storytelling solo datos y '
-                           'etiquetas).',
-        'conflict_intro': 'Ese estilo para este tema solo sale bien en '
-                          'Film, no en Fast: con {style} en Fast no '
-                          'puedo mostrar las piezas por dentro '
-                          'correctamente. Antes de crear el proyecto, '
-                          'escoge:',
-        'conflict_intro_ported': 'Ese estilo para este tema solo sale '
-                                 'bien en Film, no en Fast, pero {style} '
-                                 'aún no está verificado en Film: en '
-                                 'Fast no puedo mostrar las piezas por '
-                                 'dentro correctamente. Antes de crear '
-                                 'el proyecto, escoge:',
-        'conflict_film_same': 'Cambiar a Film con el mismo estilo '
-                              '{style} (horizontal 16:9, más tiempo de '
-                              'agente)',
-        'conflict_film_component': 'Cambiar a Film horizontal 16:9 con '
-                                   '{style} (más tiempo de agente)',
-        'conflict_fast_styles': 'Cambiar a un estilo Fast que sí puede '
-                                'mostrar las piezas: {styles}',
-        'conflict_keep_schematic': 'Seguir en Fast con {style} '
-                                   'esquemático, aceptando la '
-                                   'limitación (sin promesa de piezas)',
-        'recommended_keep_style': ' — recomendado (mantiene tu estilo)',
-        'recommended_keep_short': ' — recomendado (mantiene el Short '
-                                  'vertical)',
-        'recommended_mark': ' — recomendado',
+        'component_data': 'piezas: a medida en Film, con datos y '
+                          'etiquetas',
+        'component_generic': 'piezas: a medida en Film',
+        'component_film': 'piezas: a medida en Film',
+        'capability_line': 'Piezas técnicas: las dibujo a medida en '
+                           'Film para este video, en cualquier estilo '
+                           'y orientación.',
     },
     'en': {
-        'topic': 'What topic is the video about? (you can give several '
-                 'topics, one per video)',
+        'topic': 'What is the video about?',
+        'topic_neutral': '¿De qué trata el video? / What is the '
+                         'video about?',
         'topics_missing': 'You gave {have} topic(s) for {want} videos: '
                           'what are the {missing} missing topics?',
-        'format': 'Short vertical 9:16 (short) or long horizontal 16:9 '
-                  '(long)?',
+        'duration': 'Do you want it short (10–90 seconds) or long '
+                    '(over 90 seconds, up to 30 minutes)? You can also '
+                    'give an exact duration, for example 45 seconds, '
+                    '3 minutes or 1:30.',
+        'duration_range': 'Duration has to be between 10 seconds and '
+                          '30 minutes. How long do you want it: short '
+                          '(10–90 seconds), long (over 90 seconds, up '
+                          'to 30 minutes), or an exact duration in '
+                          'that range?',
+        'orientation': 'Vertical 9:16 or horizontal 16:9?',
+        'language': 'Video and audio in Spanish or English? From '
+                    'the topic I suggest English; you can change '
+                    'it.',
+        'language_neutral': '¿El video y el audio en español o en '
+                            'inglés? / Video and audio in Spanish '
+                            'or English?',
         'style': 'I do not recognize the style "{style}". Which style do '
                  'you want?',
-        'style_pick': 'Which style do you want? Recommended for this topic:',
+        'style_pick': 'Which style do you want? These are the '
+                      'recommended ones for this topic (pick the '
+                      'number or write the style you want):',
+        'style_all': 'Every style in one photo: {url}',
         'style_auto': 'Auto — you pick the best fit',
-        'film_verified': 'Film-verified',
-        'fast_only': 'Fast-only',
-        'fast_short': 'Fast for Short (Film is 16:9 only)',
-        'captions': 'I do not recognize captions "{captions}". Burned '
-                    '(recommended), selectable, or none?',
-        'mode': 'I do not recognize the mode "{mode}". Fast (recommended) '
-                'or film?',
-        'film_short': 'Film only renders 16:9 today, not vertical short. '
-                      'Options: A) long 16:9 in film (recommended if you '
-                      'want film quality) or B) vertical short in fast. '
-                      'Which do you pick?',
-        'film_ported': 'The style {style} is ported but not yet verified '
-                       'for film. Options: A) that style in fast '
-                       '(recommended, keeps the look) or B) another '
-                       'verified style in film. Which do you pick?',
+        'film': 'Film',
+        'captions': 'Captions burned into the video (recommended), '
+                    'a selectable track, or no captions?',
+        'captions_invalid': 'I do not recognize captions '
+                            '"{captions}". ',
+        'music': 'Music bed Auto (recommended, I pick it by topic '
+                 'and style), another bed from the options, or '
+                 'no music?',
+        'characters': 'Since it is a story: who are the '
+                      'characters? Tell me how many there are and, for '
+                      'each one, name, gender, approximate age and '
+                      'a distinctive appearance (clothing, hair, '
+                      'accessory) so their voice stays tied to '
+                      'their on-screen character, or say "one '
+                      'voice".',
+        'characters_unknown': 'What gender, approximate age and '
+                              'distinctive appearance (clothing, '
+                              'hair, accessory) is each character '
+                              '({names})? I need it so each voice '
+                              'comes from its own character.',
         'defaults': 'Recommended defaults applied: {items}.',
         'no_defaults': 'No defaults: everything was specified.',
-        'summary': '{quantity} video(s) {format}, style {style}, '
-                   'captions {captions}, music {music}, mode {mode}.',
+        'summary': '{quantity} video(s) {orientation}, {duration}, '
+                   'language {language}, style {style}, captions '
+                   '{captions}, music {music}, mode film.',
         'component_authored': 'parts: authored components',
         'component_diagram': 'parts: authored schematic diagram with '
                              'labels',
-        'component_data': 'parts: no, data and labels only',
-        'component_generic': 'parts: no, generic illustration',
-        'component_film': 'parts: bespoke in Film 16:9',
-        'capability_line': 'Technical parts: in Film 16:9 I draw them '
-                           'bespoke for this video; in Fast I only '
-                           'promise them with authored components '
-                           '(Exploded Teardown, Line-Art Cutaway, '
-                           'Blueprint; Data Storytelling is data and '
-                           'labels only).',
-        'conflict_intro': 'That style for this topic only works well '
-                          'in Film, not in Fast: with {style} in Fast '
-                          'I cannot show the parts inside correctly. '
-                          'Before creating the project, pick:',
-        'conflict_intro_ported': 'That style for this topic only works '
-                                 'well in Film, not in Fast, but '
-                                 '{style} is not film-verified yet: in '
-                                 'Fast I cannot show the parts inside '
-                                 'correctly. Before creating the '
-                                 'project, pick:',
-        'conflict_film_same': 'Switch to Film with the same style '
-                              '{style} (horizontal 16:9, more agent '
-                              'time)',
-        'conflict_film_component': 'Switch to Film horizontal 16:9 '
-                                   'with {style} (more agent time)',
-        'conflict_fast_styles': 'Switch to a Fast style that can show '
-                                'the parts: {styles}',
-        'conflict_keep_schematic': 'Stay in Fast with {style} '
-                                   'schematic, accepting the '
-                                   'limitation (no parts promise)',
-        'recommended_keep_style': ' — recommended (keeps your style)',
-        'recommended_keep_short': ' — recommended (keeps the vertical '
-                                  'Short)',
-        'recommended_mark': ' — recommended',
+        'component_data': 'parts: bespoke in Film, with data and labels',
+        'component_generic': 'parts: bespoke in Film',
+        'component_film': 'parts: bespoke in Film',
+        'capability_line': 'Technical parts: I draw them bespoke in '
+                           'Film for this video, in any style and '
+                           'either orientation.',
     },
 }
 
 
+# --- duration parsing ---------------------------------------------------------
+# Exact durations in Spanish or English: "45 segundos", "3 minutos",
+# "1:30", "media hora" (= 1800 s), "90s", "2 min 30 s", plain seconds.
+_DURATION_PHRASES = (
+    (r'\bmedia\s+hora\b', 1800),
+    (r'\bhalf\s+(?:an\s+)?hour\b', 1800),
+    (r'\bmedio\s+minuto\b', 30),
+    (r'\bhalf\s+(?:a\s+)?minute\b', 30),
+    (r'\b(?:una|un|one|an)\s+(?:hora|hour)\b', 3600),
+    (r'\b(?:un|una|one|a)\s+(?:minuto|minute)\b', 60),
+)
+_NUMBER_WORDS = {
+    'uno': 1, 'una': 1, 'un': 1, 'dos': 2, 'tres': 3, 'cuatro': 4,
+    'cinco': 5, 'seis': 6, 'siete': 7, 'ocho': 8, 'nueve': 9,
+    'diez': 10, 'quince': 15, 'veinte': 20, 'treinta': 30,
+    'cuarenta': 40, 'cincuenta': 50, 'sesenta': 60, 'noventa': 90,
+    'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6,
+    'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'fifteen': 15,
+    'twenty': 20, 'thirty': 30, 'forty': 40, 'fifty': 50, 'sixty': 60,
+    'ninety': 90,
+}
+_UNIT_SECONDS = {
+    's': 1, 'seg': 1, 'segs': 1, 'segundo': 1, 'segundos': 1,
+    'sec': 1, 'secs': 1, 'second': 1, 'seconds': 1,
+    'min': 60, 'mins': 60, 'minuto': 60, 'minutos': 60,
+    'minute': 60, 'minutes': 60,
+    'h': 3600, 'hora': 3600, 'horas': 3600, 'hour': 3600, 'hours': 3600,
+}
+_DURATION_UNIT_RE = re.compile(
+    r'(\d+(?:[.,]\d+)?)\s*'
+    r'(segundos?|segs?|seconds?|secs?|minutos?|minutes?|mins?|horas?|hours?|s|min|h)\b')
+_DURATION_WORD_RE = re.compile(
+    r'\b(' + '|'.join(sorted(_NUMBER_WORDS, key=len, reverse=True)) +
+    r')\s+(segundos?|seconds?|minutos?|minutes?)\b')
+_CLOCK_RE = re.compile(r'\b(?:(\d+):)?([0-5]?\d):([0-5]\d)\b')
+
+
+def parse_duration(value):
+    """Exact duration in whole seconds from a number or ES/EN text.
+
+    Returns None when the value carries no exact duration. The result
+    is not range-checked here; intake reports 10 s-30 min violations
+    with one simple question.
+    """
+    if value is None or value == '':
+        return None
+    if isinstance(value, (int, float)):
+        return int(round(value))
+    text = str(value).strip().lower()
+    if not text:
+        return None
+    if re.fullmatch(r'\d+(?:[.,]\d+)?', text):
+        return int(round(float(text.replace(',', '.'))))
+    for pattern, seconds in _DURATION_PHRASES:
+        if re.search(pattern, text):
+            return seconds
+    clock = _CLOCK_RE.search(text)
+    if clock:
+        hours = int(clock.group(1) or 0)
+        return hours * 3600 + int(clock.group(2)) * 60 \
+            + int(clock.group(3))
+    total, found = 0.0, False
+    for amount, unit in _DURATION_UNIT_RE.findall(text):
+        total += float(amount.replace(',', '.')) * _UNIT_SECONDS[unit]
+        found = True
+    if found:
+        return int(round(total))
+    word = _DURATION_WORD_RE.search(text)
+    if word:
+        return _NUMBER_WORDS[word.group(1)] * _UNIT_SECONDS[word.group(2)]
+    return None
+
+
+def _free_text(request, topics):
+    """Chat text that may carry duration/orientation/class words."""
+    parts = [str(request.get(key) or '') for key in
+             ('request', 'prompt', 'message', 'text', 'duration_text')]
+    parts.extend(topics)
+    return ' '.join(parts).lower()
+
+
+def _parse_orientation(request, free_text):
+    for key in ('orientation', 'orientacion', 'orientación', 'aspect',
+                'aspectRatio', 'aspect_ratio', 'format', 'fmt'):
+        value = request.get(key)
+        if value is not None:
+            found = _ORIENTATION_ALIASES.get(str(value).strip().lower())
+            if found:
+                return found
+    for word, orientation in _ORIENTATION_ALIASES.items():
+        if re.search(r'(?<![\w:])' + re.escape(word) + r'(?![\w:])',
+                     free_text):
+            return orientation
+    return None
+
+
+def _parse_length_class(request, free_text):
+    for key in ('lengthClass', 'length_class', 'durationClass',
+                'duration_class', 'kind', 'format', 'fmt', 'duration',
+                'duracion', 'duración'):
+        value = request.get(key)
+        if value is not None:
+            found = _LENGTH_ALIASES.get(str(value).strip().lower())
+            if found:
+                return found
+    if re.search(r'\b(corto|corta|short)\b', free_text):
+        return 'short'
+    if re.search(r'\b(largo|larga|long)\b', free_text):
+        return 'long'
+    return None
+
+
+def _parse_duration(request, free_text):
+    """Exact duration from structured fields, then free chat text."""
+    for key in ('durationSeconds', 'duration_seconds', 'duration',
+                'duracion', 'duración', 'length', 'seconds',
+                'targetDurationSec'):
+        if request.get(key) is not None:
+            if str(request[key]).strip().lower() in _LENGTH_ALIASES:
+                continue  # class word, not an exact duration
+            parsed = parse_duration(request[key])
+            if parsed is not None:
+                return parsed
+            # A structured duration that does not parse is still an
+            # attempted duration: surface it as out-of-range input.
+            return -1
+    return parse_duration(free_text)
+
+
+_LANGUAGE_ALIASES = {
+    'es': 'es', 'español': 'es', 'espanol': 'es', 'spanish': 'es',
+    'en': 'en', 'inglés': 'en', 'ingles': 'en', 'english': 'en',
+}
+_LANGUAGE_TEXT_PATTERNS = (
+    (r'\b(?:en|idioma|audio|voz|narración|narracion|video)\s+'
+     r'(?:en\s+)?(?:español|espanol)\b|\bin\s+spanish\b|'
+     r'\bspanish\s+(?:audio|narration|voice|video)\b', 'es'),
+    (r'\b(?:en|idioma|audio|voz|narración|narracion|video)\s+'
+     r'(?:en\s+)?(?:inglés|ingles)\b|\bin\s+english\b|'
+     r'\benglish\s+(?:audio|narration|voice|video)\b', 'en'),
+)
+
+
+def _explicit_language(request, free_text=''):
+    """Language the user actually gave ('es'/'en'), or None.
+
+    A structured language field counts (unless a previous intake
+    marked it as only suggested), as does saying it in chat ("en
+    español", "in English", "audio en inglés"). A topic merely
+    written in Spanish does not count: it only suggests Spanish.
+    """
+    if request.get('languageExplicit') is not False:
+        for key in ('language', 'lang', 'idioma'):
+            value = request.get(key)
+            if value is not None:
+                found = _LANGUAGE_ALIASES.get(str(value).strip().lower())
+                if found:
+                    return found
+    for pattern, language in _LANGUAGE_TEXT_PATTERNS:
+        if re.search(pattern, free_text or ''):
+            return language
+    return None
+
+
 def _language(request, topics):
-    lang = str(request.get('language') or request.get('lang') or '').lower()
-    if lang.startswith('es'):
-        return 'es'
-    if lang.startswith('en'):
-        return 'en'
+    explicit = _explicit_language(request)
+    if explicit:
+        return explicit
     words = set()
     for topic in topics:
         words.update(word.strip('¿?¡!.,:;()').lower()
@@ -307,11 +494,15 @@ def _style_slug(style):
     return str(style or '').strip().lower().split(':', 1)[-1]
 
 
-def _component_styles_for(fmt):
-    """Component-style recommendation order for a format (see constants)."""
-    if fmt == 'short-form':
-        return list(COMPONENT_STYLES_SHORT)
-    return list(COMPONENT_STYLES_LONG)
+def _component_styles_for(orientation):
+    """Component-style recommendation order for an orientation.
+
+    Accepts the legacy formats too: short-form was vertical,
+    long-form was horizontal.
+    """
+    if orientation in ('vertical', 'short-form', 'short'):
+        return list(COMPONENT_STYLES_VERTICAL)
+    return list(COMPONENT_STYLES_HORIZONTAL)
 
 
 def detect_component_need(request, topics):
@@ -339,28 +530,24 @@ def detect_component_need(request, topics):
     return bool(terms), terms
 
 
-def _component_capability(slug, fmt, mode):
-    """(capability, can_show_components) for one style/format/mode.
+def _component_capability(slug, orientation=None, mode='film'):
+    """(capability, can_show_components) for one style in Film.
 
-    Authored-component styles show parts in Fast and Film; authored
-    diagram styles show them schematically with labels in Fast. Any
-    other film-verified style shows them only as bespoke Film scene
-    code in 16:9 -- that is the style+topic+mode conflict intake must
-    surface. Dataviz in Fast is data/labels only; the rest of Fast is
-    a generic illustration. Never promise parts beyond this.
+    Authored-component styles draw separated, labeled parts natively;
+    authored diagram styles draw them schematically with labels; every
+    other style -- dataviz and the formerly ported styles included, in
+    either orientation -- authors the parts bespoke in Film scene
+    code. Nothing here can conflict with the chosen style.
     """
     if slug in AUTHORED_COMPONENT_STYLES:
         return 'authored-components', True
     if slug in DIAGRAM_COMPONENT_STYLES:
         return 'authored-diagram-components', True
-    if mode == 'film' and fmt == 'long-form' \
-            and slug not in PORTED_FILM_STYLES and slug != 'auto':
-        return 'film-bespoke-components', True
-    if slug in DATA_ONLY_STYLES:
-        return 'data-labels-only', False
     if slug == 'auto':
         return 'auto-will-pick-component-style', False
-    return 'generic-only', False
+    if slug in DATA_ONLY_STYLES:
+        return 'film-bespoke-components', True
+    return 'film-bespoke-components', True
 
 
 def _component_label(text, capability):
@@ -373,26 +560,26 @@ def _component_label(text, capability):
     }.get(capability, text['component_generic'])
 
 
-def _fast_component_alternatives(fmt, lang):
-    """At least four Fast styles that can actually show the parts.
+def _component_alternatives(orientation, lang):
+    """At least four Film styles that can show the parts.
 
-    Authored components first (format order), then an authored
-    schematic diagram. Dataviz is never listed here: data/labels only
-    is not showing parts.
+    Authored components first (orientation order), then an authored
+    schematic diagram.
     """
     catalog, _status = _style_registry()
     text = _TEXT[lang]
-    slugs = FAST_COMPONENT_ALTERNATIVES_SHORT if fmt == 'short-form' \
-        else FAST_COMPONENT_ALTERNATIVES_LONG
+    slugs = COMPONENT_ALTERNATIVES_VERTICAL \
+        if orientation in ('vertical', 'short-form', 'short') \
+        else COMPONENT_ALTERNATIVES_HORIZONTAL
     alternatives = []
     for slug in slugs:
         if catalog and slug not in catalog:
             continue
-        capability, can_show = _component_capability(slug, fmt, 'fast')
+        capability, can_show = _component_capability(slug, orientation)
         alternatives.append({
             'slug': slug,
             'name': (catalog.get(slug) or {}).get('label', slug),
-            'mode': 'fast',
+            'mode': 'film',
             'componentCapability': capability,
             'canShowComponents': can_show,
             'componentLabel': _component_label(text, capability),
@@ -442,8 +629,11 @@ _STYLE_POOLS = [
       'tecnologia', 'technology', 'comput', 'internet', 'electric'),
      ('dataviz', 'brick-toy', 'crayon-world', 'blueprint', 'whiteboard')),
 ]
+# Fillers include the formerly ported styles: Film-only intake
+# never excludes them from recommendations.
 _STYLE_FILLERS = ('crayon-world', 'brick-toy', 'dataviz', 'risograph',
-                  'whiteboard', 'swiss-motion')
+                  'whiteboard', 'swiss-motion', 'halftone-dossier',
+                  'vintage-collage', 'colored-pencil')
 _STYLE_LOOK = {
     'dataviz': ('gráficas y números grandes, claro y directo',
                 'big charts and numbers, clear and direct'),
@@ -458,7 +648,7 @@ _STYLE_LOOK = {
     'pixel-rpg': ('videojuego retro 16-bit con personajes pixel',
                   'retro 16-bit game with pixel characters'),
     'microgame': ('minijuegos rápidos y coloridos',
-                  'fast, colorful microgames'),
+                  'quick, colorful microgames'),
     'game-show': ('programa de concursos con ritmo',
                   'rhythm game-show energy'),
     'hd-2d': ('pixel art 2.5D con profundidad',
@@ -504,6 +694,12 @@ _STYLE_LOOK = {
                            'instruction manual with a parts diagram'),
     'risograph': ('impresión risográfica con textura',
                   'textured risograph print'),
+    'halftone-dossier': ('expediente impreso en semitono',
+                         'halftone printed dossier'),
+    'vintage-collage': ('collage vintage de recortes',
+                        'vintage cut-out collage'),
+    'colored-pencil': ('dibujo a lápiz de color',
+                       'colored-pencil drawing'),
 }
 
 _CATALOG_CACHE = None
@@ -529,15 +725,17 @@ def _style_registry():
     return _CATALOG_CACHE
 
 
-def recommend_styles(topics, fmt, mode, lang='es', count=4,
-                     needs_components=None):
-    """At least ``count`` real styles fitting topic/format/mode.
+def recommend_styles(topics, orientation=None, mode='film', lang='es',
+                     count=4, needs_components=None):
+    """At least ``count`` real styles fitting the topic, all Film.
 
-    Long-form (and Film) prioritizes film-verified styles; Shorts are
-    recommended as Fast because Film renders 16:9 only today. A
+    ``orientation`` accepts vertical/horizontal or a legacy format
+    (short-form/long-form). No style is excluded for its old engine
+    status -- the formerly ported styles recommend like any other --
+    and every recommendation is Film in either orientation. A
     technical-parts topic gets the component styles first, ordered by
-    format (teardown leads in 16:9, cutaway in 9:16, dataviz last as
-    data/labels only), each marked with its component capability.
+    orientation (teardown leads horizontal, cutaway vertical, dataviz
+    last), each marked with its component capability.
     """
     catalog, status = _style_registry()
     haystack = ' '.join(topics).lower()
@@ -545,7 +743,7 @@ def recommend_styles(topics, fmt, mode, lang='es', count=4,
         needs_components, _terms = detect_component_need({}, topics)
     ordered = []
     if needs_components:
-        ordered.extend(_component_styles_for(fmt))
+        ordered.extend(_component_styles_for(orientation))
     for keywords, pool in _STYLE_POOLS:
         if any(keyword in haystack for keyword in keywords):
             ordered.extend(pool)
@@ -556,80 +754,110 @@ def recommend_styles(topics, fmt, mode, lang='es', count=4,
             continue
         seen.add(slug)
         slugs.append(slug)
-    if fmt == 'long-form' or mode == 'film':
-        slugs.sort(key=lambda slug: status.get(slug) != 'verified')
     text = _TEXT[lang]
     recommendations = []
     for slug in slugs[:max(count, 4)]:
-        verified = status.get(slug) == 'verified'
-        if fmt == 'short-form':
-            mode_label = text['fast_short'] if verified \
-                else text['fast_only']
-            mode_value = 'fast'
-        elif verified:
-            mode_label = text['film_verified']
-            mode_value = 'film' if mode == 'film' else 'fast/film'
-        else:
-            mode_label = text['fast_only']
-            mode_value = 'fast'
         look = _STYLE_LOOK.get(slug, ('', ''))
-        capability, can_show = _component_capability(slug, fmt, mode)
+        capability, can_show = _component_capability(slug, orientation)
         recommendations.append({
             'slug': slug,
             'name': (catalog.get(slug) or {}).get('label', slug),
             'reason': look[0] if lang == 'es' else look[1],
-            'mode': mode_value,
-            'modeLabel': mode_label,
-            'filmVerified': verified,
+            'mode': 'film',
+            'modeLabel': text['film'],
+            'filmVerified': status.get(slug) == 'verified',
             'componentCapability': capability,
             'canShowComponents': can_show,
             'componentLabel': _component_label(text, capability),
+            'photo': style_photo(slug),
         })
     return recommendations
 
 
 def _style_question(text, recommendations, needs_components=False):
+    """The style step: 4+ recommended with photo each + sheet link."""
     lines = [text['style_pick']]
     for index, rec in enumerate(recommendations, 1):
         mark = rec['modeLabel']
         if needs_components:
             mark += f"; {rec['componentLabel']}"
-        lines.append(f"   {index}) {rec['name']} — {rec['reason']} "
-                     f"[{mark}]")
-    lines.append(f"   {len(recommendations) + 1}) {text['style_auto']}")
+        lines.append(f"{index}) {rec['name']} — {rec['reason']} [{mark}]")
+        lines.append(f"   ![{rec['name']}]({rec['photo']['rawUrl']})")
+    lines.append(f"{len(recommendations) + 1}) {text['style_auto']}")
+    lines.append(text['style_all'].format(
+        url=STYLES_CONTACT_SHEET['url']))
     if needs_components:
-        # One line, always: Film 16:9 bespoke vs Fast authored components.
-        lines.append(f"   {text['capability_line']}")
+        lines.append(text['capability_line'])
     return '\n'.join(lines)
 
 
+# Music beds offered at the music step (ids match sound_design.BEDS).
+MUSIC_BEDS = (
+    ('auto', 'Auto'), ('documentary', 'Documentary'),
+    ('corporate', 'Corporate'), ('tech', 'Tech electronic'),
+    ('playful', 'Playful'), ('cinematic', 'Cinematic epic'),
+    ('lofi', 'Lo-fi'), ('jazz', 'Jazz swing'),
+    ('synthwave', 'Retro synthwave'), ('nature', 'Nature ambient'),
+    ('mystery', 'Mystery tension'), ('sports', 'Sports energy'),
+    ('news', 'News urgent'), ('off', 'Off'),
+)
+
+
+def _next_question(step, step_number, question, options=None,
+                   photos=None, contact_sheet=None, answers=None):
+    """The single question to send now (EN keys + ES aliases)."""
+    options = options or []
+    photos = photos or []
+    return {
+        'step': step, 'paso': step,
+        'stepNumber': step_number, 'numero': step_number,
+        'question': question, 'pregunta': question,
+        'options': options, 'opciones': options,
+        'photos': photos, 'fotos': photos,
+        'contactSheet': contact_sheet,
+        'answers': answers or {}, 'state': answers or {},
+    }
+
+
 def plan_intake(request):
-    """Plan one chat request: complete?, grouped questions, normalized.
+    """Plan one chat request: ONE question at a time, in order.
 
-    Missing topic/format/style (or an invalid value / film conflict)
-    produces questions; a missing style always asks with at least four
-    recommended styles plus Auto. Everything else defaults.
-
-    The result always carries ``semanticCapability``: whether the topic
-    needs its technical parts shown, which component styles fit the
-    format, whether the selected style/mode can actually show parts
-    (``canShowComponents`` / ``promiseComponents`` -- never promise
-    parts the chosen route cannot draw), the one-line Film-16:9 vs
-    Fast-authored-components note, and the intake alternative offered
-    before any project exists when the chosen route cannot show them.
-    Illustrations are adapted automatically by the agent; intake asks
-    the user only about a style/format change or real material.
+    Steps, asking only what is missing (given data is skipped):
+    1 topic, 2 vertical/horizontal, 3 duration (short/long or exact
+    10 s-30 min), 4 style (4+ recommended with photo each + contact
+    sheet link with every style; pick a number or write a style),
+    5 language es/en (Spanish topic suggests Spanish, announced and
+    changeable), 6 captions burned/track, 7 music bed Auto/options,
+    8 characters/voices when it is a story. Never a grouped round:
+    ``questions`` holds at most the single next question and
+    ``nextQuestion`` carries {step, question, options, photos,
+    contactSheet, answers/state}. Feed ``answers`` back (as the
+    request or under 'answers'/'state') with the user's reply to
+    continue. Film is the only mode, never asked. When complete, a
+    brief summary precedes production.
     """
     if isinstance(request, str):
         request = {'topic': request}
     request = dict(request or {})
+    for _key in ('answers', 'state'):
+        _prev = request.pop(_key, None)
+        if isinstance(_prev, dict):
+            for _k, _v in _prev.items():
+                request.setdefault(_k, _v)
     topics = _topics_of(request)
-    lang = _language(request, topics)
+    free_text = _free_text(request, topics)
+    explicit_language = _explicit_language(request, free_text)
+    # Question language and the announced suggestion follow the topic
+    # (Spanish topic -> suggest Spanish); a given language wins and
+    # is never asked about.
+    suggested_language = _language(request, topics)
+    lang = explicit_language or suggested_language
     text = _TEXT[lang]
-    questions = []
+    pending = []  # (step, number, question, options, photos, sheet)
     conflicts = []
     defaults = {}
     needs_components, component_terms = detect_component_need(request, topics)
+    mode = 'film'  # always; a requested mode is never asked or offered
 
     quantity_raw = request.get('quantity', request.get('count'))
     try:
@@ -637,10 +865,13 @@ def plan_intake(request):
     except (TypeError, ValueError):
         quantity = None
     if not topics:
-        questions.append(text['topic'])
+        pending.append(('topic', 1,
+                        text['topic'] if explicit_language
+                        else text['topic_neutral'], [], [], None))
     elif quantity is not None and quantity > len(topics):
-        questions.append(text['topics_missing'].format(
-            have=len(topics), want=quantity, missing=quantity - len(topics)))
+        pending.append(('topic', 1, text['topics_missing'].format(
+            have=len(topics), want=quantity,
+            missing=quantity - len(topics)), [], [], None))
     if quantity is None:
         quantity = len(topics)
         defaults['quantity'] = quantity
@@ -649,12 +880,66 @@ def plan_intake(request):
         quantity = max(quantity, len(topics)) if quantity > len(topics) \
             else len(topics)
 
-    fmt_raw = request.get('format') or request.get('fmt')
-    fmt = _FORMAT_ALIASES.get(str(fmt_raw).strip().lower()) if fmt_raw else None
-    if fmt is None:
-        questions.append(text['format'])
+    # Duration first, orientation second, style third: one round.
+    exact_duration = _parse_duration(request, free_text)
+    length_class = _parse_length_class(request, free_text)
+    duration_seconds = None
+    if exact_duration is not None:
+        if story_structure.MIN_DURATION_SECONDS <= exact_duration \
+                <= story_structure.MAX_DURATION_SECONDS:
+            duration_seconds = exact_duration
+            length_class = story_structure.duration_class(duration_seconds)
+        else:
+            pending.append(('duration', 3, text['duration_range'],
+                            [{'id': 'short', 'value': 'short'},
+                             {'id': 'long', 'value': 'long'}], [], None))
+            length_class = None
+    elif length_class is not None:
+        duration_seconds = story_structure.DEFAULT_SHORT_SECONDS \
+            if length_class == 'short' \
+            else story_structure.DEFAULT_LONG_SECONDS
+        defaults['durationSeconds'] = duration_seconds
+    else:
+        pending.append(('duration', 3, text['duration'],
+                        [{'id': 'short', 'value': 'short',
+                          'label': '10-90s (45s)'},
+                         {'id': 'long', 'value': 'long',
+                          'label': '>90s-30min (7min)'}], [], None))
+    plan = story_structure.duration_plan(duration_seconds, lang) \
+        if duration_seconds is not None else None
 
-    style = str(request.get('style') or '').strip()
+    orientation = _parse_orientation(request, free_text)
+    if orientation is None:
+        pending.append(('orientation', 2, text['orientation'],
+                        [{'id': 'vertical', 'value': 'vertical',
+                          'label': 'Vertical 9:16'},
+                         {'id': 'horizontal', 'value': 'horizontal',
+                          'label': 'Horizontal 16:9'}], [], None))
+
+    if explicit_language is None:
+        pending.append(('language', 5,
+                        text['language'] if topics
+                        else text['language_neutral'],
+                        [{'id': 'es', 'value': 'es', 'label': 'Español'},
+                         {'id': 'en', 'value': 'en',
+                          'label': 'English'}], [], None))
+    # Legacy pipeline format carries dimensions only (vertical ->
+    # short-form, horizontal -> long-form); duration is separate.
+    fmt = _FORMAT_BY_ORIENTATION.get(orientation)
+
+    style_raw = request.get('style')
+    if style_raw is None:
+        style_raw = request.get('styleChoice')
+    style = str(style_raw or '').strip()
+    # Picking a number from the style question resolves to that
+    # recommended style (last number = Auto).
+    if style.isdigit():
+        slugs = request.get('_recommendedStyleSlugs') or [
+            rec['slug'] for rec in recommend_styles(
+                topics, orientation, lang=lang,
+                needs_components=needs_components)]
+        pick = int(style)
+        style = slugs[pick - 1] if 1 <= pick <= len(slugs) else 'auto'
     style_missing = not style
     style_explicit_auto = style.lower() == 'auto'
     style_invalid = False
@@ -668,92 +953,84 @@ def plan_intake(request):
             style_invalid = True
 
     captions_raw = request.get('captions')
+    captions_given = False
     if captions_raw is None:
-        captions = 'burned'
-        defaults['captions'] = captions
+        captions = 'burned'  # placeholder until answered
+        pending.append(('captions', 6, text['captions'],
+                        [{'id': 'burned', 'value': 'burned',
+                          'recommended': True},
+                         {'id': 'selectable', 'value': 'selectable'},
+                         {'id': 'none', 'value': 'none'}], [], None))
     else:
-        captions = _CAPTION_ALIASES.get(str(captions_raw).strip().lower())
+        captions = _CAPTION_ALIASES.get(
+            str(captions_raw).strip().lower())
         if captions is None:
-            questions.append(text['captions'].format(captions=captions_raw))
+            pending.append((
+                'captions', 6,
+                text['captions_invalid'].format(captions=captions_raw)
+                + text['captions'],
+                [{'id': 'burned', 'value': 'burned',
+                  'recommended': True},
+                 {'id': 'selectable', 'value': 'selectable'},
+                 {'id': 'none', 'value': 'none'}], [], None))
             captions = 'burned'
+        else:
+            captions_given = True
 
-    music = request.get('music_bed', request.get('musicBed',
-                                                 request.get('music')))
-    if music is None or str(music).strip() == '':
-        music = 'auto'
-        defaults['music_bed'] = music
-    else:
-        music = str(music).strip()
-
-    mode_raw = request.get('mode')
-    if mode_raw is None and request.get('film'):
-        mode_raw = 'film'
-    if mode_raw is None:
-        mode = 'fast'
-        defaults['mode'] = mode
-    else:
-        mode = _MODE_ALIASES.get(str(mode_raw).strip().lower())
-        if mode is None:
-            questions.append(text['mode'].format(mode=mode_raw))
-            mode = 'fast'
+    music_raw = request.get('music_bed', request.get('musicBed',
+                                                     request.get('music')))
+    music_given = False
+    music = 'auto'  # placeholder until answered
+    if music_raw is not None and str(music_raw).strip() != '':
+        candidate = str(music_raw).strip().lower()
+        if candidate in ('sin música', 'sin musica', 'no music',
+                         'none', 'no'):
+            candidate = 'off'
+        if candidate in dict(MUSIC_BEDS):
+            music = candidate
+            music_given = True
+    if not music_given:
+        pending.append(('music', 7, text['music'],
+                        [{'id': bed_id, 'value': bed_id, 'label': label,
+                          'recommended': bed_id == 'auto'}
+                         for bed_id, label in MUSIC_BEDS], [], None))
 
     # Explicit Auto on a technical-parts topic resolves here, at intake,
-    # to the component style that fits the format -- that is what makes
-    # the parts promise honest. Illustrations are then adapted
-    # automatically; the user is not asked about them.
+    # to the component style that fits the orientation. Illustrations
+    # are then adapted automatically; the user is not asked about them.
     auto_resolved_style = None
-    if needs_components and style_explicit_auto and fmt is not None \
-            and not (mode == 'film' and fmt == 'short-form'):
-        auto_resolved_style = _component_styles_for(fmt)[0]
+    if needs_components and style_explicit_auto and orientation is not None:
+        auto_resolved_style = _component_styles_for(orientation)[0]
         style = auto_resolved_style
         defaults['style_from_auto'] = style
 
     recommended_styles = []
     if style_missing or style_invalid:
         recommended_styles = recommend_styles(
-            topics, fmt, mode, lang, needs_components=needs_components)
+            topics, orientation, lang=lang,
+            needs_components=needs_components)
         question = _style_question(text, recommended_styles,
                                    needs_components=needs_components)
         if style_invalid:
             question = text['style'].format(
                 style=request.get('style')) + '\n' + question
-        questions.append(question)
-
-    # A style+topic+mode component conflict (below) already offers
-    # Film 16:9 vs a Fast style vs Fast schematic in one numbered
-    # question, so it supersedes the generic film-short / film-ported
-    # questions instead of asking the user twice.
-    component_conflict_pending = needs_components \
-        and not style_missing and not style_invalid \
-        and not style_explicit_auto \
-        and not _component_capability(_style_slug(style), fmt, mode)[1]
-    if mode == 'film' and fmt == 'short-form' \
-            and not component_conflict_pending:
-        message = text['film_short']
-        questions.append(message)
-        conflicts.append({
-            'type': 'film-short', 'message': message,
-            'options': [
-                {'id': 'long-film', 'format': 'long-form', 'mode': 'film',
-                 'recommended': True},
-                {'id': 'short-fast', 'format': 'short-form', 'mode': 'fast',
-                 'recommended': False},
-            ]})
-    if mode == 'film' and _style_slug(style) in PORTED_FILM_STYLES \
-            and not component_conflict_pending:
-        message = text['film_ported'].format(style=style)
-        questions.append(message)
-        conflicts.append({
-            'type': 'film-ported-style', 'style': style, 'message': message,
-            'options': [
-                {'id': 'same-style-fast', 'style': style, 'mode': 'fast',
-                 'recommended': True},
-                {'id': 'verified-style-film', 'mode': 'film',
-                 'recommended': False},
-            ]})
+        options = [{'id': rec['slug'], 'number': index,
+                    'value': rec['slug'], 'label': rec['name'],
+                    'reason': rec['reason'], 'mode': 'film',
+                    'photo': rec['photo']}
+                   for index, rec in enumerate(recommended_styles, 1)]
+        options.append({'id': 'auto',
+                        'number': len(recommended_styles) + 1,
+                        'value': 'auto', 'label': text['style_auto']})
+        pending.append(('style', 4, question, options,
+                        [rec['photo'] for rec in recommended_styles],
+                        STYLES_CONTACT_SHEET))
 
     # --- semantic component capability -------------------------------------
-    component_styles = _component_styles_for(fmt)
+    # Film bespoke scene code shows the parts in any style and either
+    # orientation (formerly ported styles included), so a chosen style
+    # never conflicts and intake never asks a mode question.
+    component_styles = _component_styles_for(orientation)
     recommended_component = component_styles[0]
     slug = _style_slug(style)
     if not needs_components:
@@ -762,78 +1039,10 @@ def plan_intake(request):
         selected_capability, can_show = 'pending-style-choice', False
     else:
         selected_capability, can_show = _component_capability(
-            slug, fmt, mode)
+            slug, orientation)
     capability_line = text['capability_line'] if needs_components else ''
-    fast_alternatives = _fast_component_alternatives(fmt, lang) \
+    component_alternatives = _component_alternatives(orientation, lang) \
         if needs_components else []
-    alternative = None
-    if component_conflict_pending:
-        # Style+topic+mode conflict: the chosen style cannot show the
-        # parts in Fast, but Film 16:9 bespoke can (same style, unless
-        # it is ported/unverified). Say so simply, before any project
-        # exists, and ask numbered: 1 Film same style, 2 a Fast style
-        # that can show the parts, 3 Fast schematic accepting the
-        # limitation. Never promise the parts on the Fast route.
-        catalog, _status = _style_registry()
-        ported = slug in PORTED_FILM_STYLES
-        film_style = recommended_component if ported else style
-        film_style_name = (catalog.get(_style_slug(film_style))
-                           or {}).get('label', film_style)
-        style_name = (catalog.get(slug) or {}).get('label', style)
-        # Recommended: Film same style when it keeps the chosen
-        # long-form format and style; a Fast component style when it
-        # keeps the vertical Short (Film would change the format).
-        film_recommended = fmt == 'long-form' and not ported
-        fast_list = ', '.join(
-            f"{alt['name']} ({alt['componentLabel'].split(': ', 1)[-1]})"
-            for alt in fast_alternatives)
-        intro = text['conflict_intro_ported' if ported
-                     else 'conflict_intro'].format(style=style_name)
-        film_line = text['conflict_film_component' if ported
-                         else 'conflict_film_same'].format(
-                             style=film_style_name if ported
-                             else style_name)
-        if film_recommended:
-            film_line += text['recommended_keep_style']
-        fast_line = text['conflict_fast_styles'].format(styles=fast_list)
-        if not film_recommended:
-            fast_line += text['recommended_keep_short'] \
-                if fmt == 'short-form' else text['recommended_mark']
-        message = '\n'.join([
-            intro,
-            f'   1. {film_line}',
-            f'   2. {fast_line}',
-            '   3. ' + text['conflict_keep_schematic'].format(
-                style=style_name),
-        ])
-        alternative = {
-            'type': 'semantic-component-capability',
-            'style': style, 'mode': mode, 'format': fmt,
-            'message': message,
-            'capabilityLine': capability_line,
-            'options': [
-                {'id': 'film-same-style', 'number': 1,
-                 'style': film_style, 'format': 'long-form',
-                 'mode': 'film', 'canShowComponents': True,
-                 'promiseComponents': True,
-                 'sameStyle': not ported,
-                 'note': '16:9, more agent time',
-                 'recommended': film_recommended},
-                {'id': 'switch-fast-component-style', 'number': 2,
-                 'style': recommended_component,
-                 'styles': fast_alternatives,
-                 'format': fmt, 'mode': 'fast',
-                 'canShowComponents': True,
-                 'promiseComponents': True,
-                 'recommended': not film_recommended},
-                {'id': 'keep-fast-schematic', 'number': 3,
-                 'style': style, 'format': fmt, 'mode': 'fast',
-                 'canShowComponents': False,
-                 'promiseComponents': False, 'schematicOnly': True,
-                 'recommended': False},
-            ]}
-        questions.append(message)
-        conflicts.append(alternative)
     semantic_capability = {
         'needsComponents': needs_components,
         'technicalTopic': needs_components,
@@ -842,48 +1051,68 @@ def plan_intake(request):
         'componentStyles': component_styles if needs_components else [],
         'recommendedComponentStyle':
             recommended_component if needs_components else None,
-        'fastAlternatives': fast_alternatives,
+        'componentAlternatives': component_alternatives,
+        # Legacy key kept empty: there is no second mode to alternate to.
+        'fastAlternatives': [],
         'selectedStyle': style,
         'selectedStyleCapability': selected_capability,
         'componentCapability': selected_capability,
         'canShowComponents': bool(can_show),
-        # The same style in Film 16:9 can author the parts bespoke
-        # (unless ported/unverified): that asymmetry is the conflict.
         'filmCanShowComponents': bool(
-            needs_components and slug not in PORTED_FILM_STYLES
-            and not style_missing and not style_invalid),
-        # Parts are promised only when the selected route can draw them.
+            needs_components and not style_missing and not style_invalid),
+        # Parts are promised only when the selected style can draw them.
         'promiseComponents': bool(needs_components and can_show),
         'autoResolvedStyle': auto_resolved_style,
         'capabilityLine': capability_line,
-        'filmVsFastLine': capability_line,
-        'alternative': alternative,
+        'alternative': None,
         'illustrationAdaptation': 'automatic',
         'askUserAboutIllustrations': False,
-        'askOnlyFor': ['style-or-format-change', 'real-material'],
+        'askOnlyFor': ['style-or-orientation-change', 'real-material'],
     }
 
-    # Multi-voice dialogue: story/cartoon topics or declared characters.
+    # Step 8, only for a story: characters/voices. Declared
+    # characters with unknown gender/age ask that; a story with no
+    # characters declared asks who they are (or one voice).
     import dialogue as _dialogue
     characters = request.get('characters') or []
+    if isinstance(characters, str):
+        characters = [] if characters.lower() in (
+            'single', 'una sola voz', 'one voice') else [characters]
+    single_voice = bool(request.get('singleVoice')
+                        or request.get('single_voice')
+                        or str(request.get('voices') or '').lower()
+                        in ('single', 'una sola voz', 'one voice')
+                        or str(request.get('characters') or '').lower()
+                        in ('single', 'una sola voz', 'one voice'))
     dialogue_detected = bool(characters) or any(
         _dialogue.detect_dialogue(topic, style) for topic in topics)
-    if dialogue_detected and characters:
+    # Step 8 only when it is a story (story words in the topic or
+    # declared characters) -- a cartoon style alone is not a story.
+    story_detected = bool(characters) or any(
+        _dialogue.STORY_WORDS.search(topic) for topic in topics)
+    if story_detected and not single_voice:
         unknown = [c.get('name') or c.get('id') for c in characters
                    if isinstance(c, dict) and not (
-                       c.get('gender') or c.get('genero') or c.get('género'))]
+                       (c.get('gender') or c.get('genero')
+                        or c.get('género'))
+                       and (c.get('age') or c.get('edad'))
+                       and (c.get('appearance') or c.get('apariencia')
+                            or c.get('clothing') or c.get('hair')))]
         if unknown:
-            questions.append(
-                ('¿Qué género y edad aproximada tiene cada personaje '
-                 f"({', '.join(map(str, unknown))})? Lo necesito para "
-                 'escoger voces distintas de VoiceStudio.'
-                 if lang == 'es' else
-                 'What gender and approximate age is each character '
-                 f"({', '.join(map(str, unknown))})? I need it to cast "
-                 'distinct VoiceStudio voices.'))
+            pending.append((
+                'characters', 8,
+                text['characters_unknown'].format(
+                    names=', '.join(map(str, unknown))),
+                [{'id': 'describe', 'value': 'describe'}], [], None))
+        elif not characters:
+            pending.append((
+                'characters', 8, text['characters'],
+                [{'id': 'describe', 'value': 'describe'},
+                 {'id': 'single-voice', 'value': 'single'}], [], None))
     dialogue_info = {
         'detected': dialogue_detected,
         'characters': characters,
+        'singleVoice': single_voice,
         'casting': ('auto: distinct VoiceStudio voice per character by '
                     'gender/age/language, announced in chat, manual '
                     'override in chat wins' if dialogue_detected else None),
@@ -891,10 +1120,23 @@ def plan_intake(request):
     }
     caption_font = str(request.get('caption_font')
                        or request.get('captionFont') or 'auto')
+    _dims = {'vertical': (1080, 1920), 'horizontal': (1920, 1080)}.get(orientation)
     normalized = {
         'topics': topics,
         'topic': topics[0] if topics else None,
         'format': fmt,
+        'orientation': orientation,
+        'width': _dims[0] if _dims else None,
+        'height': _dims[1] if _dims else None,
+        'dimensions': f'{_dims[0]}x{_dims[1]}' if _dims else None,
+        'durationSeconds': duration_seconds,
+        'duration_seconds': duration_seconds,
+        'lengthClass': length_class,
+        'durationClass': length_class,
+        'targetWords': plan['targetWords'] if plan else None,
+        'wordRange': plan['wordRange'] if plan else None,
+        'targetBeats': plan['targetBeats'] if plan else None,
+        'beatRange': plan['beatRange'] if plan else None,
         'style': style,
         'captions': captions,
         'caption_font': caption_font,
@@ -904,6 +1146,8 @@ def plan_intake(request):
         'mode': mode,
         'quantity': quantity,
         'language': lang,
+        'languageExplicit': explicit_language is not None,
+        'languageSuggested': explicit_language is None,
         'recommendedStyles': recommended_styles,
         'semanticCapability': semantic_capability,
         'needsComponents': needs_components,
@@ -916,11 +1160,23 @@ def plan_intake(request):
         'characters': characters,
         'requests': [{
             'topic': topic, 'format': fmt, 'style': style,
+            'orientation': orientation,
+            'width': _dims[0] if _dims else None,
+            'height': _dims[1] if _dims else None,
+            'dimensions': f'{_dims[0]}x{_dims[1]}' if _dims else None,
+            'durationSeconds': duration_seconds,
+            'duration_seconds': duration_seconds,
+            'lengthClass': length_class,
+            'targetWords': plan['targetWords'] if plan else None,
+            'wordRange': plan['wordRange'] if plan else None,
+            'targetBeats': plan['targetBeats'] if plan else None,
+            'beatRange': plan['beatRange'] if plan else None,
             'captions': captions, 'caption_font': caption_font,
             'music_bed': music,
             'music_volume': request.get('music_volume', 1),
             'sfx_volume': request.get('sfx_volume', 1),
             'mode': mode, 'language': lang,
+            'languageExplicit': explicit_language is not None,
             'needs_components': needs_components,
             'semantic_capability': selected_capability,
             'can_show_components': bool(can_show),
@@ -930,9 +1186,19 @@ def plan_intake(request):
             'characters': characters,
         } for topic in topics],
     }
+    if duration_seconds is None:
+        duration_label = '?'
+    elif duration_seconds < 60:
+        duration_label = f'{duration_seconds}s'
+    elif duration_seconds % 60 == 0:
+        duration_label = f'{duration_seconds // 60}min'
+    else:
+        duration_label = (f'{duration_seconds // 60}:'
+                          f'{duration_seconds % 60:02d}')
     summary = text['summary'].format(
-        quantity=quantity, format=fmt or '?', style=style,
-        captions=captions, music=music, mode=mode)
+        quantity=quantity, orientation=orientation or '?',
+        duration=duration_label, language=lang, style=style,
+        captions=captions, music=music)
     if defaults:
         items = ', '.join(f'{key}={value}' for key, value in defaults.items())
         summary += ' ' + text['defaults'].format(items=items)
@@ -947,16 +1213,53 @@ def plan_intake(request):
                     'auto-cast by gender/age; casting announced in chat, '
                     'changeable there.')
     if capability_line:
-        # The one-line Film-16:9 vs Fast-authored-components note rides
-        # in the summary the user sees before production starts.
+        # The one-line bespoke-parts note rides in the summary the
+        # user sees before production starts.
         summary += ' ' + capability_line
+    # Answers so far: feed back with the user's reply to continue
+    # the sequence without re-asking anything already given.
+    answers = {}
+    if topics:
+        answers['topics'] = topics
+    if quantity_raw is not None:
+        answers['quantity'] = quantity
+    if orientation:
+        answers['orientation'] = orientation
+    if duration_seconds is not None:
+        answers['durationSeconds'] = duration_seconds
+    if not style_missing and not style_invalid:
+        answers['style'] = style
+    pending.sort(key=lambda item: item[1])
+    if recommended_styles and pending and pending[0][0] == 'style':
+        answers['_recommendedStyleSlugs'] = [
+            rec['slug'] for rec in recommended_styles]
+    if explicit_language:
+        answers['language'] = explicit_language
+    if captions_given:
+        answers['captions'] = captions
+    if music_given:
+        answers['music_bed'] = music
+    if characters:
+        answers['characters'] = characters
+    if single_voice:
+        answers['singleVoice'] = True
+    normalized['answers'] = answers
+    normalized['state'] = answers
     normalized['summary'] = summary
 
-    numbered = [f'{index}. {question}'
-                for index, question in enumerate(questions, 1)]
+    next_question = None
+    if pending:
+        step, number, question, options, photos, sheet = pending[0]
+        next_question = _next_question(
+            step, number, question, options, photos, sheet, answers)
+    normalized['nextQuestion'] = next_question
     return {
-        'complete': not questions,
-        'questions': numbered,
+        'complete': not pending,
+        # At most ONE question: the next step, never a grouped round.
+        'questions': [next_question['question']] if next_question else [],
+        'nextQuestion': next_question,
+        'answers': answers,
+        'state': answers,
         'recommendedStyles': recommended_styles,
         'conflicts': conflicts,
         'semanticCapability': semantic_capability,
@@ -1044,7 +1347,7 @@ def create_batch(projects, requests):
                 'error': 'Incomplete request; questions pending.',
                 'questions': plan['questions'],
                 'conflicts': plan['conflicts'],
-                'next_step': 'Ask the grouped questions, then create a '
+                'next_step': 'Ask the single nextQuestion, then create a '
                              'new batch with the answers.',
             })
             continue
@@ -1054,15 +1357,23 @@ def create_batch(projects, requests):
                 request.get('style') or 'auto',
                 request.get('captions') or 'burned',
                 request.get('caption_font') or 'auto',
-                request.get('mode') or 'fast',
+                'film',
                 request.get('music_bed') or 'auto',
                 request.get('music_volume', 1),
-                request.get('sfx_volume', 1))
+                request.get('sfx_volume', 1),
+                orientation=request.get('orientation'),
+                duration_seconds=request.get('durationSeconds'),
+                language=request.get('language'),
+                **({'characters': request.get('characters')}
+                   if request.get('characters') else {}))
         except (SystemExit, ValueError) as exc:
             jobs.append({
                 'job_id': None, 'topic': request.get('topic'),
                 'format': request.get('format'),
-                'style': request.get('style'), 'mode': request.get('mode'),
+                'orientation': request.get('orientation'),
+                'durationSeconds': request.get('durationSeconds'),
+                'language': request.get('language'),
+                'style': request.get('style'), 'mode': 'film',
                 'status': 'failed', 'brief': None, 'error': str(exc),
                 'next_step': 'Fix this request and create a new batch '
                              'for it; other jobs are unaffected.',
@@ -1073,7 +1384,12 @@ def create_batch(projects, requests):
         jobs.append({
             'job_id': job['id'], 'id': job['id'], 'topic': job['topic'],
             'format': job['format'], 'style': job['style'],
-            'captions': job['captions'], 'mode': job.get('mode') or 'fast',
+            'orientation': job.get('orientation')
+            or request.get('orientation'),
+            'durationSeconds': job.get('durationSeconds')
+            or request.get('durationSeconds'),
+            'language': job.get('language') or request.get('language'),
+            'captions': job['captions'], 'mode': job.get('mode') or 'film',
             'status': 'waiting-agent' if waiting else 'queued',
             'project': job['project'], 'project_path': str(project),
             'brief': str(brief) if waiting else None,
@@ -1189,16 +1505,31 @@ def _job_view(projects, entry, row):
             'stage', 'created', 'started', 'finished')})
         job['job_id'] = row['id']
         job['id'] = row['id']
-        # Defaults for columns old dashboard DBs do not have.
+        # Defaults for columns old dashboard DBs do not have. An old
+        # fast/short/long job keeps its stored mode/format as history;
+        # orientation derives from the legacy format, duration and
+        # language stay unknown (None) instead of being invented.
         job['mode'] = row.get('mode') or job.get('mode') or 'fast'
         job['caption_font'] = row.get('caption_font') \
             or job.get('caption_font') or 'auto'
         job['music_bed'] = row.get('music_bed') \
             or job.get('music_bed') or 'auto'
+        job['orientation'] = row.get('orientation') \
+            or job.get('orientation') or {
+                'short-form': 'vertical',
+                'long-form': 'horizontal'}.get(job.get('format'))
+        job['durationSeconds'] = row.get('duration_seconds') \
+            or row.get('durationSeconds') or job.get('durationSeconds')
+        job['language'] = row.get('language') or job.get('language')
     elif job.get('job_id'):
         job['status'] = 'missing'
         job.setdefault('stage', 'Job row not found in queue DB')
     job.setdefault('mode', 'fast')
+    job.setdefault('orientation', {
+        'short-form': 'vertical',
+        'long-form': 'horizontal'}.get(job.get('format')))
+    job.setdefault('durationSeconds', None)
+    job.setdefault('language', None)
     if job.get('project'):
         project = Path(projects) / job['project']
         job['project_path'] = str(project)
@@ -1382,7 +1713,8 @@ def get_status(projects, batch_id=None):
     """Status dict for one batch, or every job + batch list.
 
     Reads the DB read-only and tolerates old dashboard schemas missing
-    mode/music/caption_font columns.
+    mode/music/caption_font/orientation/duration/language columns:
+    old fast/short/long jobs report as stored, without breaking.
     """
     projects = Path(projects)
     rows = _read_jobs(projects)
@@ -1442,10 +1774,16 @@ def format_status_text(data):
         lines.append('  ' + ', '.join(f'{key}: {value}' for key, value
                                       in sorted(data['counts'].items())))
     for job in data['jobs']:
+        detail = [str(job.get('orientation') or job.get('format')),
+                  str(job.get('style')),
+                  str(job.get('mode') or 'fast')]
+        if job.get('durationSeconds'):
+            detail.append(f"{job['durationSeconds']}s")
+        if job.get('language'):
+            detail.append(str(job['language']))
         lines.append(
             f"- [{job.get('status')}] {job.get('topic')} "
-            f"({job.get('format')}, {job.get('style')}, "
-            f"{job.get('mode') or 'fast'})"
+            f"({', '.join(detail)})"
             + (f" — {job['stage']}" if job.get('stage') else ''))
         if job.get('brief'):
             lines.append(f"  brief: {job['brief']}")
@@ -1509,7 +1847,8 @@ def _request_from_args(args, payload):
     request = dict(payload) if isinstance(payload, dict) else {}
     if getattr(args, 'topic', None):
         request['topics'] = args.topic
-    for key in ('format', 'style', 'captions', 'mode', 'language',
+    for key in ('format', 'style', 'captions', 'orientation',
+                'duration', 'length_class', 'language',
                 'music_bed', 'caption_font'):
         value = getattr(args, key, None)
         if value is not None:
@@ -1525,14 +1864,30 @@ def _add_request_args(parser):
     parser.add_argument('--topic', action='append',
                         help='Video topic (repeat for several videos)')
     parser.add_argument('--format', choices=['short', 'long', 'short-form',
-                                             'long-form'])
+                                             'long-form', 'vertical',
+                                             'horizontal'],
+                        help='Legacy: short/long = duration class, '
+                             'vertical/horizontal = orientation')
+    parser.add_argument('--orientation',
+                        choices=['vertical', 'horizontal'])
+    parser.add_argument('--duration',
+                        help='Exact duration, e.g. "45 segundos", '
+                             '"3 minutos", "1:30", "media hora"')
+    parser.add_argument('--length-class', dest='length_class',
+                        choices=['short', 'long', 'corto', 'largo'],
+                        help='short = 10-90s (default 45s), '
+                             'long = over 90s to 30min (default 7min)')
     parser.add_argument('--style')
     parser.add_argument('--captions')
-    parser.add_argument('--mode', choices=['fast', 'film'])
+    parser.add_argument('--mode', choices=['fast', 'film'],
+                        help=argparse.SUPPRESS)  # compat; always film
     parser.add_argument('--music-bed', dest='music_bed')
     parser.add_argument('--caption-font', dest='caption_font')
     parser.add_argument('--quantity', type=int)
-    parser.add_argument('--language', choices=['es', 'en'])
+    parser.add_argument('--language', '--idioma', dest='language',
+                        choices=['es', 'en', 'español', 'english',
+                                 'inglés'],
+                        help='Video/audio language: es or en')
 
 
 def _latest_batch(projects):

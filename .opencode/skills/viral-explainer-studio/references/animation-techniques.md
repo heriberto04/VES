@@ -12,7 +12,7 @@ motion in real time. A detector cannot decide whether movement is effective.
 ## Continuous motion: the cueAt contract
 
 A scene that finishes animating in the first milliseconds/seconds and
-then sits frozen while the narration continues is a defect, in Fast
+then sits frozen while the narration continues is a defect, in every Film scene
 and Film mode alike.
 
 - **cueAt** is a normalized fraction of the beat, 0-1, never seconds.
@@ -34,7 +34,7 @@ and Film mode alike.
   in the report's `motion` block.
 - **dramaticPause** is the only intentional hold, and it is bounded:
   `{"at": 0.6, "seconds": 2, "reason": "..."}` on the styleScene in
-  Fast mode, on the SCENES entry in Film mode, with `seconds` ≤ 6,
+  the SCENES entry, with `seconds` ≤ 6,
   covering the hold and fitting inside the scene; bare
   `"dramaticPause": true` only covers a whole-scene hold up to 6 s.
   Declare it sparingly; validation and QA honour it only for the

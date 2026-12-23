@@ -1,4 +1,8 @@
-"""Split narration at whitespace without losing or changing spoken words."""
+"""Split narration at whitespace without losing or changing spoken words.
+
+Language-neutral: Spanish accents, ñ and ¿¡ pass through untouched;
+only whitespace is a cut point, so a word is never split or folded.
+"""
 import re
 
 
@@ -13,7 +17,7 @@ def split_text(text, max_chars):
         boundaries=[m for m in re.finditer(r'\s+',remaining) if m.start()<=max_chars]
         if not boundaries:
             raise ValueError('A narration word exceeds the maximum segment length')
-        sentence=[m for m in boundaries if re.search(r'[.!?]["\']?$',remaining[:m.start()])]
+        sentence=[m for m in boundaries if re.search(r'[.!?…]["\'”»)]?$',remaining[:m.start()])]
         cut=(sentence or boundaries)[-1]
         chunk=remaining[:cut.start()].strip()
         if not chunk:

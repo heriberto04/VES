@@ -10,14 +10,15 @@ specifiers 'three' and 'three/addons/...'.
 
 ## What is here
 
-ves.js is ORIGINAL VES code, honestly minimal: upstream has ZERO
+ves.js is ORIGINAL VES code: upstream has ZERO
 separable engine modules (the demo is one monolithic main.js bound to
 its story, voice lines, glyph data and fetch() calls), so no upstream
 code is ported. ves.js provides only generic colored-pencil primitives
-— paper(), hatch() directional pencil fills, outline() jittered
+— paper(), hatch()/shade() layered pencil fills, outline() jittered
 multi-pass lines, scribbleBlob() foliage, branch() recursive
-branch/root lines, label() science-plate labels — all seeded and
-deterministic, with `progress` reveal for draw-on animation.
+branch/root lines, leaf() veined leaves, plate()/scaleBar()/label()
+science-plate furniture — all seeded and deterministic, with
+`progress` reveal for draw-on animation and sway() idle motion.
 
 ## Not ported
 

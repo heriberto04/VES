@@ -12,6 +12,44 @@ from pathlib import Path
 FREEZE_WARN_SECONDS = 1.5
 FREEZE_FAIL_SECONDS = 2.5
 
+# Film spec: orientation decides dimensions, duration is free
+# 10s-30min in either orientation (no 5-minute floor, no 90 s
+# short-form ceiling), 24 fps.
+ORIENTATION_DIMENSIONS = {'vertical': (1080, 1920),
+                          'horizontal': (1920, 1080)}
+LEGACY_FORMAT_ORIENTATION = {'short-form': 'vertical',
+                             'long-form': 'horizontal'}
+MIN_DURATION_SECONDS = 10
+MAX_DURATION_SECONDS = 1800
+
+
+def normalize_orientation(value=None, fmt=None):
+    for candidate in (value, fmt):
+        if candidate in ORIENTATION_DIMENSIONS:
+            return candidate
+        if candidate in LEGACY_FORMAT_ORIENTATION:
+            return LEGACY_FORMAT_ORIENTATION[candidate]
+    return 'horizontal'
+
+
+def legacy_format(orientation=None, fmt=None):
+    return ('short-form' if normalize_orientation(orientation, fmt)
+            == 'vertical' else 'long-form')
+
+
+def expected_dimensions(orientation=None, fmt=None, quality='production'):
+    width, height = ORIENTATION_DIMENSIONS[
+        normalize_orientation(orientation, fmt)]
+    if quality == 'preview':
+        return (width * 2 // 3, height * 2 // 3)
+    return (width, height)
+
+
+def duration_in_range(duration, quality='production'):
+    if quality != 'production':
+        return duration > 1
+    return MIN_DURATION_SECONDS <= duration <= MAX_DURATION_SECONDS
+
 
 def parse_freeze_segments(text, duration=None):
     """Parse ffmpeg freezedetect output into [{start,end,duration}].
@@ -141,9 +179,8 @@ def film_validation_scenes(proj):
 
 def load_timeline_scenes(proj, fmt):
     """Timeline scenes, falling back to film validation scenes."""
-    path = os.path.join(
-        proj, 'production',
-        f"timeline.{'long' if fmt == 'long-form' else 'short'}.json")
+    tag = 'short' if normalize_orientation(fmt) == 'vertical' else 'long'
+    path = os.path.join(proj, 'production', f'timeline.{tag}.json')
     if os.path.exists(path):
         try:
             with open(path, encoding='utf-8-sig') as handle:
@@ -169,12 +206,27 @@ def freeze_verdict(segments, quality='production'):
 def main(argv=None):
     parser=argparse.ArgumentParser()
     parser.add_argument('--project', required=True)
-    parser.add_argument('--format', choices=['long-form','short-form'], required=True)
+    parser.add_argument('--format', choices=['long-form','short-form',
+                        'vertical','horizontal'], default=None,
+                        help='legacy format tag or orientation')
+    parser.add_argument('--orientation', choices=['vertical','horizontal'],
+                        default=None)
+    parser.add_argument('--duration-seconds', type=float, default=None,
+                        help='target durationSeconds (10-1800)')
     parser.add_argument('--video', default=None)
     parser.add_argument('--quality', choices=['preview','production'], default='production')
     parser.add_argument('--report', default=None, help='Optional report path; use to preserve earlier reports')
     parser.add_argument('--subtitle-mode',choices=['burned','selectable','none'],default=None)
     args=parser.parse_args(argv)
+    # Orientation is the spec field; --format survives as the legacy
+    # file-naming tag (subtitles/timeline/publish names).
+    args.orientation=normalize_orientation(args.orientation,args.format)
+    args.format=legacy_format(args.orientation)
+    if args.duration_seconds is not None and not (
+            MIN_DURATION_SECONDS <= args.duration_seconds
+            <= MAX_DURATION_SECONDS):
+        parser.error('--duration-seconds must be between %d and %d'
+                     % (MIN_DURATION_SECONDS, MAX_DURATION_SECONDS))
     proj=os.path.abspath(args.project)
     if args.video:
         video=args.video
@@ -186,7 +238,9 @@ def main(argv=None):
         sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
         from publish_metadata import final_video_path
         video=str(final_video_path(proj,args.format))
-    report={'project':os.path.basename(proj),'createdAt':datetime.datetime.now().isoformat(),'passed':True,'reviewRequired':False,'checks':[]}
+    report={'project':os.path.basename(proj),'createdAt':datetime.datetime.now().isoformat(),'passed':True,'reviewRequired':False,'checks':[],
+            'orientation':args.orientation,'format':args.format,
+            'durationSeconds':args.duration_seconds}
     def add(id,cat,status,severity,message,evidence='',suggestedFix=''):
         report['checks'].append({'id':id,'category':cat,'status':status,'severity':severity,'message':message,'evidence':evidence,'suggestedFix':suggestedFix,'corrected':False})
         if status=='fail' and severity in ('critical','high'): report['passed']=False
@@ -206,16 +260,14 @@ def main(argv=None):
             a=next((s for s in streams if s.get('codec_type')=='audio'),None)
             embedded_subtitles=next((s for s in streams if s.get('codec_type')=='subtitle'),None)
             dur=float(fmt.get('duration') or 0)
-            low,high=(300,900) if args.format=='long-form' else (30,90)
-            duration_ok=(low <= dur <= high) if args.quality=='production' else dur>1
-            add('video.duration','video','pass' if duration_ok else 'fail','critical',f'Duration {dur:.2f}s',f'production range {low}–{high}s' if args.quality=='production' else str(dur))
+            low,high=MIN_DURATION_SECONDS,MAX_DURATION_SECONDS
+            duration_ok=duration_in_range(dur,args.quality)
+            add('video.duration','video','pass' if duration_ok else 'fail','critical',f'Duration {dur:.2f}s',f'production range {low}–{high}s ({args.orientation})' if args.quality=='production' else str(dur))
             if v:
                 w=int(v.get('width') or 0); h=int(v.get('height') or 0)
-                exp=(1920,1080) if args.format=='long-form' else (1080,1920)
-                if args.quality=='preview':
-                    exp=(1280,720) if args.format=='long-form' else (720,1280)
+                exp=expected_dimensions(args.orientation,quality=args.quality)
                 ok = (w,h)==exp
-                if not ok and args.quality=='preview' and ((args.format=='long-form' and (w,h)==(1920,1080)) or (args.format=='short-form' and (w,h)==(1080,1920))):
+                if not ok and args.quality=='preview' and (w,h)==expected_dimensions(args.orientation):
                     ok=True
                 add('video.resolution','video','pass' if ok else 'fail','critical',f'Resolution {w}x{h}',f'expected {exp} (quality={args.quality})')
                 fps=v.get('avg_frame_rate','0/1')
@@ -346,6 +398,66 @@ def main(argv=None):
     else:
         add('narration.manifest','audio','fail','critical','Narration manifest missing',man_path)
 
+    # Character identity: count, gender/voice assignment and on-screen
+    # presence must agree. A voice sounding while its character is not
+    # declared present in that scene is a production failure.
+    script_path=os.path.join(proj,'writing','script.json')
+    if os.path.exists(script_path):
+        try:
+            _script=json.load(open(script_path,'r',encoding='utf-8-sig'))
+            sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+            import dialogue as _dialogue
+            if _dialogue.is_dialogue(_script):
+                _scenes=None
+                _film_val=os.path.join(proj,'authoring','film-validation.json')
+                if os.path.exists(_film_val):
+                    _scenes=json.load(open(_film_val,'r',encoding='utf-8-sig')).get('scenes')
+                if _scenes is None:
+                    for _tag in ('short','long'):
+                        _board=os.path.join(proj,'direction',f'storyboard.{_tag}.json')
+                        if os.path.exists(_board):
+                            _scenes=json.load(open(_board,'r',encoding='utf-8-sig')).get('scenes')
+                            break
+                _report=_dialogue.validate_character_presence(_script,_scenes)
+                _problems=[]
+                if os.path.exists(man_path):
+                    _man=json.load(open(man_path,'r',encoding='utf-8-sig'))
+                    _assign=_man.get('voiceAssignments') or {}
+                    _expected={c['id'] for c in _report['registeredCharacters']}
+                    if _man.get('characterCount') not in (None,len(_expected)):
+                        _problems.append('manifest characterCount mismatch')
+                    for _cid in _expected:
+                        if _assign and _cid not in _assign:
+                            _problems.append(f'no voice assignment for {_cid}')
+                    _voices=[v.get('voiceId') for k,v in _assign.items() if k!='narrator']
+                    if len(_voices)!=len(set(_voices)):
+                        _problems.append('two characters share one voice')
+                    for _seg in _man.get('segments',[]):
+                        _sp=_seg.get('speaker')
+                        if _sp and _sp!='narrator' and _assign.get(_sp,{}).get('voiceId') not in (None,_seg.get('voiceId')):
+                            _problems.append(f"segment voice does not match {_sp} assignment")
+                add('characters.identity','story','fail' if _problems else 'pass','critical',
+                    f"Characters: {_report['characterCount']} registered/present; "
+                    f"scenes checked: {len(_report['scenes'])}",
+                    '; '.join(_problems) or 'count/gender/voice/presence agree',
+                    'Draw every speaking character in their scene and keep each voice on its own character' if _problems else '')
+                report['characterIdentity']=_report
+                _camera=None
+                if os.path.exists(_film_val):
+                    _camera=json.load(open(_film_val,'r',encoding='utf-8-sig')).get('camera')
+                if _camera and _camera.get('applicable'):
+                    _shots=[row.get('shot') for row in _camera.get('scenes',[])]
+                    _mono=any(len(set(_shots[i:i+3]))==1 for i in range(len(_shots)-2))
+                    add('camera.direction','story','warn' if _mono or _camera.get('warnings') else 'pass','medium',
+                        f"Camera shots: {', '.join(map(str,_shots))}",
+                        '; '.join(_camera.get('warnings') or []) or 'shot variety ok',
+                        'Vary perspective: wide/group, medium, close-up, reverse, reaction, detail' if _mono else '')
+                    report['camera']=_camera
+        except Exception as _exc:
+            add('characters.identity','story','fail','critical',
+                'Character identity check failed',str(_exc),
+                'Register every character with gender/appearance and declare charactersPresent/speakingCharacter per scene; draw the speaker in that scene')
+
     # subtitles
     sub=os.path.join(proj,'production','subtitles',f'subtitles.{args.format}.srt')
     add('subtitles.exists','story','pass' if os.path.exists(sub) or args.subtitle_mode=='none' else 'fail',
@@ -363,11 +475,27 @@ def main(argv=None):
         add('subtitles.timing_bounds','story','pass' if valid else 'fail','critical',f'{len(intervals)} subtitle cues checked', 'Cue ordering and video duration only')
         if os.path.exists(man_path):
             cue_blocks=re.split(r'\n\s*\n',content.replace('\r\n','\n').strip())
-            caption_text=' '.join(' '.join(block.splitlines()[2:]) for block in cue_blocks)
-            caption_text=re.sub(r'<[^>]+>','',caption_text)
-            for _seg in man.get('segments',[]):
-                _name=_seg.get('speakerName')
-                if _name: caption_text=caption_text.replace(_name+': ','',1)
+            # Strip the same speaker labels sync_subtitles writes
+            # (character name/id, accents intact; narrator unlabelled),
+            # at cue starts only, however many turns each speaker has.
+            try:
+                from subtitle_cues import speaker_label as _speaker_label
+            except Exception:
+                _speaker_label=lambda speaker, name=None: (
+                    f'{name}: ' if name else '')
+            _labels={_speaker_label(_seg.get('speaker'),
+                                    _seg.get('speakerName'))
+                     for _seg in man.get('segments',[])}-{''}
+            _cue_texts=[]
+            for _block in cue_blocks:
+                _text=' '.join(_block.splitlines()[2:])
+                _text=re.sub(r'<[^>]+>','',_text).strip()
+                for _label in _labels:
+                    if _text.startswith(_label):
+                        _text=_text[len(_label):]
+                        break
+                _cue_texts.append(_text)
+            caption_text=' '.join(_cue_texts)
             narration_text=' '.join(str(s.get('text') or '') for s in man.get('segments',[]) if s.get('status')=='ok')
             text_ok=bool(narration_text.strip()) and caption_text.split()==narration_text.split()
             add('subtitles.text','story','pass' if text_ok else 'fail','high',
@@ -393,7 +521,7 @@ def main(argv=None):
     if 'dur' in locals() and os.path.exists(man_path):
         master=float((man.get('master') or {}).get('durationSec') or 0)
         add('audio.duration_sync','audio','pass' if master and abs(dur-master)<=0.1 else 'fail','critical',f'Video {dur:.3f}s; narration {master:.3f}s', 'Duration comparison does not establish semantic alignment')
-    timeline_path=os.path.join(proj,'production',f"timeline.{'long' if args.format=='long-form' else 'short'}.json")
+    timeline_path=os.path.join(proj,'production',f"timeline.{'short' if args.orientation=='vertical' else 'long'}.json")
     scenes=load_timeline_scenes(proj,args.format)
     if scenes:
         longest=max((float(s.get('durationSec') or 0) for s in scenes),default=0)

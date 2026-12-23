@@ -1,26 +1,20 @@
-# Film mode
+# Film — the only production mode
 
-Two production modes share the chat-first queue (`scripts/chat_queue.py`,
-driven by the AI from chat — see `chat-first.md`; the dashboard is legacy
-and not needed):
-
-- **Fast mode** (default): the agent authors a script and storyboard
-  against a style adapter's scene contract; rendering takes minutes.
-  All 96 catalog styles work this way, honestly labeled Limited.
-- **Film mode**: the agent writes bespoke scene code for this one movie,
-  following the upstream Lemo-Opuscar guides, over a ported MIT style
-  engine. This is how the official gallery films are made, and it is
-  the only mode that looks like them. Expect roughly 30–60 minutes of
-  agent work for a 30–60 s film, more for long-form.
-
-Film mode is **16:9 only today** (1920×1080), and **93 of the 96
-catalog styles are film-verified**; the remaining 3 styles are Fast-only.
-If the user asks for Film in a Short or in a Fast-only style, say so in
-chat intake and offer the two concrete options (Fast as asked, or Film
-16:9 / Film in another or Auto style) — never silently substitute. Some
-styles also need user-supplied material (footage, data, generated
-imagery) and must ask for it in chat, never invent it; keep producing
-the other videos in the batch meanwhile.
+Film is the only mode VES offers: the agent writes bespoke scene code
+for this one movie, following the upstream Lemo-Opuscar guides, over a
+ported MIT style engine — how the official gallery films are made.
+**All 96 catalog styles are Film-verified**, in **vertical 9:16
+(1080×1920) and horizontal 16:9 (1920×1080)**, any duration from
+**10 seconds to 30 minutes** in either orientation, Spanish or
+English. Intake never asks about mode (see `chat-first.md`): topic →
+orientation → duration → style with photos → language → captions →
+sound → characters if a story, one question at a time. Some styles
+need user-supplied material (footage, data, imagery): ask in chat,
+never invent it; keep producing other batch videos meanwhile.
+Portrait composition: subject large and centered upper-middle, stack
+on the vertical axis, keep text inside the safe zone clear of Shorts/
+Reels UI (top ~230px, bottom ~345px, right rail), captions in the
+calibrated safe band, motion continuous with `cueAt` timing.
 
 ## Guides live in the user's local library, never in VES
 

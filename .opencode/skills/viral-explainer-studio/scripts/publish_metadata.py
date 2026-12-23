@@ -6,33 +6,67 @@ everything here is local text handling. When authoring returns no title
 (prepared scripts, older projects, local-model quirks) a deterministic
 fallback derives one from the script title or topic, so the field is never
 empty.
+
+Metadata follows the narration language (es|en): a Spanish video gets a
+Spanish title, description and tags with accents and ñ intact in the
+text, while the MP4 filename slug folds accents to ASCII (á->a, ñ->n,
+ü->u, ¿¡ dropped) so the file name is safe on every filesystem.
+Character limits are identical in both languages.
 """
 import json
 from pathlib import Path
 import re
 import unicodedata
 
+from story_structure import normalize_language
+
 TITLE_LIMIT = 100          # YouTube's hard title limit; guidance asks for ~60.
 DESCRIPTION_LIMIT = 500
 TAG_LIMIT = 15
 SLUG_LIMIT = 60
 
+
+def title_guidance(language='en'):
+    """Publish-metadata guidance for the authoring model, per language."""
+    if normalize_language(language) == 'es':
+        return (
+            'Also write publish metadata for the finished video, entirely '
+            'in Spanish (español), matching the narration. title: an '
+            'ideal, click-attracting, SEO-optimized publish title in '
+            'Spanish. Put the main keyword phrase Spanish-speaking '
+            'viewers actually search first (the phrase as they type it, '
+            'not a word-for-word translation of an English query), add a '
+            'curiosity hook, stay honest (no clickbait the video does '
+            'not deliver), no ALL-CAPS words, no hashtags, at most 60 '
+            'characters. Keep correct Spanish orthography: accents, ñ '
+            'and opening ¿ ¡ where they belong -- never strip accents '
+            'from the title, description or tags. description: 1-2 '
+            'sentences in Spanish repeating the keyword phrase '
+            'naturally, at most 300 characters. tags: 8-12 short Spanish '
+            'search keywords or phrases a viewer would actually type.'
+        )
+    return (
+        'Also write publish metadata for the finished video. title: an '
+        'ideal, click-attracting, SEO-optimized publish title in the '
+        'narration language (English). Put the main searched keyword '
+        'phrase first, add a curiosity hook, stay honest (no clickbait '
+        'the video does not deliver), no ALL-CAPS words, no hashtags, '
+        'at most 60 characters. description: 1-2 sentences repeating '
+        'the keyword phrase naturally, at most 300 characters. tags: '
+        '8-12 short search keywords or phrases a viewer would actually '
+        'type.'
+    )
+
+
 # Guidance handed to the authoring model alongside the script request.
-TITLE_GUIDANCE = (
-    'Also write publish metadata for the finished video. title: an ideal, '
-    'click-attracting, SEO-optimized publish title in the narration language '
-    '(English). Put the main searched keyword phrase first, add a curiosity '
-    'hook, stay honest (no clickbait the video does not deliver), no ALL-CAPS '
-    'words, no hashtags, at most 60 characters. description: 1-2 sentences '
-    'repeating the keyword phrase naturally, at most 300 characters. tags: '
-    '8-12 short search keywords or phrases a viewer would actually type.'
-)
+# Kept for existing imports; new code calls title_guidance(language).
+TITLE_GUIDANCE = title_guidance('en')
 
 
 def _clean_text(value, limit):
     if not isinstance(value, str):
         return ''
-    text = ' '.join(value.split()).strip(' "\'“”‘’')
+    text = ' '.join(value.split()).strip(' "\'“”‘’«»')
     if len(text) > limit:
         text = text[:limit].rsplit(' ', 1)[0].rstrip(' ,;:—-') or text[:limit]
     return text
@@ -53,7 +87,9 @@ def clean_tags(value):
         return []
     tags, seen = [], set()
     for item in value:
-        tag = _clean_text(item, 60).lstrip('#').strip()
+        # Accents/ñ stay in tags (searchers type them); only the hashtag
+        # mark and Spanish opening punctuation come off.
+        tag = _clean_text(item, 60).lstrip('#¿¡').rstrip('?!').strip()
         if tag and tag.casefold() not in seen:
             seen.add(tag.casefold())
             tags.append(tag)
@@ -61,6 +97,7 @@ def clean_tags(value):
 
 
 def slugify(title):
+    """ASCII filename slug: accents fold (á->a, ñ->n, ü->u), ¿¡ drop."""
     folded = unicodedata.normalize('NFKD', title).encode('ascii', 'ignore').decode()
     slug = re.sub(r'[^a-z0-9]+', '-', folded.lower()).strip('-')
     if len(slug) > SLUG_LIMIT:
@@ -68,32 +105,62 @@ def slugify(title):
     return slug or 'video'
 
 
-def fallback_title(topic, script):
+def _capitalize_first_letter(title):
+    # '¿por qué…?' capitalizes the p, not the ¿.
+    for index, char in enumerate(title):
+        if char.isalpha():
+            return title[:index] + char.upper() + title[index + 1:]
+    return title
+
+
+def fallback_title(topic, script, language='en'):
     """Deterministic title when authoring did not supply publish metadata."""
     script = script if isinstance(script, dict) else {}
     for candidate in (script.get('title'), topic):
         title = clean_title(candidate)
         if title:
-            return title[0].upper() + title[1:]
+            return _capitalize_first_letter(title)
     sections = script.get('sections') or script.get('scenes') or []
     for section in sections:
         if isinstance(section, dict):
             title = clean_title(section.get('heading'))
             if title:
                 return title
-    return 'Untitled Video'
+    return ('Video sin título' if normalize_language(language) == 'es'
+            else 'Untitled Video')
 
 
-def normalize_publish(raw, topic, script=None):
-    """Coerce whatever authoring returned into complete publish metadata."""
+def _publish_language(raw, script, language):
+    for candidate in (language, (raw or {}).get('language'),
+                      (script or {}).get('language')
+                      if isinstance(script, dict) else None):
+        if candidate:
+            try:
+                return normalize_language(candidate)
+            except ValueError:
+                continue
+    return 'en'
+
+
+def normalize_publish(raw, topic, script=None, language=None):
+    """Coerce whatever authoring returned into complete publish metadata.
+
+    ``language`` (es|en) falls back to the publish block's or script's
+    own language field, then English. The resolved language is stored
+    in the metadata so publish.json records which language the title,
+    description and tags are in.
+    """
     raw = raw if isinstance(raw, dict) else {}
-    title = clean_title(raw.get('title')) or fallback_title(topic, script)
+    language = _publish_language(raw, script, language)
+    title = (clean_title(raw.get('title'))
+             or fallback_title(topic, script, language))
     description = _clean_text(raw.get('description'), DESCRIPTION_LIMIT)
     if not description:
         hook = (script or {}).get('hook') if isinstance(script, dict) else None
         description = _clean_text(hook, DESCRIPTION_LIMIT)
     return {'title': title, 'description': description,
             'tags': clean_tags(raw.get('tags')),
+            'language': language,
             'filename': f'{slugify(title)}.mp4'}
 
 
@@ -104,15 +171,15 @@ def _load_json(path):
         return None
 
 
-def read_publish(project, topic='', fmt='short-form'):
+def read_publish(project, topic='', fmt='short-form', language=None):
     """Publish metadata for display, or None before a script exists."""
     project = Path(project)
     saved = _load_json(project/'output'/'publish.json')
     if isinstance(saved, dict) and clean_title(saved.get('title')):
-        return normalize_publish(saved, topic)
+        return normalize_publish(saved, topic, language=language)
     script = _load_json(project/'writing'/'script.json')
     if isinstance(script, dict):
-        return normalize_publish(script.get('publish'), topic, script)
+        return normalize_publish(script.get('publish'), topic, script, language)
     return None
 
 
@@ -141,7 +208,8 @@ def final_video_path(project, fmt='short-form'):
     return slug if slug is not None else canonical
 
 
-def ensure_publish(project, topic='', fmt='short-form', script=None):
+def ensure_publish(project, topic='', fmt='short-form', script=None,
+                   language=None):
     """Persist output/publish.json and leave ONE production MP4 in output/.
 
     The export is renamed (never copied) to its SEO slug filename, so the
@@ -160,7 +228,9 @@ def ensure_publish(project, topic='', fmt='short-form', script=None):
         saved = _load_json(project/'output'/'publish.json')
         if isinstance(saved, dict) and clean_title(saved.get('title')):
             raw = saved
-    meta = normalize_publish(raw, topic, script if isinstance(script, dict) else None)
+    meta = normalize_publish(raw, topic,
+                             script if isinstance(script, dict) else None,
+                             language)
     output = project/'output'
     output.mkdir(parents=True, exist_ok=True)
     previous = _load_json(output/'publish.json')
