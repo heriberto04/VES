@@ -170,6 +170,15 @@ class Queue:
             db.execute(f'DELETE FROM job_research WHERE job_id IN ({eligible})',CLEARABLE)
             return db.execute(f'DELETE FROM jobs WHERE id IN ({eligible})',CLEARABLE).rowcount
 
+    def story_warnings(self, job):
+        path=self.projects/job['project']/'authoring'/'story-warnings.json'
+        try:
+            data=json.loads(path.read_text(encoding='utf-8'))
+            warnings=data.get('warnings')
+            return [str(w) for w in warnings] if isinstance(warnings,list) else []
+        except (OSError,ValueError,AttributeError):
+            return []
+
     def listing(self):
         with closing(self.connect()) as db:
             jobs=db.execute("""SELECT * FROM jobs ORDER BY (status!='running'), (status!='queued'),
@@ -181,6 +190,7 @@ class Queue:
                          'brief':str(self.projects/job['project']/'authoring'/'AUTHORING.md')}
                         if job['status'] in ('waiting-agent','authoring') else None),
                      publish=read_publish(self.projects/job['project'],job['topic'],job['format']),
+                     storyWarnings=self.story_warnings(job),
                      videoSizeBytes=(lambda vp: vp.stat().st_size if vp.is_file() else None)(
                          final_video_path(self.projects/job['project'],job['format'])),
                      film=({'phase':film_mode.phase(self.projects/job['project'],job),

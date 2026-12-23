@@ -19,6 +19,7 @@ from uuid import uuid4
 
 import film_mode
 import lemo_styles
+import story_structure
 from publish_metadata import TITLE_GUIDANCE
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -299,6 +300,7 @@ def script_requirements(topic, fmt, style):
                    if short else
                    'Establish the title promise immediately, deliver useful evidence before '
                    'extended setup, and give each chapter its own payoff.'),
+        'storyStructure': story_structure.structure_requirements(fmt),
         'rules': [
             'Stay with the submitted topic. Use a specific, filmable object or setting whenever relevant.',
             'Do not invent facts, statistics, citations, quotes, or sources. Put real sources in '
@@ -311,6 +313,7 @@ def script_requirements(topic, fmt, style):
             '"retention": {"promise", "hook", "firstValue", "payoff"} where hook/firstValue/'
             'payoff quote the narration exactly, in order.',
             TITLE_GUIDANCE + ' Put it in the "publish" block: {"title", "description", "tags"}.',
+            'Follow the story-structure beat map below (references/story-structure.md): premise in the first seconds, three causal blocks each closing on a result that opens the next, payoff reserved for 75-90%, consequence last. Short sentences (~9 words mean), sourced numbers only, few genuine questions.',
             'Follow references/scriptwriting.md and references/retention-engineering.md in the skill.',
         ],
     }
@@ -461,7 +464,7 @@ def instruction_text(job, project):
     )
 
 
-def write_brief(project, job, errors=None):
+def write_brief(project, job, errors=None, warnings=None):
     """Write authoring/brief.json + AUTHORING.md into the project folder."""
     project = Path(project)
     style = job['style']
@@ -489,6 +492,7 @@ def write_brief(project, job, errors=None):
             'storyboard': str(SKILL / 'schemas' / 'storyboard.schema.json'),
         },
         'playbooks': [
+            str(SKILL / 'references' / 'story-structure.md'),
             str(SKILL / 'references' / 'scriptwriting.md'),
             str(SKILL / 'references' / 'retention-engineering.md'),
             str(SKILL / 'references' / 'dashboard.md'),
@@ -500,6 +504,7 @@ def write_brief(project, job, errors=None):
         },
         'film': film_requirements(style) if job.get('mode') == 'film' else None,
         'errors': list(errors or []),
+        'warnings': list(warnings or []),
         'notes': [
             'One job = one project. If validation or QA fails (including script length/duration), fix the files inside that same project and resume the same job. Never create a -v2 project, copy the project, start a replacement job, or bypass the dashboard by running produce.py directly on a dashboard job.',
             'You (the agent model) are the only external dependency. Narration '
@@ -534,6 +539,11 @@ def render_brief_md(brief):
         lines += ['## Fix these validation errors first', '']
         lines += [f'- {error}' for error in brief['errors']]
         lines.append('')
+    if brief.get('warnings'):
+        lines += ['## Story-structure warnings (advice, not blockers)', '']
+        lines += [f'- {warning}' for warning in brief['warnings']]
+        lines += ['', 'Fix what points at a real weakness, in this same '
+                  'project; a good script may keep a warning.', '']
     script = brief['script']
     lines += [
         f'## 1. Script — `{script["file"]}`',
@@ -542,6 +552,19 @@ def render_brief_md(brief):
         '',
     ]
     lines += [f'- {rule}' for rule in script['rules']]
+    structure = script.get('storyStructure') or {}
+    if structure.get('beatMap'):
+        lines += ['', '### Story structure — beat map', '',
+                  structure['note'], '',
+                  '| % | Words | ~Seconds | Beats | Block |',
+                  '|---|---|---|---|---|']
+        for row in structure['beatMap']:
+            lines.append(f"| {row['percent']} | {row['words']} | "
+                         f"{row['seconds']} | {row['beats']} | "
+                         f"**{row['block']}** — {row['function']} |")
+        lines += ['', 'Delivery:']
+        lines += [f'- {line}' for line in structure['delivery']]
+        lines.append('')
     board = brief['storyboard']
     lines += ['', f'## 2. Storyboard — `{board["file"]}`', '', board['alternative'], '']
     if board.get('direction'):
@@ -781,6 +804,8 @@ def main(argv=None):
         print(f'Job {job["id"]} authored files are valid.'
               + (f' Publish title: {publish}' if publish else '')
               + f' Resume with `{cli_command("resume", job["id"])}`.')
+        for warning in script.get('storyWarnings') or []:
+            print(f'Soft warning (not a blocker): {warning}')
     elif args.command == 'resume':
         job, script = resume_job(projects, args.job_id)
         print(f'Job {job["id"]} queued for narration/render/QA. '
