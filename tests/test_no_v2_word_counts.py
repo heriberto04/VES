@@ -35,6 +35,8 @@ def long_script(total_words, variant='coast'):
                 'title': f'Beat {index}', 'setting': 'Crayon coast',
                 'subject': 'Ocean bulge', 'action': 'Water rises',
                 'background': 'Scribbled sky over the sea',
+                'palette': ['#7fb2d9', '#f2e3b3', '#88b06a'],
+                'transitionToNext': 'push',
                 'model': {'variant': variant, 'note': 'Two bulges, one Earth',
                           'elements': [
                               {'kind': 'wave', 'at': [42, 62], 'size': 44,
