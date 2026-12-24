@@ -2,7 +2,7 @@
    darkness. Points are sampled from each element's silhouette and
    revealed as the scan plane passes. Illustrative scan only. */
 (() => {
-  const P = { ink: '#dff4ff', main: '#39d0ff', accent: '#ffd23f', soft: '#7cfc9a' };
+  const P = { ink: '#e2f3dc', main: '#83c495', accent: '#ffb347', soft: '#5c9a7a' };
   const cache = {};
   function pointsFor(K, kind, size) {
     const key = kind + ':' + Math.round(size);
@@ -31,12 +31,12 @@
     const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     const bg = ctx.createRadialGradient(w / 2, h * .42, st.u * .08, w / 2, h * .5, Math.max(w, h) * .75);
-    bg.addColorStop(0, '#0a1622'); bg.addColorStop(1, '#02060b');
+    bg.addColorStop(0, '#0d1512'); bg.addColorStop(1, '#05080a'); /* near-black, cold tint */
     ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
     /* ground plane grid, receding */
     const groundY = st.y + st.height * .94;
     const gridTop = groundY - st.height * .34, gridBot = groundY + st.u * .1;
-    ctx.strokeStyle = 'rgba(57,208,255,.22)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(92,154,122,.22)'; ctx.lineWidth = 1;
     for (let i = 0; i <= 12; i++) {
       const x = st.x + st.width * i / 12;
       ctx.beginPath(); ctx.moveTo(w / 2 + (x - w / 2) * .45, gridTop);
@@ -51,7 +51,7 @@
       ctx.lineTo(w / 2 + (st.x + st.width - w / 2) * k, y); ctx.stroke();
     }
     K.title(ctx, st, scene.title, P.ink, { weight: 700, size: .048, font: 'monospace' });
-    ctx.fillStyle = P.main; ctx.font = `600 ${st.u * .024}px monospace`;
+    ctx.fillStyle = P.soft; ctx.font = `600 ${st.u * .024}px monospace`;
     ctx.fillText('LIDAR SURVEY · ILLUSTRATIVE SCAN', st.mx, st.titleY + st.u * .058, st.mw);
     /* scan plane sweeps left to right, then holds */
     const sweep = K.lerp(st.x - st.u * .06, st.x + st.width + st.u * .06,
@@ -74,7 +74,7 @@
       K.element(ctx, item.kind, x, y, size, color, { alpha: .07 });
       /* ground contact ellipse seats the cloud on the grid */
       if (grounded[item.kind] != null) {
-        ctx.save(); ctx.fillStyle = 'rgba(57,208,255,.14)';
+        ctx.save(); ctx.fillStyle = 'rgba(92,154,122,.14)';
         ctx.beginPath(); ctx.ellipse(x, groundY + st.u * .006, size * .44, size * .07, 0, 0, Math.PI * 2);
         ctx.fill(); ctx.restore();
       }
@@ -93,19 +93,23 @@
         }
         const px = x + dx, py = y + dy;
         if (px > sweep) return;
+        /* points never wobble or twinkle: relative positions are data.
+           Height ramp: deep green-teal low, pale high; amber only at
+           the measuring front. */
         const near = Math.max(0, 1 - (sweep - px) / (st.u * .16));
-        const twinkle = .75 + .25 * Math.sin(t * 14 + pi * 1.3);
-        ctx.globalAlpha = (.45 + .55 * near) * twinkle;
-        ctx.fillStyle = near > .72 || K.hash(pi * 3.7 + i) < .22 ? '#eafff2' : color;
+        ctx.globalAlpha = .5 + .5 * near;
+        const heightFrac = Math.max(0, Math.min(1, (groundY - py) / (st.height * .7)));
+        ctx.fillStyle = near > .82 ? P.accent
+          : heightFrac > .66 ? '#c8e6c9' : heightFrac > .33 ? color : '#1f3f35';
         const r = st.u * (.0045 + near * .004);
         ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
       });
       ctx.globalAlpha = 1;
       if (sweep > x + size * .3 && item.label) {
         ctx.font = `700 ${st.u * .026}px monospace`; ctx.textAlign = 'center';
-        const labelY = Math.min(groundY + st.u * .055, st.noteY - st.u * .04);
+        const labelY = Math.min(groundY + st.u * (.055 + (i % 2) * .05), st.noteY - st.u * .04);
         const tw = ctx.measureText(item.label.toUpperCase()).width + st.u * .036;
-        ctx.fillStyle = 'rgba(4,14,24,.85)';
+        ctx.fillStyle = 'rgba(5,8,10,.88)';
         K.rounded(ctx, x - tw / 2, labelY - st.u * .032, tw, st.u * .044, st.u * .008); ctx.fill();
         ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.stroke();
         ctx.fillStyle = P.ink;
@@ -128,41 +132,25 @@
     /* laser fan from a scanner head, top right */
     if (rp < .72) {
       const ox = w - st.mx, oy = st.y - st.u * .02;
-      ctx.strokeStyle = 'rgba(57,208,255,.3)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(212,255,240,.28)'; ctx.lineWidth = 1;
       for (let i = 0; i <= 4; i++) {
         ctx.beginPath(); ctx.moveTo(ox, oy);
         ctx.lineTo(sweep, st.y + st.height * (i / 4)); ctx.stroke();
       }
-      ctx.fillStyle = '#12344a';
+      ctx.fillStyle = '#14201a';
       K.rounded(ctx, ox - st.u * .032, oy - st.u * .02, st.u * .064, st.u * .04, st.u * .008); ctx.fill();
       ctx.strokeStyle = P.main; ctx.lineWidth = 1.4; ctx.stroke();
       ctx.fillStyle = P.main;
       ctx.beginPath(); ctx.arc(ox, oy, st.u * .011, 0, Math.PI * 2); ctx.fill();
       const grad = ctx.createLinearGradient(sweep - st.u * .1, 0, sweep, 0);
-      grad.addColorStop(0, 'rgba(57,208,255,0)');
-      grad.addColorStop(1, 'rgba(57,208,255,.35)');
+      grad.addColorStop(0, 'rgba(212,255,240,0)');
+      grad.addColorStop(1, 'rgba(212,255,240,.3)');
       ctx.fillStyle = grad;
       ctx.fillRect(sweep - st.u * .1, st.y - st.u * .05, st.u * .1, st.height + st.u * .12);
-      ctx.fillStyle = 'rgba(190,240,255,.95)';
+      ctx.fillStyle = 'rgba(212,255,240,.95)'; /* front is light, not colour */
       ctx.fillRect(sweep - 1, st.y - st.u * .05, 2, st.height + st.u * .12);
     }
     K.note(ctx, st, m.note, P.ink, { font: 'monospace', size: .03 });
-    /* continuous motion: radar sweep + pulse rings keep scanning */
-    ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
-    const cxr = st.x + st.width / 2, cyr = st.y + st.height / 2;
-    const ang = t * .55;
-    const sweepG = ctx.createLinearGradient(cxr, cyr,
-      cxr + Math.cos(ang) * st.width * .6, cyr + Math.sin(ang) * st.width * .6);
-    sweepG.addColorStop(0, 'rgba(57,208,255,.16)'); sweepG.addColorStop(1, 'rgba(57,208,255,0)');
-    ctx.fillStyle = sweepG;
-    ctx.beginPath(); ctx.moveTo(cxr, cyr);
-    ctx.arc(cxr, cyr, st.width * .6, ang - .5, ang); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(57,208,255,.35)'; ctx.lineWidth = 1.4;
-    for (let i = 0; i < 2; i++) {
-      const rr = ((t * .14 + i * .5) % 1) * st.width * .42;
-      ctx.globalAlpha = .5 * (1 - rr / (st.width * .42));
-      ctx.beginPath(); ctx.arc(cxr, cyr, rr, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.restore();
+    /* no radar sweep: one designed camera move, points hold still */
   }});
 })();

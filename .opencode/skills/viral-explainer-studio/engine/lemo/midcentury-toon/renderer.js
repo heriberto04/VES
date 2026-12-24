@@ -143,17 +143,41 @@
   }
 
   VES.registerStyle('lemo:midcentury-toon', { draw(ctx, w, h, scene, t, progress) {
-    /* beat progress: bp = narration progress, rp spreads authored
-       reveals across ~85% of the beat; t stays seconds for idle motion */
+    /* beat progress: bp = narration progress; reveals key off each
+       element's narration cue, t stays seconds for idle motion */
     const bp = progress == null
       ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
       : Math.max(0, Math.min(1, progress));
-    const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
-    const groundY = h * (st.vertical ? .68 : .74);
+    /* cartoon staging: protagonist + narration subject + nearest step
+       context, capped — earlier steps leave the shot instead of piling
+       up. Title below the top player chrome, circles/labels/note above
+       the burned-caption box (top ~.702h vertical, ~.833h horizontal). */
+    const captionTop = h * (st.vertical ? .695 : .825);
+    const titleY = st.vertical ? Math.max(st.titleY, h * .16) : st.titleY;
+    const noteY = Math.min(st.noteY, captionTop - st.u * .028);
+    const items = m.elements || [];
+    const cues = items.map((it, i) => { const c = K.resolveCue(it, i, m);
+      return c != null ? c : K.slotStart(i, items.length); });
+    let current = 0; cues.forEach((c, i) => { if (bp >= c) current = i; });
+    const heroIdx = items.findIndex(it => it.kind === 'person');
+    const hero = heroIdx >= 0 ? heroIdx : 0;
+    const MAX_ON_SCREEN = st.vertical ? 3 : 4;
+    const visible = new Set([hero, current]);
+    for (let d = 1; visible.size < Math.min(MAX_ON_SCREEN, items.length); d++) {
+      if (current - d >= 0 && cues[current - d] <= bp) visible.add(current - d);
+      if (visible.size >= MAX_ON_SCREEN) break;
+      if (current + d < items.length && cues[current + d] <= bp) visible.add(current + d);
+      if (current - d < 0 && current + d >= items.length) break;
+    }
+    const SHOTS = [1, 1.05, 1.09]; /* wide / medium / close, per subject */
+    const shotBlend = K.easeOut(K.cuePhase(bp, cues[current] || 0, .12));
+    const shot = SHOTS[Math.max(0, current - 1) % 3] +
+      (SHOTS[current % 3] - SHOTS[Math.max(0, current - 1) % 3]) * shotBlend;
+    const groundY = h * (st.vertical ? .645 : .725);
     ctx.fillStyle = CREAM; ctx.fillRect(0, 0, w, h);
     /* held background: sun disc clear of the steps, arch hill, boomerangs */
-    const sunX = w * (st.vertical ? .84 : .9), sunY = h * (st.vertical ? .2 : .24);
+    const sunX = w * (st.vertical ? .84 : .9), sunY = h * (st.vertical ? .28 : .24);
     ctx.fillStyle = '#f2b705';
     ctx.beginPath(); ctx.arc(sunX, sunY, st.u * .085, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = P.accent; ctx.lineWidth = st.u * .006; ctx.lineCap = 'round';
@@ -167,8 +191,8 @@
     ctx.fillStyle = 'rgba(42,127,127,.15)'; /* arch hill behind left steps */
     ctx.beginPath();
     ctx.moveTo(w * .02, groundY);
-    ctx.lineTo(w * .02, h * .34);
-    ctx.quadraticCurveTo(w * .26, h * .16, w * .5, h * .34);
+    ctx.lineTo(w * .02, h * .38);
+    ctx.quadraticCurveTo(w * .26, h * .24, w * .5, h * .38);
     ctx.lineTo(w * .5, groundY);
     ctx.closePath(); ctx.fill();
     const boomerang = (cx, cy, s, color, rot) => {
@@ -186,23 +210,31 @@
     ctx.fillStyle = 'rgba(246,236,212,.35)';
     ctx.fillRect(0, groundY, w, st.u * .012);
     ctx.fillStyle = 'rgba(41,50,65,.22)';
-    for (let ry = groundY + st.u * .045, row = 0; ry < h - st.u * .03; ry += st.u * .06, row++)
+    for (let ry = groundY + st.u * .045, row = 0; ry < captionTop - st.u * .02; ry += st.u * .06, row++)
       for (let x = (row % 2) * st.u * .035; x < w; x += st.u * .07)
         ctx.fillRect(x, ry, st.u * .032, st.u * .008);
-    /* step circles: separated, seated on the ground line */
-    const items = m.elements || [];
+    /* step circles: separated, seated on the ground line, capped cast */
     const base = Math.min(st.width, st.height);
     const FLYING = ['music', 'bird', 'plane', 'rocket', 'star', 'sun', 'moon', 'cloud', 'planet', 'balloon'];
-    const centers = items.map(it => {
-      const size = base * (it.size || 26) / 100 * (st.vertical ? .8 : 1.02);
+    const shotCx = w / 2, shotCy = h * .45;
+    const centers = items.map((it, i) => {
+      if (!visible.has(i)) return null;
+      const emphasis = i === hero ? 1.16 : i === current ? 1.1 : .86;
+      const size = Math.min(
+        base * (it.size || 26) / 100 * (st.vertical ? .8 : 1.02) * emphasis,
+        st.u * (st.vertical ? .42 : .5));
       const r = size * .66;
+      const xLo = shotCx + (r + w * .035 - shotCx) / shot;
+      const xHi = shotCx + (w - r - w * .035 - shotCx) / shot;
+      const yLo = shotCy + (titleY + st.u * .1 + r - shotCy) / shot;
+      const yHi = shotCy + (captionTop - r - shotCy) / shot;
       let x = st.x + (50 + (it.at[0] - 50) * (st.vertical ? 1.02 : 1.08)) / 100 * st.width;
-      x = Math.max(r * .92, Math.min(w - r * .92, x));
+      x = Math.max(xLo, Math.min(xHi, x));
       const y = FLYING.includes(it.kind)
-        ? st.y + it.at[1] / 100 * st.height
-        : groundY - r * .86;
-      return { x, y, size, r, it };
-    });
+        ? Math.max(yLo, Math.min(yHi, st.y + it.at[1] / 100 * st.height))
+        : Math.min(yHi, groundY - r * .86);
+      return { x, y, size, r, it, i, xLo, xHi, yLo, yHi };
+    }).filter(Boolean);
     for (let iter = 0; iter < 24; iter++) {
       let moved = false;
       for (let a = 0; a < centers.length; a++) for (let b = a + 1; b < centers.length; b++) {
@@ -219,16 +251,25 @@
           moved = true;
         }
       }
-      for (const c of centers) c.x = Math.max(c.r * .92, Math.min(w - c.r * .92, c.x));
+      for (const c of centers) {
+        c.x = Math.max(c.xLo, Math.min(c.xHi, c.x));
+        c.y = Math.max(c.yLo, Math.min(c.yHi, c.y));
+      }
       if (!moved) break;
     }
-    /* dashed arrows arc above the circles, heads on the rim */
+    ctx.save(); /* shot change: push in and pan toward the subject */
+    const focusC = centers.find(c => c.i === current) || centers[0];
+    ctx.translate(shotCx + (focusC ? Math.max(-w * .035, Math.min(w * .035,
+      -(focusC.x - w / 2) * .14)) * shotBlend : 0), shotCy);
+    ctx.scale(shot, shot); ctx.translate(-shotCx, -shotCy);
+    /* dashed arrows arc above the visible circles, heads on the rim */
     ctx.save();
     ctx.strokeStyle = P.ink; ctx.fillStyle = P.ink; ctx.lineWidth = st.u * .006;
     ctx.setLineDash([st.u * .016, st.u * .012]);
     for (let i = 0; i + 1 < centers.length; i++) {
       const a = centers[i], b = centers[i + 1];
-      const prog = K.easeOut(K.clamp((rp - .2 - i * .14) / .3));
+      if (b.i !== a.i + 1) continue; /* no arrow across a cut */
+      const prog = K.easeOut(K.cuePhase(bp, cues[b.i], .18));
       if (prog <= 0) continue;
       const y0 = a.y - a.r * 1.02, y1 = b.y - b.r * 1.02;
       const mx = (a.x + b.x) / 2, my = Math.min(y0, y1) - st.u * .15;
@@ -248,14 +289,19 @@
     }
     ctx.setLineDash([]);
     ctx.restore();
-    centers.forEach((c, i) => {
-      const raw = K.stagger(rp, i, .11, .4);
+    centers.forEach(c => {
+      const i = c.i;
+      const cue = i === hero ? Math.min(cues[i], .03) : cues[i];
+      const raw = K.cuePhase(bp, cue, .16);
       if (raw <= 0) return;
+      const strength = (i === hero || i === current) ? 1 : .55;
       const stepped = Math.floor(K.easeOut(raw) * 6) / 6; /* held drawings */
       const dir = i % 2 ? 1 : -1;
-      const x = c.x + dir * (1 - stepped) * st.width * .22;
+      const x = Math.max(c.r * .8, Math.min(w - c.r * .8,
+        c.x + dir * (1 - stepped) * st.width * .12));
       const bob = Math.floor(t * 8 + i) % 2 ? 0 : -st.u * .007;
       const cy = c.y + bob;
+      ctx.save(); ctx.globalAlpha = strength;
       ctx.fillStyle = ['#fdeeda', '#e3f0ee', '#eef3df'][i % 3];
       ctx.strokeStyle = P[c.it.tone] || P.main; ctx.lineWidth = st.u * .008;
       ctx.beginPath(); ctx.arc(x, cy, c.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -272,31 +318,42 @@
       ctx.strokeStyle = CREAM; ctx.lineWidth = st.u * .004; ctx.stroke();
       ctx.fillStyle = CREAM; ctx.font = `800 ${br * 1.15}px sans-serif`; ctx.textAlign = 'center';
       ctx.fillText(String(i + 1), bx, by + br * .42);
-      if (raw > .85 && c.it.label) {
+      ctx.restore();
+      /* one label at a time: the step being named right now */
+      if (i === current && raw > .35 && c.it.label) {
         ctx.save(); ctx.font = `700 ${st.u * .03}px Georgia, serif`;
-        const lw = ctx.measureText(c.it.label).width + st.u * .045;
+        const lw = Math.min(st.mw, ctx.measureText(c.it.label).width + st.u * .045);
+        const lx = Math.max(st.mx, Math.min(w - st.mx - lw, c.x - lw / 2));
+        const labelSafeBottom = captionTop - (m.note ? st.u * .09 : st.u * .012);
+        let ly = groundY - st.u * .078;
+        if ((ly + st.u * .05 - shotCy) * shot + shotCy > labelSafeBottom)
+          ly = cy - c.r - st.u * .062;
         ctx.fillStyle = 'rgba(253,238,218,.96)';
         ctx.strokeStyle = P.ink; ctx.lineWidth = st.u * .0035;
-        K.rounded(ctx, c.x - lw / 2, groundY - st.u * .078, lw, st.u * .05, st.u * .01);
+        K.rounded(ctx, lx, ly, lw, st.u * .05, st.u * .01);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = P.ink; ctx.textAlign = 'center';
-        ctx.fillText(c.it.label, c.x, groundY - st.u * .043);
+        ctx.fillText(c.it.label, lx + lw / 2, ly + st.u * .035, lw - st.u * .03);
         ctx.restore();
       }
     });
+    ctx.restore(); /* shot transform */
+    ctx.fillStyle = P.soft; /* calm band behind the burned captions */
+    ctx.fillRect(0, captionTop, w, h - captionTop);
     ctx.save(); ctx.textAlign = 'center'; /* headline + kicker rule */
     ctx.fillStyle = P.accent;
-    ctx.fillRect(w / 2 - st.u * .05, st.titleY - st.u * .062, st.u * .1, st.u * .008);
+    ctx.fillRect(w / 2 - st.u * .05, titleY - st.u * .062, st.u * .1, st.u * .008);
     ctx.font = `700 ${st.u * .052}px Georgia, serif`;
     ctx.fillStyle = P.ink;
     K.wrap(ctx, scene.title, st.mw * .94, 2).forEach((line, i) =>
-      ctx.fillText(line, w / 2, st.titleY + i * st.u * .062));
+      ctx.fillText(line, w / 2, titleY + i * st.u * .062));
     ctx.restore();
-    if (m.note) { /* ribbon banner, clear of the label plates */
-      ctx.save();
+    const noteP = K.easeOut(K.cuePhase(bp, .55, .3));
+    if (m.note && noteP > 0) { /* ribbon banner, clear of captions */
+      ctx.save(); ctx.globalAlpha = noteP;
       ctx.font = `700 ${st.u * .03}px Georgia, serif`;
       const tw = Math.min(st.mw * .9, ctx.measureText(m.note).width + st.u * .09);
-      const rx = (w - tw) / 2, ry = st.noteY - st.u * .04, rh = st.u * .056;
+      const rx = (w - tw) / 2, ry = noteY - st.u * .04, rh = st.u * .056;
       ctx.fillStyle = P.accent;
       for (const side of [-1, 1]) {
         ctx.beginPath();
@@ -311,7 +368,7 @@
       ctx.fillStyle = '#fdeeda'; ctx.strokeStyle = P.accent; ctx.lineWidth = st.u * .004;
       ctx.fillRect(rx, ry, tw, rh); ctx.strokeRect(rx, ry, tw, rh);
       ctx.fillStyle = P.ink; ctx.textAlign = 'center';
-      ctx.fillText(m.note, w / 2, st.noteY, tw - st.u * .04);
+      ctx.fillText(m.note, w / 2, noteY, tw - st.u * .04);
       ctx.restore();
     }
   }});

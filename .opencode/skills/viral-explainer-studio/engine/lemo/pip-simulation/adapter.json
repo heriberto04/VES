@@ -11,11 +11,12 @@
     "accent": "#ffb300",
     "soft": "#7cfc9a"
   },
-  "limitation": "Illustrative simulation window with inset at another scale and script-only readout; no real simulation engine or computed physics.",
-  "validatedModuleSha256": "c85ed678d2f89aaa3cfe07e0cf6d06127bb748eaccbd43ee9b6c93e0dcc42556",
+  "limitation": "Blob simulation: 44 flocked Pips run a deterministic seeded run on a warm paper lab board, seeking authored props as zones and lining up in printed distribution bars; camera drops to a hero Pip and rises. The crowd is illustrative agent motion (seek/wander/line-up), not a computed evolution/epidemic model with energy or offspring; counts are the Pips on the board.",
+  "validatedModuleSha256": "c2df3157b1b4b957b47d1541a42e6467074e0ecdc894735069b6bf14fd9ce157",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelityWave2": "Headless Chromium frames at 960x540 and 540x960, two consecutive scenes (A settled, B transition/mid/settled with __PREV_SCENE__), visually inspected 2026-12-24 in previews/style-fidelity/restantes-b/ (contact-before/after, metrics-before/after.json with scene-change/transition/idle diffs and renderer fingerprints)."
   }
 }

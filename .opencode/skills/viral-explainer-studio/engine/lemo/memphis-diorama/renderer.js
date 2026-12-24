@@ -3,6 +3,166 @@
 (() => {
   'use strict';
   const P = { main: '#00a8a8', accent: '#ff5d8f', soft: '#ffd23f', deep: '#2b2b3a', ink: '#2b2b3a' };
+  /* --- narration cast + camera (style-fidelity) -----------------------
+     The beat's protagonist is the subject the narration names, not the
+     contract example: if the title/narration/visualContext names a
+     drawable subject that the authored elements omit (e.g. "la Luna"
+     over a generic city), it is cast as hero and the authored pieces
+     demote to background support. The declared shot {type, angle,
+     movement} drives a real reframing of the miniature (scale, focal
+     offset, vertical squash, movement over the beat); title/note stay
+     outside the camera so captions remain safe. */
+  const foldTxt = s => String(s || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const SUBJECT_WORDS = [
+    ['moon', /\b(luna|moon)\b/, 'La Luna', 'The Moon'],
+    ['wave', /\b(mareas?|tides?|olas?|waves?|oceano|ocean|mar)\b/, 'La marea', 'The tide'],
+    ['sun', /\b(sol|sun|amanecer|sunrise)\b/, 'El Sol', 'The Sun'],
+    ['planet', /\b(planeta|planet|tierra|earth)\b/, 'El planeta', 'The planet'],
+    ['rocket', /\b(cohete|rocket|nave espacial)\b/, 'El cohete', 'The rocket'],
+    ['satellite', /\b(satelite|satellite)\b/, 'El satelite', 'The satellite'],
+    ['boat', /\b(barco|bote|boat|ship|velero)\b/, 'El barco', 'The boat'],
+    ['fish', /\b(pez|peces|fish|tiburon|shark|ballena|whale)\b/, 'El pez', 'The fish'],
+    ['plane', /\b(avion|plane|airplane)\b/, 'El avion', 'The plane'],
+    ['train', /\b(tren|train)\b/, 'El tren', 'The train'],
+    ['car', /\b(carro|coche|auto|car)\b/, 'El carro', 'The car'],
+    ['tree', /\b(arbol|tree|bosque|forest|selva)\b/, 'El arbol', 'The tree'],
+    ['mountain', /\b(montana|mountain|volcan|volcano)\b/, 'La montana', 'The mountain'],
+    ['island', /\b(isla|island)\b/, 'La isla', 'The island'],
+    ['bridge', /\b(puente|bridge)\b/, 'El puente', 'The bridge'],
+    ['castle', /\b(castillo|castle)\b/, 'El castillo', 'The castle'],
+    ['house', /\b(casa|house|hogar|home)\b/, 'La casa', 'The house'],
+    ['building', /\b(edificio|building|ciudad|city)\b/, 'La ciudad', 'The city'],
+    ['person', /\b(persona|person|heroe|hero|nina|nino|girl|boy|mujer|hombre)\b/, 'La protagonista', 'The hero'],
+    ['star', /\b(estrella|star)\b/, 'La estrella', 'The star'],
+    ['cloud', /\b(nube|cloud|lluvia|rain|tormenta|storm)\b/, 'La nube', 'The cloud'],
+    ['flame', /\b(fuego|fire|llama|flame)\b/, 'El fuego', 'The fire'],
+    ['drop', /\b(gota|drop)\b/, 'La gota', 'The drop'],
+    ['flower', /\b(flor|flower)\b/, 'La flor', 'The flower'],
+    ['bird', /\b(pajaro|ave|bird)\b/, 'El pajaro', 'The bird'],
+    ['gear', /\b(engranaje|gear|maquina|machine|motor)\b/, 'El engranaje', 'The gear'],
+    ['bulb', /\b(bombilla|bulb)\b/, 'La bombilla', 'The bulb'],
+    ['book', /\b(libro|book)\b/, 'El libro', 'The book'],
+    ['phone', /\b(telefono|phone|celular)\b/, 'El telefono', 'The phone'],
+    ['camera', /\b(camara|camera|foto|photo)\b/, 'La camara', 'The camera'],
+    ['key', /\b(llave|key)\b/, 'La llave', 'The key'],
+    ['heart', /\b(corazon|heart)\b/, 'El corazon', 'The heart'],
+    ['music', /\b(musica|music|cancion|song)\b/, 'La musica', 'The music'],
+    ['clock', /\b(reloj|clock)\b/, 'El reloj', 'The clock'],
+    ['trophy', /\b(trofeo|trophy|premio|prize)\b/, 'El trofeo', 'The trophy'],
+  ];
+  const SUBJECT_COLOR = { moon:'#f7e8a0', wave:'#2a9dcc', sun:'#f6d860',
+    planet:'#4ea5d9', rocket:'#e8e8f0', satellite:'#c0c8d8', boat:'#c96f4a',
+    fish:'#4ecdc4', plane:'#e8e8f0', train:'#3d8b6d', car:'#e4572e',
+    tree:'#3d8b6d', mountain:'#8a7a9a', island:'#8fce6e', bridge:'#b07d4f',
+    castle:'#9a7a68', house:'#e07a5f', building:'#7a8aa0', person:'#ff5d8f',
+    star:'#ffd23f', cloud:'#ffffff', flame:'#ff7a45', drop:'#4ea5d9',
+    flower:'#ff8fab', bird:'#4ecdc4', gear:'#aab7ae', bulb:'#ffd23f',
+    book:'#7c5cff', phone:'#5a7aa8', camera:'#33415c', key:'#e9c46a',
+    heart:'#ff3860', music:'#7c5cff', clock:'#e9c46a', trophy:'#ffd23f' };
+  const SKY_KINDS = { moon: 1, sun: 1, planet: 1, star: 1, cloud: 1,
+    satellite: 1, rocket: 1, plane: 1, bird: 1 };
+  const WATER_KINDS = { wave: 1, boat: 1, fish: 1, drop: 1 };
+  function beatCast(scene, m) {
+    const vc = scene.visualContext || {};
+    const text = foldTxt([scene.title, scene.narration, vc.subject,
+      vc.action, scene.purpose].join(' '));
+    const spanish = /\b(la|el|las|los|de|una|con)\b/.test(text);
+    const mentioned = SUBJECT_WORDS.filter(([, re]) => re.test(text));
+    const items = (m.elements || []).map(e => ({ ...e, at: [...(e.at || [50, 55])] }));
+    /* cast up to two named-but-absent subjects, first named = hero */
+    const cast = [];
+    for (const [kind, , es, en] of mentioned.slice(0, 2)) {
+      if (items.some(e => e.kind === kind)) continue;
+      const it = { kind, at: WATER_KINDS[kind] ? [50, 80] : SKY_KINDS[kind] ? [50, 34] : [50, 56],
+        size: kind === 'wave' ? 46 : 38, tone: 'soft',
+        color: SUBJECT_COLOR[kind],
+        label: spanish ? es : en, cueAt: .06 + cast.length * .34,
+        narrated: true };
+      items.unshift(it); cast.push(it);
+    }
+    const shot = (scene.shot && typeof scene.shot === 'object') ? scene.shot : {};
+    const subjectName = foldTxt([].concat(shot.subject || []).join(' '));
+    if (cast[1]) cast[1].cohero = true;
+    let hero = cast[0]
+      || items.find(e => e.highlight)
+      || items.find(e => mentioned.some(([k]) => k === e.kind))
+      || items.find(e => subjectName && (foldTxt(e.label) === subjectName
+           || foldTxt(e.kind) === subjectName || foldTxt(e.id) === subjectName))
+      || [...items].sort((a, b) => (b.size || 0) - (a.size || 0))[0] || null;
+    for (const e of items) {
+      e.hero = e === hero;
+      if (e.hero) e.cueAt = Math.min(e.cueAt == null ? .06 : e.cueAt, .08);
+    }
+    const kinds = new Set([...mentioned.map(([k]) => k),
+      ...(hero ? [hero.kind] : [])]);
+    const setting = (kinds.has('moon') || kinds.has('wave')) ? 'night-coast'
+      : (kinds.has('boat') || kinds.has('fish')) ? 'water'
+      : [...kinds].some(k => SKY_KINDS[k]) ? 'sky'
+      : (kinds.has('tree') || kinds.has('flower')) ? 'forest'
+      : (kinds.has('building') || kinds.has('car') || kinds.has('train')) ? 'city'
+      : 'stage';
+    return { items, hero, setting, mentioned: [...kinds] };
+  }
+  function shotCam(scene, m, bp, t) {
+    const raw = (scene.shot && typeof scene.shot === 'object') ? scene.shot
+      : (scene.styleScene && scene.styleScene.shot)
+      || (m.shot && typeof m.shot === 'object' ? m.shot : null)
+      || (m.camera && typeof m.camera === 'object' ? m.camera : null) || {};
+    const type = foldTxt(raw.type || raw.shotType || 'medium').replace(/\s+/g, '-');
+    const angle = foldTxt(raw.angle || raw.cameraAngle || 'eye-level');
+    const move = foldTxt(raw.movement || raw.cameraMovement || 'static');
+    let scale = { wide: 1, establishing: 1, group: 1.05, medium: 1.13,
+      'close-up': 1.31, closeup: 1.31, 'extreme-close-up': 1.46,
+      detail: 1.43, insert: 1.43, reaction: 1.27, 'over-shoulder': 1.21,
+      reverse: 1.17, contraplano: 1.17, aerial: 1.07, pov: 1.23 }[type] || 1.11;
+    let sy = scale, rot = 0, dx = 0, dy = 0;
+    if (/low|bajo/.test(angle)) { sy *= 1.06; dy += .035; }
+    if (/high|alto/.test(angle)) { sy *= .94; dy -= .035; }
+    if (/top|ceni/.test(angle) || type === 'aerial') { sy *= .8; dy -= .02; }
+    if (/dutch|holandes/.test(angle)) rot += .035;
+    if (/profile|perfil/.test(angle)) dx += .045;
+    if (type === 'reverse' || type === 'contraplano') dx -= .055;
+    if (type === 'over-shoulder') dx += .055;
+    const e = bp * bp * (3 - 2 * bp); /* smoothstep over the beat */
+    if (/zoom-in|push/.test(move)) scale *= .93 + .15 * e, sy *= .93 + .15 * e;
+    else if (/zoom-out|pull/.test(move)) scale *= 1.08 - .13 * e, sy *= 1.08 - .13 * e;
+    else if (/pan/.test(move)) dx += (.5 - e) * .1;
+    else if (/travell|tracking|dolly/.test(move)) {
+      dx += (.5 - e) * .12; dy += (e - .5) * .045;
+      scale *= 1 + .05 * e; sy *= 1 + .05 * e;
+    } else if (/orbit/.test(move)) { rot += (e - .5) * .055; dx += Math.sin(e * Math.PI) * .05; }
+    else if (/crane/.test(move)) { dy += (.5 - e) * .09; sy *= .96 + .07 * e; }
+    else if (/handheld/.test(move)) { dx += Math.sin(t * 2.1) * .005; dy += Math.cos(t * 1.7) * .004; }
+    else { scale *= .985 + .03 * e; sy *= .985 + .03 * e; } /* settled push */
+    return { sx: scale, sy, rot, dx, dy, type, angle, move };
+  }
+  function applyCam(ctx, cam, w, h, st) {
+    const cx = w / 2, cy = st.y + st.height * .42;
+    ctx.translate(cx + cam.dx * st.u, cy + cam.dy * st.u);
+    ctx.rotate(cam.rot); ctx.scale(cam.sx, cam.sy); ctx.translate(-cx, -cy);
+  }
+  /* foreground depth: dark corner silhouettes (shore / foliage /
+     rooftops) nearer than the hero, centre and captions kept clear */
+  function foreDepth(ctx, w, h, st, setting, t) {
+    ctx.save();
+    ctx.fillStyle = setting === 'night-coast' || setting === 'water'
+      ? 'rgba(8,32,54,.88)' : setting === 'forest' ? 'rgba(16,42,26,.85)'
+      : 'rgba(24,24,38,.8)';
+    for (const side of [0, 1]) {
+      const bx = side ? w : 0, dir = side ? -1 : 1;
+      ctx.beginPath(); ctx.moveTo(bx, h);
+      for (let i = 0; i <= 5; i++) {
+        const fx = bx + dir * st.u * (.34 * i / 5);
+        const fy = h - st.u * (.028 + .05 * Math.abs(Math.sin(i * 1.7 + side * 2
+          + (setting === 'night-coast' ? t * .9 : 0))));
+        ctx.lineTo(fx, fy);
+      }
+      ctx.lineTo(bx + dir * st.u * .34, h); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   VES.registerStyle('lemo:memphis-diorama', { draw(ctx, w, h, scene, t, progress) {
     /* beat progress: bp = narration progress; elements reveal
        cue-aware (item.cueAt / lemo.cues) or spread so the last one
@@ -19,7 +179,13 @@
         ? K.cuePhase(bp, cue, cue > .78 ? Math.max(.07, .92 - cue) : .16)
         : K.spreadStagger(bp, i, count, { start: .08, end: .85 });
     };
-    ctx.fillStyle = '#fdfbf6'; ctx.fillRect(0, 0, w, h);
+    const cast = beatCast(scene, m);
+    const cam = shotCam(scene, m, bp, t);
+    ctx.fillStyle = cast.setting === 'night-coast' ? '#1c2a4a' : '#fdfbf6';
+    ctx.fillRect(0, 0, w, h);
+    ctx.save(); applyCam(ctx, cam, w, h, st);
+    ctx.fillStyle = cast.setting === 'night-coast' ? '#26386a' : '#fdfbf6';
+    ctx.fillRect(0, 0, w, h);
     /* dotted Memphis grid */
     ctx.save(); ctx.fillStyle = 'rgba(43,43,58,.13)';
     const gap = st.u * .055;
@@ -44,7 +210,7 @@
     ctx.restore();
     face([top[3], top[2], [cx, cy + ih + thick], [cx - iw, cy + thick]], '#f2c6a0');
     face([top[2], top[1], [cx + iw, cy + thick], [cx, cy + ih + thick]], '#e0a878');
-    face(top, '#cdeac0');
+    face(top, cast.setting === 'night-coast' ? '#5f9db8' : '#cdeac0');
     /* clipped to the diamond: fields, river, road */
     ctx.save();
     ctx.beginPath(); top.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.clip();
@@ -164,7 +330,8 @@
     }
     /* elements as bold objects on pastel blocks */
     const base = Math.min(st.width, st.height);
-    const items = [...(m.elements || [])].sort((a, b) => a.at[1] - b.at[1]);
+    const items = [...cast.items].sort((a, b) =>
+      ((a.cohero ? 2 : a.hero ? 1 : 0) - (b.cohero ? 2 : b.hero ? 1 : 0)) || a.at[1] - b.at[1]);
     const blockCols = ['#ffe5ec', '#d8f3dc', '#fff3b0', '#e0e7ff'];
     const boost = st.vertical ? .66 : 1.02;
     const bottoms = { chair: .5, triangle: .39, circle: .45, house: .45, tree: .5,
@@ -172,14 +339,18 @@
       arrow: .34, target: .48, sun: .48, moon: .4, cloud: .28, wave: .45, boat: .43,
       car: .36, truck: .36, train: .46, castle: .47, factory: .45, door: .5 };
     const layout = items.map(item => ({
-      x: cx + (item.at[0] - 50) / 100 * iw * 1.5,
-      size: base * (item.size || 26) / 100 * boost,
+      x: SKY_KINDS[item.kind] || item.kind === 'wave' ? w / 2
+        : cx + (item.at[0] - 50) / 100 * iw * 1.5,
+      size: base * (item.size || 26) / 100 * boost * (item.hero ? 1.38 : .7),
     }));
     const byX = [...layout].sort((a, b) => a.x - b.x);
     for (let i = 1; i < byX.length; i++) {
       const need = (byX[i].size + byX[i - 1].size) * .5;
       if (byX[i].x - byX[i - 1].x < need) byX[i].x = byX[i - 1].x + need;
     }
+    layout.forEach((q, i) => { /* restore floating cast to centre */
+      if (SKY_KINDS[items[i].kind] || items[i].kind === 'wave') q.x = w / 2;
+    });
     const over = byX.length ? byX[byX.length - 1].x + byX[byX.length - 1].size * .5 - (cx + iw * .98) : 0;
     if (over > 0) layout.forEach(q => { q.x -= over; });
     items.forEach((item, i) => {
@@ -188,15 +359,21 @@
       if (phase <= 0) return;
       /* objects placed on the slab itself, scaled to it in both orientations */
       const x = layout[i].x;
-      const y = cy + (item.at[1] - 62) / 100 * ih * (st.vertical ? 1.55 : 1.3);
+      let y = cy + (item.at[1] - 62) / 100 * ih * (st.vertical ? 1.55 : 1.3);
+      if (SKY_KINDS[item.kind]) y = st.y + st.height * (item.hero ? .17 : .08);
+      else if (item.kind === 'wave') y = cy + ih * .72
+        + Math.sin(t * 1.6) * st.u * .01;
       const size = layout[i].size;
       const bw2 = size * 1.06, bh2 = size * .3;
       ctx.save(); ctx.globalAlpha = phase;
       /* iso block pedestal */
       const py = y + size * .52;
-      face([[x - bw2 / 2, py], [x, py + bh2 * .42], [x, py + bh2], [x - bw2 / 2, py + bh2 * .58]], blockCols[i % 4]);
-      face([[x, py + bh2 * .42], [x + bw2 / 2, py], [x + bw2 / 2, py + bh2 * .58], [x, py + bh2]], '#e8dcc8');
-      face([[x, py - bh2 * .42], [x + bw2 / 2, py], [x, py + bh2 * .42], [x - bw2 / 2, py]], '#ffffff');
+      const floating = SKY_KINDS[item.kind] || item.kind === 'wave';
+      if (!floating) {
+        face([[x - bw2 / 2, py], [x, py + bh2 * .42], [x, py + bh2], [x - bw2 / 2, py + bh2 * .58]], blockCols[i % 4]);
+        face([[x, py + bh2 * .42], [x + bw2 / 2, py], [x + bw2 / 2, py + bh2 * .58], [x, py + bh2]], '#e8dcc8');
+        face([[x, py - bh2 * .42], [x + bw2 / 2, py], [x, py + bh2 * .42], [x - bw2 / 2, py]], '#ffffff');
+      }
       /* settles so its own base registers on the block top face */
       const bounce = (1 - K.backOut(phase)) * st.u * .06;
       const elemY = py - bh2 * .12 - size * (bottoms[item.kind] ?? .45);
@@ -248,26 +425,26 @@
         /* Memphis chair built from blocks: back slab, seat, two legs,
            round cushion — proportions of a real side chair */
         const s2 = size, top2 = elemY + bounce - s2 * .5;
-        ctx.fillStyle = P[item.tone] || P.main; ctx.strokeStyle = P.deep;
+        ctx.fillStyle = item.color || P[item.tone] || P.main; ctx.strokeStyle = P.deep;
         ctx.lineWidth = Math.max(1.6, st.u * .004); ctx.lineJoin = 'round';
         const part = (px, py2, pw, ph, color) => {
           ctx.fillStyle = color; ctx.beginPath(); ctx.rect(px, py2, pw, ph); ctx.fill(); ctx.stroke();
         };
-        part(x - s2 * .34, top2, s2 * .16, s2 * .52, P[item.tone] || P.main); /* back post */
+        part(x - s2 * .34, top2, s2 * .16, s2 * .52, item.color || P[item.tone] || P.main); /* back post */
         part(x - s2 * .34, top2, s2 * .62, s2 * .15, '#ffd23f'); /* top rail */
         part(x - s2 * .34, top2 + s2 * .3, s2 * .56, s2 * .13, '#57b8e6'); /* mid slat */
-        part(x - s2 * .4, top2 + s2 * .52, s2 * .82, s2 * .15, P[item.tone] || P.main); /* seat */
+        part(x - s2 * .4, top2 + s2 * .52, s2 * .82, s2 * .15, item.color || P[item.tone] || P.main); /* seat */
         part(x - s2 * .34, top2 + s2 * .67, s2 * .13, s2 * .33, P.deep);
         part(x + s2 * .26, top2 + s2 * .67, s2 * .13, s2 * .33, P.deep);
         ctx.fillStyle = '#fff6e8'; ctx.beginPath();
         ctx.arc(x + s2 * .02, top2 + s2 * .52, s2 * .13, Math.PI, 0); ctx.fill(); ctx.stroke();
       } else {
-        K.element(ctx, item.kind, x, elemY + bounce, size, P[item.tone] || P.main,
+        K.element(ctx, item.kind, x, elemY + bounce, size, item.color || P[item.tone] || P.main,
           { outline: P.deep, outlineWidth: .06 });
       }
       ctx.restore(); /* idle transform */
       ctx.restore(); /* phase alpha */
-      if (phase > .85 && item.label) K.elementLabel(ctx, x, Math.min(py + bh2 + st.u * .05, st.noteY - st.u * .012), item.label, P.ink, st.u, 'rgba(253,251,246,.92)');
+      if (phase > .85 && item.label && !item.narrated) K.elementLabel(ctx, x, Math.min(py + bh2 + st.u * .05, st.noteY - st.u * .012), item.label, P.ink, st.u, 'rgba(253,251,246,.92)');
     });
     /* arch backdrop accent: slowly rotating dashed arc */
     ctx.save(); ctx.strokeStyle = P.accent; ctx.lineWidth = st.u * .016; ctx.lineCap = 'round';
@@ -277,7 +454,10 @@
       st.u * .07 * (1 + Math.sin(t * 1.2) * .05), Math.PI * .95, Math.PI * 2.0);
     ctx.stroke(); ctx.setLineDash([]);
     ctx.restore();
-    K.title(ctx, st, scene.title, P.ink, { weight: 900 });
+    foreDepth(ctx, w, h, st, cast.setting, t);
+    ctx.restore();
+    K.title(ctx, st, scene.title,
+      cast.setting === 'night-coast' ? '#fff6e8' : P.ink, { weight: 900 });
     /* squiggle underline: draws in early, then the wave keeps
        travelling; sits below the last wrapped title line */
     ctx.save(); ctx.strokeStyle = P.accent; ctx.lineWidth = Math.max(2.5, st.u * .008); ctx.lineCap = 'round';
@@ -292,6 +472,7 @@
       i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
     }
     ctx.stroke(); ctx.restore();
-    K.note(ctx, st, m.note, '#5a5a6e', { weight: 600 });
+    K.note(ctx, st, m.note,
+      cast.setting === 'night-coast' ? '#cfe3ee' : '#5a5a6e', { weight: 600 });
   }});
 })();

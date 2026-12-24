@@ -11,11 +11,12 @@
     "accent": "#ff8a3c",
     "soft": "#4da3ff"
   },
-  "limitation": "False-color density illustration of authored contents on a conveyor with a flagged box; no real x-ray scans.",
-  "validatedModuleSha256": "bb4b3b056b868a45b2fb86d6a7c5a7fdb009da9358749a85ec8addea88adc604",
+  "limitation": "Baggage-screening console: dual-energy colour code (orange organic, green mixed, blue metal, black blocked) with legend, lane/clock/bag counter, function keys, operator status line, contents understood by procedural insides (coil/strings/gears), additive overlap colour shift, bag sliding in on the belt. Illustrative only: no real X-ray scans or sourced regulations; tone maps accent=organic, main=mixed, soft=metal.",
+  "validatedModuleSha256": "f279e203dcd561bb590f9858159e6be47cbc2f0498a511616f6078502a8bde61",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelityWave2": "Headless Chromium frames at 960x540 and 540x960, two consecutive scenes (A settled, B transition/mid/settled with __PREV_SCENE__), visually inspected 2026-12-24 in previews/style-fidelity/restantes-b/ (contact-before/after, metrics-before/after.json with scene-change/transition/idle diffs and renderer fingerprints)."
   }
 }

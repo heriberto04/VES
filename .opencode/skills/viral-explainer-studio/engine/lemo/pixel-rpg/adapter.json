@@ -13,8 +13,8 @@
     "#7bc96f",
     "#181425"
   ],
-  "limitation": "Low-resolution field scene upscaled nearest-neighbour with HUD and typing dialog. Battle system, menus, palette cycling and chip audio are not implemented.",
-  "validatedModuleSha256": "ea286bcac08c7da447b202fd5708532d58676598da692dda45367f055b730222",
+  "limitation": "Narrated subject cast in the field (big pixel moon, tide in foreground water, coast tiles), dialog/HUD fixed while the declared shot reframes the world. Battle system, menus, palette cycling and chip audio are not implemented.",
+  "validatedModuleSha256": "c70610df9393adad374e32aa53bc510eae0c0cbfdc394d6ca35aad589bdeeae2",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

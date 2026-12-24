@@ -147,14 +147,11 @@
       }
       const col = P[p.item.tone] || P.main;
       ctx.save(); ctx.globalAlpha = ph;
-      if (p.item.kind === 'gear' || p.item.kind === 'ring' || p.item.kind === 'circle') {
-        const dir = i % 2 ? -1 : 1;
-        const angle = dir * spin * (pos[0].teeth / p.teeth) + p.phase;
-        gear(ctx, p.x, p.y, p.pitch * (0.7 + 0.3 * ph), p.teeth, angle, col, '#ece7db');
-      } else {
-        K.element(ctx, p.item.kind, p.x, p.y, p.size, col,
-          { alpha: ph, rotate: (i % 2 ? -1 : 1) * spin * .25 * (driver / p.size) });
-      }
+      /* the machine is true: every system is a wheel turning by its tooth
+         ratio, whatever pictogram the brief named */
+      const dir = i % 2 ? -1 : 1;
+      const angle = dir * spin * (pos[0].teeth / p.teeth) + p.phase;
+      gear(ctx, p.x, p.y, p.pitch * (0.7 + 0.3 * ph), p.teeth, angle, col, '#ece7db');
       ctx.restore();
       if (ph > .7 && p.item.label) {
         ctx.save();

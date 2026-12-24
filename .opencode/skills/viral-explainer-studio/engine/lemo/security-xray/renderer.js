@@ -1,5 +1,10 @@
-/* Security x-ray: false-color density view of a bag on a conveyor,
-   sweeping scan beam, one flagged item boxed. Illustrative only. */
+/* Security x-ray: the film is seen through a baggage-screening
+   console. Objects are never shown, only their dual-energy image:
+   orange organic, green mixed, blue metal, black impenetrable,
+   outlines from thickness. Things are understood by their insides.
+   The console chrome (lane, belt, clock, bag counter, material
+   legend, function keys) is always readable; the operator exists
+   only as actions on the screen. Illustrative only. */
 (() => {
   const P = { ink: '#eaf2ff', main: '#37e08b', accent: '#ff8a3c', soft: '#4da3ff' };
   VES.registerStyle('lemo:security-xray', { draw(ctx, w, h, scene, t, progress) {
@@ -9,24 +14,49 @@
       ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
-    const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#0b1220'); bg.addColorStop(1, '#05080f');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-    K.title(ctx, st, scene.title, P.ink, { weight: 700, size: .048, font: 'monospace' });
-    ctx.fillStyle = '#7fb2e8'; ctx.font = `600 ${st.u * .024}px monospace`;
-    ctx.fillText('BAGGAGE SCAN · ILLUSTRATIVE', st.mx, st.titleY + st.u * .058, st.mw);
+    const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
+    const items0 = m.elements || [];
+    const seedStr = String(scene.title || '') + '|' + String(m.note || '') +
+      '|' + items0.map(e => e.kind).join(',');
+    let seedH = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      seedH ^= seedStr.charCodeAt(i); seedH = Math.imul(seedH, 16777619);
+    }
+    const seed = seedH >>> 0;
+    const prevSame = window.__PREV_SCENE__ &&
+      window.__PREV_SCENE__.visualStyle === 'lemo:security-xray';
+    /* plain functional dark console, never glowing sci-fi chrome */
+    ctx.fillStyle = '#0a0f16'; ctx.fillRect(0, 0, w, h);
+    /* console header: lane, title as operator caption, clock, counter */
+    ctx.fillStyle = '#131c28'; ctx.fillRect(0, 0, w, st.u * .145);
+    ctx.fillStyle = '#2a3a4e'; ctx.fillRect(0, st.u * .145, w, 2);
+    ctx.font = `700 ${st.u * .026}px monospace`; ctx.textAlign = 'left';
+    ctx.fillStyle = '#7fb2e8';
+    ctx.fillText('LANE ' + (1 + seed % 4) + ' · DUAL-ENERGY', st.mx, st.u * .045);
+    ctx.fillStyle = P.ink;
+    ctx.font = `700 ${st.u * .042}px monospace`;
+    K.wrap(ctx, String(scene.title || '').toUpperCase(), st.mw * .72, 1)
+      .forEach(line => ctx.fillText(line, st.mx, st.u * .105));
+    ctx.textAlign = 'right';
+    ctx.font = `700 ${st.u * .026}px monospace`; ctx.fillStyle = '#7fb2e8';
+    const clock = String(Math.floor(t / 60)).padStart(2, '0') + ':' +
+      String(Math.floor(t % 60)).padStart(2, '0');
+    ctx.fillText(clock, w - st.mx, st.u * .045);
+    ctx.fillStyle = P.main;
+    ctx.fillText('BAG ' + String(100 + seed % 800 + (bp > .5 ? 1 : 0)).padStart(4, '0'),
+      w - st.mx, st.u * .105);
+    ctx.textAlign = 'left';
     /* scanner tunnel frame */
-    const fx = st.x - st.u * .03, fy = st.y + st.height * .02;
+    const fx = st.x - st.u * .03, fy = st.u * .175;
     const fw = st.width + st.u * .06;
-    const fh = st.noteY - st.u * .09 - fy;
+    const fh = st.noteY - st.u * .13 - fy;
     ctx.fillStyle = '#0e1a2c';
     K.rounded(ctx, fx, fy, fw, fh, st.u * .03); ctx.fill();
     ctx.strokeStyle = 'rgba(127,178,232,.5)'; ctx.lineWidth = 2; ctx.stroke();
     ctx.save();
     K.rounded(ctx, fx, fy, fw, fh, st.u * .03); ctx.clip();
     /* density noise field */
-    const rand = K.rng(97);
+    const rand = K.rng(seed % 997 + 97);
     for (let i = 0; i < 130; i++) {
       ctx.fillStyle = `rgba(77,163,255,${.02 + rand() * .045})`;
       ctx.beginPath();
@@ -35,7 +65,8 @@
       ctx.fill();
     }
     /* the bag: translucent shell with zipper and handle */
-    const bx = fx + fw * .04, by = fy + fh * .07, bw = fw * .92, bh = fh * .7;
+    const slideIn = prevSame ? K.easeOut(K.cuePhase(bp, 0, .22)) : 1;
+    const bx = fx + fw * .04 - (1 - slideIn) * fw * .55, by = fy + fh * .07, bw = fw * .92, bh = fh * .7;
     ctx.fillStyle = 'rgba(120,170,230,.13)';
     K.rounded(ctx, bx, by, bw, bh, st.u * .05); ctx.fill();
     ctx.strokeStyle = 'rgba(180,215,255,.65)'; ctx.lineWidth = Math.max(2, st.u * .005); ctx.stroke();
@@ -52,7 +83,9 @@
     const centroid = items.length
       ? items.reduce((a, e) => a + e.at[0], 0) / items.length : 50;
     items.forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(rp, i, .12, .42));
+      const cue = K.resolveCue(item, i, { cues: m.cues });
+      const phase = K.easeOut(cue != null ? K.cuePhase(bp, cue, .18)
+        : K.spreadStagger(bp, i, items.length, { end: .85 }));
       if (phase <= 0) return;
       const size = base * (item.size || 26) / 100;
       /* spread contents across the bag so key and book do not stack */
@@ -64,10 +97,43 @@
       y = Math.max(by + size * .55, Math.min(y, by + bh - size * .68));
       const color = P[item.tone] || P.main;
       if (i === 0) flag = [x, y, size * .86];
+      /* thickness halo: walls glow at their edges */
       for (const [grow, alpha] of [[1.22, .16], [1.1, .3]])
         K.element(ctx, item.kind, x, y, size * grow, color, { alpha: alpha * phase });
+      /* overlaps change colour: contents composite additively, so a
+         cable over clothes shifts toward green like a real console */
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
       K.element(ctx, item.kind, x, y, size, color,
-        { alpha: .95 * phase, outline: 'rgba(255,255,255,.55)', outlineWidth: .04 });
+        { alpha: .8 * phase, outline: 'rgba(255,255,255,.55)', outlineWidth: .04 });
+      ctx.restore();
+      /* understood by its insides: coil / strings / gears / spine,
+         drawn as denser structure inside the silhouette's box */
+      ctx.save(); ctx.globalAlpha = .75 * phase;
+      ctx.strokeStyle = 'rgba(6,10,16,.85)'; ctx.lineWidth = Math.max(1.2, st.u * .004);
+      const innerKind = i % 3;
+      if (innerKind === 0) { /* coil */
+        ctx.beginPath();
+        for (let a = 0; a <= Math.PI * 8; a += .35) {
+          const rr = size * .3 * a / (Math.PI * 8);
+          const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * .8;
+          a === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      } else if (innerKind === 1) { /* strings */
+        for (let ln = -2; ln <= 2; ln++) {
+          ctx.beginPath();
+          ctx.moveTo(x - size * .34, y + ln * size * .11);
+          ctx.lineTo(x + size * .34, y + ln * size * .07);
+          ctx.stroke();
+        }
+      } else { /* gear teeth / spine segments */
+        for (let seg = 0; seg < 6; seg++) {
+          ctx.beginPath();
+          ctx.arc(x, y, size * (.12 + seg * .045), seg * 1.1, seg * 1.1 + 4.2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
       if (phase > .85 && item.label) {
         ctx.font = `700 ${st.u * .024}px monospace`;
         const tw = ctx.measureText(item.label).width + st.u * .026;
@@ -125,16 +191,42 @@
       ctx.fillText(label, tabX + st.u * .015, y - bh2 / 2 - st.u * .014);
       ctx.restore();
     }
-    /* density legend */
-    const legend = [[P.accent, 'DENSE'], [P.main, 'METAL'], [P.soft, 'ORGANIC']];
+    /* material legend: the colour code is the language */
+    const legend = [[P.accent, 'ORGANIC'], [P.main, 'MIXED'],
+                    [P.soft, 'METAL'], ['#000000', 'BLOCKED']];
     let lx = st.mx;
     ctx.font = `700 ${st.u * .021}px monospace`;
     legend.forEach(([color, text]) => {
-      ctx.fillStyle = color; ctx.fillRect(lx, st.noteY - st.u * .052, st.u * .028, st.u * .02);
-      ctx.fillStyle = P.ink; ctx.fillText(text, lx + st.u * .038, st.noteY - st.u * .035);
-      lx += st.u * .038 + ctx.measureText(text).width + st.u * .05;
+      ctx.fillStyle = color; ctx.fillRect(lx, st.noteY - st.u * .1, st.u * .028, st.u * .02);
+      ctx.strokeStyle = 'rgba(127,178,232,.6)'; ctx.lineWidth = 1;
+      ctx.strokeRect(lx, st.noteY - st.u * .1, st.u * .028, st.u * .02);
+      ctx.fillStyle = P.ink; ctx.fillText(text, lx + st.u * .038, st.noteY - st.u * .083);
+      lx += st.u * .038 + ctx.measureText(text).width + st.u * .045;
+    });
+    /* function keys row: operator actions, one lit late in the beat */
+    const keys = ['ZOOM', 'EDGE', 'INVERT', 'MARK', 'CLEAR'];
+    const kw = (st.width - st.u * .04 * (keys.length - 1)) / keys.length;
+    keys.forEach((label, i) => {
+      const kx = st.x + i * (kw + st.u * .04), ky = st.noteY - st.u * .062;
+      const lit = i === 3 && bp > .55;
+      ctx.fillStyle = lit ? '#5a1a1a' : '#131c28';
+      K.rounded(ctx, kx, ky, kw, st.u * .045, st.u * .008); ctx.fill();
+      ctx.strokeStyle = lit ? '#ff4040' : '#2a3a4e'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.fillStyle = lit ? '#ff8080' : '#7fb2e8';
+      ctx.font = `700 ${st.u * .02}px monospace`; ctx.textAlign = 'center';
+      ctx.fillText(label, kx + kw / 2, ky + st.u * .03);
+      ctx.textAlign = 'left';
     });
     K.scanlines(ctx, w, h, .07, 4);
-    K.note(ctx, st, m.note, P.ink, { font: 'monospace', size: .03 });
+    /* operator status line carries the note */
+    if (m.note) {
+      ctx.save();
+      ctx.fillStyle = P.main; ctx.font = `700 ${st.u * .028}px monospace`;
+      ctx.fillText('> ', st.mx, st.noteY + st.u * .028);
+      ctx.fillStyle = P.ink;
+      K.wrap(ctx, m.note, st.mw - st.u * .05, 1).forEach(line =>
+        ctx.fillText(line, st.mx + st.u * .045, st.noteY + st.u * .028));
+      ctx.restore();
+    }
   }});
 })();

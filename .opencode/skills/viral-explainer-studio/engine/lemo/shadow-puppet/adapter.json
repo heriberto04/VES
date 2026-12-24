@@ -3,10 +3,11 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "validatedModuleSha256": "ab62d679bb56b702d24a0b27b09c0aba74c56d07de1f443d77a9db0c2558a4dc",
+  "validatedModuleSha256": "269abb688162de482bb6580a287caef7e68bde9de56cc52145abe2b25e36e9fb",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelityWave2": "Headless Chromium frames at 960x540 and 540x960, two consecutive scenes (A settled, B transition/mid/settled with __PREV_SCENE__), visually inspected 2026-12-24 in previews/style-fidelity/restantes-b/ (contact-before/after, metrics-before/after.json with scene-change/transition/idle diffs and renderer fingerprints)."
   },
   "palette": [
     "#ffe4ac",
@@ -15,5 +16,5 @@
     "#385a77",
     "#513319"
   ],
-  "limitation": "Authored transparent dyed-hide pieces, perforations, pivot swings, visible rods and lamp flicker. No joint IK, cloth optics, or style-specific music and foley."
+  "limitation": "Authored translucent dyed-hide pieces with carved apertures, pivot swings, visible rods, lamp-count pools (1-3 lamps drive heat/colour), scenery pressed to the cloth, depth grow/blur toward the lamp, lamp-dim transition. No joint IK, cloth optics, backstage view, or style-specific music/foley; piece shapes are authored polygons."
 }
