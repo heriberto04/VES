@@ -18,7 +18,7 @@
     const cached=paths.get(model);
     if(cached?.aspect===aspect)return cached.traces;
     const width=aspect*2.65, boundY=2.65, step=.064;
-    const spacing=aspect>1.4?.44:.34, rows=Math.ceil(boundY/spacing),columns=Math.ceil(width/spacing);
+    const spacing=aspect>1.4?.30:.24, /* thousands of thin lines */ rows=Math.ceil(boundY/spacing),columns=Math.ceil(width/spacing);
     const traces=[];
     function advance(x,y,direction){
       const [u,v]=velocity(model,x,y),speed=Math.hypot(u,v);
@@ -34,7 +34,7 @@
       const sides=[[],[]];
       for(const [i,direction] of [-1,1].entries()){
         let xx=x,yy=y;
-        for(let j=0;j<22;j++){
+        for(let j=0;j<34;j++){
           const p=advance(xx,yy,direction);
           if(!p || Math.abs(p[0])>width || Math.abs(p[1])>boundY)break;
           sides[i].push(p);[xx,yy]=p;
@@ -51,7 +51,11 @@
     return traces;
   }
   VES.registerStyle('lemo:flow-field',{draw(ctx,w,h,scene,t,progress){
-    const m=scene.lemo,u=Math.min(w,h),vertical=h>w;
+    const m={field:'vortex',speed:1,radius:.55,...(scene.lemo||{})};
+    if(!['uniform','vortex','cylinder'].includes(m.field))m.field='vortex';
+    if(!Number.isFinite(m.speed)||m.speed<=0)m.speed=1;
+    if(!Number.isFinite(m.radius)||m.radius<=0)m.radius=.55;
+    const u=Math.min(w,h),vertical=h>w;
     const y=h*(vertical?.21:.225),plotH=h*(vertical?.545:.53),x=w*.073,plotW=w*.854;
     const scale=plotH/5.3*(1+progress*.10);
     const map=([a,b])=>[w/2+a*scale,y+plotH/2-b*scale];
@@ -91,7 +95,7 @@
       const head=atFlight(Math.min(until,flight.at(-1)));
       ctx.lineTo(...head);
       ctx.stroke();
-      if(trace.phase<.22){
+      if(trace.phase<.07){ /* sparse arrowheads */
         const tail=atFlight(Math.max(flight[0],Math.min(until,flight.at(-1))-.045));
         const ang=Math.atan2(head[1]-tail[1],head[0]-tail[0]);
         const ah=u*.009;

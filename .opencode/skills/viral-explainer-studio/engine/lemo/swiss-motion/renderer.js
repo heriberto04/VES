@@ -32,10 +32,10 @@
       const [col,row,cols,rows]=block.cells;
       ctx.fillStyle=block.tone==='signal'?signal:block.tone==='secondary'?'#bcb8ad':ink;
       ctx.fillRect(x+col*cw,top+row*ch,Math.max(0,cols*cw*snap),rows*ch);
-      /* idle: inner field breathes; outline marks the narrated module */
+      /* flat fields do not breathe; outline marks the narrated module */
       if(snap>0){
         ctx.save();
-        ctx.globalAlpha=(.1+.12*(.5+.5*Math.sin(t*2+index*1.7)))*snap;
+        ctx.globalAlpha=.12*snap;
         ctx.fillStyle=block.tone==='secondary'?ink:paper;
         const inset=unit*.008;
         ctx.fillRect(x+col*cw+inset,top+row*ch+inset,
@@ -76,8 +76,6 @@
     ctx.textAlign='left';
     ctx.font=`600 ${unit*.02}px sans-serif`;
     ctx.fillText('12 × 8', x, top+height+unit*.045);
-    ctx.fillStyle = signal;
-    ctx.fillRect(x+width-unit*.11, top+height+unit*.028, unit*.028, unit*.028);
     ctx.fillStyle = ink;
     ctx.fillText('SIGNAL', x+width-unit*.07, top+height+unit*.045);
     ctx.fillRect(x, top+height+unit*.062, width, Math.max(1, unit*.002));
@@ -100,29 +98,25 @@
       for(const word of words){const test=line?line+' '+word:word;
         if(ctx.measureText(test).width>maxW&&line){lines.push(line);line=word;}else line=test;}
       if(line)lines.push(line);return lines.slice(0,3);};
+    /* entrances are clip-reveals, never fades: words rise from baseline */
     wrapText(scene.title,headingW).forEach((line,i)=>{
-      ctx.save(); ctx.globalAlpha=K.cuePhase(bp,.2+i*.1,.2);
-      ctx.fillText(line,left,h*(vertical?.222:.435)+i*unit*.052); ctx.restore();
+      const rise=K.cuePhase(bp,.2+i*.1,.2), ly=h*(vertical?.222:.435)+i*unit*.052;
+      ctx.save(); ctx.beginPath();
+      ctx.rect(left-1,ly-unit*.055,headingW+2,unit*.06*rise); ctx.clip();
+      ctx.fillText(line,left,ly+(1-rise)*unit*.02); ctx.restore();
     });
     ctx.fillRect(left,h*(vertical?.248:.482),headingW,unit*.002);
-    ctx.fillStyle=signal;
+    ctx.fillStyle=ink;
     ctx.fillRect(left,h*(vertical?.248:.482),unit*.07*K.cuePhase(bp,.3,.3),unit*.006);
     ctx.fillStyle=ink;
     ctx.font=`500 ${unit*.026}px sans-serif`;
     wrapText(note,headingW).forEach((line,i)=>{
-      ctx.save(); ctx.globalAlpha=K.cuePhase(bp,.45+i*.1,.2);
-      ctx.fillText(line,left,h*(vertical?.282:.53)+i*unit*.036); ctx.restore();
+      const rise=K.cuePhase(bp,.45+i*.1,.2), ly=h*(vertical?.282:.53)+i*unit*.036;
+      ctx.save(); ctx.beginPath();
+      ctx.rect(left-1,ly-unit*.04,headingW+2,unit*.045*rise); ctx.clip();
+      ctx.fillText(line,left,ly+(1-rise)*unit*.014); ctx.restore();
     });
-    /* continuous motion: signal bar travels INSIDE the grid's foot
-       row (paper halo keeps it readable over ink modules), never in
-       the caption zone below noteY */
-    ctx.save();
-    const barX=x+((t*.08)%1)*(width-unit*.09);
-    const barY=top+height-unit*.024;
-    ctx.fillStyle=paper;
-    ctx.fillRect(barX-unit*.004,barY-unit*.004,unit*.098,unit*.018);
-    ctx.fillStyle=signal;
-    ctx.fillRect(barX,barY,unit*.09,unit*.01);
-    ctx.restore();
+    /* only one thing carries the signal colour: the signal modules.
+       No travelling bar, no second protagonist. */
   }});
 })();

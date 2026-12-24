@@ -12,10 +12,11 @@
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     /* cold field: deep blue to violet, blotchy */
     const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#12082e'); bg.addColorStop(.6, '#1d0f4a'); bg.addColorStop(1, '#2a1160');
+    /* iron palette: black -> indigo -> purple -> magenta -> orange -> white */
+    bg.addColorStop(0, '#000008'); bg.addColorStop(.6, '#120554'); bg.addColorStop(1, '#4d0894');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
     const rand = K.rng(83);
-    const cold = ['#1b2a8f', '#3b1470', '#0d1b5e', '#4a1a7a', '#16257a'];
+    const cold = ['#120554', '#2a0a6e', '#4d0894', '#6e0f7a', '#1d0f4a'];
     for (let i = 0; i < 110; i++) {
       ctx.fillStyle = cold[i % cold.length];
       ctx.globalAlpha = .07 + rand() * .16;
@@ -31,7 +32,7 @@
     gg.addColorStop(0, 'rgba(120,20,90,0)'); gg.addColorStop(1, 'rgba(160,30,80,.55)');
     ctx.fillStyle = gg; ctx.fillRect(0, groundY - st.u * .1, w, h - groundY + st.u * .1);
     K.title(ctx, st, scene.title, P.ink, { weight: 700, size: .048, font: 'monospace' });
-    ctx.fillStyle = '#ffb37a'; ctx.font = `600 ${st.u * .024}px monospace`;
+    ctx.fillStyle = '#fffadb'; ctx.font = `600 ${st.u * .024}px monospace`;
     ctx.fillText('THERMAL · FALSE COLOR', st.mx, st.titleY + st.u * .058, st.mw);
     /* heat signatures: layered glow from red rim to white core */
     const base = Math.min(st.width, st.height);
@@ -97,9 +98,9 @@
     /* temperature scale bar, hot to cold */
     const barX = w - st.mx - st.u * .035, barY = st.y + st.height * .06, barH = st.height * .72;
     const scale = ctx.createLinearGradient(0, barY, 0, barY + barH);
-    scale.addColorStop(0, '#ffffff'); scale.addColorStop(.25, '#ffe93c');
-    scale.addColorStop(.5, '#ff7b1c'); scale.addColorStop(.75, '#c81e5b');
-    scale.addColorStop(1, '#1b2a8f');
+    scale.addColorStop(0, '#fffadb'); scale.addColorStop(.25, '#ffbf21');
+    scale.addColorStop(.5, '#fa7812'); scale.addColorStop(.75, '#991294');
+    scale.addColorStop(1, '#000008');
     ctx.fillStyle = scale; ctx.fillRect(barX, barY, st.u * .035, barH);
     ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.4;
     ctx.strokeRect(barX, barY, st.u * .035, barH);
@@ -119,6 +120,44 @@
       ctx.beginPath(); ctx.moveTo(cx2 + sx * cl, cy2); ctx.lineTo(cx2, cy2);
       ctx.lineTo(cx2, cy2 + sy * cl); ctx.stroke();
     }
+    /* isotherm: one saturated green, outside the iron palette, meaning
+       only "above the threshold" - contour around the hottest subject */
+    const hot = (m.elements || [])[0];
+    if (hot) {
+      const hx = st.x + hot.at[0] / 100 * st.width;
+      const hy = st.y + hot.at[1] / 100 * st.height;
+      const hr = Math.min(st.width, st.height) * (hot.size || 26) / 100 * .62;
+      ctx.save();
+      ctx.strokeStyle = '#2bd14a'; ctx.lineWidth = Math.max(2, st.u * .005);
+      ctx.setLineDash([st.u * .02, st.u * .012]);
+      ctx.beginPath();
+      for (let a = 0; a <= 24; a++) {
+        const ang = a / 24 * Math.PI * 2;
+        const rr = hr * (1 + .08 * Math.sin(ang * 3 + t * 1.4));
+        const px = hx + Math.cos(ang) * rr, py = hy + Math.sin(ang) * rr * 1.12;
+        a ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+      ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+      /* spot meter crosshair collapses onto the point */
+      const spot = st.u * .05 * (1.6 - .6 * Math.min(1, rp * 1.4));
+      ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(hx - spot, hy); ctx.lineTo(hx - spot * .35, hy);
+      ctx.moveTo(hx + spot * .35, hy); ctx.lineTo(hx + spot, hy);
+      ctx.moveTo(hx, hy - spot); ctx.lineTo(hx, hy - spot * .35);
+      ctx.moveTo(hx, hy + spot * .35); ctx.lineTo(hx, hy + spot);
+      ctx.stroke();
+      ctx.fillStyle = '#7dffA0'; ctx.font = `600 ${st.u * .02}px monospace`;
+      ctx.fillText('ISOTHERM', hx + hr * .72, hy - hr * 1.05);
+      ctx.restore();
+    }
+    /* sensor noise is new every frame, coarse grid upsampled */
+    const noiseRand = K.rng(Math.floor(t * 24) + 7);
+    ctx.save(); ctx.globalAlpha = .05;
+    ctx.fillStyle = '#fffadb';
+    for (let i = 0; i < 260; i++)
+      ctx.fillRect(noiseRand() * w, noiseRand() * h, 3, 3);
+    ctx.restore();
     K.scanlines(ctx, w, h, .08, 4);
     K.grain(ctx, w, h, .5, 21, '255,200,220');
     K.note(ctx, st, m.note, P.ink, { font: 'monospace', size: .03 });

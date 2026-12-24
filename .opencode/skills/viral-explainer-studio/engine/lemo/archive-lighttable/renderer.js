@@ -1,7 +1,7 @@
 /* Archive light table: backlit slides and negatives on a cool table, a
    loupe that enlarges one object, catalogue numbers pinned beside it. */
 (() => {
-  const P = { ink: '#15171a', main: '#2e4a62', accent: '#ff5a1f', soft: '#7d94a6', deep: '#3c4652' };
+  const P = { ink: '#15171a', main: '#3a3f45', accent: '#ff5a1f', soft: '#8b9097', deep: '#4a4f57' };
   VES.registerStyle('lemo:archive-lighttable', { draw(ctx, w, h, scene, t, progress) {
     /* beat progress: bp = narration progress, rp spreads authored
        reveals across ~85% of the beat; t stays seconds for idle motion */
@@ -51,10 +51,10 @@
       /* mount + film */
       ctx.fillStyle = '#20242a'; ctx.fillRect(0, 0, frameW, frameH);
       const negative = i % 2 === 1;
-      ctx.fillStyle = negative ? '#2c3440' : '#eef3f6';
+      ctx.fillStyle = negative ? '#26292e' : '#eef0f2';
       ctx.fillRect(frameW * .07, frameH * .09, frameW * .86, frameH * .68);
       K.element(ctx, item.kind, frameW / 2, frameH * .43, Math.min(frameW, frameH) * .58,
-        negative ? '#dfe9f0' : (P[item.tone] || P.main));
+        negative ? '#e8eaec' : (P[item.tone] || P.main));
       /* sprocket holes + catalogue number */
       ctx.fillStyle = 'rgba(247,249,251,.85)';
       for (let sIdx = 0; sIdx < 6; sIdx++) {
@@ -77,11 +77,12 @@
       const target = centers[Math.floor(centers.length / 2)];
       const descend = K.easeInOut(K.clamp((rp - .4) / .3));
       const lr = frameH * .44;
-      const lx = Math.min(target[0] + (1 - descend) * st.u * .22, w - lr - st.u * .03);
-      const ly = Math.max(target[1] - (1 - descend) * st.u * .2, st.y + lr * .55);
+      /* loupe drops straight onto the object, never slides over empty table */
+      const lx = target[0];
+      const ly = Math.max(target[1] - (1 - descend) * st.u * .3, st.y + lr * .55);
       ctx.save();
       ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); ctx.clip();
-      ctx.fillStyle = '#2c3440'; ctx.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
+      ctx.fillStyle = '#26292e'; ctx.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
       const mid = items[Math.floor(items.length / 2)];
       /* enlarged view keeps the negative's inverted tones + sprockets */
       ctx.fillStyle = 'rgba(247,249,251,.85)';
@@ -89,7 +90,7 @@
         ctx.fillRect(lx - lr * .85 + sIdx * lr * .38, ly - lr * .92, lr * .2, lr * .12);
         ctx.fillRect(lx - lr * .85 + sIdx * lr * .38, ly + lr * .8, lr * .2, lr * .12);
       }
-      K.element(ctx, mid.kind, lx, ly, lr * 1.05, '#dfe9f0');
+      K.element(ctx, mid.kind, lx, ly, lr * 1.05, '#e8eaec');
       ctx.restore();
       ctx.strokeStyle = P.ink; ctx.lineWidth = st.u * .014;
       ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); ctx.stroke();
@@ -104,10 +105,11 @@
         const tw = ctx.measureText(m.reading).width + st.u * .04;
         const rx = Math.max(st.mx, Math.min(lx - tw / 2, w - st.mx - tw));
         const ry = Math.max(st.y - st.u * .02, ly - lr - st.u * .085);
-        ctx.fillStyle = 'rgba(247,249,251,.94)';
+        /* dark caption plate, signal edge, paper-white reading */
+        ctx.fillStyle = 'rgba(14,15,17,.86)';
         K.rounded(ctx, rx, ry, tw, st.u * .05, st.u * .01); ctx.fill();
-        ctx.strokeStyle = P.accent; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.fillStyle = P.accent;
+        ctx.fillStyle = P.accent; ctx.fillRect(rx, ry, st.u * .008, st.u * .05);
+        ctx.fillStyle = '#f7f9fb';
         ctx.fillText(m.reading, rx + st.u * .02, ry + st.u * .035);
       }
     }
@@ -116,7 +118,7 @@
     ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
     const sweepX = st.x + (((t * .07) % 1.4) - .2) * st.width;
     const sweepG = ctx.createLinearGradient(sweepX - st.u * .16, 0, sweepX + st.u * .16, 0);
-    sweepG.addColorStop(0, 'rgba(0,0,0,0)'); sweepG.addColorStop(.5, 'rgba(255,214,150,.10)');
+    sweepG.addColorStop(0, 'rgba(0,0,0,0)'); sweepG.addColorStop(.5, 'rgba(210,228,244,.12)');
     sweepG.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = sweepG;
     ctx.fillRect(st.x, st.y, st.width, st.height);

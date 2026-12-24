@@ -1,8 +1,8 @@
 /* Countdown: mission-control split screen — main event window, stacked
    status panels, orange progress bars and a huge T-minus readout. */
 (() => {
-  const P = { ink: '#eef2f6', main: '#ff6a1a', accent: '#35c4e8', soft: '#f5f7fa',
-              panel: '#10151c', line: '#2b3644' };
+  const P = { ink: '#f2f5f7', main: '#ff5b1f', accent: '#7c878d', soft: '#f2f5f7',
+              panel: '#0b0e11', line: '#2a3138' };
   VES.registerStyle('lemo:countdown', { draw(ctx, w, h, scene, t, progress) {
     /* beat progress: bp = narration progress, rp spreads authored
        reveals across ~85% of the beat; t stays seconds for idle motion */
@@ -12,12 +12,12 @@
     const rp = Math.min(1, bp / .85);
     const p = bp;
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
-    ctx.fillStyle = '#070a0e'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#06080a'; ctx.fillRect(0, 0, w, h);
     /* header: title left, blinking LIVE bug right */
     K.title(ctx, st, scene.title, P.ink, { font: "'Arial Narrow', Arial, sans-serif", size: .05 });
     const blink = (t * 2 % 1) < .72;
     ctx.save();
-    ctx.fillStyle = blink ? '#e8232a' : '#5c1418';
+    ctx.fillStyle = blink ? '#ff3b30' : '#5c1a16';
     ctx.beginPath(); ctx.arc(w * .845, st.titleY - st.u * .016, st.u * .013, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = P.ink; ctx.font = `800 ${st.u * .03}px Arial, sans-serif`;
     ctx.fillText('LIVE', w * .868, st.titleY - st.u * .005);
@@ -28,13 +28,13 @@
     const win = { x: st.x, y: st.y, w: mainW, h: st.height * .86 };
     ctx.save();
     const sky = ctx.createLinearGradient(0, win.y, 0, win.y + win.h);
-    sky.addColorStop(0, '#1b2a3d'); sky.addColorStop(.7, '#0e1622'); sky.addColorStop(1, '#080d14');
+    sky.addColorStop(0, '#14181d'); sky.addColorStop(.7, '#0b0e11'); sky.addColorStop(1, '#06080a');
     ctx.fillStyle = sky; ctx.fillRect(win.x, win.y, win.w, win.h);
     /* starfield / sensor grid */
     const rand = K.rng(7);
     ctx.fillStyle = 'rgba(238,242,246,.75)';
     for (let i = 0; i < 70; i++) ctx.fillRect(win.x + rand() * win.w, win.y + rand() * win.h * .8, 1.6, 1.6);
-    ctx.strokeStyle = 'rgba(53,196,232,.16)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(124,135,141,.18)'; ctx.lineWidth = 1;
     for (let i = 1; i < 5; i++) {
       ctx.beginPath(); ctx.moveTo(win.x + win.w * i / 5, win.y);
       ctx.lineTo(win.x + win.w * i / 5, win.y + win.h); ctx.stroke();
@@ -98,13 +98,13 @@
       ctx.fillText('CAM ' + (i + 2), railX + st.u * .048, py + st.u * .041);
       ctx.restore();
       const bw = railW * .8, fill = K.clamp(p * 1.15 - i * .12);
-      ctx.fillStyle = '#232d39'; ctx.fillRect(railX + railW * .1, py + railH * .8, bw, st.u * .016);
+      ctx.fillStyle = '#232a30'; ctx.fillRect(railX + railW * .1, py + railH * .8, bw, st.u * .016);
       ctx.fillStyle = P.main; ctx.fillRect(railX + railW * .1, py + railH * .8, bw * fill, st.u * .016);
     }
     /* status strip: segments light up as the count falls */
     const stripY = win.y + win.h + st.u * .028, segs = 12;
     for (let i = 0; i < segs; i++) {
-      ctx.fillStyle = (i / segs) < p ? P.main : '#232d39';
+      ctx.fillStyle = (i / segs) < p ? P.main : '#232a30';
       ctx.fillRect(st.x + i * (st.width / segs), stripY, st.width / segs - 4, st.u * .02);
     }
     /* huge T-minus readout, ticking down from the authored count */
@@ -114,12 +114,30 @@
     const pulse = 1 + .06 * Math.pow(frac, 3);
     ctx.save();
     ctx.translate(st.mx, st.noteY + st.u * .005); ctx.scale(pulse, pulse);
-    ctx.font = `900 ${st.u * .085}px 'Courier New', monospace`;
+    /* fixed-width digit slots so the clock never jitters; orange is
+       reserved for the T- sign, digits stay main text white */
+    ctx.font = `700 ${st.u * .085}px 'Arial Narrow', Arial, sans-serif`;
+    const digits = String(Math.floor(remain / 60)).padStart(2, '0') + ':' +
+                   String(remain % 60).padStart(2, '0');
+    const slot = ctx.measureText('0').width * 1.06;
     ctx.fillStyle = P.main;
-    const label = 'T-' + String(Math.floor(remain / 60)).padStart(2, '0') + ':' +
-                  String(remain % 60).padStart(2, '0');
-    ctx.fillText(label, 0, 0);
-    const tw = ctx.measureText(label).width;
+    ctx.fillText('T-', 0, 0);
+    const signW = ctx.measureText('T-').width;
+    ctx.fillStyle = P.ink;
+    [...digits].forEach((ch, i) => {
+      const drop = ch === ':' ? 0 : Math.max(0, 1 - frac * 6) * st.u * .012;
+      ctx.fillText(ch, signW + i * slot, drop);
+    });
+    const tenths = Math.floor(frac * 10);
+    ctx.font = `700 ${st.u * .035}px 'Arial Narrow', Arial, sans-serif`;
+    ctx.fillStyle = '#7c878d';
+    ctx.fillText('.' + tenths, signW + digits.length * slot + st.u * .008, 0);
+    /* ten-segment sub-second bar empties one segment per 0.1 s */
+    for (let i = 0; i < 10; i++) {
+      ctx.fillStyle = i < 10 - tenths ? P.main : '#232a30';
+      ctx.fillRect(signW + i * slot * .62, st.u * .014, slot * .5, st.u * .01);
+    }
+    const tw = signW + digits.length * slot + st.u * .07;
     ctx.font = `700 ${st.u * .03}px Arial, sans-serif`; ctx.fillStyle = P.ink;
     ctx.fillText(String(m.unit || '').toUpperCase(), tw + st.u * .035, 0, st.mw - tw - st.u * .05);
     ctx.restore();

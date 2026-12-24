@@ -11,11 +11,12 @@
     "accent": "#ff5d8f",
     "soft": "#ffe14d"
   },
-  "limitation": "Hollow glowing tube outlines on a sign panel over brick, second tube flickers, wet-ground reflections and puddle streaks. Tubes follow filled-silhouette rims rather than true single-stroke bent tubing, so thin shapes read thicker than real neon.",
-  "validatedModuleSha256": "f23dcf6bc2c86485f190619db0eae769cd02782344ba568c5ddd43d7b341b1aa",
+  "limitation": "Narrated subject bent as the lead tube; declared shot reframes panel and wet street; reflections fade inside the wet band. Hollowed tube outlines, not glass/gas cross-section rendering.",
+  "validatedModuleSha256": "c12635511b70e18ac5edc00b7f67b06a7b5abb8e42fbaa5207aa5b90407ff29b",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity": "Wave 2A 2026-12-24: before/after headless-Chromium frames at 360x640 and 640x360, wide/high vs close-up/low, same narrated beat (previews/style-fidelity/restantes-a/); robustness pass empty/no-lemo/extreme shots at p=0/.15/.65/.98/1 both orientations."
   }
 }

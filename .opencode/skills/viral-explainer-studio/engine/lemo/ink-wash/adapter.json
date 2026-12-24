@@ -3,15 +3,16 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "validatedModuleSha256": "811752ab131270eae4128dc69e8d000fcf0afecb3dc0a2890f80a7d895772f51",
+  "validatedModuleSha256": "26fe8ea4a28b16b90fa6c78eefd3c4602db5a3d917e1bdf255b5b152f4dcbe6e",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity": "Wave 2A 2026-12-24: before/after headless-Chromium frames at 360x640 and 640x360, wide/high vs close-up/low, same narrated beat (previews/style-fidelity/restantes-a/); robustness pass empty/no-lemo/extreme shots at p=0/.15/.65/.98/1 both orientations."
   },
   "palette": [
     "#f2ecde",
     "#221f1c",
     "#a63228"
   ],
-  "limitation": "Five ink tones with authored wet and dry brush marks, rice paper and adjacent scroll reveals. No fluid ink simulation, articulated figures or style-specific sound."
+  "limitation": "Scenes without authored strokes no longer crash: loaded-brush strokes are derived from the narration cast; declared shot leans into the sheet. No fluid ink simulation or articulated figures."
 }

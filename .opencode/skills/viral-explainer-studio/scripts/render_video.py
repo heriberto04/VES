@@ -251,6 +251,7 @@ from lemo_direction import validate_model
 
 loaded_adapters = {}
 adapter_contexts = {}
+inlined_shared = set()  # three-classic/true3d parse once per page
 for scene in scenes:
     style = scene.get('visualStyle')
     if not isinstance(style,str) or not style.startswith('lemo:'):
@@ -263,6 +264,10 @@ for scene in scenes:
         loaded_adapters[style] = fingerprint
         adapter_contexts[style] = row['context']
         for path in [*local_dependencies(source.parent,row.get('dependencies',[])), source]:
+            if path.parent.name == 'shared':
+                if path in inlined_shared:
+                    continue
+                inlined_shared.add(path)
             parts.append('<script>\n'+re.sub(r'</script','<\\\\/script',path.read_text(encoding='utf-8'),
                                              flags=re.IGNORECASE)+'\n</script>')
     if scene.get('adapterSha256') != loaded_adapters[style]:

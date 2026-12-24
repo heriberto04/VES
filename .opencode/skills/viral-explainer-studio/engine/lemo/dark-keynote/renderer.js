@@ -2,7 +2,7 @@
    counting number and snap-grid UI cards. The accent is spent on the
    number alone; cards stay neutral so the focal point never splits. */
 (() => {
-  const P = { ink: '#f5f5f7', main: '#f5f5f7', accent: '#ff7a1a', soft: '#b6b6c0', deep: '#3f3f46' };
+  const P = { ink: '#f4f6fb', main: '#f4f6fb', accent: '#ff7a1a', soft: '#a7adba', deep: '#3a3f4a' };
   const MONO = 'ui-monospace, Menlo, Consolas, monospace';
   VES.registerStyle('lemo:dark-keynote', { draw(ctx, w, h, scene, t, progress) {
     /* beat progress: bp = narration progress, rp spreads authored
@@ -56,7 +56,7 @@
         : m.stat;
       ctx.save(); ctx.textAlign = 'center';
       ctx.shadowColor = accent; ctx.shadowBlur = st.u * .035;
-      ctx.fillStyle = accent;
+      ctx.fillStyle = P.soft; /* accent already spent on the number */
       ctx.font = `800 ${st.u * (st.vertical ? .26 : .20)}px sans-serif`;
       ctx.fillText(shown, w / 2, statY, st.mw);
       ctx.shadowBlur = 0;

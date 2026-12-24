@@ -4,11 +4,12 @@
   "context": "canvas2d",
   "dependencies": [],
   "status": "Limited",
-  "validatedModuleSha256": "830ce6ccae88d58745347a097d24f70734d9e431a47b5b53b6831c4063d114d6",
+  "validatedModuleSha256": "c8ad7b158154be8b95b06430dc3ab9ff4f8887adc883db6adc6a66a35fed7f12",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard direction and validator updated for the new options.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity2026_12_24": "Audited against upstream STYLE.md/demo in the documental/datos/pantallas swarm; fidelity defects fixed in renderer.js; before/after frames in previews/style-fidelity/documental-datos-pantallas/ (landscape p=.15/.5/.9, portrait p=.5), visually inspected."
   },
   "description": "Cream graph paper, data-space annotations and a two-colour pencil that traces the evidence.",
   "topics": [
@@ -19,9 +20,9 @@
   "palette": [
     "#f6f1e6",
     "#e4dacc",
-    "#a83e3b",
-    "#315b80",
-    "#2d2926"
+    "#9a363c",
+    "#2d5c83",
+    "#332922"
   ],
   "limitation": "Sourced or explicitly modeled line and bar series only; no chart morphing, sonification, maps, or other chart types."
 }

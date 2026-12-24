@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const K = window.VESKit;
-  const P = { main: '#160a14', accent: '#2b0f22', soft: '#160a14' };
+  const P = { main: '#090307', accent: '#090307', soft: '#090307' };
   /* Dancing silhouette: jointed limbs, leaning torso, head with bun.
      Variant 0 wears a flared dress, variant 1 trousers. Feet at feetY
      (standing foot), height = H, `ph` drives the dance cycle. */
@@ -95,10 +95,10 @@
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
     const st = K.stage(w, h), m = scene.lemo || {};
-    const horizon = h * (st.vertical ? .66 : .72);
+    const horizon = h * .66;
     const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-    sky.addColorStop(0, '#5b2a86'); sky.addColorStop(.38, '#c73e7c');
-    sky.addColorStop(.68, '#f27059'); sky.addColorStop(1, '#ffb347');
+    sky.addColorStop(0, '#380a52'); sky.addColorStop(.38, '#e0245c');
+    sky.addColorStop(.68, '#fc4d2b'); sky.addColorStop(1, '#ffb347');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, w, horizon);
     /* sun disc sinking toward the horizon */
     const sunR = st.u * .175, sunY = horizon - sunR * (.35 + .45 * K.easeInOut(rp));
@@ -136,7 +136,6 @@
       ctx.beginPath(); ctx.moveTo(xx - len / 2, yy); ctx.lineTo(xx + len / 2, yy); ctx.stroke();
     }
     ctx.restore();
-    K.title(ctx, st, scene.title, '#ffffff', { align: 'center', weight: 800 });
     /* dancers: enter, dance on the beat, freeze near the end */
     const base = Math.min(st.width, st.height) * (st.vertical ? 1.12 : 1.6);
     const beat = Math.min(rp / .8, 1);
@@ -174,8 +173,7 @@
         if (item.kind === 'music') noteShape(ctx, enterX, y, size * .82, t + i);
         else K.element(ctx, item.kind, enterX, y, size, P.main, { alpha: 1, scale: K.backOut(ph) });
         ctx.restore();
-        if (ph > .85 && item.label)
-          K.elementLabel(ctx, enterX, y + size * .6 + st.u * .03, item.label, '#ffffff', st.u, 'rgba(22,10,20,.55)');
+        /* no labels: outline carries everything */
         continue;
       }
       const H = item.kind === 'person' ? size * 1.18 : size;
@@ -202,24 +200,21 @@
           { alpha: 1, scale: K.backOut(ph) });
       }
       ctx.restore();
-      if (ph > .85 && item.label) {
+      if (false && item.label) { /* type is title+note only, no label chips */
         ctx.save(); ctx.font = `700 ${st.u * .03}px sans-serif`;
         const lw = ctx.measureText(item.label).width + st.u * .04;
-        ctx.fillStyle = 'rgba(22,10,20,.62)';
-        K.rounded(ctx, enterX - lw / 2, horizon + st.u * .03, lw, st.u * .048, st.u * .01); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#fff6dc'; ctx.textAlign = 'center';
         ctx.fillText(item.label, enterX, horizon + st.u * .064);
         ctx.restore();
       }
     }
+    /* cream on the dark lower water, left-aligned, never centred */
+    K.title(ctx, { ...st, titleY: horizon + st.u * .06 }, scene.title, '#fff6dc', { weight: 800, font: "'Arial Narrow', Arial, sans-serif" });
     if (m.note) {
       ctx.save(); ctx.font = `600 ${st.u * .032}px sans-serif`;
-      const nw = Math.min(st.mw, ctx.measureText(m.note).width + st.u * .06);
-      ctx.fillStyle = 'rgba(22,10,20,.55)';
-      const ny = horizon + st.u * (st.vertical ? .15 : .115);
-      K.rounded(ctx, (w - nw) / 2, ny - st.u * .036, nw, st.u * .054, st.u * .012); ctx.fill();
-      ctx.fillStyle = '#ffd9c2'; ctx.textAlign = 'center';
-      ctx.fillText(m.note, w / 2, ny, nw - st.u * .04);
+      const ny = horizon + st.u * .115;
+      ctx.fillStyle = '#fff6dc'; ctx.textAlign = 'left';
+      ctx.fillText(m.note, st.mx, ny, st.mw);
       ctx.restore();
     }
   }});

@@ -11,11 +11,12 @@
     "accent": "#c9c2b2",
     "soft": "#e0a83c"
   },
-  "limitation": "Black scratchboard with horizontal white/gold scratched lines, redrawn ghost contours and slow plate drift; scratches are procedural strokes over pictograms, not hand-scratched artwork or a true continuous camera take.",
-  "validatedModuleSha256": "ec05470c35657b48bc0e871d3ce46c56546d634abe1d92e96da6bc549f738929",
+  "limitation": "Scratchboard long take in ink and paper with one red reserved for the hero element and one warm yellow for the sun. Four parallax layers (cut sky, ridge with fall-line knife marks, forest band, foreground posts) travel continuously; consecutive scenes continue the move instead of cutting. Marks are procedural strokes over pictograms, not a true 3D world or hand-scratched artwork.",
+  "validatedModuleSha256": "bcf34faffeecb039917bbf294a87e35cd2f50f9e777e3d27a51f8056d3077183",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelityWave2": "Headless Chromium frames at 960x540 and 540x960, two consecutive scenes (A settled, B transition/mid/settled with __PREV_SCENE__), visually inspected 2026-12-24 in previews/style-fidelity/restantes-b/ (contact-before/after, metrics-before/after.json with scene-change/transition/idle diffs and renderer fingerprints)."
   }
 }

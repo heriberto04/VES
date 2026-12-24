@@ -11,8 +11,8 @@
     "accent": "#8ab6ff",
     "soft": "#e3ccff"
   },
-  "limitation": "Dark studio sweep, hero in an iridescent-edged glass slab with chromatic refraction offsets, sheen sweep, caustic pool/filaments, pedestal reflection and glass-orb satellites. Refraction is faked with offset copies; no true ray-traced glass or turntable geometry.",
-  "validatedModuleSha256": "3594edf4f469dad4db5b0d37ecab1a71c1cefdefcb66fdfd0f3e8127c1ac605a",
+  "limitation": "The slab holds the narrated protagonist; other cast demoted to satellite orbs; declared shot reframes the studio. Refraction is faked with offset copies; no ray-traced glass.",
+  "validatedModuleSha256": "f4985b2c2ab93b03736970895e449e8c30f88b0b80d9284e9fa663b35ee1b5bb",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

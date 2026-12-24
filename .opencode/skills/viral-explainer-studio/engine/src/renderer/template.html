@@ -173,7 +173,10 @@ html,body{margin:0;padding:0;overflow:hidden;background:#000}
     const family=spec?`'${spec.family}', Arial, sans-serif`:'Arial, sans-serif';
     const weight=spec?.weight||700;
     if(spec?.uppercase) text=String(text).toUpperCase();
-    let fontSize=Math.min(Math.floor(H*(vertical?0.036:0.042)),Math.max(8,Math.floor(H*(vertical?0.029:0.030)*(spec?.sizeScale||1))));
+    /* caption scale matches the calibrated safe zones (film_mode
+       CAPTION_SAFE_ZONES: ~38px on 1080p horizontal, ~56px vertical);
+       the old 0.030 base rendered 32px and read as tiny on screen */
+    let fontSize=Math.min(Math.floor(H*(vertical?0.038:0.044)),Math.max(8,Math.floor(H*(vertical?0.031:0.035)*(spec?.sizeScale||1))));
     ctx.save(); ctx.setTransform(1,0,0,1,0,0);
     let lines;
     do {

@@ -10,6 +10,28 @@
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
+    /* per-scene seed: consecutive scenes get a different palette /
+       composition variant, camera direction and dressing layout */
+    const seedStr = String(scene.title || '') + '|' + String(m.note || '') +
+      '|' + (m.elements || []).map(e => e.kind).join(',');
+    let seedH = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      seedH ^= seedStr.charCodeAt(i); seedH = Math.imul(seedH, 16777619);
+    }
+    const seed = seedH >>> 0;
+    const prevSame = window.__PREV_SCENE__ &&
+      window.__PREV_SCENE__.visualStyle === 'lemo:stained-glass';
+    /* camera over the sheet: slow push + pan, direction from the seed,
+       plus a barely-there handheld sway; never a locked frame */
+    const camE = K.easeInOut(bp), camDir = seed % 2 ? 1 : -1;
+    ctx.save();
+    ctx.translate(w / 2 + camDir * (camE - .5) * st.u * 0.04,
+      h * .46 + (camE - .5) * st.u * -0.03 +
+      Math.sin(t * .45 + seed % 7) * st.u * .002);
+    const camS = 1.03 + camE * 0.045;
+    ctx.scale(camS, camS);
+    ctx.translate(-w / 2, -h * .46);
+
     ctx.fillStyle = '#0d0b12'; ctx.fillRect(0, 0, w, h);
     /* stone wall: faint block courses */
     ctx.strokeStyle = 'rgba(240,226,196,.06)'; ctx.lineWidth = 2;
@@ -31,7 +53,7 @@
     };
     const winW = st.width * (st.vertical ? .62 : .34);
     const winH = st.height * .98;
-    const winX = w / 2 - (st.vertical ? 0 : st.width * .13);
+    const winX = w / 2 + (st.vertical ? 0 : st.width * [-.13, 0, .13][seed % 3]);
     const winY = st.y - st.u * .03;
     /* dark neighbouring lancets */
     for (const dx of [-1, 1]) {
@@ -45,14 +67,15 @@
     const flicker = .94 + Math.sin(t * 6) * .04;
     const glow = ctx.createRadialGradient(winX, winY + winH * .45, 0,
       winX, winY + winH * .45, winW * 1.9);
-    glow.addColorStop(0, `rgba(242,176,30,${.3 * flicker})`);
+    glow.addColorStop(0, `rgba(242,176,30,${(.2 + .18 * bp) * flicker})`);
     glow.addColorStop(.5, `rgba(43,95,199,${.13 * flicker})`);
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
     /* the lit window: jewel panes */
     ctx.save();
     arch(winX, winY, winW, winH); ctx.clip();
-    const jewels = [P.accent, P.deep, P.soft, P.main, '#5b2ea6', '#1f8a9e'];
+    const jewelBase = [P.accent, P.deep, P.soft, P.main, '#5b2ea6', '#1f8a9e'];
+    const jewels = jewelBase.map((_, i) => jewelBase[(i + seed % 6) % 6]);
     const rows = st.vertical ? 9 : 6;
     const cols = Math.max(3, Math.round(winW / (winH / rows)));
     const cw = winW / cols, chh = winH / rows;
@@ -113,12 +136,14 @@
       { seconds: t, mode: 'rise', outline: '#0a0a0e', outlineWidth: .09,
         labelColor: '#fff6dd', labelHalo: 'rgba(10,10,14,.85)' });
     /* diagonal light shaft */
+    /* the sun is the clock: the shaft rakes across as the beat plays */
+    const shaft = (bp - .5) * winW * .55;
     ctx.fillStyle = `rgba(255,240,200,${.1 * flicker})`;
     ctx.beginPath();
-    ctx.moveTo(winX - winW * .4, winY);
-    ctx.lineTo(winX + winW * .1, winY);
-    ctx.lineTo(winX + winW * .95, winY + winH);
-    ctx.lineTo(winX + winW * .3, winY + winH);
+    ctx.moveTo(winX - winW * .4 + shaft * .4, winY);
+    ctx.lineTo(winX + winW * .1 + shaft * .4, winY);
+    ctx.lineTo(winX + winW * .95 + shaft, winY + winH);
+    ctx.lineTo(winX + winW * .3 + shaft, winY + winH);
     ctx.closePath(); ctx.fill();
     ctx.restore();
     /* window frame + mullion */
@@ -163,5 +188,15 @@
     K.note(ctx, st, m.note, P.ink,
       { font: 'Georgia,serif', weight: 600, align: 'center' });
     K.vignette(ctx, w, h, .55);
+    ctx.restore(); /* camera */
+    /* scene entrance: fade in from the material colour when the
+       previous beat used this style (adapter-owned transition) */
+    if (prevSame && bp < .14) {
+      ctx.save();
+      ctx.globalAlpha = (1 - bp / .14) * .88;
+      ctx.fillStyle = '#0d0b12';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
   }});
 })();

@@ -25,7 +25,8 @@ def fake_create_factory(projects, waiting_topics=(), fail_topics=()):
     def fake_create(projects_arg, topic, fmt, style, captions,
                     caption_font='auto', mode='film', music_bed='auto',
                     music_volume=1, sfx_volume=1, orientation=None,
-                    duration_seconds=None, language=None):
+                    duration_seconds=None, language=None, characters=None,
+                    style_lock=None):
         calls.append(topic)
         if topic in fail_topics:
             raise ValueError(f'cannot create {topic}')
@@ -55,7 +56,8 @@ def fake_create_factory(projects, waiting_topics=(), fail_topics=()):
                'captions': captions, 'project': project_name,
                'caption_font': caption_font, 'mode': mode,
                'music_bed': music_bed, 'orientation': orientation,
-               'durationSeconds': duration_seconds, 'language': language}
+               'durationSeconds': duration_seconds, 'language': language,
+               'styleLock': style_lock}
         return job, waiting
 
     return fake_create, calls
@@ -211,7 +213,12 @@ class IntakeTests(unittest.TestCase):
         self.assertTrue(plan['complete'])
         normalized = plan['normalized']
         self.assertEqual(normalized['quantity'], 3)
-        self.assertEqual(normalized['style'], 'auto')
+        # Auto resolves at intake to one locked slug (never 'auto'
+        # downstream, never a combination).
+        self.assertNotEqual(normalized['style'], 'auto')
+        self.assertEqual(normalized['styleLock']['slug'],
+                         normalized['style'])
+        self.assertFalse(normalized['styleLock']['allowMixing'])
         self.assertEqual(normalized['captions'], 'burned')
         self.assertEqual(normalized['music_bed'], 'auto')
         self.assertEqual(normalized['mode'], 'film')

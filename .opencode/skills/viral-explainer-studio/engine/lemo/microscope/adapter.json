@@ -7,15 +7,16 @@
     "shared/style-kit.js"
   ],
   "palette": {
-    "main": "#7b5ea7",
-    "accent": "#e56b9f",
-    "soft": "#3aa79c"
+    "main": "#6b5a8a",
+    "accent": "#b56a8a",
+    "soft": "#7a8a7d"
   },
   "limitation": "Procedural circular field with drifting specimen silhouettes and a script-quoted scale bar; no real microscopy imagery.",
-  "validatedModuleSha256": "f2af4e02225aedc70dda331ae5b15f2bb8d596adae97bfa3e0a9290d629205d2",
+  "validatedModuleSha256": "511478bf46fee1c5e1d3ec4294d259e0b16333ce463ccc299b6ad8545df453c6",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity2026_12_24": "Audited against upstream STYLE.md/demo in the documental/datos/pantallas swarm; fidelity defects fixed in renderer.js; before/after frames in previews/style-fidelity/documental-datos-pantallas/ (landscape p=.15/.5/.9, portrait p=.5), visually inspected."
   }
 }

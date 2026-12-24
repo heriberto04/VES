@@ -58,10 +58,9 @@
     }
     ctx.fillStyle=palette.paper;
     ctx.fillRect(0,0,w,h);
-    /* grid draws in early, then settles to a faint persistent field
-       instead of vanishing two-thirds through the beat */
+    /* construction grid lays out the scene, then folds away when done */
     const grid=clamp(bp/.25);
-    const gridA=.16*(.45+.55*clamp((.95-bp)*3));
+    const gridA=.16*clamp((.8-bp)*3);
     ctx.fillStyle=`rgba(25,29,50,${gridA.toFixed(3)})`;
     const cell=Math.min(ww,hh)/8;
     for(let x=mx;x<=mx+ww+1;x+=cell) ctx.fillRect(x,my,Math.max(1,u*.0016),hh*grid);
@@ -71,8 +70,7 @@
     const baseline=my+hh-u*.09;
     ctx.fillStyle=palette.ink;
     ctx.fillRect(mx,baseline,ww,Math.max(1.6,u*.0035));
-    ctx.fillStyle=palette.pivot;
-    ctx.fillRect(mx+((t*.06)%1)*(ww-u*.07),baseline,u*.07,Math.max(3,u*.008));
+    /* baseline is a ruler, not a track: nothing travels on it */
     for(const [i,item] of shapes.entries()){
       const cue=K.resolveCue(item,i,{});
       const raw=cue!=null?K.cuePhase(bp,cue,.18):K.spreadStagger(bp,i,shapes.length);
@@ -82,11 +80,9 @@
         mx+item.at[0]*ww/100));
       /* bottom of the shape rests on the baseline (triangle: base edge) */
       const y=baseline-halfH(item.kind,area)*(item.kind==='triangle'?1:1);
-      /* breathing + sway per shape; satellite dot orbits it so the
-         comparison never sits frozen, ring marks the narrated shape */
-      const breathe=1+.03*Math.sin(t*1.7+i*2.1)*phase;
-      const bob=u*.008*Math.sin(t*1.35+i*1.9)*phase;
-      const sway=u*.006*Math.cos(t*1.1+i*2.4)*phase;
+      /* area is the amount: shapes never breathe, sway or rescale.
+         Only the narrated ring moves, outside the measured area. */
+      const breathe=1, bob=0, sway=0;
       const hl=K.highlightTravel(bp,i,shapes.length);
       if(hl>.02&&phase>0){
         ctx.save(); ctx.globalAlpha=hl*.55; ctx.strokeStyle=palette.ink;
@@ -97,13 +93,7 @@
       }
       ctx.fillStyle=palette[item.role];
       shape(ctx,item.kind,x+sway,y+bob+u*.1*(1-phase)**2,area*phase*breathe);
-      if(phase>.3){
-        const oa=t*.95+i*2.09, orad=halfW(item.kind,area)*1.3;
-        ctx.save(); ctx.globalAlpha=.85*phase; ctx.fillStyle=palette[item.role];
-        ctx.beginPath();
-        ctx.arc(x+sway+Math.cos(oa)*orad,y+bob+Math.sin(oa)*orad*.55,u*.01,0,Math.PI*2);
-        ctx.fill(); ctx.restore();
-      }
+      /* no satellite dots: every mark on paper is a quantity or a name */
       const la=clamp((raw-.55)/.3);
       if(la>0){
         ctx.save(); ctx.globalAlpha=la;
@@ -125,24 +115,6 @@
     ctx.font=`600 ${u*.034}px sans-serif`;
     ctx.save(); ctx.globalAlpha=K.cuePhase(bp,.5,.25);
     ctx.fillText(label,mx,my+hh+u*.075,ww); ctx.restore();
-    /* continuous motion: primary dots orbiting slowly above the baseline */
-    ctx.save();
-    /* dashed orbit track with marching dashes + larger primary dots */
-    ctx.save();
-    ctx.globalAlpha=.35; ctx.strokeStyle=palette.ink;
-    ctx.lineWidth=Math.max(1.2,u*.0025);
-    ctx.setLineDash([u*.014,u*.01]); ctx.lineDashOffset=-t*u*.05;
-    ctx.beginPath();
-    ctx.ellipse(mx+ww*.5,my+hh*.15,ww*.38,u*.052,0,0,Math.PI*2);
-    ctx.stroke(); ctx.restore();
-    ['#c0392b','#2456a6','#e0a81c'].forEach((col,i)=>{
-      const a=t*.65+i*2.09;
-      ctx.globalAlpha=.9; ctx.fillStyle=col;
-      ctx.beginPath();
-      ctx.arc(mx+ww*(.5+.38*Math.cos(a)),my+hh*.15+u*.052*Math.sin(a),
-        u*.016*(1+.15*Math.sin(t*2.6+i*2)),0,Math.PI*2);
-      ctx.fill();
-    });
-    ctx.restore();
+    /* no decorative orbit: motion is shapes landing and locking */
   }});
 })();

@@ -164,23 +164,11 @@
         const barW = Math.max(u * .012, (colW - u * .115) * share) * ease(phase);
         ctx.fillStyle = 'rgba(42,95,158,.75)';
         ctx.fillRect(barX, barY2, barW, rowH * .4);
-        if (phase >= 1 && barW > u * .03) {
-          ctx.save();
-          ctx.beginPath(); ctx.rect(barX, barY2, barW, rowH * .4); ctx.clip();
-          const shX = barX - u * .05 + ((t * .45 + i * .19) % 1) * (barW + u * .1);
-          const shimmer = ctx.createLinearGradient(shX - u * .035, 0, shX + u * .035, 0);
-          shimmer.addColorStop(0, 'rgba(255,255,255,0)');
-          shimmer.addColorStop(.5, 'rgba(255,255,255,.75)');
-          shimmer.addColorStop(1, 'rgba(255,255,255,0)');
-          ctx.fillStyle = shimmer;
-          ctx.fillRect(shX - u * .035, barY2, u * .07, rowH * .4);
-          ctx.restore();
-        }
       }
     });
     if (entered) {
       /* result fill breathes so the hero cell never sits dead */
-      ctx.fillStyle = `rgba(150,214,110,${.72 + .28 * (.5 + .5 * Math.sin(t * 2.4))})`;
+      ctx.fillStyle = 'rgba(150,214,110,.9)'; /* conditional fill is steady, computed */
       ctx.fillRect(sx, sy, colW, rowH);
     }
     /* merged label row under the data */
@@ -279,42 +267,7 @@
       ctx.restore();
     }
     ctx.restore();
-    /* mouse cursor: hovers the formula while typing, then tours the
-       input cells and result, gliding between dwells (inside the sheet,
-       clear of the caption zone below it) */
-    const waypoint = idx => {
-      const [cx0, cy0] = cellRect(idx);
-      return [cx0 + colW * .62, cy0 + rowH * .58];
-    };
-    let cursorX, cursorY;
-    if (!entered) {
-      cursorX = fx + u * .035 + Math.sin(t * 2.2) * u * .006;
-      cursorY = barY + barH * .72 + Math.cos(t * 2.7) * u * .005;
-    } else {
-      const [ax, ay] = waypoint(tourIdx), [bx2, by2] = waypoint(tourNext);
-      cursorX = ax + (bx2 - ax) * glide;
-      cursorY = ay + (by2 - ay) * glide
-        - Math.sin(glide * Math.PI) * rowH * .35
-        + Math.sin(t * 3.1) * u * .003;
-    }
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = u * .008;
-    ctx.shadowOffsetY = u * .004;
-    const cs = u * .034;
-    ctx.beginPath();
-    ctx.moveTo(cursorX, cursorY);
-    ctx.lineTo(cursorX, cursorY + cs);
-    ctx.lineTo(cursorX + cs * .34, cursorY + cs * .76);
-    ctx.lineTo(cursorX + cs * .52, cursorY + cs * 1.08);
-    ctx.lineTo(cursorX + cs * .68, cursorY + cs);
-    ctx.lineTo(cursorX + cs * .5, cursorY + cs * .68);
-    ctx.lineTo(cursorX + cs * .82, cursorY + cs * .68);
-    ctx.closePath();
-    ctx.fillStyle = '#fff'; ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.4, u * .0024);
-    ctx.lineJoin = 'round'; ctx.stroke();
-    ctx.restore();
+    /* no mouse cursor: the selected hero cell leads the eye */
     /* sheet tab + status bar */
     const footY = bottom - footerH - statusH;
     ctx.fillStyle = '#cfcfc8'; ctx.fillRect(x, footY, width, footerH);

@@ -1,7 +1,8 @@
-/* Dark documentary: near-black frame, one pool of light, archival
-   caption. Somber and restrained; the light breathes, dust drifts. */
+/* Dark documentary: black until a scan plane passes; what it touched
+   lights cold blue-white, then settles into fading echoes (range rings,
+   contour edges). Facts arrive as instrument readings in mono. */
 (() => {
-  const P = { ink: '#e9e2d2', main: '#e8dcc3', accent: '#8a9a7b', soft: '#cfd8e3' };
+  const P = { ink: '#eef2f6', main: '#b3dbff', accent: '#c4ced8', soft: '#96a2b0', warm: '#f2c48d' };
   VES.registerStyle('lemo:dark-documentary', { draw(ctx, w, h, scene, t, progress) {
     /* beat progress: bp = narration progress, rp spreads authored
        reveals across ~85% of the beat; t stays seconds for idle motion */
@@ -10,7 +11,7 @@
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
-    ctx.fillStyle = '#060605'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, w, h);
     /* letterbox bars */
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, w, h * .045); ctx.fillRect(0, h * .955, w, h * .045);
@@ -49,47 +50,40 @@
     } else if (lightPts.length === 1) {
       lightX = lightPts[0];
     }
-    const cx = lightX + Math.sin(t * .45) * st.u * .012;
-    const cy = st.y + st.height * .55 + Math.sin(t * .6) * st.u * .01;
-    const flicker = .97 + .03 * Math.sin(t * 23) * Math.sin(t * 7.3);
-    /* pool of light, breathing as it travels */
-    const pool = ctx.createRadialGradient(cx, cy, st.u * .04, cx, cy,
-      st.u * .72 * (1 + .035 * Math.sin(t * 1.3)));
-    pool.addColorStop(0, `rgba(255,238,200,${.34 * flicker})`);
-    pool.addColorStop(.55, `rgba(230,205,160,${.14 * flicker})`);
-    pool.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.save();
-    if (!st.vertical) { ctx.translate(cx, cy); ctx.scale(1.65, 1); ctx.translate(-cx, -cy); }
-    ctx.fillStyle = pool; ctx.fillRect(0, 0, w, h);
-    ctx.restore();
-    /* light cone from above */
-    ctx.save(); ctx.globalAlpha = .07 * flicker;
-    const cone = ctx.createLinearGradient(0, st.y - st.u * .1, 0, cy + st.u * .2);
-    cone.addColorStop(0, '#ffedb8'); cone.addColorStop(1, 'rgba(255,237,184,0)');
-    ctx.fillStyle = cone;
-    ctx.beginPath();
-    ctx.moveTo(cx - st.u * .05, st.y - st.u * .12);
-    ctx.lineTo(cx + st.u * .05, st.y - st.u * .12);
-    ctx.lineTo(cx + st.u * (st.vertical ? .52 : .8), cy + st.height * .34);
-    ctx.lineTo(cx - st.u * (st.vertical ? .52 : .8), cy + st.height * .34);
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
-    /* faint stars above the pool of light */
+    /* scan plane: surges across the beat (ease-out push + steady drift,
+       never stops dead), white front, cold echo trail behind it */
+    const scanP = Math.min(1, .25 * bp + .75 * K.easeOut(bp));
+    const cx = st.x + scanP * st.width;
+    const cy = st.y + st.height * .55;
+    const trail = ctx.createLinearGradient(cx - st.u * .55, 0, cx, 0);
+    trail.addColorStop(0, 'rgba(179,219,255,0)');
+    trail.addColorStop(.82, 'rgba(179,219,255,.10)');
+    trail.addColorStop(1, 'rgba(238,242,246,.20)');
+    ctx.fillStyle = trail;
+    ctx.fillRect(Math.max(0, cx - st.u * .55), st.y, Math.min(cx, st.u * .55), st.height);
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.fillRect(cx - 1, st.y, 2, st.height);
+    /* range rings centred on the scan's ground point */
+    ctx.strokeStyle = 'rgba(179,219,255,.16)'; ctx.lineWidth = 1;
+    for (let i = 1; i <= 3; i++) {
+      ctx.beginPath();
+      ctx.ellipse(cx, floorY, st.u * .16 * i, st.u * .045 * i, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    /* stars never move or twinkle: fixed points, camera translates only */
     const starRand = K.rng(29);
-    ctx.fillStyle = '#e9e2d2';
+    ctx.fillStyle = '#c4ced8';
     for (let i = 0; i < 110; i++) {
-      const twinkle = .55 + .45 * Math.sin(t * 1.7 + i * 2.39);
-      ctx.globalAlpha = (.08 + starRand() * .4) * twinkle;
+      ctx.globalAlpha = .08 + starRand() * .35;
       ctx.fillRect(starRand() * w, starRand() * st.height * .8, 1.6, 1.6);
     }
     ctx.globalAlpha = 1;
     /* floor line where the light lands */
-    ctx.strokeStyle = 'rgba(233,226,210,.28)'; ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(179,219,255,.30)'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(st.x, floorY); ctx.lineTo(st.x + st.width, floorY); ctx.stroke();
-    /* title, quiet serif */
-    K.title(ctx, st, scene.title, P.ink,
-      { weight: 600, size: .05, font: 'Georgia,"Times New Roman",serif' });
-    ctx.fillStyle = 'rgba(233,226,210,.55)';
+    /* title: thin humanist sans, sentence case, never centred */
+    K.title(ctx, st, scene.title, P.ink, { weight: 300, size: .05 });
+    ctx.fillStyle = 'rgba(179,219,255,.6)';
     ctx.fillRect(st.mx, st.titleY + st.u * .032, st.u * .07 * K.easeOut(K.clamp(rp / .5)), 1.6);
     /* subjects in the light, long shadows; deterministic idle sway /
        breathing per subject so the tail is alive, not just flicker */
@@ -105,14 +99,17 @@
       const y = (isGrounded
         ? floorY - size * grounded[item.kind]
         : st.y + item.at[1] / 100 * st.height) + idl.y * (isGrounded ? .3 : 1) * phase;
-      const dist = Math.hypot(x - cx, y - cy) / (st.u * .72);
-      const lit = Math.max(.3, 1 - dist * .7);
+      /* brightness belongs to what the scan just touched: bright at the
+         front, echo decay behind it, near-black ahead of it */
+      const behind = (cx - x) / (st.u * .8);
+      const lit = behind < -.06 ? .12
+        : Math.max(.34, Math.exp(-Math.max(0, behind) * 1.5));
       /* travelling highlight halo: peaks as the narration reaches
          each subject, in step with the pool of light above */
       const travel = K.highlightTravel(bp, i, (m.elements || []).length, { width: .24 });
       if (travel > 0) {
         const halo = ctx.createRadialGradient(x, y, size * .1, x, y, size * .85);
-        halo.addColorStop(0, `rgba(255,238,200,${.22 * travel * phase})`);
+        halo.addColorStop(0, `rgba(179,219,255,${.22 * travel * phase})`);
         halo.addColorStop(1, 'rgba(255,238,200,0)');
         ctx.fillStyle = halo;
         ctx.beginPath(); ctx.arc(x, y, size * .85, 0, Math.PI * 2); ctx.fill();
@@ -130,22 +127,22 @@
           scale: 1 + (idl.scale - 1) * 1.8 * phase,
           rotate: idl.rotate * (item.kind === 'tree' ? 2.2 : .6) * phase });
       if (phase > .85 && item.label) {
-        ctx.font = `italic 600 ${st.u * .027}px Georgia,serif`;
+        /* instrument label: mono caps beside the object, thin leader */
+        ctx.font = `300 ${st.u * .024}px monospace`;
         ctx.textAlign = 'center';
         const ly = grounded[item.kind] != null
           ? floorY + st.u * .04 : y + size * .56 + st.u * .035;
-        const tw = ctx.measureText(item.label).width + st.u * .04;
-        ctx.fillStyle = 'rgba(6,6,5,.72)';
-        K.rounded(ctx, x - tw / 2, ly - st.u * .03, tw, st.u * .042, st.u * .01); ctx.fill();
-        ctx.fillStyle = `rgba(233,226,210,${.95 * lit})`;
-        ctx.fillText(item.label, x, ly, st.u * .44);
+        ctx.strokeStyle = `rgba(150,162,176,${.7 * lit})`; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, ly - st.u * .032); ctx.lineTo(x, ly - st.u * .012); ctx.stroke();
+        ctx.fillStyle = `rgba(196,206,216,${.95 * lit})`;
+        ctx.fillText(item.label.toUpperCase(), x, ly, st.u * .44);
         ctx.textAlign = 'left';
       }
     });
     /* dust motes in the beam: denser, brighter, slowly falling and
        drifting with the travelling light (deterministic wrap) */
     const rand = K.rng(61);
-    ctx.fillStyle = '#ffedb8';
+    ctx.fillStyle = '#b3dbff';
     for (let i = 0; i < 120; i++) {
       const bx = rand(), by = rand();
       const speed = .008 + rand() * .016;
@@ -159,14 +156,14 @@
       ctx.beginPath(); ctx.arc(dx, dy, radius, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    K.grain(ctx, w, h, .8, 13, '230,220,200');
+    K.grain(ctx, w, h, .8, 13, '179,219,255');
     K.vignette(ctx, w, h, .65);
     /* archival caption, then the note */
     if (m.caption) {
-      ctx.fillStyle = 'rgba(233,226,210,.72)';
-      ctx.font = `italic 500 ${st.u * .026}px Georgia,serif`;
+      ctx.fillStyle = 'rgba(150,162,176,.9)';
+      ctx.font = `300 ${st.u * .024}px monospace`;
       ctx.fillText(m.caption, st.mx, st.noteY - st.u * .045, st.mw);
     }
-    K.note(ctx, st, m.note, P.ink, { font: 'Georgia,serif', size: .032, weight: 600 });
+    K.note(ctx, st, m.note, P.ink, { size: .032, weight: 300 });
   }});
 })();

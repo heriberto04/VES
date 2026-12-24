@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const K = window.VESKit;
-  const P = { main: '#c9a227', accent: '#e8cf7a', soft: '#8a6d1c' };
+  const P = { main: '#c9a227', accent: '#1f7a6d', soft: '#8a6d1c', ivory: '#f2ead8' };
   const GOLD = '#c9a227', PALE = '#e8cf7a';
   VES.registerStyle('lemo:art-deco', { draw(ctx, w, h, scene, t, progress) {
     /* beat progress: bp = narration progress, rp spreads authored
@@ -21,7 +21,7 @@
     for (let i = 0; i < 25; i++) {
       const a = Math.PI + (i / 24) * Math.PI;
       const len = Math.max(w, h) * .95 * open * (1 + .018 * Math.sin(t * 1.3 + i * .5));
-      const rayA = (i % 2 ? .34 : .13) * (.7 + .55 * (.5 + .5 * Math.sin(t * 1.6 + i * .55)));
+      const rayA = i % 2 ? .3 : .12; /* engraved line, not a light show */
       ctx.strokeStyle = `rgba(201,162,39,${rayA.toFixed(3)})`;
       ctx.lineWidth = st.u * (i % 2 ? .012 : .03);
       ctx.beginPath(); ctx.moveTo(cx, cy);
@@ -31,7 +31,7 @@
     /* concentric arches */
     ctx.save(); ctx.strokeStyle = GOLD;
     [.34, .42, .5].forEach((r, i) => {
-      ctx.globalAlpha = (.85 - i * .22) * (.75 + .35 * Math.sin(t * 1.2 + i * 1.4));
+      ctx.globalAlpha = .85 - i * .22;
       ctx.lineWidth = st.u * .004;
       ctx.beginPath();
       ctx.arc(cx, cy, st.u * r * 1.55 * open * (1 + .012 * Math.sin(t * 1.1 + i)), Math.PI, 0);
@@ -70,7 +70,7 @@
     ctx.fillStyle = '#0a0906'; ctx.fillRect(px, py, pw, phh);
     ctx.strokeStyle = GOLD; ctx.lineWidth = st.u * .004; ctx.strokeRect(px, py, pw, phh);
     ctx.strokeRect(px + st.u * .012, py + st.u * .012, pw - st.u * .024, phh - st.u * .024);
-    ctx.fillStyle = PALE;
+    ctx.fillStyle = P.ivory;
     lines.forEach((l, i) =>
       ctx.fillText(l.split('').join(' '), cx, py + st.u * .062 + i * st.u * .062, pw - st.u * .06));
     ctx.restore();
@@ -171,10 +171,24 @@
       ctx.lineTo(x + chevW, fy2);
     }
     ctx.stroke();
-    /* light bead travelling the chevron floor */
-    const beadX = st.mx + ((t * .07) % 1) * (w - st.mx * 2);
-    ctx.fillStyle = PALE; ctx.globalAlpha = .9;
-    ctx.beginPath(); ctx.arc(beadX, fy2 - st.u * .009, st.u * .009, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    /* bulbs switch on one by one along the arch, ignition overshoot */
+    ctx.save();
+    const bulbN = 17;
+    for (let i = 0; i < bulbN; i++) {
+      const a = Math.PI + (i / (bulbN - 1)) * Math.PI;
+      const bx2 = cx + Math.cos(a) * archR * 1.06;
+      const by2 = (cy - archR * .55) + Math.sin(a) * archR * 1.06;
+      const on = K.clamp((rp - .15 - i * .035) / .06);
+      if (on <= 0) continue;
+      const flash = 1 + .6 * Math.exp(-on * 6) * Math.sin(on * Math.PI);
+      ctx.globalAlpha = Math.min(1, on * 2);
+      ctx.fillStyle = P.ivory;
+      ctx.beginPath(); ctx.arc(bx2, by2, st.u * .009 * flash, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = .25 * on;
+      ctx.fillStyle = PALE;
+      ctx.beginPath(); ctx.arc(bx2, by2, st.u * .024 * flash, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
     if (heroLabel) {
       ctx.save(); ctx.globalAlpha = K.cuePhase(bp, .55, .25);
@@ -186,7 +200,8 @@
     K.note(ctx, { ...st, noteY: fy2 + st.u * (heroLabel ? .088 : .05) }, m.note, PALE,
       { align: 'center', font: "Georgia, 'Times New Roman', serif", weight: 600 });
     K.vignette(ctx, w, h, .5);
-    /* continuous motion: gold sparkles twinkling on the deco field */
+    /* no twinkling sparkles: light arrives as bulbs, in order */
+    if (false) {
     ctx.save(); ctx.fillStyle = P.accent;
     for (let i = 0; i < 16; i++) {
       const sx = st.x + K.hash(i * 4.3) * st.width;
@@ -201,5 +216,6 @@
       ctx.closePath(); ctx.fill();
     }
     ctx.restore();
+    }
   }});
 })();

@@ -49,14 +49,7 @@
       river.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
       ctx.stroke();
     }
-    /* river current: pale dashes flow along the band all beat */
-    ctx.save();
-    ctx.strokeStyle = 'rgba(240,248,255,.8)'; ctx.lineWidth = st.u * .008;
-    ctx.setLineDash([st.u * .04, st.u * .034]);
-    ctx.lineDashOffset = -t * st.u * .09;
-    ctx.beginPath();
-    river.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-    ctx.stroke(); ctx.restore();
+    /* printed sheet: the water is a flat band, it does not flow */
     ctx.fillStyle = '#5f88ad'; ctx.font = `italic 600 ${st.u * .024}px sans-serif`;
     ctx.fillText('River', sx + sw * .15, riverY + st.u * .045);
     /* faint street grid */

@@ -10,6 +10,28 @@
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
+    /* per-scene seed: consecutive scenes get a different palette /
+       composition variant, camera direction and dressing layout */
+    const seedStr = String(scene.title || '') + '|' + String(m.note || '') +
+      '|' + (m.elements || []).map(e => e.kind).join(',');
+    let seedH = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      seedH ^= seedStr.charCodeAt(i); seedH = Math.imul(seedH, 16777619);
+    }
+    const seed = seedH >>> 0;
+    const prevSame = window.__PREV_SCENE__ &&
+      window.__PREV_SCENE__.visualStyle === 'lemo:paper-lantern';
+    /* camera over the sheet: slow push + pan, direction from the seed,
+       plus a barely-there handheld sway; never a locked frame */
+    const camE = K.easeInOut(bp), camDir = seed % 2 ? 1 : -1;
+    ctx.save();
+    ctx.translate(w / 2 + camDir * (camE - .5) * st.u * 0.045,
+      h * .46 + (camE - .5) * st.u * -0.018 +
+      Math.sin(t * .45 + seed % 7) * st.u * .002);
+    const camS = 1.035 + camE * 0.04;
+    ctx.scale(camS, camS);
+    ctx.translate(-w / 2, -h * .46);
+
     const sky = ctx.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, '#0a1230'); sky.addColorStop(.6, '#1c2c63'); sky.addColorStop(1, '#2c3f7d');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
@@ -30,7 +52,7 @@
     ctx.fillStyle = P.soft;
     ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
     /* backlit glow at the heart of the box */
-    const gx = w / 2, gy = st.y + st.height * .52;
+    const gx = w * (.38 + ((seed >> 4) % 10) / 10 * .24), gy = st.y + st.height * .52;
     const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, st.u * .62);
     const flicker = .92 + Math.sin(t * 9) * .03 + Math.sin(t * 23) * .02;
     glow.addColorStop(0, `rgba(255,184,77,${.34 * flicker})`);
@@ -50,8 +72,8 @@
       }
       ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
     };
-    ridge(st.y + st.height * .58, st.height * .34, '#42579c', 3);
-    ridge(st.y + st.height * .72, st.height * .3, '#2a3a75', 17);
+    ridge(st.y + st.height * .58, st.height * .34, '#42579c', seed % 89 + 3);
+    ridge(st.y + st.height * .72, st.height * .3, '#2a3a75', seed % 71 + 17);
     /* a row of lit windows crossing the middle plane, like a night train */
     const groundY = st.y + st.height * (st.vertical ? .94 : .8);
     const wy = groundY - st.u * .04;
@@ -60,7 +82,7 @@
     const slide = K.easeOut(K.clamp(rp / .8));
     const pitch = w / 18;
     for (let i = 0; i < 18; i++) {
-      const x = i * pitch + pitch * .28 + slide * st.u * .012;
+      const x = i * pitch + pitch * (.28 + ((seed >> 6) % 5) * .09) + slide * st.u * .012;
       const lit = K.hash(i * 31) > .18;
       ctx.fillStyle = lit ? `rgba(255,196,92,${.62 + Math.sin(t * 7 + i) * .08})` : '#232f5e';
       ctx.fillRect(x, wy, pitch * .44, st.u * .026);
@@ -127,8 +149,25 @@
       ctx.fillStyle = `rgba(255,214,130,${.35 + .5 * Math.abs(Math.sin(t * 5 + i * 2))})`;
       ctx.beginPath(); ctx.arc(fx, fy, 2.2, 0, Math.PI * 2); ctx.fill();
     }
+    /* the shallow wooden box the sheets live in */
+    ctx.save();
+    ctx.strokeStyle = '#241407'; ctx.lineWidth = st.u * .03;
+    ctx.strokeRect(st.u * .03, st.u * .03, w - st.u * .06, h - st.u * .06);
+    ctx.strokeStyle = 'rgba(255,196,92,.35)'; ctx.lineWidth = Math.max(1.2, st.u * .003);
+    ctx.strokeRect(st.u * .048, st.u * .048, w - st.u * .096, h - st.u * .096);
+    ctx.restore();
     K.title(ctx, st, scene.title, P.ink, { font: 'Georgia,serif', weight: 700 });
     K.note(ctx, st, m.note, P.soft, { font: 'Georgia,serif', weight: 600 });
     K.vignette(ctx, w, h, .5);
+    ctx.restore(); /* camera */
+    /* scene entrance: fade in from the material colour when the
+       previous beat used this style (adapter-owned transition) */
+    if (prevSame && bp < .14) {
+      ctx.save();
+      ctx.globalAlpha = (1 - bp / .14) * .88;
+      ctx.fillStyle = '#101a3d';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
   }});
 })();

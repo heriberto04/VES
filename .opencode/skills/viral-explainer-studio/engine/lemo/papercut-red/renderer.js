@@ -10,21 +10,53 @@
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
-    /* night layers */
+    /* per-scene seed: consecutive scenes get a different palette /
+       composition variant, camera direction and dressing layout */
+    const seedStr = String(scene.title || '') + '|' + String(m.note || '') +
+      '|' + (m.elements || []).map(e => e.kind).join(',');
+    let seedH = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      seedH ^= seedStr.charCodeAt(i); seedH = Math.imul(seedH, 16777619);
+    }
+    const seed = seedH >>> 0;
+    const prevSame = window.__PREV_SCENE__ &&
+      window.__PREV_SCENE__.visualStyle === 'lemo:papercut-red';
+    /* camera over the sheet: slow push + pan, direction from the seed,
+       plus a barely-there handheld sway; never a locked frame */
+    const camE = K.easeInOut(bp), camDir = seed % 2 ? 1 : -1;
+    ctx.save();
+    ctx.translate(w / 2 + camDir * (camE - .5) * st.u * 0.05,
+      h * .46 + (camE - .5) * st.u * -0.02 +
+      Math.sin(t * .45 + seed % 7) * st.u * .002);
+    const camS = 1.035 + camE * 0.04;
+    ctx.scale(camS, camS);
+    ctx.translate(-w / 2, -h * .46);
+
+    /* ground variant per scene: front-lit cream by day, indigo or
+       plum dyed paper by night — the cut is red on every ground */
+    const GV = [
+      { sky: ['#f8ecd4', '#f4e2bc', '#eed9ae'], roof: '#e3cda0', punch: '#f6ead2',
+        snow: '#fff8e6', snowDot: 'rgba(160,110,60,.35)', star: 0, note: '#7a1f1f', soft: '#2e6f8e' },
+      { sky: ['#141c3f', '#27336b', '#3d4a8a'], roof: '#1b2450', punch: '#232d5e',
+        snow: '#c9d4f2', snowDot: 'rgba(61,74,138,.35)', star: 1, note: '#232d5e', soft: '#f6ead2' },
+      { sky: ['#2a1430', '#47204a', '#5e2c56'], roof: '#33183a', punch: '#3d1c42',
+        snow: '#e6cfe0', snowDot: 'rgba(94,44,86,.35)', star: 1, note: '#3d1c42', soft: '#f6ead2' },
+    ][seed % 3];
+    P.soft = GV.soft;
     const sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#141c3f'); sky.addColorStop(.55, '#27336b'); sky.addColorStop(1, '#3d4a8a');
+    sky.addColorStop(0, GV.sky[0]); sky.addColorStop(.55, GV.sky[1]); sky.addColorStop(1, GV.sky[2]);
     ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
     /* stars */
     const rand = K.rng(7);
     ctx.fillStyle = 'rgba(246,234,210,.85)';
     for (let i = 0; i < 70; i++) {
       const tw = .4 + .6 * Math.abs(Math.sin(t * 4 + i * 1.3));
-      ctx.globalAlpha = tw * .8;
+      ctx.globalAlpha = tw * .8 * GV.star;
       ctx.fillRect(rand() * w, rand() * h * .55, 2, 2);
     }
     ctx.globalAlpha = 1;
     /* far rooftops silhouette */
-    ctx.fillStyle = '#1b2450';
+    ctx.fillStyle = GV.roof;
     ctx.beginPath();
     ctx.moveTo(0, st.y + st.height * .62);
     for (let i = 0; i <= 8; i++) {
@@ -51,7 +83,7 @@
     }
     ctx.closePath(); ctx.fill();
     /* punched detail: indigo dots and slits centred on each scallop */
-    ctx.fillStyle = '#232d5e';
+    ctx.fillStyle = GV.punch;
     for (let x = w - st.u * .055; x > 0; x -= st.u * .11) {
       ctx.beginPath(); ctx.arc(x, bandY + bandH * .3, st.u * .014, 0, Math.PI * 2); ctx.fill();
       ctx.fillRect(x - st.u * .02, bandY + bandH * .44, st.u * .04, st.u * .008);
@@ -84,17 +116,18 @@
       ctx.beginPath(); ctx.moveTo(0, s * .72); ctx.lineTo(0, s * 1.05); ctx.stroke();
       ctx.restore();
     };
-    lantern(w * .13, st.y + st.height * .34, st.u * .075, 0);
-    lantern(w * .88, st.y + st.height * .3, st.u * .09, 2.1);
-    lantern(w * .74, st.y + st.height * .52, st.u * .055, 4.2);
+    const lj = ((seed >> 3) % 10) / 10 - .5;
+    lantern(w * (.13 + lj * .05), st.y + st.height * .34, st.u * .075, 0);
+    lantern(w * (.88 - lj * .04), st.y + st.height * .3, st.u * .09, 2.1);
+    lantern(w * (.74 + lj * .07), st.y + st.height * .52, st.u * .055, 4.2);
     /* snow ground */
-    ctx.fillStyle = '#c9d4f2';
+    ctx.fillStyle = GV.snow;
     ctx.beginPath();
     ctx.moveTo(0, st.y + st.height * .88);
     ctx.quadraticCurveTo(w * .3, st.y + st.height * .8, w * .55, st.y + st.height * .88);
     ctx.quadraticCurveTo(w * .8, st.y + st.height * .95, w, st.y + st.height * .87);
     ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(61,74,138,.35)';
+    ctx.fillStyle = GV.snowDot;
     for (let i = 0; i < 14; i++) {
       ctx.beginPath();
       ctx.ellipse(K.hash(i * 3) * w, st.y + st.height * (.9 + K.hash(i * 7) * .16),
@@ -181,7 +214,7 @@
     lines.forEach((line, i) =>
       ctx.fillText(line, w / 2, by + st.u * .052 + i * st.u * .06));
     ctx.restore();
-    K.note(ctx, st, m.note, '#232d5e', { align: 'center', font: 'Georgia,serif' });
+    K.note(ctx, st, m.note, GV.note, { align: 'center', font: 'Georgia,serif' });
     /* falling snow */
     ctx.fillStyle = 'rgba(255,255,255,.8)';
     const sr = K.rng(21);
@@ -192,5 +225,15 @@
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    ctx.restore(); /* camera */
+    /* scene entrance: fade in from the material colour when the
+       previous beat used this style (adapter-owned transition) */
+    if (prevSame && bp < .14) {
+      ctx.save();
+      ctx.globalAlpha = (1 - bp / .14) * .88;
+      ctx.fillStyle = '#f6ead2';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
   }});
 })();

@@ -11,10 +11,14 @@
     const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     /* slow handheld drift */
+    /* handheld: walking gait bob + breathing + small roll */
     const driftX = Math.sin(t * 1.9) * st.u * .012;
-    const driftY = Math.cos(t * 2.6) * st.u * .008;
+    const driftY = Math.abs(Math.sin(t * 3.4)) * st.u * .01
+      + Math.sin(t * 1.7) * st.u * .004;
     ctx.save();
-    ctx.translate(driftX, driftY);
+    ctx.translate(w / 2 + driftX, h / 2 + driftY);
+    ctx.rotate(Math.sin(t * 1.3) * .006);
+    ctx.translate(-w / 2, -h / 2);
     /* vanishing point + back wall */
     const vx = w * .52, vy = h * .44;
     const bw = w * .3, bh = h * .3;
@@ -72,6 +76,21 @@
     ctx.fillRect(vx - bw * .11, vy - bh * .18, bw * .22, bh * .68);
     ctx.fillStyle = 'rgba(255,240,180,.35)';
     ctx.fillRect(vx + bw * .085, vy - bh * .18, bw * .025, bh * .68);
+    /* exactly one saturated colour in the room: the alarm lamp */
+    const alarm = .55 + .45 * Math.sin(t * 2.2);
+    ctx.fillStyle = `rgba(230,30,20,${.75 * alarm + .25})`;
+    ctx.beginPath(); ctx.arc(vx, vy - bh * .26, Math.max(3, st.u * .011), 0, Math.PI * 2); ctx.fill();
+    const alarmGlow = ctx.createRadialGradient(vx, vy - bh * .26, 0, vx, vy - bh * .26, st.u * .09);
+    alarmGlow.addColorStop(0, `rgba(230,30,20,${.35 * alarm})`);
+    alarmGlow.addColorStop(1, 'rgba(230,30,20,0)');
+    ctx.fillStyle = alarmGlow;
+    ctx.beginPath(); ctx.arc(vx, vy - bh * .26, st.u * .09, 0, Math.PI * 2); ctx.fill();
+    /* far areas fall dark: fog follows local light, not a bright rectangle */
+    const fog = ctx.createRadialGradient(vx, vy, bw * .2, vx, vy, w * .62);
+    fog.addColorStop(0, 'rgba(43,32,10,.42)');
+    fog.addColorStop(.45, 'rgba(43,32,10,.14)');
+    fog.addColorStop(1, 'rgba(43,32,10,0)');
+    ctx.fillStyle = fog; ctx.fillRect(0, 0, w, h);
     /* ceiling tile grid + fluorescent panels receding */
     const frame = Math.floor(t * 30);
     for (let i = 0; i < 5; i++) {
@@ -166,10 +185,11 @@
         ctx.ellipse(cx + size * .1, cy + size * .5, size * .5, size * .09, .08, 0, Math.PI * 2);
         ctx.fill();
       }
-      K.element(ctx, it.kind, cx, cy, size, P[it.tone] || P.main,
+      /* furniture in the room's own sickly family, never clean pictograms */
+      const toneCol = { main: '#6f5a2c', accent: '#5d4a22', soft: '#8a763c' }[it.tone] || '#6f5a2c';
+      K.element(ctx, it.kind, cx, cy, size, toneCol,
         { alpha: phase, outline: P.ink, outlineWidth: .06 });
-      if (phase > .85 && it.label)
-        K.elementLabel(ctx, cx, cy + size * .56 + st.u * .028, it.label, P.ink, st.u);
+      /* no on-screen type in the room: labels would break the tape */
     });
     ctx.restore();
     /* camcorder overlay: REC, timestamp, title as tape label */
@@ -188,10 +208,7 @@
     ctx.fillText('SEP. 27 1996', w - st.mx, st.noteY - st.u * .035);
     ctx.shadowBlur = 0;
     ctx.restore();
-    ctx.save();
-    ctx.shadowColor = 'rgba(255,243,176,.8)'; ctx.shadowBlur = st.u * .015;
-    K.title(ctx, st, scene.title, P.ink, { font: 'monospace', weight: 700, size: .046 });
-    ctx.restore();
+    /* no title type on tape: only OSD and closed captions */
     /* note as subtitle plate */
     if (m.note) {
       ctx.save();

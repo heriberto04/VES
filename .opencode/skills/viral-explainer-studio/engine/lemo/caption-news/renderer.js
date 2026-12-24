@@ -28,7 +28,7 @@
     const {element, credit, moving} = window.__VES_EVIDENCE__;
     const mw = element.naturalWidth;
     const mh = element.naturalHeight;
-    ctx.fillStyle = '#17202a';
+    ctx.fillStyle = '#0e0e0c';
     ctx.fillRect(0, 0, w, h);
     const documentView = Boolean(model.highlight);
     const margin = w * .07;
@@ -93,7 +93,7 @@
       const hx = drawLeft + drawW * x, hy = drawTop + drawH * y;
       const hw = drawW * bw, hh = drawH * bh;
       const pulse = .5 + .5 * Math.sin(t * 2.2);
-      ctx.fillStyle = `rgba(255,224,82,${.22 + .12 * pulse})`;
+      ctx.fillStyle = `rgba(255,194,26,${.22 + .12 * pulse})`;
       ctx.fillRect(hx, hy, hw, hh);
       ctx.save();
       ctx.beginPath(); ctx.rect(hx, hy, hw, hh); ctx.clip();
@@ -106,10 +106,10 @@
       ctx.fillStyle = band;
       ctx.fillRect(bandX, hy, hw * .3, hh);
       ctx.restore();
-      ctx.strokeStyle = `rgba(255,224,82,${.35 + .3 * pulse})`;
+      ctx.strokeStyle = `rgba(255,194,26,${.35 + .3 * pulse})`;
       ctx.lineWidth = Math.max(5, unit * .014);
       ctx.strokeRect(hx, hy, hw, hh);
-      ctx.strokeStyle = '#ffe052';
+      ctx.strokeStyle = '#ffc21a';
       ctx.lineWidth = Math.max(2.5, unit * .006 + unit * .002 * pulse);
       ctx.strokeRect(hx, hy, hw, hh);
       ctx.restore();
@@ -141,18 +141,24 @@
       const raw = Math.min(1, Math.max(0, (bp - lineStart(i)) / lineSpan));
       const reveal = 1 - Math.pow(1 - raw, 3);
       if (!reveal) continue;
-      let x = margin + (1 - reveal) * size * .33;
+      let x = margin;
       const y = first + i * size * 1.1;
-      ctx.globalAlpha = reveal;
+      /* chunk slam: scale 1.3 -> 1 with back overshoot, opacity fast */
+      const slam = 1 + .3 * Math.pow(1 - raw, 2) - .06 * Math.sin(Math.PI * Math.min(1, raw * 1.15)) * raw;
+      ctx.save();
+      ctx.translate(margin, y); ctx.scale(slam, slam); ctx.translate(-margin, -y);
+      ctx.globalAlpha = Math.min(1, raw * 4);
       for (const word of line.split(' ')) {
         const highlight = !highlighted && word === model.keyword;
         const width = ctx.measureText(word).width;
         if (highlight) {
-          ctx.fillStyle = '#ffe052';
-          ctx.fillRect(x - size * .1, y - size * .88, width + size * .2, size * 1.2);
+          /* keyword block wipes left -> right behind the word */
+          const wipe = Math.min(1, Math.max(0, (raw - .25) / .45));
+          ctx.fillStyle = '#ffc21a';
+          ctx.fillRect(x - size * .1, y - size * .88, (width + size * .2) * wipe, size * 1.2);
           highlighted = true;
         }
-        ctx.fillStyle = highlight ? '#101218' : '#fff';
+        ctx.fillStyle = highlight ? '#0e0e0c' : '#f7f5ef';
         if (!highlight) {
           ctx.save();
           ctx.shadowColor = 'rgba(0,0,0,.65)';
@@ -165,8 +171,19 @@
         }
         x += ctx.measureText(`${word} `).width;
       }
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
+    /* channel bug: yellow block top-left with the topic in small caps */
+    ctx.save();
+    ctx.font = `800 ${unit * .024}px sans-serif`;
+    const bugText = String(scene.title || '').toUpperCase();
+    const bugW = Math.min(ctx.measureText(bugText).width + unit * .045, w - 2 * margin);
+    ctx.fillStyle = '#ffc21a';
+    ctx.fillRect(margin, h * .026, bugW, unit * .046);
+    ctx.fillStyle = '#0e0e0c';
+    ctx.fillText(bugText, margin + unit * .022, h * .026 + unit * .033, bugW - unit * .04);
+    ctx.restore();
     const source = `SOURCE  /  ${credit}`;
     /* shrink the chip type to fit instead of squashing it with maxWidth */
     let chipSize = unit * .027;
@@ -176,13 +193,13 @@
       ctx.font = `700 ${chipSize}px sans-serif`;
     }
     const creditWidth = ctx.measureText(source).width;
-    ctx.fillStyle = '#101218';
-    ctx.fillRect(margin - unit * .014, h * .10 - chipSize * 1.05,
+    /* source tag slides in from the left in the first fifth */
+    const tagIn = Math.min(1, bp / .18), tagEase = 1 - Math.pow(1 - tagIn, 3);
+    const tagX = margin - unit * .014 - (1 - tagEase) * (creditWidth + unit * .06);
+    ctx.fillStyle = '#f7f5ef';
+    ctx.fillRect(tagX, h * .10 - chipSize * 1.05,
       creditWidth + unit * .04, chipSize * 1.5);
-    ctx.fillStyle = '#ffe052';
-    ctx.fillRect(margin - unit * .014, h * .10 - chipSize * 1.05,
-      unit * .008, chipSize * 1.5);
-    ctx.fillStyle = '#fff';
-    ctx.fillText(source, margin + unit * .006, h * .10);
+    ctx.fillStyle = '#0e0e0c';
+    ctx.fillText(source, tagX + unit * .02, h * .10);
   }});
 })();

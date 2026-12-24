@@ -318,6 +318,8 @@ def mouse_script(components=True, generic=False):
             'subject': 'Wireless mouse parts',
             'action': 'Layers float apart in order',
             'background': 'Plain teardown plate',
+            'palette': ['#3a3f46', '#d8dbe0', '#b5533c'],
+            'transitionToNext': 'rise',
             'model': copy.deepcopy(GEAR_MODEL if generic else PLATE_MODEL),
         }
         if components:

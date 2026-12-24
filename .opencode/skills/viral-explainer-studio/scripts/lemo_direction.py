@@ -491,6 +491,20 @@ def compose(scene, unit, script, style):
                               'motion':action,'continuity':'Use the same medium and caption baseline throughout.',
                                'portrait':'Place the subject below the heading and above the caption margin.',
                                'landscape':'Compose the subject across the wide page with open margins.'})
+    # Carry the authored fidelity declarations (subject/palette/
+    # transition) into the scene so validate_documents can bounce
+    # style mixing / saturation / missing transition / absent
+    # subject with the real style. transitionToNext is the authored
+    # declaration; scene.transition stays the director default.
+    plan=unit.get('styleScene') if isinstance(
+        unit.get('styleScene'),dict) else {}
+    for source in (plan,unit):
+        if source.get('palette') is not None:
+            scene['palette']=source['palette']
+        declared=(source.get('transitionToNext')
+                  or source.get('transition'))
+        if declared is not None:
+            scene['transitionToNext']=declared
     if isinstance(unit.get('visualBrief'), dict):
         from scene_briefs import validate_brief
         scene['visualBrief'] = validate_brief(unit['visualBrief'])

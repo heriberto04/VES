@@ -12,6 +12,35 @@
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
+    /* per-scene seed: consecutive scenes get a different palette /
+       composition variant, camera direction and dressing layout */
+    const seedStr = String(scene.title || '') + '|' + String(m.note || '') +
+      '|' + (m.elements || []).map(e => e.kind).join(',');
+    let seedH = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      seedH ^= seedStr.charCodeAt(i); seedH = Math.imul(seedH, 16777619);
+    }
+    const seed = seedH >>> 0;
+    const prevSame = window.__PREV_SCENE__ &&
+      window.__PREV_SCENE__.visualStyle === 'lemo:risograph';
+    /* camera over the sheet: slow push + pan, direction from the seed,
+       plus a barely-there handheld sway; never a locked frame */
+    const camE = K.easeInOut(bp), camDir = seed % 2 ? 1 : -1;
+    ctx.save();
+    ctx.translate(w / 2 + camDir * (camE - .5) * st.u * 0.055,
+      h * .46 + (camE - .5) * st.u * -0.02 +
+      Math.sin(t * .45 + seed % 7) * st.u * .002);
+    const camS = 1.03 + camE * 0.04;
+    ctx.scale(camS, camS);
+    ctx.translate(-w / 2, -h * .46);
+
+    /* ink pair per print run: drums change between scenes */
+    const inkSets = [
+      { main: '#ff48b0', accent: '#00838a', soft: '#ffb511', deep: '#3d5588' },
+      { main: '#e4572e', accent: '#2e6f8e', soft: '#f2c14e', deep: '#5a3a7d' },
+      { main: '#2e9e5b', accent: '#7d3a8a', soft: '#ffb511', deep: '#27436e' },
+    ];
+    Object.assign(P, inkSets[seed % 3]);
     ctx.fillStyle = P.paper; ctx.fillRect(0, 0, w, h);
     const groundY = st.y + st.height * .8;
     /* halftone sky band in teal, denser at top, dissolving before the
@@ -22,7 +51,7 @@
     ctx.restore();
     /* sun disc printed over the dots (source-over, near-opaque) so the
        teal screen does not speckle it black; yellow plate misregisters */
-    const sunX = st.x + st.width * (st.vertical ? .83 : .875), sunY = st.y + st.height * .2;
+    const sunX = st.x + st.width * (seed % 2 ? (st.vertical ? .83 : .875) : (st.vertical ? .17 : .125)), sunY = st.y + st.height * .2;
     const sunR = st.u * (st.vertical ? .125 : .15);
     const grow = K.backOut(K.cuePhase(bp, 0, .3)) * (1 + .02 * Math.sin(t * 1.4));
     ctx.save();
@@ -150,10 +179,10 @@
       ctx.restore();
     }
     K.note(ctx, st, m.note, P.ink);
-    K.grain(ctx, w, h, 1.4, 11);
+    K.grain(ctx, w, h, 1.4, seed % 89 + 11);
     /* feed streaks */
     ctx.save(); ctx.globalAlpha = .05; ctx.fillStyle = P.deep;
-    for (let i = 0; i < 4; i++) ctx.fillRect(w * (.15 + i * .22), 0, st.u * .01, h);
+    for (let i = 0; i < 4; i++) ctx.fillRect(w * (.1 + ((seed >> i * 2) % 10) / 10 * .12 + i * .22), 0, st.u * .01, h);
     ctx.restore();
     /* continuous motion: ink specks drifting like fresh print dust */
     ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
@@ -165,5 +194,15 @@
       ctx.fillRect(dx, dy, st.u * .009, st.u * .009);
     }
     ctx.restore();
+    ctx.restore(); /* camera */
+    /* scene entrance: fade in from the material colour when the
+       previous beat used this style (adapter-owned transition) */
+    if (prevSame && bp < .14) {
+      ctx.save();
+      ctx.globalAlpha = (1 - bp / .14) * .88;
+      ctx.fillStyle = '#f4eee2';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
   }});
 })();

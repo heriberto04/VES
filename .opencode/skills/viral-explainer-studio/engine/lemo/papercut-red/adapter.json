@@ -11,11 +11,12 @@
     "accent": "#f2a03d",
     "soft": "#f6ead2"
   },
-  "limitation": "Red cut-paper band, lanterns and silhouettes over a layered indigo night with snow; cut detail is punched dots/scallops only, not intricate hand-cut filigree or symmetrical folk motifs, and pictograms are procedural.",
-  "validatedModuleSha256": "a7e1d3137101eb45d138b2ad31dda19fc6e71b7a03bb5647533b5c28bb730a05",
+  "limitation": "Red cut-paper silhouettes on a per-scene ground (cream day, indigo or plum night); camera push/pan over the sheet and a material fade between scenes. Jointed figures are kit silhouettes, not articulated rivet puppets.",
+  "validatedModuleSha256": "cbc8b908e5e0062f7e9c4eac9230616d9b59fd5fb290d5fb669483037f900e0b",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity20261224": "Before/after frames at 960x540 and 540x960 (two consecutive scenes, beat .9/.07/.3/.9) in previews/style-fidelity/crafts-frames-before|after and crafts-contact-*.jpg; visually inspected 2026-12-24."
   }
 }

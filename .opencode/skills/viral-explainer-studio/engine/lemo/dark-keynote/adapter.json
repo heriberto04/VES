@@ -8,15 +8,16 @@
   ],
   "palette": [
     "#050506",
-    "#f5f5f7",
+    "#f4f6fb",
     "#ff7a1a",
-    "#a1a1aa"
+    "#a7adba"
   ],
   "limitation": "Near-black stage, hairline grid, light sweep, counting giant stat and snap-grid UI cards. Real product UI capture and sound design are not implemented.",
-  "validatedModuleSha256": "9c4cfa2350fa2ecca907867ea062590156b42637b066877da127ab58f0387190",
+  "validatedModuleSha256": "0a3e456d34334b38ee07b0cfe808333b12cbc69a24816b41c20d0b931379e853",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity2026_12_24": "Audited against upstream STYLE.md/demo in the documental/datos/pantallas swarm; fidelity defects fixed in renderer.js; before/after frames in previews/style-fidelity/documental-datos-pantallas/ (landscape p=.15/.5/.9, portrait p=.5), visually inspected."
   }
 }

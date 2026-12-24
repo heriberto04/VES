@@ -11,11 +11,12 @@
     "accent": "#b3372a",
     "soft": "#1f6f6b"
   },
-  "limitation": "Torn-paper scraps, perforated stamp hero, ransom-letter title, faded map, tape and postmark over sepia silhouettes. Real engraving textures, photographic scraps and paper-fiber detail of the upstream collage are not implemented.",
-  "validatedModuleSha256": "a74fda0e1c37b35ad7a849c313d5ca00bbb995094551da062afff6a459bc13c4",
+  "limitation": "Torn-paper collage whose colour fields, ransom-letter seed and postmark side vary per scene; rostrum camera push/pan. Subjects are drawn silhouettes on scraps, not real engraving cut-outs.",
+  "validatedModuleSha256": "acb5e9ca33c8f0fa7dd2ef98eb755967d472f962b624c491388fcd7ab4195d67",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity20261224": "Before/after frames at 960x540 and 540x960 (two consecutive scenes, beat .9/.07/.3/.9) in previews/style-fidelity/crafts-frames-before|after and crafts-contact-*.jpg; visually inspected 2026-12-24."
   }
 }

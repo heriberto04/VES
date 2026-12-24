@@ -13,11 +13,12 @@
     "#ffb511",
     "#3d5588"
   ],
-  "limitation": "Two/three spot-ink overprint with halftone field, grain and misregistration over authored silhouettes. Frame-by-frame plate animation and ink-density variation per element are not implemented.",
-  "validatedModuleSha256": "d4e8e2eef4487cdc01f4b04e0bdf57def5971c20cea0bf4846b41fee4761acc1",
+  "limitation": "Translucent spot inks with per-scene ink-pair/sun-side/feed-streak variation and misregistration; camera over the print. Overprint is multiply compositing, not stencil plates.",
+  "validatedModuleSha256": "aec4d560339e0dd140c72c845749337e716705013ad9f52b11e43ba41fa8c909",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity20261224": "Before/after frames at 960x540 and 540x960 (two consecutive scenes, beat .9/.07/.3/.9) in previews/style-fidelity/crafts-frames-before|after and crafts-contact-*.jpg; visually inspected 2026-12-24."
   }
 }

@@ -1,207 +1,198 @@
-/* Pop art: split saturated field, repeating Ben-Day motif, thick ink
-   outlines, white title box and a starburst exclamation. */
+/* Pop art: every frame is one whole printed poster. Four plates
+   (red, yellow, blue, black key) on paper, Ben-Day dots fixed to
+   the page at 45 degrees, plates that never quite register, and
+   repetition as meaning: the hero print repeats in a wall of tiles
+   with one tile's colourway changed. No panels, no speech balloons,
+   no onomatopoeia; information arrives as printed labels. */
 (() => {
   'use strict';
   const K = window.VESKit;
   const P = { main: '#e8321e', accent: '#1555c0', soft: '#ffd21f', deep: '#111111' };
+  const PAPER = '#f8f2e2';
   VES.registerStyle('lemo:pop-art', { draw(ctx, w, h, scene, t, progress) {
-    /* beat progress: bp = narration progress, rp spreads authored
-       reveals across ~85% of the beat; t stays seconds for idle motion */
     const bp = progress == null
       ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
       : Math.max(0, Math.min(1, progress));
-    const rp = Math.min(1, bp / .85);
     const st = K.stage(w, h), m = scene.lemo || {};
-    const split = st.y + st.height * .42;
-    /* caption zone stays calm: motif stops above the note strip */
-    const captionTop = st.noteY - st.u * .06;
-    ctx.fillStyle = P.accent; ctx.fillRect(0, 0, w, split);
-    ctx.fillStyle = P.soft; ctx.fillRect(0, split, w, h - split);
-    /* repeating motif: white discs with a colored wedge, offset rows */
-    const cell = w / Math.max(4, Math.round(w / (st.u * .185))), r = cell * .42;
-    const row0 = split - cell / 2 - Math.ceil((split - cell / 2) / cell) * cell;
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, captionTop); ctx.clip();
-    for (let row = 0, y = row0; y < h + cell; row++, y += cell) {
-      for (let x = cell / 2 + (row % 2) * cell / 2 - (row % 2) * cell; x < w + cell; x += cell) {
-        ctx.save();
-        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff'; ctx.fill();
-        ctx.lineWidth = st.u * .006; ctx.strokeStyle = P.deep; ctx.stroke();
-        ctx.clip();
-        ctx.fillStyle = y < split ? P.main : P.accent;
-        ctx.beginPath(); ctx.arc(x, y, r * .62, Math.PI * .15, Math.PI * .95); ctx.fill();
-        ctx.fillStyle = y < split ? P.soft : P.main;
-        ctx.beginPath(); ctx.arc(x, y, r * .62, Math.PI * 1.1, Math.PI * 1.75); ctx.fill();
-        ctx.restore();
-      }
+    const items = m.elements || [];
+    const seedStr = String(scene.title || '') + '|' + String(m.note || '') +
+      '|' + items.map(e => e.kind).join(',');
+    let seedH = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      seedH ^= seedStr.charCodeAt(i); seedH = Math.imul(seedH, 16777619);
     }
-    ctx.restore();
-    /* Ben-Day dot veil over the lower field, clear of the caption zone */
-    ctx.save(); ctx.globalAlpha = .35;
-    K.halftone(ctx, 0, split, w, Math.max(0, captionTop - split), P.main, st.u * .028, () => st.u * .006);
-    ctx.restore();
-    /* title in a white box with hard offset shadow, top-left */
+    const seed = seedH >>> 0;
+    const prevSame = window.__PREV_SCENE__ &&
+      window.__PREV_SCENE__.visualStyle === 'lemo:pop-art';
+    /* colourway per print run: field / dot / hero plates rotate */
+    const ways = [
+      { field: P.accent, dot: P.soft, hero: P.main, band: P.soft },
+      { field: P.soft, dot: P.main, hero: P.accent, band: P.main },
+      { field: P.main, dot: P.accent, hero: P.soft, band: P.accent },
+      { field: PAPER, dot: P.accent, hero: P.main, band: P.soft },
+    ];
+    const way = ways[seed % ways.length];
+    const captionTop = h * (st.vertical ? .72 : .82);
+
+    /* camera pushes into the dots: the whole poster scales, so the
+       screen grows with it exactly as a printed sheet would */
+    const camE = K.easeInOut(bp);
     ctx.save();
-    ctx.font = `900 ${st.u * .052}px 'Arial Black', Arial, sans-serif`;
-    const lines = K.wrap(ctx, String(scene.title || '').toUpperCase(), st.mw * .78, 2);
-    const boxW = Math.max(...lines.map(l => ctx.measureText(l).width), st.u * .2) + st.u * .07;
-    const boxH = lines.length * st.u * .064 + st.u * .045;
-    const bx = st.mx * .7, by = st.titleY - st.u * .052;
-    ctx.fillStyle = P.deep; ctx.fillRect(bx + st.u * .014, by + st.u * .014, boxW, boxH);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(bx, by, boxW, boxH);
-    ctx.lineWidth = st.u * .007; ctx.strokeStyle = P.deep; ctx.strokeRect(bx, by, boxW, boxH);
-    ctx.textAlign = 'left'; ctx.fillStyle = P.main;
-    lines.forEach((l, i) => ctx.fillText(l, bx + st.u * .035, by + st.u * .058 + i * st.u * .064));
-    ctx.restore();
-    /* the print itself: a paper sheet with a hard key line laid over
-       the repeating motif, so focal elements never fight the discs.
-       Ben-Day dots continue inside the sheet at a lighter tint. */
-    const sheet = { x: st.x - st.u * .035, y: st.y + st.height * .04,
-                    w: st.width + st.u * .07, h: st.noteY - st.u * .075 - (st.y + st.height * .04) };
-    ctx.save();
+    ctx.translate(w / 2 + (seed % 2 ? 1 : -1) * (camE - .5) * st.u * .04, h * .44);
+    const camS = 1.02 + camE * .07;
+    ctx.scale(camS, camS);
+    ctx.translate(-w / 2, -h * .44);
+
+    /* full-bleed field + printed band at the foot */
+    ctx.fillStyle = way.field; ctx.fillRect(-st.u * .1, -st.u * .1, w + st.u * .2, h + st.u * .2);
+    ctx.fillStyle = way.band;
+    ctx.fillRect(-st.u * .1, captionTop, w + st.u * .2, h - captionTop + st.u * .1);
     ctx.fillStyle = P.deep;
-    ctx.fillRect(sheet.x + st.u * .016, sheet.y + st.u * .016, sheet.w, sheet.h);
-    ctx.fillStyle = '#f8f2e2';
-    ctx.fillRect(sheet.x, sheet.y, sheet.w, sheet.h);
-    ctx.lineWidth = st.u * .008; ctx.strokeStyle = P.deep;
-    ctx.strokeRect(sheet.x, sheet.y, sheet.w, sheet.h);
-    ctx.beginPath(); ctx.rect(sheet.x, sheet.y, sheet.w, sheet.h); ctx.clip();
-    ctx.globalAlpha = .3;
-    K.halftone(ctx, sheet.x, sheet.y + sheet.h * .45, sheet.w, sheet.h * .55,
-      P.main, st.u * .03, () => st.u * .0055);
-    ctx.globalAlpha = .22;
-    K.halftone(ctx, sheet.x, sheet.y, sheet.w, sheet.h * .45,
-      P.accent, st.u * .03, () => st.u * .005);
-    ctx.restore();
-    /* elements as printed icons on the sheet: black key outline, pop
-       entrance. The car is drawn by hand: kit wheels detach from the
-       body and its window shows the motif through. */
-    const boost = st.vertical ? 1.3 : 1.78;
-    const big = (m.elements || []).map((e, i) => ({ ...e,
-      size: (e.size || 26) * boost * (i === 0 ? 1 : .82), label: undefined }));
-    const inner = { ...st, y: sheet.y + sheet.h * .06, height: sheet.h * .82 };
-    const drawCar = (x, y, size, color, alpha, scale) => {
-      const s2 = size / 2;
-      ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.scale(scale, scale);
-      ctx.lineJoin = 'round';
-      /* body with a proper cabin, hood and trunk */
-      ctx.fillStyle = color; ctx.strokeStyle = P.deep; ctx.lineWidth = s2 * .09;
-      ctx.beginPath();
-      ctx.moveTo(-s2 * 1.02, s2 * .34);
-      ctx.lineTo(-s2 * 1.02, s2 * .02); ctx.lineTo(-s2 * .62, -s2 * .08);
-      ctx.lineTo(-s2 * .34, -s2 * .52); ctx.lineTo(s2 * .34, -s2 * .52);
-      ctx.lineTo(s2 * .58, -s2 * .08); ctx.lineTo(s2 * 1.0, s2 * .04);
-      ctx.lineTo(s2 * 1.02, s2 * .34); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      /* windows knocked out to paper, split by a pillar */
-      ctx.fillStyle = '#f8f2e2';
-      ctx.beginPath();
-      ctx.moveTo(-s2 * .26, -s2 * .42); ctx.lineTo(-s2 * .04, -s2 * .42);
-      ctx.lineTo(-s2 * .04, -s2 * .14); ctx.lineTo(-s2 * .44, -s2 * .14);
-      ctx.closePath(); ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(s2 * .06, -s2 * .42); ctx.lineTo(s2 * .28, -s2 * .42);
-      ctx.lineTo(s2 * .46, -s2 * .14); ctx.lineTo(s2 * .06, -s2 * .14);
-      ctx.closePath(); ctx.fill();
-      /* door line + handle */
-      ctx.strokeStyle = P.deep; ctx.lineWidth = s2 * .045;
-      ctx.beginPath(); ctx.moveTo(-s2 * .02, -s2 * .1); ctx.lineTo(-s2 * .02, s2 * .3); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(s2 * .08, s2 * .02); ctx.lineTo(s2 * .3, s2 * .02); ctx.stroke();
-      /* wheels seated in arches: black tyre, paper hub */
-      for (const wx of [-s2 * .62, s2 * .62]) {
-        ctx.fillStyle = '#f8f2e2';
-        ctx.beginPath(); ctx.arc(wx, s2 * .36, s2 * .27, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = P.deep;
-        ctx.beginPath(); ctx.arc(wx, s2 * .36, s2 * .24, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#f8f2e2';
-        ctx.beginPath(); ctx.arc(wx, s2 * .36, s2 * .1, 0, Math.PI * 2); ctx.fill();
-      }
-      /* ground key line */
-      ctx.strokeStyle = P.deep; ctx.lineWidth = s2 * .06; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-s2 * 1.08, s2 * .62); ctx.lineTo(s2 * 1.08, s2 * .62); ctx.stroke();
-      ctx.restore();
-    };
-    const rawPhase = (item, i, n) => { const cue = K.resolveCue(item, i, {});
-      return cue != null ? K.cuePhase(bp, cue, .18) : K.spreadStagger(bp, i, n); };
-    big.forEach((e, i) => {
-      const phase = K.easeOut(rawPhase(e, i, big.length));
-      if (phase <= 0) return;
-      const idl = K.idle(t, i * 1.37, st.u * .011 * phase);
-      const hl = K.highlightTravel(bp, i, big.length);
-      const x = inner.x + e.at[0] / 100 * inner.width + idl.x;
-      const y = inner.y + e.at[1] / 100 * inner.height + idl.y;
-      const size = Math.min(inner.width, inner.height) * e.size / 100;
-      const pop = K.backOut(phase) * idl.scale * (1 + .04 * hl);
-      if (e.kind === 'car') drawCar(x, y, size, P[e.tone] || P.main, phase, pop);
-      else K.element(ctx, e.kind, x, y, size, P[e.tone] || P.main,
-        { alpha: phase, scale: pop, rotate: idl.rotate * 2.5,
-          outline: P.deep, outlineWidth: .09 });
-    });
-    (m.elements || []).forEach((e, i) => {
-      /* each label pops at its own element's cue, not in a batch */
-      const la = K.clamp((rawPhase(e, i, (m.elements || []).length) - .55) / .3);
-      if (!e.label || la <= 0) return;
-      const x = inner.x + e.at[0] / 100 * inner.width;
-      const size = Math.min(inner.width, inner.height) * big[i].size / 100;
-      const y = Math.min(inner.y + e.at[1] / 100 * inner.height + size * .56 + st.u * .03,
-                         sheet.y + sheet.h - st.u * .045);
-      ctx.font = `800 ${st.u * .027}px Arial, sans-serif`;
-      const lw = ctx.measureText(e.label).width + st.u * .045;
-      const lx = Math.max(sheet.x + lw / 2 + 4, Math.min(x, sheet.x + sheet.w - lw / 2 - 4));
-      ctx.save(); ctx.globalAlpha = la;
-      ctx.translate(lx, y); ctx.scale(K.backOut(la), K.backOut(la));
-      ctx.translate(-lx, -y);
-      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = P.deep; ctx.lineWidth = st.u * .005;
-      ctx.fillRect(lx - lw / 2, y - st.u * .034, lw, st.u * .05);
-      ctx.strokeRect(lx - lw / 2, y - st.u * .034, lw, st.u * .05);
-      ctx.fillStyle = P.deep; ctx.textAlign = 'center';
-      ctx.fillText(e.label, lx, y + st.u * .002);
-      ctx.restore();
-    });
-    /* starburst with the exclamation */
-    if (m.burst) {
-      const ph = K.backOut(K.cuePhase(bp, .5, .25)) * (1 + .03 * Math.sin(t * 2.2));
-      if (ph > 0) {
-        const cx = w - st.u * .16, cy = st.y + st.height * .07, R = st.u * .13 * ph;
-        ctx.save(); ctx.translate(cx, cy); ctx.rotate(-.12 + Math.sin(t * 1.8) * .045);
+    ctx.fillRect(-st.u * .1, captionTop - st.u * .008, w + st.u * .2, st.u * .008);
+
+    /* Ben-Day screen fixed to the page at 45 degrees; dot size is
+       the middle tone, bigger toward the foot of the poster */
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, w, captionTop); ctx.clip();
+    ctx.translate(w / 2, captionTop / 2); ctx.rotate(Math.PI / 4);
+    ctx.translate(-w / 2, -captionTop / 2);
+    ctx.fillStyle = way.dot;
+    const step = st.u * .052;
+    for (let gy = -h; gy < h * 1.6; gy += step) {
+      const tone = .35 + .65 * K.clamp(gy / Math.max(1, captionTop));
+      for (let gx = -w; gx < w * 1.6; gx += step) {
+        ctx.globalAlpha = .5;
         ctx.beginPath();
-        for (let i = 0; i < 24; i++) {
-          const a = i * Math.PI / 12, rr = i % 2 ? R * .72 : R;
-          const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
-          i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fillStyle = '#ffffff'; ctx.fill();
-        ctx.lineWidth = st.u * .008; ctx.strokeStyle = P.deep; ctx.stroke();
-        ctx.fillStyle = P.main; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.font = `900 ${st.u * .045}px 'Arial Black', Arial, sans-serif`;
-        ctx.fillText(String(m.burst).toUpperCase(), 0, 0, R * 1.35);
-        ctx.restore();
-      }
-    }
-    /* note on a black caption strip */
-    if (m.note) {
-      ctx.save();
-      ctx.font = `800 ${st.u * .03}px Arial, sans-serif`;
-      const nw = Math.min(ctx.measureText(m.note).width + st.u * .06, st.mw);
-      ctx.fillStyle = P.deep;
-      ctx.fillRect(st.mx * .7, st.noteY - st.u * .042, nw, st.u * .062);
-      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left';
-      ctx.fillText(m.note, st.mx * .7 + st.u * .03, st.noteY, nw - st.u * .05);
-      ctx.restore();
-    }
-    /* continuous motion: halftone dots breathing over the panel */
-    ctx.save(); ctx.beginPath(); ctx.rect(sheet.x, sheet.y, sheet.w, sheet.h); ctx.clip();
-    ctx.fillStyle = P.accent;
-    const stepD = st.u * .055;
-    for (let gy = 0; gy < sheet.h / stepD; gy++)
-      for (let gx = 0; gx < sheet.w / stepD; gx++) {
-        const pulse = .5 + .5 * Math.sin(t * 2.4 + (gx + gy) * .55);
-        ctx.globalAlpha = .07 + .12 * pulse;
-        ctx.beginPath();
-        ctx.arc(sheet.x + gx * stepD, sheet.y + gy * stepD, stepD * .2 * (.6 + .4 * pulse), 0, Math.PI * 2);
+        ctx.arc(gx + ((gy / step) % 2) * step / 2, gy, step * .3 * tone, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
     ctx.restore();
+    ctx.globalAlpha = 1;
+
+    /* repetition wall: the hero print tiled small across the upper
+       field, one tile's colourway changed against the wall */
+    const hero = items[0];
+    if (hero) {
+      const tile = st.u * (st.vertical ? .17 : .15);
+      const rows = 2, cols = Math.ceil(w / tile) + 1;
+      const changed = seed % (rows * cols);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, w, st.y + st.height * .34); ctx.clip();
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const idx = r * cols + c;
+        const x = c * tile + tile / 2 + (r % 2) * tile / 2 - tile / 2;
+        const y = st.u * .1 + r * tile * .92 + tile / 2;
+        const phase = K.easeOut(K.cuePhase(bp, .02 + idx * .012, .2));
+        if (phase <= 0) continue;
+        ctx.save(); ctx.globalAlpha = idx === changed ? .92 * phase : .34 * phase;
+        ctx.fillStyle = idx === changed ? P.deep : PAPER;
+        ctx.fillRect(x - tile * .46, y - tile * .46, tile * .92, tile * .92);
+        ctx.restore();
+        K.element(ctx, hero.kind, x, y, tile * .72,
+          idx === changed ? way.band : way.hero,
+          { alpha: .55 * phase, outline: P.deep, outlineWidth: .07 });
+      }
+      ctx.restore();
+    }
+
+    /* headline printed across the poster, misregistered red plate */
+    ctx.save();
+    ctx.font = `900 ${st.u * .068}px 'Arial Black', Arial, sans-serif`;
+    const lines = K.wrap(ctx, String(scene.title || '').toUpperCase(), st.mw * .92, 2);
+    const hy = st.y + st.height * .3;
+    ctx.save(); ctx.globalAlpha = .88; ctx.fillStyle = way.field;
+    ctx.fillRect(st.mx - st.u * .02, hy - st.u * .062, st.mw * .96,
+      lines.length * st.u * .078 + st.u * .03);
+    ctx.restore();
+    lines.forEach((line, i) => {
+      const y = hy + i * st.u * .078;
+      ctx.fillStyle = P.main;
+      ctx.fillText(line, st.mx + st.u * .006, y + st.u * .005, st.mw);
+      ctx.fillStyle = way.field === PAPER ? P.deep : PAPER;
+      ctx.fillText(line, st.mx, y, st.mw);
+    });
+    ctx.restore();
+
+    /* elements printed large on the field: offset colour plates
+       behind the black key line, pop entrance on their cue */
+    const rawPhase = (item, i, n) => { const cue = K.resolveCue(item, i, { cues: m.cues });
+      return cue != null ? K.cuePhase(bp, cue, .18) : K.spreadStagger(bp, i, n); };
+    const stageY = st.y + st.height * .42, stageH = captionTop - stageY - st.u * .06;
+    items.forEach((e, i) => {
+      const phase = K.easeOut(rawPhase(e, i, items.length));
+      if (phase <= 0) return;
+      const idl = K.idle(t, i * 1.37, st.u * .006 * phase);
+      const x = st.x + e.at[0] / 100 * st.width + idl.x;
+      const y = stageY + (e.at[1] / 100) * stageH + idl.y;
+      const size = Math.min(st.width, stageH) *
+        (e.size || 26) / 100 * (i === 0 ? 2.1 : 1.45) * (st.vertical ? .9 : 1.15);
+      const pop = K.backOut(phase) * idl.scale;
+      const color = P[e.tone] || P.main; /* authored tone wins */
+      /* misregistered plates: red and blue ghosts off the key */
+      for (const [dx, dy, c] of [[.035, .02, P.main], [-.03, -.018, P.accent]]) {
+        if (c === color) continue;
+        K.element(ctx, e.kind, x + size * dx, y + size * dy, size, c,
+          { alpha: .55 * phase, scale: pop });
+      }
+      K.element(ctx, e.kind, x, y, size, color,
+        { alpha: phase, scale: pop, rotate: idl.rotate * 2,
+          outline: P.deep, outlineWidth: .1 });
+      const la = K.clamp((rawPhase(e, i, items.length) - .55) / .3);
+      if (e.label && la > 0) {
+        ctx.save(); ctx.globalAlpha = la;
+        ctx.font = `800 ${st.u * .028}px Arial, sans-serif`;
+        const lw = ctx.measureText(e.label.toUpperCase()).width + st.u * .05;
+        const lx = Math.max(lw / 2 + 4, Math.min(x, w - lw / 2 - 4));
+        const ly = Math.min(y + size * .58 + st.u * .035, captionTop - st.u * .04);
+        ctx.fillStyle = PAPER; ctx.strokeStyle = P.deep; ctx.lineWidth = st.u * .006;
+        ctx.fillRect(lx - lw / 2, ly - st.u * .036, lw, st.u * .052);
+        ctx.strokeRect(lx - lw / 2, ly - st.u * .036, lw, st.u * .052);
+        ctx.fillStyle = P.deep; ctx.textAlign = 'center';
+        ctx.fillText(e.label.toUpperCase(), lx, ly + st.u * .002);
+        ctx.restore();
+      }
+    });
+
+    /* burst field becomes a printed price-tag label, not a balloon */
+    if (m.burst) {
+      const ph = K.backOut(K.cuePhase(bp, .5, .25));
+      if (ph > 0) {
+        ctx.save();
+        ctx.translate(w - st.u * .2, stageY + st.u * .02);
+        ctx.rotate(-.1 + Math.sin(t * 1.8) * .03);
+        ctx.scale(ph, ph);
+        ctx.fillStyle = P.deep;
+        ctx.fillRect(-st.u * .105 + st.u * .012, -st.u * .042 + st.u * .012, st.u * .21, st.u * .084);
+        ctx.fillStyle = PAPER;
+        ctx.fillRect(-st.u * .105, -st.u * .042, st.u * .21, st.u * .084);
+        ctx.strokeStyle = P.deep; ctx.lineWidth = st.u * .007;
+        ctx.strokeRect(-st.u * .105, -st.u * .042, st.u * .21, st.u * .084);
+        ctx.fillStyle = P.main; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `900 ${st.u * .042}px 'Arial Black', Arial, sans-serif`;
+        ctx.fillText(String(m.burst).toUpperCase().replace(/!+$/, ''), 0, st.u * .002, st.u * .19);
+        ctx.restore();
+      }
+    }
+    ctx.restore(); /* camera */
+
+    /* note printed on the foot band, above the caption zone */
+    if (m.note) {
+      ctx.save();
+      ctx.font = `800 ${st.u * .032}px Arial, sans-serif`;
+      ctx.fillStyle = P.deep; ctx.textAlign = 'left';
+      K.wrap(ctx, m.note, st.mw, 1).forEach(line =>
+        ctx.fillText(line, st.mx, captionTop + st.u * .055));
+      ctx.restore();
+    }
+    /* scene entrance: the next print slides over the wall */
+    if (prevSame && bp < .14) {
+      ctx.save();
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(0, 0, w * (1 - bp / .14), h);
+      ctx.fillStyle = P.deep;
+      ctx.fillRect(w * (1 - bp / .14) - st.u * .008, 0, st.u * .008, h);
+      ctx.restore();
+    }
   }});
 })();

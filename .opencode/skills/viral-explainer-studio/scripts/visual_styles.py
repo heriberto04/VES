@@ -1,4 +1,11 @@
-"""Recommend and persist the actual local renderer styles."""
+"""Recommend and persist the actual local renderer styles.
+
+Style lock: exactly ONE style per video, never a combination.
+"Line-Art Cutaway" is the display name of ``lemo:hardcore-info``
+(assembled subject cut in A-A section on warm paper, layers opening along the A-A axis registered to the section, hatched cut faces);
+``lemo:teardown`` is the exploded view (PBR parts physically separated on floating plates, dark studio). Different slugs, different
+compositions -- never blend them or any other pair of styles.
+"""
 import argparse
 from html import escape
 import json
@@ -53,17 +60,55 @@ def recommend(text):
     return choices
 
 
+STYLE_ALIASES = {
+    'line-art-cutaway': 'lemo:hardcore-info',
+    'line art cutaway': 'lemo:hardcore-info',
+    'lemo:line-art-cutaway': 'lemo:hardcore-info',
+    'cutaway': 'lemo:hardcore-info',
+    'exploded-teardown': 'lemo:teardown',
+    'exploded teardown': 'lemo:teardown',
+}
+
+
+def style_lock(style, source='user', previous=None):
+    slug = str(style).split(':', 1)[-1]
+    previous_slug = str(previous).split(':', 1)[-1] if previous else None
+    correction = bool(previous_slug and previous_slug != slug)
+    return {'slug': slug, 'styleId': style, 'locked': True,
+            'singleStyle': True, 'allowMixing': False,
+            'allowCombination': False, 'source': source,
+            'previousSlug': previous_slug, 'correction': correction,
+            'invalidatesBriefAndScenes': correction}
+
+
 def load_selection(project):
     path = project / 'direction' / 'style-config.json'
-    return json.loads(path.read_text(encoding='utf-8-sig')).get('visualStyle') if path.exists() else None
+    if not path.exists():
+        return None
+    selection = json.loads(
+        path.read_text(encoding='utf-8-sig')).get('visualStyle')
+    styles = (selection or {}).get('styles') or []
+    if len(styles) > 1:
+        raise ValueError(
+            'Style lock: style-config.json names a combination '
+            f'{styles}; one style per video, never a mix. Correct it '
+            'to a single style -- the old brief/scenes are '
+            'invalidated by that correction, not blended.')
+    return selection
 
 
 def apply_selection(scene, selection):
     if not selection:
         return
+    if len(selection.get('styles') or []) > 1:
+        raise ValueError('Style lock: a combination of styles is '
+                         'never allowed; lock exactly one slug.')
     style = scene.get('visualStyle') or selection['primary']
-    if style not in selection['styles']:
-        raise ValueError(f"Scene {scene.get('id')} uses an unselected visual style: {style}")
+    if style != selection['primary']:
+        raise ValueError(
+            f"Scene {scene.get('id')} uses {style} but the style "
+            f"lock is {selection['primary']}: one style per video, "
+            'never a mix.')
     if style.startswith('lemo:'):
         from lemo_direction import validate_model
         row, _, fingerprint = lemo_styles.adapter(style)
@@ -139,6 +184,24 @@ body{{background:#101923;color:#eff8fa;font:1em/1.5 system-ui,sans-serif;margin:
 
 
 def resolve_style(name):
+    if isinstance(name, (list, tuple, set)):
+        named = [str(v).strip() for v in name if str(v).strip()]
+        if len(named) != 1:
+            raise ValueError(
+                'Style lock: exactly one style per video, never a '
+                f'combination ({named}). Pick a single slug.')
+        name = named[0]
+    if not isinstance(name, str):
+        raise ValueError(f'Unknown style: {name!r}')
+    if any(sep in name for sep in ('+', ',', '|', ';')):
+        raise ValueError(
+            'Style lock: exactly one style per video, never a '
+            f'combination ({name!r}). Pick a single slug; '
+            '"Line-Art Cutaway" is hardcore-info, teardown is the '
+            'exploded view -- they are not blended.')
+    alias = STYLE_ALIASES.get(name.strip().casefold())
+    if alias:
+        return alias
     aliases = {key: key for key in ('auto', *STYLES)}
     aliases.update({record['label'].casefold(): key for key, record in STYLES.items()})
     for row in lemo_styles.records():
@@ -154,7 +217,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--topic', required=True, help='Topic, audience and tone, or the script text')
     parser.add_argument('--project', type=Path)
-    parser.add_argument('--style', action='append', help='Built-in style ID, lemo:<slug>, upstream name, or auto')
+    parser.add_argument('--style', action='append', help='ONE style only: built-in style ID, lemo:<slug>, upstream name, or auto (combinations are rejected)')
     parser.add_argument('--direction')
     parser.add_argument('--reference', type=Path)
     parser.add_argument('--gallery', type=Path, help='Build an HTML gallery from rendered style examples')
@@ -177,10 +240,25 @@ def main():
         parser.error('Reference must be an existing local image')
     if 'auto' in chosen and len(chosen) != 1:
         parser.error('Choose automatic selection or specify styles explicitly')
-    styles = [recommendations[0]['id']] if chosen == ['auto'] else list(dict.fromkeys(chosen))
-    if len(styles)>1 and any(style.startswith('lemo:') for style in styles):
-        parser.error('Choose one Lemo style per film; existing built-in style combinations are supported')
-    selection = {'primary': styles[0], 'styles': styles, 'customDirection': args.direction,
+    if len(chosen) > 1:
+        parser.error('Style lock: exactly one style per video, never '
+                     'a combination. Pick a single --style.')
+    styles = [recommendations[0]['id']] if chosen == ['auto'] else chosen
+    previous = None
+    existing_path = args.project / 'direction' / 'style-config.json'
+    if existing_path.exists():
+        try:
+            previous = (json.loads(existing_path.read_text(
+                encoding='utf-8-sig')).get('visualStyle') or {}
+                ).get('primary')
+        except (OSError, ValueError):
+            previous = None
+    selection = {'primary': styles[0], 'styles': styles,
+                 'styleLock': style_lock(
+                     styles[0],
+                     source='auto' if chosen == ['auto'] else 'user',
+                     previous=previous),
+                 'customDirection': args.direction,
                  'reference': str(args.reference.resolve()) if args.reference else None,
                  'automatic': chosen == ['auto']}
     path = args.project / 'direction' / 'style-config.json'

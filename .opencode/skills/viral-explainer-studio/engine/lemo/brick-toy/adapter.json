@@ -6,7 +6,7 @@
     "shared/webgl-stage.js"
   ],
   "status": "Limited",
-  "validatedModuleSha256": "6f1be6e65c6c28e2966607d1fdd2f0034bf620a6bb0a459146b2e8c22fe8e2d9",
+  "validatedModuleSha256": "5c4f9f9c8a7329dfd32096fbdee9a67f9fa9d3d2034cfb9ad228f29831e6caaa",
   "validation": {
     "project": "projects/ves-brick-toy-validation",
     "formats": [
@@ -33,5 +33,5 @@
     "#e7dfd4",
     "#202836"
   ],
-  "limitation": "Authored tabletop builds with rectangular studded bricks. Uses procedural lighting and contact shadows; no character rig, rigid-body simulation, HDRI, physical depth of field or GTAO."
+  "limitation": "Declared shot drives the real camera (type/angle/movement, reverse, close-up on tallest stack); narrated subject built from voxel bricks beside the model. No character rig, rigid-body simulation, HDRI, physical depth of field or GTAO."
 }

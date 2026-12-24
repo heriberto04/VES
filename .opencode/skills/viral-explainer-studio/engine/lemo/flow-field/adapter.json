@@ -3,9 +3,10 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "validatedModuleSha256": "fb2739e3f3105c17e1f8dd36f1017a8a7d2fc909003d257d7d34c1f1e3836075",
+  "validatedModuleSha256": "759d5ece5c80d6fdce177774631b2007a57c3ff2e6c216ed429eb2f097416178",
   "validation": {
-    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png)."
+    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
+    "styleFidelity20261224": "Revalidated 2026-12-24 (pizarra/diagrama/resto front) against upstream STYLE.md/poster; before/after frames at previews/style-fidelity/pizarra-diagrama-resto/ (p=0.9, 1280x720, same generic scene)."
   },
   "palette": [
     "#ece0c4",

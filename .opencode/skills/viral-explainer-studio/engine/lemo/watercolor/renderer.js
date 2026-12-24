@@ -286,8 +286,17 @@
     const portrait = height > width;
     const {view, note} = scene.lemo;
     const painted = view === 'painted';
+    const seedStr = String(scene.title || '') + '|' + String(note || '') + '|' + String(view || '');
+    let seedH = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      seedH ^= seedStr.charCodeAt(i); seedH = Math.imul(seedH, 16777619);
+    }
+    const seed = seedH >>> 0;
+    const prevSame = window.__PREV_SCENE__ &&
+      window.__PREV_SCENE__.visualStyle === 'lemo:watercolor';
     const size = Math.min(width * .00132, height * .0014);
-    ctx.fillStyle = paper;
+    /* warm cotton paper, tint shifting a breath per sheet */
+    ctx.fillStyle = ['#f3ead9', '#f5eedd', '#f1e6d2'][seed % 3];
     ctx.fillRect(0, 0, width, height);
     const edge = ctx.createRadialGradient(width / 2, height / 2, width * .19, width / 2, height / 2, height * .72);
     edge.addColorStop(0, 'rgba(255,255,255,0)');
@@ -297,15 +306,15 @@
     ctx.fillStyle = paperGrain(ctx);
     ctx.fillRect(0, 0, width, height);
 
-    const centerX = width * (portrait ? .50 : .65);
+    const centerX = width * (portrait ? .50 : .62);
     const centerY = height * (portrait ? (painted ? .44 : .48) : .52);
     ctx.save();
     /* slow push-in on bp + a barely-there handheld sway on t; the
        plate moves, title/note/captions never do */
     ctx.translate(centerX + Math.sin(t * .45) * width * .004,
       centerY + Math.cos(t * .38) * height * .004);
-    const camera = Math.min(size, painted && !portrait ? width * .00077 : size)
-      * (1 + smooth(bp) * .032 + Math.sin(t * .5) * .004);
+    const camera = Math.min(size, painted && !portrait ? width * .00095 : size * 1.12)
+      * (1 + smooth(bp) * .045 + Math.sin(t * .5) * .004);
     ctx.scale(camera, camera);
     /* Every plate actually paints progressively — oak included (it
        used to open complete at reveal=1). Plate-internal stages
@@ -317,7 +326,16 @@
       for (const [i, stroke] of strokes.entries()) {
         const visible = strokePhase(stroke, i, strokes.length);
         const [a, control, b] = stroke.points.map(([x, y]) => [(x - 50) * 5.3, (y - 50) * 5.3]);
-        brush(ctx, a, control, b, stroke.width * 4, stroke.pigment, visible, 53 * i, .76);
+        /* wet wash first: a broad translucent bloom along the stroke
+           so the subject has body, then the ribbon over it */
+        if (visible > 0) {
+          bloom(ctx, control[0], control[1], 150 + stroke.width * 9,
+            80 + stroke.width * 6, stroke.pigment, 53 * i + 3, visible * .2, t);
+          bloom(ctx, b[0], b[1], 90 + stroke.width * 7, 60 + stroke.width * 5,
+            stroke.pigment, 53 * i + 5, visible * .18, t);
+        }
+        brush(ctx, a, control, b, stroke.width * 7.5, stroke.pigment, visible, 53 * i, .8);
+        brush(ctx, a, control, b, stroke.width * 3, stroke.pigment, visible, 53 * i + 9, .55);
         /* wet bloom pooling at the stroke's end, drifting/breathing
            after the stroke lands so painted studies keep moving */
         if (visible > 0) {
@@ -326,6 +344,20 @@
           bloom(ctx, b[0] + driftX, b[1] + driftY,
             26 + stroke.width * 2.2, 18 + stroke.width * 1.6,
             stroke.pigment, 53 * i + 7, visible * .26, t);
+        }
+        /* annotation layer: pen leader line + hand label */
+        if (stroke.label && visible > .6) {
+          ctx.save();
+          ctx.globalAlpha = smooth((visible - .6) / .4);
+          ctx.strokeStyle = ink; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(b[0], b[1]);
+          ctx.quadraticCurveTo(b[0] + 70, b[1] - 50, b[0] + 130, b[1] - 64);
+          ctx.stroke();
+          ctx.fillStyle = ink;
+          ctx.font = 'italic 30px Georgia';
+          ctx.fillText(stroke.label, b[0] + 138, b[1] - 56);
+          ctx.restore();
         }
       }
     } else {
@@ -353,6 +385,24 @@
     ctx.fillStyle = '#46553c';
     wrapLines(ctx, note, textWidth, 2).forEach((line, i) => ctx.fillText(line, left, noteY + i * 34 * size));
     ctx.restore();
+    /* scene entrance: paper-coloured mist washes the last sheet
+       away; the paper is also the eraser */
+    if (prevSame && bp < .16) {
+      const mist = 1 - bp / .16;
+      ctx.save();
+      for (let i = 0; i < 9; i++) {
+        const mx = width * (hash(seed + i * 3) * 1.1 - .05) +
+          (1 - mist) * width * .25;
+        const my = height * hash(seed + i * 7);
+        const mr = Math.min(width, height) * (.22 + hash(seed + i) * .25);
+        const g = ctx.createRadialGradient(mx, my, 0, mx, my, mr);
+        g.addColorStop(0, `rgba(243,234,217,${.85 * mist})`);
+        g.addColorStop(1, 'rgba(243,234,217,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
     window.__VES_LAYOUT_REPORT__ = {
       engine: 'lemo:watercolor',
       valid: true,

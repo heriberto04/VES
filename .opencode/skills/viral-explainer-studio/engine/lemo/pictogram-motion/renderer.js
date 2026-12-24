@@ -20,10 +20,22 @@
     const rp = Math.min(1, bp / .85);
     const {glyph,hue,index,total,label}=scene.lemo;
     const palette=palettes[hue],u=Math.min(w,h),vertical=h>w;
+    /* cartoon staging: one protagonist disc, the glyph piece the
+       narration is on highlighted, older pieces dimmed instead of
+       accumulating at full strength; disc/title/label/index clear of
+       the top player chrome and the burned-caption box (top ~.702h
+       vertical, ~.833h horizontal), calm band behind the captions. */
+    const captionTop=h*(vertical?.695:.825);
+    const currentPiece=Math.min(glyph.length-1,
+      Math.floor(bp*Math.max(1,glyph.length)));
+    const SHOTS=[1,1.05,1.09]; /* wide / medium / close per subject piece */
+    const shotBlend=ease((bp*3)%1/.35);
+    const shot=SHOTS[Math.max(0,Math.floor(bp*3)-1)%3]+
+      (SHOTS[Math.floor(bp*3)%3]-SHOTS[Math.max(0,Math.floor(bp*3)-1)%3])*shotBlend;
     const cell=u*.17;
     ctx.fillStyle=palette[1];ctx.fillRect(0,0,w,h);
     const drift=((t*.14)%1)*cell;
-    for(let row=0;row<Math.ceil(h/cell);row++){
+    for(let row=0;row<Math.ceil(captionTop/cell);row++){
       const offset=drift+(row%2?cell/2:0);
       for(let col=-2;col<Math.ceil(w/cell)+2;col++){
         const x=offset+col*cell,y=row*cell;
@@ -35,8 +47,11 @@
         }
       }
     }
-    ctx.fillStyle='rgba(10,22,36,.48)';ctx.fillRect(0,0,w,h);
-    const cx=w*(vertical?.5:.69),cy=h*(vertical?.37:.46),size=u*(vertical?.6:.72);
+    ctx.fillStyle='rgba(10,22,36,.48)';ctx.fillRect(0,0,w,captionTop);
+    ctx.fillStyle=palette[1]; /* calm band behind the burned captions */
+    ctx.fillRect(0,captionTop,w,h-captionTop);
+    const cx=w*(vertical?.5:.70),cy=h*(vertical?.37:.44),
+      size=u*(vertical?.54:.60)*shot;
     ctx.fillStyle='rgba(10,22,36,.35)'; /* disc shadow separates it from pattern */
     disk(ctx,cx+u*.012,cy+u*.016,size*.53);
     ctx.fillStyle=palette[4];
@@ -55,9 +70,12 @@
     const slide=-(1-ease(rp/.8))*u*.12; /* spread to ~85% of beat (rp=bp/.85) */
     const g=size*.92, gx=cx-g/2+slide, gy=cy-g/2+Math.sin(t*1.6)*u*.008; /* idle bob */
     for(const [i,item] of glyph.entries()){
-      const entry=ease((rp-.09*i)/.55);
+      const entry=ease((bp-i/Math.max(1,glyph.length)*.85)/.15);
       if(!entry)continue;
-      ctx.save();ctx.globalAlpha=entry;
+      /* component limit: last pieces full strength, older ones dim */
+      const strength=i===currentPiece?1:i>currentPiece-8?.75:.3;
+      ctx.save();ctx.globalAlpha=entry*strength;
+      if(i===currentPiece)ctx.strokeStyle=ctx.fillStyle='#ffdf6b';
       const [x,y]=item.from;
       const sx=gx+x*g/100,sy=gy+y*g/100;
       if(item.kind==='disc'){
@@ -65,7 +83,7 @@
       }else{
         const [ex,ey]=item.to;
         const tx=gx+ex*g/100,ty=gy+ey*g/100;
-        ctx.lineWidth=item.size*g/100;
+        ctx.lineWidth=item.size*g/100*(i===currentPiece?1.45:1);
         ctx.beginPath();ctx.moveTo(sx,sy);
         ctx.lineTo(tx,ty);
         ctx.stroke();
@@ -75,7 +93,7 @@
       }
       ctx.restore();
     }
-    const left=w*.07, textY=h*(vertical?.63:.48), tw=w*(vertical?.85:.40);
+    const left=w*.07, textY=h*(vertical?.615:.48), tw=w*(vertical?.85:.40);
     /* scrim panel so type never fights the disc pattern */
     ctx.fillStyle='rgba(10,22,36,.62)';
     const scrimX=left-u*.035, scrimW=tw+u*.07;
@@ -102,14 +120,15 @@
       labelSize*=.94;ctx.font=`600 ${labelSize}px monospace`;
     }
     ctx.fillText(label,left,textY+u*.062);
+    const indexY=h*(vertical?.15:.106); /* below the top player chrome */
     ctx.fillStyle='rgba(10,22,36,.55)';
-    ctx.fillRect(left-u*.03,h*.062,tw+u*.06,h*.1);
+    ctx.fillRect(left-u*.03,indexY-h*.032,tw+u*.06,h*.077);
     ctx.fillStyle='#fff3df';
-    ctx.fillText(`${String(index).padStart(2,'0')} / ${total}`,left,h*.106);
+    ctx.fillText(`${String(index).padStart(2,'0')} / ${total}`,left,indexY);
     for(let i=0;i<total;i++){
       ctx.fillStyle=i+1===index?'#fff3df':i<index?'#fff3df9c':'#fff3df49';
       const dx=tw/total;
-      ctx.fillRect(left+i*dx,h*.14,dx*.73,u*(i+1===index?.015:.008));
+      ctx.fillRect(left+i*dx,indexY+h*.034,dx*.73,u*(i+1===index?.015:.008));
     }
   }});
 })();

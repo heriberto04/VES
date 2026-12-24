@@ -1,7 +1,7 @@
 /* Marker on paper: white sheet, black fat-marker hand lettering and
    line drawing, one saturated accent, squeak-fast reveals. */
 (() => {
-  const P = { paper: '#fcfcfa', ink: '#16161a', main: '#16161a', accent: '#e63329', soft: '#f5b301' };
+  const P = { paper: '#faf9f5', ink: '#1b1c20', main: '#1b1c20', accent: '#e23b2e', soft: '#2456d6', process: '#2456d6' }; /* black builds, blue = given, red = wanted; no yellow/grey/fills */
   VES.registerStyle('lemo:marker-paper', { draw(ctx, w, h, scene, t, progress) {
     /* beat progress: bp = narration progress, rp spreads authored
        reveals across ~85% of the beat; t stays seconds for idle motion */
@@ -15,7 +15,7 @@
     K.grain(ctx, w, h, .35, 9);
     /* hand-lettered title, marker underline drawn in */
     ctx.save();
-    ctx.font = `italic 800 ${st.u * .058}px "Segoe Print","Comic Sans MS",cursive`;
+    ctx.font = `800 ${st.u * .058}px "Segoe Print","Comic Sans MS",cursive`;
     const lines = K.wrap(ctx, scene.title, st.mw * .88, 2);
     let lastW = 0, lastY = st.titleY;
     lines.forEach((line, i) => {
@@ -37,8 +37,8 @@
     ctx.save(); ctx.strokeStyle = P.ink; ctx.lineWidth = st.u * .005;
     ctx.beginPath(); ctx.arc(w - st.mx, st.titleY - st.u * .02, st.u * .026, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = P.ink; ctx.textAlign = 'center';
-    ctx.font = `italic 800 ${st.u * .034}px "Segoe Print",cursive`;
-    ctx.fillText('i', w - st.mx, st.titleY - st.u * .008);
+    ctx.font = `800 ${st.u * .034}px "Segoe Print",cursive`;
+    ctx.fillText(String(m.page || 1), w - st.mx, st.titleY - st.u * .008); /* circled page number */
     ctx.restore();
     /* ground line the drawing stands on, sketched with a wobble */
     const boost = st.vertical ? 1.22 : 1.65;
@@ -104,24 +104,12 @@
       ctx.translate(x, y);
       ctx.scale(pop, pop * (1 - Math.sin(K.clamp(phase) * Math.PI) * .12));
       ctx.translate(-x, -y);
-      K.element(ctx, item.kind, x, y, size, fill,
-        { alpha: Math.min(1, phase * 2), outline: P.ink, outlineWidth: .085 });
+      K.element(ctx, item.kind, x, y, size, P.paper,
+        { alpha: Math.min(1, phase * 2), outline: fill, outlineWidth: .085 });
       ctx.restore();
-      /* marker streaks across coloured fills */
-      if (item.tone !== 'main' && phase > .6) {
-        ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.35)';
-        ctx.lineWidth = st.u * .006; ctx.lineCap = 'round';
-        for (let sLine = -1; sLine <= 1; sLine++) {
-          ctx.beginPath();
-          ctx.moveTo(x - size * .3, y + sLine * size * .18);
-          ctx.lineTo(x + size * .28, y + sLine * size * .18 - size * .05);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
       if (phase > .85 && item.label) {
         ctx.save(); ctx.fillStyle = P.ink; ctx.textAlign = 'center';
-        ctx.font = `italic 700 ${st.u * .03}px "Segoe Print","Comic Sans MS",cursive`;
+        ctx.font = `700 ${st.u * .03}px "Segoe Print","Comic Sans MS",cursive`;
         let ly = i === 0 ? y - size * .52 : item.kind === 'bolt' ? y - size * .58 : y + size * .62 + st.u * .032;
         if (ly > gy - st.u * .015) ly = y - size * .56; /* keep off the ground line */
         ctx.lineWidth = st.u * .008; ctx.strokeStyle = P.paper; ctx.lineJoin = 'round';
@@ -130,26 +118,9 @@
         ctx.restore();
       }
     });
-    /* a fat marker resting at the top-right margin */
-    ctx.save();
-    ctx.translate(w - st.u * .045, gy - st.u * .098 + Math.sin(t * 1.5) * st.u * .004); ctx.rotate(.62 + Math.sin(t * 1.5) * .03); ctx.scale(.8, .8); /* marker idle */
-    ctx.fillStyle = P.accent;
-    K.rounded(ctx, -st.u * .02, -st.u * .11, st.u * .04, st.u * .17, st.u * .012); ctx.fill();
-    ctx.fillStyle = P.ink;
-    ctx.beginPath();
-    ctx.moveTo(-st.u * .02, st.u * .06); ctx.lineTo(st.u * .02, st.u * .06);
-    ctx.lineTo(0, st.u * .115); ctx.closePath(); ctx.fill();
-    ctx.restore();
+    /* no hand, no pen in sight */
     K.note(ctx, st, m.note, P.ink,
       { font: '"Segoe Print","Comic Sans MS",cursive', weight: 600, align: 'center' });
-    /* continuous motion: slow light sweep across the stage */
-    ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
-    const sweepX = st.x + (((t * .07) % 1.4) - .2) * st.width;
-    const sweepG = ctx.createLinearGradient(sweepX - st.u * .16, 0, sweepX + st.u * .16, 0);
-    sweepG.addColorStop(0, 'rgba(0,0,0,0)'); sweepG.addColorStop(.5, 'rgba(255,240,180,.13)');
-    sweepG.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = sweepG;
-    ctx.fillRect(st.x, st.y, st.width, st.height);
-    ctx.restore();
+    /* no vignette, no glow, no light sweep */
   }});
 })();

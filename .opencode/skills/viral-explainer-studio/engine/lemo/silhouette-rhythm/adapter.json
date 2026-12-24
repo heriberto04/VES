@@ -7,15 +7,16 @@
     "shared/style-kit.js"
   ],
   "palette": {
-    "main": "#160a14",
-    "accent": "#2b0f22",
-    "soft": "#160a14"
+    "main": "#090307",
+    "accent": "#090307",
+    "soft": "#090307"
   },
   "limitation": "Sunset gradient with sinking sun, bird silhouettes, black elements bouncing on a beat with horizon reflections and contact shadows. Choreographed pose-to-pose dance animation is approximated by bounce and tilt of static silhouettes.",
-  "validatedModuleSha256": "4c67012cfca54951121de1589bed67ff48e142a2725c374465c97dc1000f644d",
+  "validatedModuleSha256": "6555ec8f80649c01276d0523e02c03bf0729dca3e9ee6815dc9ce4f75335eb32",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity2026_12_24": "Audited against upstream STYLE.md/demo in the documental/datos/pantallas swarm; fidelity defects fixed in renderer.js; before/after frames in previews/style-fidelity/documental-datos-pantallas/ (landscape p=.15/.5/.9, portrait p=.5), visually inspected."
   }
 }

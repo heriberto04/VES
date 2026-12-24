@@ -12,11 +12,12 @@
     "soft": "#f2c14e",
     "deep": "#27436e"
   },
-  "limitation": "Palette-knife dab fields, swirling sunset sky, building walls and wet-street reflections around recognizable silhouettes. Paint relief is simulated with highlight dabs, not real impasto texture or oil painting.",
-  "validatedModuleSha256": "f0cdfa5025ee74c3981701c1a0de02497cbe0bfaf1ed6f917abf1a08b7ae07a8",
+  "limitation": "Palette-knife dabs with per-scene light (sunset, teal dawn, violet night) and building-wall layout; camera push over the canvas. Paint relief is drawn highlights, not a lit height field.",
+  "validatedModuleSha256": "a599d4c04eae605123370cc02b7a9f272835c45967ac88afd4f38bdf45d26069",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity20261224": "Before/after frames at 960x540 and 540x960 (two consecutive scenes, beat .9/.07/.3/.9) in previews/style-fidelity/crafts-frames-before|after and crafts-contact-*.jpg; visually inspected 2026-12-24."
   }
 }

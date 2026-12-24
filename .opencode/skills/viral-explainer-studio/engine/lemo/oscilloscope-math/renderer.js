@@ -12,7 +12,11 @@
   };
   const decimal=(n,digits=4)=>Number(n.toPrecision(digits));
   VES.registerStyle('lemo:oscilloscope-math',{draw(ctx,w,h,scene,t,progress){
-    const m=scene.lemo,u=Math.min(w,h),vertical=h>w;
+    const m={wave:'sine',amplitude:1,cycles:2,phase:0,damping:.4,focus:.4,...(scene.lemo||{})};
+    if(!signals[m.wave])m.wave='sine';
+    for(const k of ['amplitude','cycles','phase','damping','focus'])
+      if(!Number.isFinite(m[k]))m[k]={amplitude:1,cycles:2,phase:0,damping:.4,focus:.4}[k];
+    const u=Math.min(w,h),vertical=h>w;
     const plotX=w*.095,plotY=h*(vertical?.235:.24),plotW=w*.81,plotH=h*(vertical?.5:.5);
     const timeMin=m.focus*.50*progress;
     const timeSpan=1-m.focus*.55*progress;
@@ -72,7 +76,7 @@
     ctx.setLineDash([]);
     ctx.save();
     ctx.beginPath();ctx.rect(plotX,plotY,plotW,plotH);ctx.clip();
-    const fraction=.17+.71*(.5-.5*Math.cos(Math.PI*clamp(progress==null?t:progress)));
+    const fraction=.17+.71*(.5-.5*Math.cos(Math.PI*clamp(progress==null?Math.min(1,t/6):progress)));
     const end=fraction;
     const tracePath=upto=>{
       ctx.beginPath();

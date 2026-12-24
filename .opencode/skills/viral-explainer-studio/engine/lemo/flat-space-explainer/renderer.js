@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const K = window.VESKit;
-  const P = { main: '#ffd166', accent: '#4cc9f0', soft: '#f1fa8c' };
+  const P = { main: '#ffc84a', accent: '#3fd8ae', soft: '#ff6b5e', cream: '#fff4e2', blue: '#4d7cfe' };
   VES.registerStyle('lemo:flat-space-explainer', { draw(ctx, w, h, scene, t, progress) {
     /* beat progress: bp = narration progress, rp spreads authored
        reveals across ~85% of the beat; t stays seconds for idle motion */
@@ -14,17 +14,17 @@
     const st = K.stage(w, h), m = scene.lemo || {};
     const g = ctx.createRadialGradient(w * .62, st.y + st.height * .45, st.u * .05,
                                        w * .5, h * .45, Math.max(w, h) * .8);
-    g.addColorStop(0, '#1b2a6b'); g.addColorStop(.55, '#101a4a'); g.addColorStop(1, '#070d2e');
+    g.addColorStop(0, '#30367c'); g.addColorStop(.55, '#252a63'); g.addColorStop(1, '#1d2052');
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     /* starfield, two depths, gentle twinkle by t */
     const rand = K.rng(42);
     for (let i = 0; i < 150; i++) {
       const x = rand() * w, y = rand() * (st.noteY + st.u * .04);
       const r = rand() * 1.7 + .4, tw = .45 + .55 * Math.abs(Math.sin(t * 3 + i * 1.3));
-      ctx.fillStyle = `rgba(255,255,255,${(0.25 + rand() * .65) * tw})`;
+      ctx.fillStyle = `rgba(255,244,226,${(0.25 + rand() * .65) * tw})`;
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
       if (r > 1.8) {
-        ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(146,152,212,.5)'; ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(x - r * 3, y); ctx.lineTo(x + r * 3, y);
         ctx.moveTo(x, y - r * 3); ctx.lineTo(x, y + r * 3); ctx.stroke();
@@ -79,9 +79,9 @@
     /* dark halo behind the hero so galaxy beads never cross its silhouette */
     ctx.save();
     const halo = ctx.createRadialGradient(gx, gy, 0, gx, gy, st.u * .3);
-    halo.addColorStop(0, 'rgba(7,13,46,.82)');
-    halo.addColorStop(.75, 'rgba(7,13,46,.55)');
-    halo.addColorStop(1, 'rgba(7,13,46,0)');
+    halo.addColorStop(0, 'rgba(29,32,82,.82)');
+    halo.addColorStop(.75, 'rgba(29,32,82,.55)');
+    halo.addColorStop(1, 'rgba(29,32,82,0)');
     ctx.fillStyle = halo;
     ctx.beginPath(); ctx.arc(gx, gy, st.u * .3, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
@@ -95,8 +95,8 @@
         && Math.abs(item.at[1] - hero0.at[1]) < 4;
       const size = base * (item.size || 26) / 100 * scaleK * (concentric ? .52 : 1);
       ctx.save();
-      ctx.shadowColor = P[item.tone] || P.accent; ctx.shadowBlur = st.u * .035 * ph;
-      K.element(ctx, item.kind, x, y, size, P[item.tone] || P.main,
+      ctx.shadowBlur = 0; /* hard-edged ring glows, never soft shadow */
+      K.element(ctx, item.kind, x, y, size, item.kind === 'sun' ? P.main : (P[item.tone] || P.main),
         { alpha: ph, scale: K.backOut(ph) * push });
       ctx.restore();
       if (ph > .85 && item.label)
@@ -125,13 +125,13 @@
         ctx.beginPath(); ctx.arc(sx, sy, st.u * .011, 0, Math.PI * 2); ctx.fill();
         ctx.font = `800 ${st.u * .034}px Arial, sans-serif`;
         const tw = ctx.measureText(m.scaleLabel).width;
-        ctx.fillStyle = 'rgba(7,13,46,.78)';
+        ctx.fillStyle = 'rgba(29,32,82,.85)';
         ctx.fillRect(chipX - st.u * .014, chipY - st.u * .032, tw + st.u * .045, st.u * .068);
-        ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(255,244,226,.55)'; ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(chipX, chipY + st.u * .028); ctx.lineTo(chipX + tw + st.u * .02, chipY + st.u * .028);
         ctx.stroke();
-        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left';
+        ctx.fillStyle = '#fff4e2'; ctx.textAlign = 'left';
         ctx.fillText(m.scaleLabel, chipX, chipY + st.u * .012);
         ctx.restore();
       }

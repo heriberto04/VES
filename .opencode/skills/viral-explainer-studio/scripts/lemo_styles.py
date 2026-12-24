@@ -219,7 +219,7 @@ def coverage(priority=False):
 def local_dependencies(root, names):
     paths = []
     for name in names:
-        if name in ('shared/webgl-stage.js','shared/local-artwork.js','shared/board-ink.js','shared/style-kit.js','shared/semantic-components.js'):
+        if name in ('shared/webgl-stage.js','shared/local-artwork.js','shared/board-ink.js','shared/style-kit.js','shared/semantic-components.js','shared/three-classic.js','shared/true3d.js'):
             path = SHARED/name.split('/',1)[1]
             if path.resolve().parent != SHARED.resolve() or not path.is_file():
                 raise ValueError(f'Missing local dependency: {name}')

@@ -1,4 +1,4 @@
-/* Matte slate, opaque frame, chalk dust at the end of the stroke. */
+/* Clean matte slate in a classroom: wall, clock, dado, tray; chalk writes itself, no hand/chalk/eraser in sight, no dust. */
 (() => {
   const palette = {main:'#e9e9d6',process:'#e5d69a',accent:'#e6a05b'};
   const grain = document.createElement('canvas');
@@ -19,11 +19,20 @@
       : Math.max(0, Math.min(1, progress));
     const K = window.VESKit;
     const u = Math.min(w,h), margin = u*.035, rail = u*.03;
-    const frame = {x:margin, y:h*.04, w:w-2*margin, h:h*.87};
+    const frame = {x:margin, y:h*.075, w:w-2*margin, h:h*.835}; /* wall + clock above */
     const slate = {x:frame.x+rail, y:frame.y+rail,
       w:frame.w-2*rail, h:frame.h-2*rail};
-    ctx.fillStyle = '#dfd6c7';
-    ctx.fillRect(0,0,w,h);
+    const wall = ctx.createLinearGradient(0,0,0,h);
+    wall.addColorStop(0,'#e7dfd0'); wall.addColorStop(.78,'#ddd2bd');
+    wall.addColorStop(.781,'#7d8b7a'); wall.addColorStop(1,'#6d7d6a');
+    ctx.fillStyle = wall; ctx.fillRect(0,0,w,h); /* wall + coloured dado */
+    /* wall clock above the board, hands at lesson time */
+    ctx.save(); ctx.translate(w/2, h*.038); ctx.fillStyle='#f4efe2';
+    ctx.beginPath(); ctx.arc(0,0,u*.027,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#4a4234'; ctx.lineWidth=u*.003; ctx.stroke();
+    ctx.lineCap='round'; ctx.beginPath();
+    ctx.moveTo(0,0); ctx.lineTo(u*.013,-u*.013); ctx.moveTo(0,0);
+    ctx.lineTo(-u*.006,-u*.02); ctx.stroke(); ctx.restore();
     ctx.fillStyle = '#80583e';
     ctx.fillRect(frame.x,frame.y,frame.w,frame.h);
     const shade = ctx.createLinearGradient(0,0,w,h);
@@ -33,6 +42,15 @@
     ctx.fillRect(slate.x,slate.y,slate.w,slate.h);
     ctx.fillStyle = ctx.createPattern(grain,'repeat');
     ctx.fillRect(slate.x,slate.y,slate.w,slate.h);
+    /* sliding-panel seam + faint painted tian-zi grids (dull, thin) */
+    ctx.strokeStyle='rgba(233,233,214,.16)'; ctx.lineWidth=Math.max(1,u*.002);
+    ctx.beginPath(); ctx.moveTo(slate.x+slate.w*.62,slate.y);
+    ctx.lineTo(slate.x+slate.w*.62,slate.y+slate.h); ctx.stroke();
+    ctx.strokeStyle='rgba(233,233,214,.10)';
+    for(let i=0;i<3;i++){const gx=slate.x+slate.w*(.06+i*.11),gy=slate.y+slate.h*.08,gs=u*.075;
+      ctx.strokeRect(gx,gy,gs,gs);ctx.beginPath();
+      ctx.moveTo(gx+gs/2,gy);ctx.lineTo(gx+gs/2,gy+gs);
+      ctx.moveTo(gx,gy+gs/2);ctx.lineTo(gx+gs,gy+gs/2);ctx.stroke();}
     /* chalk tray registered to the frame bottom, chalks resting on it */
     const trayY = frame.y+frame.h-u*.006;
     ctx.fillStyle = '#a17956';
@@ -67,66 +85,16 @@
       ctx.restore();
       return;
     }
-    /* slate contents (smudges, ink, dust) ride a slow camera drift,
+    /* slate ink rides a slow camera drift,
        clipped to the slate so frame/tray/caption zone stay put */
     ctx.save();
     ctx.beginPath(); ctx.rect(slate.x,slate.y,slate.w,slate.h); ctx.clip();
     K.applyCamera(ctx, K.cameraDrift(t, bp, 3),
       slate.x+slate.w/2, slate.y+slate.h*.44, u);
-    /* erased-lesson smudges left in the slate */
-    for (const [fx,fy,fr] of [[.22,.3,.3],[.78,.62,.36],[.45,.85,.28]]) {
-      const sm = ctx.createRadialGradient(slate.x+slate.w*fx,slate.y+slate.h*fy,0,
-        slate.x+slate.w*fx,slate.y+slate.h*fy,slate.w*fr);
-      sm.addColorStop(0,'rgba(233,233,214,.07)');
-      sm.addColorStop(1,'rgba(233,233,214,0)');
-      ctx.fillStyle = sm;
-      ctx.fillRect(slate.x,slate.y,slate.w,slate.h);
-    }
-    /* strokes finish at 85% of the beat; a wipe only delays the start */
+    /* clean, freshly wiped slate: no ghost lessons, no smudges, no dust */
     const inkStart = wipe ? Math.min(.12, .55/Math.max(1,scene.durationSec||5)) : .02;
     const inkP = K.cuePhase(bp, inkStart, .85-inkStart);
     VES.boardInk.draw(ctx,scene.lemo.strokes,x,y,wide,tall,inkP,palette,true);
-    /* chalk dust drifting in front of the slate, kept above the tray /
-       caption strip; this is the idle that carries the post-ink hold */
-    ctx.fillStyle = '#e9e9d6';
-    for (let i = 0; i < 34; i++) {
-      const hx = Math.abs(Math.sin(i * 127.1) * 43758.5) % 1;
-      const hy = Math.abs(Math.sin(i * 311.7) * 12543.8) % 1;
-      const dx = slate.x + ((hx + t * .014 * (1 + (i % 3) * .6)) % 1) * slate.w;
-      const dy = slate.y + (hy * .84 + Math.sin(t * .7 + i * 2.1) * .016) * slate.h;
-      ctx.globalAlpha = .3 * (.45 + .55 * Math.abs(Math.sin(t * 1.5 + i * 2.6)));
-      ctx.beginPath(); ctx.arc(dx, dy, u * (.0028 + (i % 4) * .0009), 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    /* post-ink: the chalk taps the final stroke point like a teacher
-       underlining the point, puffing a little dust on each tap */
-    const strokes = scene.lemo.strokes || [];
-    const lastStroke = strokes[strokes.length-1];
-    const tapIn = K.easeOut(K.cuePhase(bp, .85, .07));
-    if (tapIn > 0 && lastStroke?.points?.length) {
-      const [lx,ly] = lastStroke.points[lastStroke.points.length-1];
-      const tx = x + lx*wide/100, ty = y + ly*tall/100;
-      const tap = Math.max(0, Math.sin(t * 6.4)) ** 2; /* 0 = touching */
-      const lift = tap * u * .02, idl = K.idle(t, 5, u * .0025);
-      ctx.save(); ctx.globalAlpha = tapIn;
-      if (tap < .25) { /* dust puff ring on contact */
-        ctx.strokeStyle = 'rgba(233,233,214,.5)'; ctx.lineWidth = u * .0022;
-        ctx.beginPath();
-        ctx.arc(tx, ty, u * (.012 + (.25-tap) * .05), 0, Math.PI * 2); ctx.stroke();
-      }
-      ctx.translate(tx + lift * .7 + idl.x, ty - lift + idl.y);
-      ctx.rotate(-.72 - tap * .14);
-      ctx.fillStyle = 'rgba(0,0,0,.3)'; /* soft shadow on the slate */
-      ctx.fillRect(u * .006, -u * .004, u * .075, u * .015);
-      ctx.fillStyle = palette[lastStroke.ink] || palette.main;
-      ctx.beginPath(); /* worn tip at the tap point, body trailing up-right */
-      ctx.moveTo(0, 0); ctx.lineTo(u * .02, -u * .0075);
-      ctx.lineTo(u * .085, -u * .0075); ctx.lineTo(u * .085, u * .0075);
-      ctx.lineTo(u * .02, u * .0075); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(0,0,0,.18)';
-      ctx.fillRect(u * .02, u * .002, u * .065, u * .0055);
-      ctx.restore();
-    }
     ctx.restore();
   }});
 })();

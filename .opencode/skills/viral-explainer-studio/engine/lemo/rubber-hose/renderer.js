@@ -114,16 +114,47 @@
       ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
       : Math.max(0, Math.min(1, progress));
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
+    /* cartoon staging: protagonist + the subject the narration is on +
+       nearest context, capped — older props leave the shot instead of
+       accumulating in the same kitchen. Safe zones: title below the top
+       player chrome, cast/labels/note above the burned-caption box
+       (top ~.702h vertical, ~.833h horizontal), calm band behind it. */
+    const captionTop = h * (st.vertical ? .695 : .825);
+    const titleY = st.vertical ? Math.max(st.titleY, h * .148) : st.titleY;
+    const noteY = Math.min(st.noteY, captionTop - st.u * .028);
+    const items = m.elements || [];
+    const cues = items.map((it, i) => { const c = K.resolveCue(it, i, m);
+      return c != null ? c : K.slotStart(i, items.length); });
+    let current = 0; cues.forEach((c, i) => { if (bp >= c) current = i; });
+    const heroIdx = items.findIndex(it => it.kind === 'person');
+    const hero = heroIdx >= 0 ? heroIdx : 0;
+    const MAX_ON_SCREEN = st.vertical ? 3 : 4;
+    const visible = new Set([hero, current]);
+    for (let d = 1; visible.size < Math.min(MAX_ON_SCREEN, items.length); d++) {
+      if (current - d >= 0 && cues[current - d] <= bp) visible.add(current - d);
+      if (visible.size >= MAX_ON_SCREEN) break;
+      if (current + d < items.length && cues[current + d] <= bp) visible.add(current + d);
+      if (current - d < 0 && current + d >= items.length) break;
+    }
+    const SHOTS = [1, 1.07, 1.13]; /* wide / medium / close, per subject */
+    const shotBlend = K.easeOut(K.cuePhase(bp, cues[current] || 0, .12));
+    const shot = SHOTS[Math.max(0, current - 1) % 3] +
+      (SHOTS[current % 3] - SHOTS[Math.max(0, current - 1) % 3]) * shotBlend;
     const frame = Math.floor(t * 24);
     const jitter = (K.hash(frame) - .5) * st.u * .003;
     const floorY = h * (st.vertical ? .625 : .66);
     ctx.fillStyle = '#b4b4b4'; ctx.fillRect(0, 0, w, h);
     ctx.save(); ctx.translate(jitter, 0);
-    /* slow camera push/sway over set + cast; title/note plates and the
-       caption zone stay put, set pieces overscan the frame edges */
+    /* shot change per narration subject: scale steps wide/medium/close
+       and the frame pans toward the current subject; title/note plates
+       and the caption zone stay put */
     const cam = K.cameraDrift(t, bp, 4);
-    K.applyCamera(ctx, {x: cam.x * .7, y: cam.y * .7,
-      scale: 1 + (cam.scale - 1) * .7}, w / 2, floorY - st.u * .18, st.u);
+    const focusX = items.length
+      ? st.x + items[current].at[0] / 100 * st.width : w / 2;
+    const panU = Math.max(-.04, Math.min(.04,
+      -(focusX - w / 2) / st.u * .12)) * shotBlend;
+    K.applyCamera(ctx, {x: cam.x * .7 + panU, y: cam.y * .7,
+      scale: (1 + (cam.scale - 1) * .7) * shot}, w / 2, floorY - st.u * .18, st.u);
     const wallRand = K.rng(17); /* painted wall blotches, mid greys */
     for (let i = 0; i < 26; i++) {
       ctx.fillStyle = `rgba(${i % 2 ? '255,255,255' : '70,70,70'},.028)`;
@@ -132,20 +163,21 @@
                   st.u * (.04 + wallRand() * .08), wallRand() * 3, 0, Math.PI * 2);
       ctx.fill();
     }
-    const shelfY = h * (st.vertical ? .185 : .21); /* shelf + jars */
+    const shelfY = h * (st.vertical ? .265 : .25); /* shelf below title plate */
     ctx.strokeStyle = P.ink; ctx.lineWidth = st.u * .007;
     ctx.beginPath(); ctx.moveTo(-w * .03, shelfY); ctx.lineTo(w * 1.03, shelfY); ctx.stroke();
     const rand = K.rng(31);
-    for (let i = 0; i < 9; i++) {
-      const jx = w * (.045 + i * .108), jh = st.u * (.05 + rand() * .045), jw = st.u * .04;
+    for (let i = 0; i < 2; i++) { /* one jar per edge, cast owns the middle */
+      const jx = w * (i ? .925 : .035),
+        jh = st.u * (.05 + rand() * .045), jw = st.u * .04;
       ctx.fillStyle = i % 2 ? '#e2e2e2' : '#8c8c8c';
       K.rounded(ctx, jx, shelfY - jh, jw, jh, st.u * .009); ctx.fill();
       ctx.lineWidth = st.u * .0045; ctx.stroke();
       ctx.fillStyle = P.ink;
       ctx.fillRect(jx + jw * .18, shelfY - jh - st.u * .013, jw * .64, st.u * .013);
     }
-    const tile = st.u * .085; /* checker floor off the extremes */
-    for (let r = 0; floorY + r * tile * .5 < h + tile; r++)
+    const tile = st.u * .085; /* checker floor stops above the captions */
+    for (let r = 0; floorY + r * tile * .5 < captionTop; r++)
       for (let c = -1; c * tile < w + tile; c++) {
       ctx.fillStyle = (r + c) % 2 ? '#969696' : '#dcdcdc';
       ctx.fillRect(c * tile, floorY + r * tile * .5, tile, tile * .5);
@@ -153,32 +185,40 @@
     ctx.strokeStyle = P.ink; ctx.lineWidth = st.u * .007;
     ctx.beginPath(); ctx.moveTo(-w * .03, floorY); ctx.lineTo(w * 1.03, floorY); ctx.stroke();
     ctx.fillStyle = P.ink; ctx.font = `${st.u * .062}px serif`; ctx.textAlign = 'center';
-    for (let i = 0; i < 4; i++) { /* notes in the wall band */
-      const nx = w * (.13 + i * .25) + Math.sin(t * 6.28 + i * 1.9) * st.u * .018;
+    for (let i = 0; i < 2; i++) { /* two notes, wall band only */
+      const nx = w * (.16 + i * .68) + Math.sin(t * 6.28 + i * 1.9) * st.u * .018;
       const ny = shelfY + st.u * (.09 + (i % 2) * .07) + Math.cos(t * 6.28 + i) * st.u * .02;
       ctx.globalAlpha = .5;
       ctx.fillText(i % 2 ? '♪' : '♫', nx, ny);
     }
     ctx.globalAlpha = 1;
-    /* medium-shot staging with separation; feet on the floor line */
+    /* medium-shot staging with separation; feet on the floor line.
+       Protagonist biggest, current subject next, context smaller. */
     const base = Math.min(st.width, st.height);
-    const placed = (m.elements || []).map((it, i) => {
-      const size = base * (it.size || 26) / 100 * (st.vertical ? 1.02 : 1.18);
+    const placed = items.map((it, i) => {
+      if (!visible.has(i)) return null;
+      const emphasis = i === hero ? 1.16 : i === current ? 1.1 : .86;
+      const size = Math.min(
+        base * (it.size || 26) / 100 * (st.vertical ? 1.02 : 1.18) * emphasis,
+        st.u * (st.vertical ? .46 : .54), floorY - shelfY - st.u * .02);
       const flying = FLYING.includes(it.kind);
+      const xLo = w / 2 + (size * .72 + w * .04 - w / 2) / shot;
+      const xHi = w / 2 + (w - size * .72 - w * .04 - w / 2) / shot;
       let cx = st.x + it.at[0] / 100 * st.width;
-      cx = Math.max(size * .62, Math.min(w - size * .62, cx));
+      cx = Math.max(xLo, Math.min(xHi, cx));
       const cy = flying
-        ? Math.max(shelfY + size * .62, st.y + it.at[1] / 100 * st.height)
+        ? Math.max(shelfY + size * .66,
+            Math.min(captionTop - size * .66, st.y + it.at[1] / 100 * st.height))
         : floorY - size / 2;
-      return { it, i, size, flying, cx, cy };
-    });
-    for (let iter = 0; iter < 20; iter++) {
+      return { it, i, size, flying, cx, cy, xLo, xHi };
+    }).filter(Boolean);
+    for (let iter = 0; iter < 24; iter++) {
       let moved = false;
       for (let a = 0; a < placed.length; a++) for (let b = a + 1; b < placed.length; b++) {
         const A = placed[a], B = placed[b];
         const dx = B.cx - A.cx, dy = B.cy - A.cy;
         const dist = Math.hypot(dx, dy) || .001;
-        const min = (A.size + B.size) * .52;
+        const min = (A.size + B.size) * .60; /* gloves included */
         if (dist < min) {
           const push = Math.min((min - dist) / 2, st.u * .05);
           const ux = dx / dist, uy = dy / dist;
@@ -188,16 +228,20 @@
           moved = true;
         }
       }
+      for (const p of placed) { /* separation never leaves the safe box */
+        p.cx = Math.max(p.xLo, Math.min(p.xHi, p.cx));
+        if (p.flying) p.cy = Math.max(shelfY + p.size * .66,
+          Math.min(captionTop - p.size * .66, p.cy));
+      }
       if (!moved) break;
     }
     for (const { it, i, size, flying, cx: placedX, cy } of placed) {
-      /* authored reveals spread to 85% of the beat (or narration cue);
-         the dance is idle, not a substitute for late authored beats */
-      const cue = K.resolveCue(it, i, m);
-      const raw = cue != null ? K.cuePhase(bp, cue, .18)
-        : K.spreadStagger(bp, i, placed.length);
-      const phase = K.easeOut(raw);
+      /* reveal on the narration cue; protagonist is on stage from the
+         start, context sits back at half strength */
+      const cue = i === hero ? Math.min(cues[i], .03) : cues[i];
+      const phase = K.easeOut(K.cuePhase(bp, cue, .18));
       if (phase <= 0) continue;
+      const strength = (i === hero || i === current) ? 1 : .5;
       const idl = K.idle(t, i * 1.37 + 6, st.u * (flying ? .01 : .003) * phase);
       const cx = placedX + idl.x;
       const beat = Math.sin(t * 12.56 + i * 1.7);
@@ -206,7 +250,7 @@
       ctx.beginPath();
       ctx.ellipse(cx, floorY + st.u * .018, size * (flying ? .3 : .42), st.u * .015, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.save(); ctx.globalAlpha = phase;
+      ctx.save(); ctx.globalAlpha = phase * strength;
       if (it.kind === 'person') {
         star(ctx, cx, floorY, size * K.backOut(phase), t, i);
       } else {
@@ -250,23 +294,33 @@
         ctx.restore();
       }
       ctx.restore();
-      const labelP = K.easeOut(K.cuePhase(bp,
-        (cue != null ? cue : K.slotStart(i, placed.length)) + .06, .14));
-      if (labelP > 0 && it.label) {
+      /* one label at a time: the subject being named right now, placed
+         below the feet only if it clears the note plate and captions */
+      const labelP = K.easeOut(K.cuePhase(bp, cues[i] + .02, .08));
+      if (i === current && labelP > 0 && it.label) {
         ctx.save(); ctx.globalAlpha = labelP;
-        ctx.translate(0, (1 - labelP) * st.u * .014);
         ctx.font = `700 ${st.u * .03}px Georgia, serif`;
-        const lw = ctx.measureText(it.label).width + st.u * .05;
+        const lw = Math.min(st.mw, ctx.measureText(it.label).width + st.u * .05);
+        const lx = Math.max(st.mx, Math.min(w - st.mx - lw, cx - lw / 2));
+        const labelSafeBottom = captionTop - (m.note ? st.u * .09 : st.u * .012);
+        let ly = floorY + st.u * .032;
+        const hitsOther = placed.some(q => q.i !== i &&
+          Math.abs(q.cx - cx) < (q.size + lw) / 2 &&
+          ly < q.cy + q.size * .5 && ly + st.u * .05 > q.cy - q.size * .5);
+        if (hitsOther || ly + st.u * .05 > labelSafeBottom)
+          ly = Math.max(shelfY + st.u * .015, cy - size * .68 - st.u * .058);
         ctx.fillStyle = 'rgba(244,244,244,.94)';
         ctx.strokeStyle = P.ink; ctx.lineWidth = st.u * .004;
-        K.rounded(ctx, cx - lw / 2, floorY + st.u * .032, lw, st.u * .05, st.u * .012);
+        K.rounded(ctx, lx, ly, lw, st.u * .05, st.u * .012);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = P.ink; ctx.textAlign = 'center';
-        ctx.fillText(it.label, cx, floorY + st.u * .066);
+        ctx.fillText(it.label, lx + lw / 2, ly + st.u * .034, lw - st.u * .03);
         ctx.restore();
       }
     }
     ctx.restore();
+    ctx.fillStyle = '#a8a8a8'; /* calm band behind the burned captions */
+    ctx.fillRect(0, captionTop, w, h - captionTop);
     ctx.save(); /* title card plate, settling in over the first beat */
     const titleP = K.easeOut(K.cuePhase(bp, 0, .18));
     ctx.globalAlpha = titleP;
@@ -275,12 +329,12 @@
     const lines = K.wrap(ctx, scene.title, st.mw * .86, 2);
     const pw = Math.min(st.mw, Math.max(...lines.map(l => ctx.measureText(l).width)) + st.u * .11);
     const ph = lines.length * st.u * .064 + st.u * .042;
-    const px = (w - pw) / 2, py = st.titleY - st.u * .057;
+    const px = (w - pw) / 2, py = titleY - st.u * .057;
     ctx.fillStyle = P.ink; K.rounded(ctx, px, py, pw, ph, st.u * .02); ctx.fill();
     ctx.strokeStyle = '#e8e8e8'; ctx.lineWidth = st.u * .004;
     K.rounded(ctx, px + st.u * .012, py + st.u * .012, pw - st.u * .024, ph - st.u * .024, st.u * .014); ctx.stroke();
     ctx.fillStyle = '#f2f2f2'; ctx.textAlign = 'center';
-    lines.forEach((line, i) => ctx.fillText(line, w / 2, st.titleY + i * st.u * .064));
+    lines.forEach((line, i) => ctx.fillText(line, w / 2, titleY + i * st.u * .064));
     ctx.restore();
     const noteP = K.easeOut(K.cuePhase(bp, .55, .3));
     if (m.note && noteP > 0) {
@@ -290,10 +344,10 @@
       const nw = Math.min(st.mw, ctx.measureText(m.note).width + st.u * .07);
       ctx.fillStyle = 'rgba(244,244,244,.94)';
       ctx.strokeStyle = P.ink; ctx.lineWidth = st.u * .004;
-      K.rounded(ctx, (w - nw) / 2, st.noteY - st.u * .037, nw, st.u * .056, st.u * .012);
+      K.rounded(ctx, (w - nw) / 2, noteY - st.u * .037, nw, st.u * .056, st.u * .012);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = P.ink; ctx.textAlign = 'center';
-      ctx.fillText(m.note, w / 2, st.noteY, nw - st.u * .04);
+      ctx.fillText(m.note, w / 2, noteY, nw - st.u * .04);
       ctx.restore();
     }
     K.grain(ctx, w, h, .8, frame + 3);

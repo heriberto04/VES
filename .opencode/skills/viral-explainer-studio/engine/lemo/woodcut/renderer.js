@@ -1,7 +1,11 @@
-/* Woodcut: black ink block on warm paper, white gouge hatching,
-   carved silhouettes, serif capitals, white snow ground. */
+/* Woodcut: a relief print that carves itself. Black is the wood,
+   white is what the knife removed: light is carved, pictures
+   appear by being carved stroke by stroke (coarse gouges first,
+   fine lines after), never by fading. One colour at most, and
+   only for the thing that burns. The block is a mirror: the
+   print-pull reversal is the scene transition. */
 (() => {
-  const P = { paper: '#f1e9d6', ink: '#141210', main: '#f1e9d6', accent: '#d8c9a3', soft: '#ffffff' };
+  const P = { paper: '#f1e9d6', ink: '#141210', main: '#f1e9d6', accent: '#d8c9a3', soft: '#ffffff', burn: '#c1271a' };
   VES.registerStyle('lemo:woodcut', { draw(ctx, w, h, scene, t, progress) {
     /* beat progress: bp = narration progress, rp spreads authored
        reveals across ~85% of the beat; t stays seconds for idle motion */
@@ -9,24 +13,59 @@
       ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
-    const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
+    const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
+    const items0 = m.elements || [];
+    const seedStr = String(scene.title || '') + '|' + String(m.note || '') +
+      '|' + items0.map(e => e.kind).join(',');
+    let seedH = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      seedH ^= seedStr.charCodeAt(i); seedH = Math.imul(seedH, 16777619);
+    }
+    const seed = seedH >>> 0;
+    const prevSame = window.__PREV_SCENE__ &&
+      window.__PREV_SCENE__.visualStyle === 'lemo:woodcut';
+    /* laid paper, wider bottom margin holds the caption line */
     ctx.fillStyle = P.paper; ctx.fillRect(0, 0, w, h);
-    /* the ink block */
+    K.grain(ctx, w, h, .5, seed % 89 + 23);
+    /* camera: slow push into the plate; margin and type stay */
+    const camE = K.easeInOut(bp);
+    ctx.save();
+    ctx.translate(w / 2 + (seed % 2 ? 1 : -1) * (camE - .5) * st.u * .025, h * .44);
+    const camS = 1.01 + camE * .035;
+    ctx.scale(camS, camS);
+    ctx.translate(-w / 2, -h * .44);
+    /* the ink block: present from the first frame, ragged edge;
+       the picture appears by carving, not by a wipe */
     const bx = st.x - st.u * .02, by = h * (st.vertical ? .11 : .12);
     const bw = st.width + st.u * .04;
     const bh = st.noteY - st.u * .1 - by;
-    const carve = K.easeOut(K.clamp(rp / .5));
+    const carve = K.easeOut(K.clamp(rp / .85));
     ctx.save();
-    ctx.beginPath(); ctx.rect(bx, by, bw * carve, bh); ctx.clip();
-    ctx.fillStyle = P.ink; ctx.fillRect(bx, by, bw, bh);
+    ctx.beginPath();
+    const edgeRand = K.rng(seed % 997 + 5);
+    const ragged = (x0, y0, x1, y1, n) => {
+      for (let i = 0; i <= n; i++) {
+        const fx = x0 + (x1 - x0) * i / n, fy = y0 + (y1 - y0) * i / n;
+        const j = (edgeRand() - .5) * st.u * .008;
+        i === 0 && x0 === bx && y0 === by ? ctx.moveTo(fx, fy + j)
+          : ctx.lineTo(fx + (y0 === y1 ? 0 : j), fy + (x0 === x1 ? 0 : j));
+      }
+    };
+    ragged(bx, by, bx + bw, by, 24); ragged(bx + bw, by, bx + bw, by + bh, 16);
+    ragged(bx + bw, by + bh, bx, by + bh, 24); ragged(bx, by + bh, bx, by, 16);
+    ctx.closePath(); ctx.clip();
+    ctx.fillStyle = P.ink; ctx.fillRect(bx - st.u * .02, by - st.u * .02, bw + st.u * .04, bh + st.u * .04);
     /* white gouge hatching in the sky, following contour bands */
     ctx.strokeStyle = 'rgba(241,233,214,.85)'; ctx.lineCap = 'round';
-    const rand = K.rng(31);
+    const rand = K.rng(seed % 499 + 31);
     for (let row = 0; row < 16; row++) {
       const y = by + bh * .16 + row * bh * .032;
       ctx.lineWidth = st.u * (.0035 + rand() * .003);
       for (let x = bx + rand() * st.u * .05; x < bx + bw - st.u * .04; x += st.u * (.07 + rand() * .08)) {
-        const len = st.u * (.035 + rand() * .05);
+        /* coarse gouges first, fine lines after: each cut grows */
+        const grow = K.clamp(carve * 1.6 - row * .035 - rand() * .3);
+        if (grow <= 0) continue;
+        const len = st.u * (.035 + rand() * .05) * grow;
         ctx.beginPath();
         ctx.moveTo(x, y + Math.sin(x * .02 + row) * st.u * .004);
         ctx.lineTo(x + len, y - st.u * .006 + rand() * st.u * .008);
@@ -37,8 +76,8 @@
        and its base tucks behind the snow ground */
     const ridge = [[bx, by + bh * .66]];
     for (let i = 0; i < 6; i++) {
-      ridge.push([bx + bw * (i + .5) / 6, by + bh * (.4 + K.hash(i * 13) * .1)]);
-      ridge.push([bx + bw * (i + 1) / 6, by + bh * (.54 + K.hash(i * 7) * .08)]);
+      ridge.push([bx + bw * (i + .5) / 6, by + bh * (.4 + K.hash(seed + i * 13) * .1)]);
+      ridge.push([bx + bw * (i + 1) / 6, by + bh * (.54 + K.hash(seed + i * 7) * .08)]);
     }
     ctx.fillStyle = '#241f1a';
     ctx.beginPath();
@@ -80,7 +119,7 @@
     /* extra white gouges in sky and ground, struck before the elements
        so they never slash across a silhouette */
     ctx.strokeStyle = 'rgba(241,233,214,.5)'; ctx.lineCap = 'round';
-    const gr = K.rng(53);
+    const gr = K.rng(seed % 331 + 53);
     for (let i = 0; i < 36; i++) {
       const x = bx + gr() * bw, y = by + bh * .2 + gr() * bh * .55;
       ctx.lineWidth = st.u * .0035;
@@ -88,7 +127,7 @@
       ctx.lineTo(x + st.u * (.02 + gr() * .04), y - st.u * .01); ctx.stroke();
     }
     ctx.strokeStyle = 'rgba(20,18,16,.4)'; ctx.lineCap = 'round';
-    const wr = K.rng(71);
+    const wr = K.rng(seed % 211 + 71);
     for (let i = 0; i < 26; i++) {
       const x = bx + wr() * bw * .9, y = by + bh * (.8 + wr() * .16);
       ctx.lineWidth = st.u * .004;
@@ -177,8 +216,25 @@
         carvedBoat(x, seaY - size * .06 + (1 - phase) * st.u * .08 + idl.y, size,
           P[item.tone] || P.accent, phase);
       } else {
-        K.element(ctx, item.kind, x, y, size, P[item.tone] || P.main,
+        /* one colour at most, only for the thing that burns */
+        const burning = item.kind === 'flame' || item.kind === 'fire';
+        const flick = burning ? 1 + Math.sin(t * 11 + i * 3) * .06 : 1;
+        K.element(ctx, item.kind, x, y, size * flick,
+          burning ? P.burn : (P[item.tone] || P.main),
           { alpha: phase, outline: P.ink, outlineWidth: item.kind === 'sun' ? .03 : .07 });
+        /* knife lines following the form, carved in as it appears */
+        ctx.save(); ctx.globalAlpha = .35 * phase;
+        ctx.strokeStyle = P.ink; ctx.lineCap = 'round';
+        const hr = K.rng(seed % 101 + i * 17);
+        for (let hl = 0; hl < 8; hl++) {
+          const yy = y - size * .42 + hl * size * .12;
+          ctx.lineWidth = st.u * (.003 + hr() * .003);
+          ctx.beginPath();
+          ctx.moveTo(x - size * .3 + hr() * size * .15, yy);
+          ctx.lineTo(x + size * (.12 + hr() * .2), yy - size * .03);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
       const la = K.clamp((raw - .55) / .3);
       if (la > 0 && item.label) {
@@ -207,17 +263,20 @@
     K.wrap(ctx, scene.title.toUpperCase(), bw * .88, 2).forEach((line, i) =>
       ctx.fillText(line, w / 2, by + st.u * .062 + i * st.u * .056));
     ctx.restore();
+    ctx.restore(); /* camera */
     K.note(ctx, st, m.note, P.ink,
       { font: 'Georgia,serif', weight: 600, align: 'center' });
-    K.grain(ctx, w, h, .7, 23);
-    /* continuous motion: slow light sweep across the stage */
-    ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
-    const sweepX = st.x + (((t * .07) % 1.4) - .2) * st.width;
-    const sweepG = ctx.createLinearGradient(sweepX - st.u * .16, 0, sweepX + st.u * .16, 0);
-    sweepG.addColorStop(0, 'rgba(0,0,0,0)'); sweepG.addColorStop(.5, 'rgba(255,240,210,.07)');
-    sweepG.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = sweepG;
-    ctx.fillRect(st.x, st.y, st.width, st.height);
-    ctx.restore();
+    /* scene entrance: the paper is pulled from the mirrored block;
+       the fresh print flips from mirror-image to reading correctly */
+    if (prevSame && bp < .18) {
+      const flip = K.easeInOut(bp / .18);
+      ctx.save();
+      ctx.globalAlpha = 1 - flip;
+      ctx.translate(w / 2, 0); ctx.scale(-(1 - flip * 2) || .01, 1); ctx.translate(-w / 2, 0);
+      ctx.fillStyle = P.ink; ctx.textAlign = 'center';
+      ctx.font = `700 ${st.u * .047}px Georgia,serif`;
+      ctx.fillText(String(scene.title || '').toUpperCase(), w / 2, by + st.u * .062, bw * .88);
+      ctx.restore();
+    }
   }});
 })();

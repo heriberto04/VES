@@ -8,11 +8,16 @@
     "#e7f0f9",
     "#94b8df"
   ],
-  "validatedModuleSha256": "d07e37d03ab99fe9dfd15e644617194b327e5c1392c2086fa8972606e67527b0",
+  "validatedModuleSha256": "fa8b83c0e794bcbddad6a0781d2718f435cf150dab3cc7a559e5f0d6947f2c7f",
   "validation": {
     "project": "projects/ves-blueprint-validation",
-    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "media": "Headless Chromium frames 1920x1080 and 1080x1920 at p=0.35/0.85, visually inspected 2026-12-24 (style-fidelity swarm, technical-3D front): clock layers, semantic mouse, legacy elements and blueprint parts scenes; before/after frames in previews/style-fidelity/<slug>/ (before-clock-*, after-clock-*, after-mouse-*, after-parts-*, after-legacy-*).",
+    "continuousMotion": "Continuous camera orbit/push and idle float (teardown/hardcore/blueprint parts), gears/hands/valve/rollers/pulse keep moving with t; layer separation is cue-staggered top-first and finishes by ~75% of the beat. Verified in p=0.35 vs p=0.85 frames 2026-12-24.",
+    "authoring": "styleScene.components[] (kind/label/layer/note/highlight) drives the exploded/section stack; legacy elements[] are converted to volumetric parts, never flat labelled plates. Contract guidance updated in scripts/lemo_contracts.py."
   },
-  "limitation": "Authored schematic plates with layered drafting marks. Style-specific audio, animated mechanisms and a continuous sheet across figures are not implemented."
+  "limitation": "Cyanotype drafting sheet, 2D by design: closed outlines extrude obliquely with occluding paper fill and side walls, numbered balloons, general notes, scale bar and title block, one red FIG stamp. With styleScene.components[] the parts open as an orthographic exploded view with balloons and a parts list. No perspective 3D render, per the medium.",
+  "dependencies": [
+    "shared/style-kit.js",
+    "vendor/tech3d.js"
+  ]
 }

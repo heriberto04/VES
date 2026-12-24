@@ -3,6 +3,7 @@
   const phosphors={
     amber:{dark:'#160e07',dim:'#875222',ink:'#ffc17b',hot:'#ffe7bd'},
     green:{dark:'#07130c',dim:'#2b6b40',ink:'#94f39f',hot:'#d7ffcd'},
+    white:{dark:'#0c0d0e',dim:'#5a5e63',ink:'#d8dade',hot:'#ffffff'},
   };
   VES.registerStyle('lemo:ascii-crt',{draw(ctx,w,h,scene,t,progress){
     const model=scene.lemo, palette=phosphors[model.phosphor],u=Math.min(w,h),K=window.VESKit;
@@ -26,7 +27,7 @@
     const step=Math.min(width/cols,availH/((model.rows.length+1)*1.65));
     const type=step*1.60;
     const leading=step*1.65;
-    const size=type*(1+.02*Math.sin(t*1.4));
+    const size=type; /* characters never move off-grid or rescale */
     const artLeft=left+(width-cols*step)/2;
     const artTop=content+Math.max(0,(availH-model.rows.length*leading)/2)+type*.72;
     const display=[`> ${model.prompt}`,...model.rows].join('\n');
@@ -42,8 +43,8 @@
     ctx.shadowColor=palette.ink;
     ctx.shadowBlur=u*.008;
     for(const [r,row] of rows.entries()){
-      /* phosphor brightness wave travelling down the rows (seconds) */
-      ctx.globalAlpha=.78+.22*K.flowPulse(t,r,Math.max(rows.length,1));
+      /* brightness in discrete phosphor steps, cell to cell */
+      ctx.globalAlpha=.82+.18*(Math.floor(t*2+r)%3===0?1:0);
       const y=artTop+r*leading;
       for(let c=0;c<row.length;c++){
         if(row[c]===' ')continue;
@@ -62,16 +63,20 @@
     const sweepY=content+((t*.16)%1)*Math.max(1,status-u*.06-content);
     const sweep=ctx.createLinearGradient(0,sweepY-u*.035,0,sweepY+u*.035);
     sweep.addColorStop(0,'rgba(255,255,255,0)');
-    sweep.addColorStop(.5,'rgba(255,255,255,.055)');
+    sweep.addColorStop(.5,'rgba(255,255,255,.035)');
     sweep.addColorStop(1,'rgba(255,255,255,0)');
     ctx.fillStyle=sweep;ctx.fillRect(left,sweepY-u*.035,width,u*.07);
-    ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(left,sweepY,width,2);
+    ctx.globalAlpha=.25;ctx.fillStyle=palette.ink;ctx.fillRect(left,sweepY,width,2);ctx.globalAlpha=1;
     ctx.shadowBlur=0;
     ctx.fillStyle=palette.dim;
     ctx.fillRect(left,status-u*.032,width,u*.0018);
+    /* LOG strip: inverse-video tag, then the line in uppercase */
     ctx.font=`600 ${u*.027}px monospace`;
+    const logW=ctx.measureText(' LOG ').width;
+    ctx.fillStyle=palette.ink;ctx.fillRect(left,status-u*.03,logW,u*.04);
+    ctx.fillStyle=palette.dark;ctx.fillText(' LOG ',left,status+u*.002);
     ctx.fillStyle=palette.ink;
-    ctx.fillText(`LOG   ${model.status}`,left,status+u*.002,width);
+    ctx.fillText(String(model.status||'').toUpperCase(),left+logW+u*.02,status+u*.002,width-logW-u*.02);
     /* status lamp pulsing on seconds */
     ctx.save();ctx.globalAlpha=.3+.7*K.flowPulse(t,0,1);ctx.fillStyle=palette.hot;
     ctx.beginPath();ctx.arc(left+width-u*.02,status-u*.01,u*.008,0,Math.PI*2);ctx.fill();ctx.restore();

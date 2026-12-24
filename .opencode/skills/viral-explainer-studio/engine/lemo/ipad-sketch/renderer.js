@@ -15,34 +15,7 @@
     ctx.fillStyle = 'rgba(58,52,40,.13)';
     const gap = st.u * .045;
     for (let x = gap; x < w; x += gap) for (let y = gap; y < h; y += gap) ctx.fillRect(x, y, 2, 2);
-    /* toolbar chrome: slim top bar with tool dots */
-    ctx.fillStyle = 'rgba(58,52,40,.88)'; ctx.fillRect(0, 0, w, st.u * .052);
-    const tools = ['#f6f0e2', P.main, P.accent, P.soft, '#7a9bb5'];
-    tools.forEach((c, i) => {
-      ctx.fillStyle = c; ctx.beginPath();
-      ctx.arc(st.u * (.05 + i * .055), st.u * .026, st.u * .013, 0, Math.PI * 2); ctx.fill();
-    });
-    ctx.strokeStyle = 'rgba(246,240,226,.8)'; ctx.lineWidth = 2;
-    ctx.beginPath(); /* undo arrow */
-    ctx.arc(w - st.u * .09, st.u * .026, st.u * .014, Math.PI * .4, Math.PI * 1.7); ctx.stroke();
-    /* chevron tip lands exactly on the arc's start point */
-    const ux = w - st.u * .09 + Math.cos(Math.PI * .4) * st.u * .014;
-    const uy = st.u * .026 + Math.sin(Math.PI * .4) * st.u * .014;
-    ctx.beginPath();
-    ctx.moveTo(ux - st.u * .013, uy - st.u * .004); ctx.lineTo(ux, uy);
-    ctx.lineTo(ux - st.u * .002, uy + st.u * .013); ctx.stroke();
-    /* layer panel, right edge */
-    const lpw = st.u * .068, lpy = st.y + st.height * .08;
-    ctx.fillStyle = 'rgba(255,252,244,.75)';
-    K.rounded(ctx, w - lpw - st.u * .018, lpy, lpw, st.height * .42, st.u * .012); ctx.fill();
-    ctx.strokeStyle = 'rgba(58,52,40,.35)'; ctx.lineWidth = 1.5; ctx.stroke();
-    for (let i = 0; i < 4; i++) {
-      const ly = lpy + st.u * .02 + i * st.height * .1;
-      ctx.fillStyle = i === 1 ? 'rgba(181,80,46,.25)' : 'rgba(58,52,40,.08)';
-      K.rounded(ctx, w - lpw - st.u * .008, ly, lpw - st.u * .02, st.height * .078, st.u * .008); ctx.fill();
-      ctx.fillStyle = tools[(i + 1) % tools.length];
-      ctx.beginPath(); ctx.arc(w - lpw + st.u * .014, ly + st.height * .039, st.u * .009, 0, Math.PI * 2); ctx.fill();
-    }
+    /* one canvas: no bezel, no app toolbar, no layer panel */
     /* colour swatches under the toolbar, top right */
     const swX = w - st.u * .055 - 4 * st.u * .052;
     [P.accent, P.soft, P.main, '#8a5a33'].forEach((c, i) => {
@@ -120,7 +93,7 @@
       }
       oc.restore();
       ctx.globalAlpha = .88;
-      ctx.drawImage(off, x - box / 2, y - box / 2);
+      ctx.drawImage(off, x - box / 2 + size*.045, y - box / 2 + size*.035); /* colour off-register, down-right */
       ctx.restore();
       /* pencil construction circle while drawing */
       if (phase < 1) {
@@ -151,6 +124,16 @@
     ctx.moveTo(ax + st.u * .17, ay);
     ctx.lineTo(ax + st.u * .148, ay + st.u * .014); ctx.stroke();
     ctx.restore();
+    /* clean stylus, no hand: rides the newest mark, lifts on the hold */
+    const lastP = placed[placed.length-1];
+    if (lastP) { ctx.save();
+      const lift = K.easeOut(K.cuePhase(bp,.85,.1)) * st.u*.03;
+      ctx.translate(lastP.x + st.u*.05 + lift*.6, lastP.y - st.u*.04 - lift);
+      ctx.rotate(-.7); ctx.fillStyle='#f4f1ea';
+      ctx.fillRect(0,-st.u*.007,st.u*.16,st.u*.014);
+      ctx.fillStyle='#3a3428'; ctx.beginPath();
+      ctx.moveTo(0,0); ctx.lineTo(st.u*.018,-st.u*.007); ctx.lineTo(st.u*.018,st.u*.007);
+      ctx.closePath(); ctx.fill(); ctx.restore(); }
     K.note(ctx, st, m.note, P.ink, { font: '"Segoe Print","Comic Sans MS",cursive', weight: 600 });
     K.grain(ctx, w, h, .5, 3);
   }});

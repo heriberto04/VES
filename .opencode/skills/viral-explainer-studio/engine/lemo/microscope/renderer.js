@@ -1,7 +1,7 @@
 /* Microscope: circular field, specimens drifting in medium, reticle
    and scale bar. Scale label quotes the script. */
 (() => {
-  const P = { ink: '#eef3ee', main: '#7b5ea7', accent: '#e56b9f', soft: '#3aa79c' };
+  const P = { ink: '#f4f1ec', main: '#6b5a8a', accent: '#b56a8a', soft: '#7a8a7d', mint: '#78f0cd' };
   VES.registerStyle('lemo:microscope', { draw(ctx, w, h, scene, t, progress) {
     /* beat progress: bp = narration progress, rp spreads authored
        reveals across ~85% of the beat; t stays seconds for idle motion */
@@ -10,10 +10,10 @@
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
-    ctx.fillStyle = '#10151a'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#0b0d0f'; ctx.fillRect(0, 0, w, h); /* graphite bench */
     K.grain(ctx, w, h, .35, 5, '200,220,220');
-    K.title(ctx, st, scene.title, P.ink, { weight: 700, size: .048 });
-    ctx.fillStyle = '#8fb8ad'; ctx.font = `600 ${st.u * .024}px monospace`;
+    K.title(ctx, st, scene.title, P.ink, { weight: 600, size: .048, font: 'Georgia, "Times New Roman", serif' });
+    ctx.fillStyle = '#9aa39d'; ctx.font = `600 ${st.u * .024}px monospace`;
     ctx.fillText('MICROSCOPE · LIVE FIELD', st.mx, st.titleY + st.u * .058, st.mw);
     /* circular field */
     const cx = w / 2, cy = st.y + st.height * .52;
@@ -76,8 +76,9 @@
     (m.elements || []).forEach((item, i) => {
       const phase = K.easeOut(K.stagger(rp, i, .12, .45));
       if (phase <= 0) return;
-      const x = specLayout[i].x + Math.sin(t * 4.2 + i * 2.3) * st.u * .008;
-      const y = specLayout[i].y + Math.cos(t * 3.6 + i * 1.9) * st.u * .008;
+      /* slow Brownian drift, never jitter */
+      const x = specLayout[i].x + Math.sin(t * .7 + i * 2.3) * st.u * .008;
+      const y = specLayout[i].y + Math.cos(t * .6 + i * 1.9) * st.u * .008;
       const size = specLayout[i].size;
       const color = P[item.tone] || P.main;
       /* membrane halo */
@@ -111,11 +112,15 @@
     ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r); ctx.stroke();
     ctx.beginPath(); ctx.arc(cx, cy, r * .34, 0, Math.PI * 2); ctx.stroke();
-    /* scale bar inside the field */
+    /* focal-plane sweep: a soft ring of focus travels the field */
+    const focusR = r * (.25 + .6 * ((t * .12) % 1));
+    ctx.strokeStyle = 'rgba(120,240,205,.28)'; ctx.lineWidth = st.u * .006;
+    ctx.beginPath(); ctx.arc(cx, cy, focusR, 0, Math.PI * 2); ctx.stroke();
+    /* scale bar: mint accent reserved for the measured reading */
     if (m.scaleLabel) {
       const bw = r * .42, bx = cx - r * .48, by = cy + r * .8;
       const barH = Math.max(3, st.u * .008);
-      ctx.fillStyle = '#22302a'; ctx.fillRect(bx, by, bw, barH);
+      ctx.fillStyle = '#007a63'; ctx.fillRect(bx, by, bw, barH);
       /* end ticks share the bar's baseline */
       ctx.fillRect(bx, by - st.u * .014, 2.5, st.u * .014 + barH);
       ctx.fillRect(bx + bw - 2.5, by - st.u * .014, 2.5, st.u * .014 + barH);

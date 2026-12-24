@@ -202,6 +202,12 @@ _TEXT = {
                       'número o escribe el estilo que quieras):',
         'style_all': 'Todos los estilos en una foto: {url}',
         'style_auto': 'Auto — escoge tú el que mejor pegue',
+        'style_combo': 'Un solo estilo por video, sin mezclar: '
+                       '"{style}" nombra más de uno. Escoge uno solo '
+                       'de estos (o escribe «otras» para ver otro '
+                       'set):',
+        'style_reshuffle': '¿Ninguno? Escribe «otras» y te muestro '
+                           'otro set sin repetir estos.',
         'film': 'Film',
         'captions': '¿Captions quemados en el video (recomendado), '
                     'pista seleccionable o sin captions?',
@@ -266,6 +272,12 @@ _TEXT = {
                       'number or write the style you want):',
         'style_all': 'Every style in one photo: {url}',
         'style_auto': 'Auto — you pick the best fit',
+        'style_combo': 'One style per video, never a mix: "{style}" '
+                       'names more than one. Pick just one of these '
+                       '(or write "more" for another set):',
+        'style_reshuffle': 'None of these? Write "more" and I will '
+                           'show another set without repeating '
+                           'these.',
         'film': 'Film',
         'captions': 'Captions burned into the video (recommended), '
                     'a selectable track, or no captions?',
@@ -588,52 +600,436 @@ def _component_alternatives(orientation, lang):
 
 
 # --- style recommendations --------------------------------------------------
-# Pools are slugs from templates/lemo-catalog.json (96 styles); status and
-# labels are read from the real catalog/film-engines registry at runtime so
-# a recommendation can never name a style that does not exist.
-_STYLE_POOLS = [
-    (('dinero', 'money', 'finanza', 'finance', 'negocio', 'business',
-      'precio', 'price', 'bolsa', 'stock', 'invers', 'invest', 'banco',
-      'bank', 'econom', 'mercado', 'market', 'venta', 'sales'),
-     ('dataviz', 'briefing-board', 'swiss-motion', 'news-package',
-      'dark-keynote')),
-    (('juego', 'game', 'gaming', 'videojuego', 'nivel', 'level',
-      'jugador', 'player', 'arcade'),
-     ('pixel-rpg', 'microgame', 'game-show', 'hd-2d', 'cel-anime-80s')),
-    (('misterio', 'mystery', 'secreto', 'secret', 'desaparec', 'alien',
-      'ovni', 'ufo', 'bermuda', 'fantasma', 'ghost', 'terror', 'horror',
-      'oscuro', 'dark'),
-     ('dark-documentary', 'dark-keynote', 'archive-lighttable',
-      'caption-news', 'ink-wash')),
-    (('cartoon', 'caricatura', 'dibujos animados', 'personajes', 'cuento',
-      'dialogo', 'diálogo', 'hablan', 'conversan'),
-     ('rubber-hose', 'midcentury-toon', 'cel-anime-80s', 'scifi-toon',
-      'hd-2d')),
-    (('historia', 'history', 'antiguo', 'ancient', 'siglo', 'century',
-      'guerra', 'war', 'imperio', 'empire', 'rey', 'king', 'reina',
-      'queen', 'pasado', 'past'),
-     ('ukiyoe', 'ink-wash', 'caption-news', 'archive-lighttable',
-      'news-package')),
-    (('espacio', 'space', 'luna', 'moon', 'planeta', 'planet', 'estrella',
-      'star', 'universo', 'universe', 'gravedad', 'gravity', 'orbita',
-      'orbit', 'sol ', 'solar'),
-     ('crayon-world', 'dataviz', 'blueprint', 'isometric-picture-book',
-      'paper-popup')),
-    (('mar', 'sea', 'oceano', 'ocean', 'marea', 'tide', 'rio', 'river',
-      'naturaleza', 'nature', 'animal', 'planta', 'plant', 'cielo',
-      'sky', 'clima', 'weather'),
-     ('crayon-world', 'watercolor', 'ukiyoe', 'dataviz', 'paper-popup')),
-    (('ciencia', 'science', 'fisica', 'physics', 'quimica', 'chemistry',
-      'cuerpo', 'body', 'cerebro', 'brain', 'energia', 'energy',
-      'puente', 'bridge', 'maquina', 'machine', 'funciona', 'work',
-      'tecnologia', 'technology', 'comput', 'internet', 'electric'),
-     ('dataviz', 'brick-toy', 'crayon-world', 'blueprint', 'whiteboard')),
-]
-# Fillers include the formerly ported styles: Film-only intake
-# never excludes them from recommendations.
-_STYLE_FILLERS = ('crayon-world', 'brick-toy', 'dataviz', 'risograph',
-                  'whiteboard', 'swiss-motion', 'halftone-dossier',
-                  'vintage-collage', 'colored-pencil')
+# Every one of the 96 catalog styles is scored on every call -- there
+# are no fixed pools and no fillers. The score combines:
+#   topic       domain affinity (category + slug) for the words the
+#               topic actually uses, plus slug/label word overlap;
+#   orientation vertical-friendly vs horizontal-friendly staging;
+#   duration    punchy styles for short, narrative/detail styles for
+#               long, dense-detail styles penalised when very short;
+#   language    label density (Spanish labels run longer, so big-type
+#               styles gain and dense-text styles lose a little);
+#   rotation    a per-session seed jitter, so a new session rotates
+#               near-ties instead of always showing the same ~30
+#               styles, and an explicit previous set is excluded.
+# Selection is greedy with a same-category diversity penalty (the
+# component styles are exempt: a parts topic needs them together).
+# Status/labels/photos come from the real catalog at runtime, so a
+# recommendation can never name a style that does not exist.
+#
+# Style lock: exactly ONE slug per video, never a combination.
+# "Line-Art Cutaway" is the display name of slug ``hardcore-info``
+# (assembled subject cut in section along A-A, layers opening along
+# the A-A axis registered to the section); ``teardown`` is the
+# exploded view (PBR parts separated on floating plates, dark
+# studio). They are different
+# compositions of different slugs and must never be blended.
+STYLE_ALIASES = {
+    'line-art-cutaway': 'hardcore-info',
+    'line art cutaway': 'hardcore-info',
+    'cutaway': 'hardcore-info',
+    'exploded-teardown': 'teardown',
+    'exploded teardown': 'teardown',
+}
+_COMPONENT_DISTINCTION = {
+    'hardcore-info': (
+        'es el Line-Art Cutaway: el objeto armado cortado en '
+        'sección A-A sobre papel, capas que se abren por el eje A-A '
+        'registradas a la sección, caras cortadas achuradas; no es '
+        'un despiece explotado en estudio oscuro',
+        'this is the Line-Art Cutaway: the assembled object cut in '
+        'A-A section on paper, layers opening along the A-A axis '
+        'registered to the section, hatched cut faces; not a dark-'
+        'studio exploded teardown'),
+    'teardown': (
+        'despiece explotado: piezas PBR separadas físicamente sobre '
+        'placas flotantes en estudio oscuro y etiquetadas; no es el '
+        'corte Line-Art Cutaway en papel (hardcore-info)',
+        'exploded teardown: PBR parts physically separated on '
+        'floating plates over a dark studio sweep and labeled; not '
+        'the paper Line-Art Cutaway section (hardcore-info)'),
+}
+
+
+def style_lock(slug, source='user', previous_slug=None):
+    """The single-style lock for one video: one slug, no mixing.
+
+    A correction (previous slug differs) invalidates the brief and
+    scenes authored for the old style; they must be quarantined and
+    re-authored, never blended into the new style.
+    """
+    slug = _style_slug(slug)
+    previous = _style_slug(previous_slug) if previous_slug else None
+    correction = bool(previous and previous != slug)
+    return {
+        'slug': slug,
+        'styleId': f'lemo:{slug}',
+        'locked': True,
+        'singleStyle': True,
+        'allowMixing': False,
+        'allowCombination': False,
+        'source': source,
+        'previousSlug': previous,
+        'correction': correction,
+        'invalidatesBriefAndScenes': correction,
+        'rule': ('One style only: every scene, treatment and brief '
+                 f'line follows {slug}; never blend another style '
+                 'into it. A style correction invalidates the old '
+                 'brief/scenes instead of mixing them in.'),
+    }
+
+
+def _is_style_combination(value):
+    """True when a style answer names more than one style."""
+    if isinstance(value, (list, tuple, set)):
+        return len([v for v in value if str(v).strip()]) > 1
+    if not isinstance(value, str):
+        return False
+    text = value.strip().lower()
+    if any(sep in text for sep in ('+', ',', '|', ';')):
+        return True
+    catalog, _status = _style_registry()
+    named = [slug for slug in catalog
+             if re.search(r'(?<![\w-])' + re.escape(slug) +
+                          r'(?![\w-])', text)]
+    named += [slug for alias, slug in STYLE_ALIASES.items()
+              if alias in text and slug not in named]
+    return len(set(named)) > 1
+
+
+def _normalize_text(text):
+    import unicodedata
+    decomposed = unicodedata.normalize('NFKD', str(text).lower())
+    return ''.join(ch for ch in decomposed
+                   if not unicodedata.combining(ch))
+
+
+# domain -> (keywords, category weights, slug weights, label es, label en)
+_STYLE_DOMAINS = {
+    'money': (
+        ('dinero', 'money', 'finanza', 'finance', 'negocio', 'business',
+         'precio', 'price', 'bolsa', 'stock', 'invers', 'invest',
+         'banco', 'bank', 'econom', 'mercado', 'market', 'venta',
+         'sales', 'impuesto', 'tax', 'deuda', 'debt', 'ahorro',
+         'saving', 'cripto', 'crypto', 'salario', 'salary'),
+        {'Data & Maps': 6, 'Graphic & Type': 4,
+         'Screens & Interfaces': 3, 'Edit & Documentary': 3},
+        {'dataviz': 10, 'spreadsheet': 9, 'briefing-board': 7,
+         'swiss-motion': 6, 'news-package': 6, 'dark-keynote': 5,
+         'data-physical': 7, 'countdown': 4, 'caption-news': 4,
+         'pictogram-motion': 4, 'iso-infographic': 6},
+        'dinero/negocios', 'money/business'),
+    'games': (
+        ('juego', 'game', 'gaming', 'videojuego', 'nivel', 'level',
+         'jugador', 'player', 'arcade', 'consola', 'console',
+         'personaje jugable', 'speedrun', 'retro'),
+        {'Games': 9, 'Cartoons': 4, 'Screens & Interfaces': 3},
+        {'pixel-rpg': 14, 'microgame': 11, 'game-show': 9,
+         'hd-2d': 10, 'cel-anime-80s': 6, 'ascii-crt': 5,
+         'one-bit-dither': 6, 'neon-tubes': 4},
+        'juegos', 'games'),
+    'mystery': (
+        ('misterio', 'mystery', 'secreto', 'secret', 'desaparec',
+         'alien', 'ovni', 'ufo', 'bermuda', 'fantasma', 'ghost',
+         'terror', 'horror', 'oscuro', 'dark', 'expediente',
+         'conspirac', 'conspiracy', 'extraterrestre', 'paranormal',
+         'embrujado', 'haunted', 'sin resolver', 'unsolved'),
+        {'Instruments & Evidence': 7, 'Edit & Documentary': 6,
+         'Print & Printmaking': 4, 'Film & Tape': 5},
+        {'dark-documentary': 17, 'archive-lighttable': 10,
+         'halftone-dossier': 9, 'backrooms': 9, 'security-xray': 7,
+         'visual-investigation': 9, 'dark-keynote': 6,
+         'caption-news': 6, 'ink-wash': 5, 'thermal-camera': 6,
+         'lidar-survey': 5},
+        'misterio/secreto', 'mystery/secret'),
+    'story': (
+        ('cartoon', 'caricatura', 'dibujos animados', 'personajes',
+         'cuento', 'dialogo', 'hablan', 'conversan', 'historia de',
+         'story', 'character', 'aventura', 'adventure', 'fabula',
+         'fable', 'protagonista', 'hero', 'heroe'),
+        {'Cartoons': 9, 'Painting & Illustration': 6,
+         'Traditional Crafts': 5, '3D & Miniature': 5},
+        {'rubber-hose': 11, 'midcentury-toon': 10, 'cel-anime-80s': 9,
+         'scifi-toon': 9, 'hd-2d': 7, 'crayon-book': 8,
+         'paper-popup': 7, 'shadow-puppet': 7, 'isometric-picture-book': 6,
+         'brick-toy': 5},
+        'historia/personajes', 'story/characters'),
+    'history': (
+        ('historia', 'history', 'antiguo', 'ancient', 'siglo',
+         'century', 'guerra', 'war', 'imperio', 'empire', 'rey',
+         'king', 'reina', 'queen', 'pasado', 'past', 'medieval',
+         'romano', 'roman', 'egipcio', 'egypt', 'revolucion',
+         'revolution', 'archivo', 'archive', 'documento historico'),
+        {'Traditional Crafts': 7, 'Print & Printmaking': 7,
+         'Edit & Documentary': 6, 'Instruments & Evidence': 4},
+        {'ukiyoe': 10, 'engraving': 9, 'woodcut': 9, 'newsreel': 10,
+         'archive-lighttable': 9, 'vintage-collage': 8,
+         'gilded-illumination': 8, 'ink-wash': 7, 'caption-news': 6,
+         'silent-film': 8, 'art-deco': 6},
+        'historia', 'history'),
+    'space': (
+        ('espacio', 'space', 'luna', 'moon', 'planeta', 'planet',
+         'estrella', 'star', 'universo', 'universe', 'gravedad',
+         'gravity', 'orbita', 'orbit', 'solar', 'astronauta',
+         'astronaut', 'cohete', 'rocket', 'galaxia', 'galaxy',
+         'agujero negro', 'black hole', 'telescopio', 'telescope'),
+        {'Instruments & Evidence': 6, 'Light & Lines': 6,
+         'Data & Maps': 5, '3D & Miniature': 4},
+        {'dark-documentary': 9, 'satellite-briefing': 10,
+         'hologram-hud': 8, 'flat-space-explainer': 10,
+         'crayon-world': 6, 'dataviz': 6, 'blueprint': 5,
+         'firefly-pointillism': 6, 'brick-toy': 6, 'paper-popup': 5,
+         'oscilloscope-math': 5},
+        'espacio', 'space'),
+    'nature': (
+        ('mar', 'sea', 'oceano', 'ocean', 'marea', 'tide', 'rio',
+         'river', 'naturaleza', 'nature', 'animal', 'planta',
+         'plant', 'cielo', 'sky', 'clima', 'weather', 'bosque',
+         'forest', 'volcan', 'volcano', 'terremoto', 'earthquake',
+         'lluvia', 'rain', 'abeja', 'bee', 'semilla', 'seed',
+         'tierra', 'earth', 'ola', 'wave', 'nube', 'cloud'),
+        {'Painting & Illustration': 8, 'Traditional Crafts': 5,
+         '3D & Miniature': 5, 'Light & Lines': 4},
+        {'watercolor': 11, 'crayon-world': 10, 'ukiyoe': 8,
+         'flow-field': 9, 'colored-pencil': 8, 'paper-popup': 7,
+         'lowpoly-island': 8, 'tilt-shift': 6, 'ink-wash': 6,
+         'dataviz': 5, 'firefly-pointillism': 6},
+        'naturaleza', 'nature'),
+    'science': (
+        ('ciencia', 'science', 'fisica', 'physics', 'quimica',
+         'chemistry', 'energia', 'energy', 'puente', 'bridge',
+         'atomo', 'atom', 'molecula', 'molecule', 'celula', 'cell',
+         'evolucion', 'evolution', 'experimento', 'experiment',
+         'electric', 'magnet', 'onda', 'wave', 'luz', 'light',
+         'sonido', 'sound', 'calor', 'heat', 'presion', 'pressure'),
+        {'Line Diagrams': 7, 'Sketch & Board': 7,
+         'Instruments & Evidence': 6, 'Data & Maps': 5},
+        {'whiteboard': 9, 'brick-toy': 15, 'dataviz': 8,
+         'blueprint': 8, 'microscope': 9, 'oscilloscope-math': 8,
+         'chalkboard': 8, 'sketchnote': 7, 'precise-mechanism': 7,
+         'crayon-world': 6, 'colored-pencil': 7, 'pip-simulation': 7},
+        'ciencia', 'science'),
+    'technology': (
+        ('tecnologia', 'technology', 'comput', 'internet', 'software',
+         'hardware', 'inteligencia artificial', 'artificial intelligence',
+         'robot', 'algoritmo', 'algorithm', 'codigo', 'code',
+         'pantalla', 'screen', 'app', 'datos', 'data', 'red',
+         'network', 'servidor', 'server', 'chip', 'sensor'),
+        {'Screens & Interfaces': 8, 'Line Diagrams': 6,
+         'Light & Lines': 6, 'Data & Maps': 4},
+        {'circuit-board': 11, 'desktop-flythrough': 10,
+         'living-screencast': 9, 'hologram-hud': 9,
+         'dark-keynote': 8, 'ascii-crt': 8, 'spreadsheet': 6,
+         'one-bit-dither': 7, 'glass-product': 6, 'dataviz': 6},
+        'tecnología', 'technology'),
+    'food': (
+        ('comida', 'food', 'receta', 'recipe', 'cocina', 'cooking',
+         'chef', 'ingrediente', 'ingredient', 'cafe', 'coffee',
+         'pan', 'bread', 'fruta', 'fruit', 'restaurante',
+         'restaurant', 'sabor', 'flavor', 'hornear', 'bake'),
+        {'Painting & Illustration': 6, 'Cartoons': 5,
+         '3D & Miniature': 5, 'Print & Printmaking': 4},
+        {'iso-infographic': 10, 'risograph': 8, 'pop-art': 8,
+         'midcentury-toon': 7, 'watercolor': 7, 'brick-toy': 6,
+         'paper-popup': 6, 'memphis-diorama': 6, 'sketchnote': 6},
+        'comida', 'food'),
+    'music': (
+        ('musica', 'music', 'cancion', 'song', 'ritmo', 'rhythm',
+         'instrumento', 'instrument', 'guitarra', 'guitar', 'piano',
+         'bateria musical', 'drums', 'melodia', 'melody', 'concierto',
+         'concert', 'audio', 'mezcla', 'mixing', 'productor',
+         'producer', 'beat'),
+        {'Light & Lines': 7, 'Graphic & Type': 6, 'Cartoons': 4},
+        {'oscilloscope-math': 10, 'neon-tubes': 9,
+         'silhouette-rhythm': 10, 'pop-art': 7, 'risograph': 7,
+         'game-show': 6, 'cel-anime-80s': 5, 'flow-field': 6,
+         'swiss-motion': 5},
+        'música', 'music'),
+    'sports': (
+        ('deporte', 'sport', 'futbol', 'soccer', 'football',
+         'baloncesto', 'basketball', 'beisbol', 'baseball', 'atleta',
+         'athlete', 'carrera', 'race', 'olimpiada', 'olympic',
+         'gol', 'goal', 'equipo', 'team', 'campeonato',
+         'championship', 'entrenamiento', 'training'),
+        {'Edit & Documentary': 7, 'Graphic & Type': 5, 'Games': 4},
+        {'telestrator': 12, 'caption-news': 8, 'news-package': 8,
+         'countdown': 7, 'game-show': 7, 'pop-art': 6,
+         'silhouette-rhythm': 6, 'swiss-motion': 5},
+        'deportes', 'sports'),
+    'travel': (
+        ('viaje', 'travel', 'ciudad', 'city', 'pais', 'country',
+         'mapa', 'map', 'ruta', 'route', 'tren', 'train', 'avion',
+         'airplane', 'flight', 'vuelo', 'isla', 'island', 'calle',
+         'street', 'barrio', 'neighborhood', 'turismo', 'tourism',
+         'frontera', 'border', 'puerto', 'port'),
+        {'Data & Maps': 9, '3D & Miniature': 6,
+         'Painting & Illustration': 5, 'Instruments & Evidence': 5},
+        {'map-explainer': 12, 'transit-map': 11,
+         'satellite-briefing': 10, 'city-symphony': 10,
+         'tilt-shift': 9, 'lowpoly-island': 8, 'urban-sketch': 8,
+         'white-model': 8, 'isometric-picture-book': 7,
+         'paper-lantern': 5},
+        'viajes/lugares', 'travel/places'),
+    'health': (
+        ('cuerpo', 'body', 'cerebro', 'brain', 'salud', 'health',
+         'corazon', 'heart', 'sangre', 'blood', 'musculo', 'muscle',
+         'hueso', 'bone', 'enfermedad', 'disease', 'virus',
+         'bacteria', 'dormir', 'sleep', 'ejercicio', 'exercise',
+         'nutricion', 'nutrition', 'ojo', 'eye', 'oido', 'ear'),
+        {'Line Diagrams': 6, 'Sketch & Board': 6,
+         'Instruments & Evidence': 6, 'Painting & Illustration': 5},
+        {'microscope': 10, 'colored-pencil': 9, 'hardcore-info': 7,
+         'whiteboard': 8, 'sketchnote': 7, 'thermal-camera': 7,
+         'security-xray': 7, 'dataviz': 6, 'stick-explainer': 6,
+         'pip-simulation': 6},
+        'cuerpo/salud', 'body/health'),
+    'education': (
+        ('aprende', 'learn', 'escuela', 'school', 'estudiante',
+         'student', 'nino', 'children', 'kid', 'explica', 'explain',
+         'como funciona', 'how it works', 'por que', 'why',
+         'principiante', 'beginner', 'clase', 'lesson', 'tutorial'),
+        {'Sketch & Board': 5, 'Painting & Illustration': 3,
+         'Cartoons': 3, '3D & Miniature': 3},
+        {'whiteboard': 6, 'chalkboard': 5, 'sketchnote': 5,
+         'stick-explainer': 5, 'crayon-book': 5, 'brick-toy': 5,
+         'ipad-sketch': 5, 'marker-paper': 5, 'one-line': 4,
+         'pictogram-motion': 4},
+        'aprender/explicar', 'learning/explaining'),
+    'news': (
+        ('noticia', 'news', 'actualidad', 'eleccion', 'election',
+         'gobierno', 'government', 'crisis', 'protesta', 'protest',
+         'reportaje', 'breaking', 'urgente', 'urgent', 'politica',
+         'politics', 'ley', 'law', 'tribunal', 'court'),
+        {'Edit & Documentary': 10, 'Graphic & Type': 5,
+         'Instruments & Evidence': 5},
+        {'news-package': 12, 'caption-news': 11, 'countdown': 8,
+         'briefing-board': 8, 'visual-investigation': 8,
+         'newsreel': 6, 'swiss-motion': 6, 'dataviz': 6},
+        'noticias/actualidad', 'news/current events'),
+    'art': (
+        ('arte', 'art', 'diseno', 'design', 'pintura', 'painting',
+         'color', 'fotografia', 'photography', 'cine', 'film',
+         'pelicula', 'movie', 'moda', 'fashion', 'arquitectura',
+         'architecture', 'poster', 'cartel', 'tipografia',
+         'typography'),
+        {'Painting & Illustration': 8, 'Print & Printmaking': 8,
+         'Graphic & Type': 8, 'Traditional Crafts': 6},
+        {'impasto': 10, 'risograph': 9, 'pop-art': 9,
+         'silkscreen-poster': 10, 'bauhaus-shapes': 9,
+         'art-deco': 9, 'swiss-motion': 8, 'double-exposure': 8,
+         'stained-glass': 8, 'urban-sketch': 7, 'memphis-diorama': 7},
+        'arte/diseño', 'art/design'),
+    'data': (
+        ('dato', 'data', 'estadistica', 'statistics', 'numero',
+         'number', 'grafica', 'chart', 'comparacion', 'comparison',
+         'encuesta', 'survey', 'porcentaje', 'percent', 'record',
+         'ranking', 'cuanto', 'how many', 'how much', 'medida',
+         'measure'),
+        {'Data & Maps': 10, 'Graphic & Type': 5,
+         'Instruments & Evidence': 4},
+        {'dataviz': 13, 'data-physical': 11, 'spreadsheet': 9,
+         'iso-infographic': 9, 'countdown': 7, 'pictogram-motion': 8,
+         'briefing-board': 7, 'white-model': 6},
+        'datos/números', 'data/numbers'),
+    'kids': (
+        ('infantil', 'kids', 'ninos', 'children', 'cuento infantil',
+         'juguete', 'toy', 'escuela primaria', 'dibujo para ninos',
+         'family', 'familia'),
+        {'Cartoons': 8, 'Painting & Illustration': 7,
+         '3D & Miniature': 7, 'Sketch & Board': 5},
+        {'crayon-book': 11, 'brick-toy': 10, 'paper-popup': 9,
+         'rubber-hose': 9, 'midcentury-toon': 8, 'microgame': 7,
+         'isometric-picture-book': 8, 'crayon-world': 8},
+        'infantil/familia', 'kids/family'),
+}
+_DOMAIN_KEYWORDS_NORM = {
+    domain: tuple(_normalize_text(kw) for kw in keywords)
+    for domain, (keywords, *_rest) in _STYLE_DOMAINS.items()
+}
+_VERTICAL_FRIENDLY = {
+    'caption-news', 'dark-keynote', 'countdown', 'hardcore-info',
+    'pictogram-motion', 'swiss-motion', 'pop-art',
+    'silkscreen-poster', 'spy-titles', 'game-show', 'microgame',
+    'stick-explainer', 'one-line', 'paper-lantern', 'stained-glass',
+    'glass-product', 'neon-tubes', 'halftone-dossier',
+    'archive-lighttable', 'security-xray', 'thermal-camera',
+    'microscope', 'whiteboard', 'chalkboard', 'sketchnote',
+}
+_HORIZONTAL_FRIENDLY = {
+    'teardown', 'map-explainer', 'transit-map', 'city-symphony',
+    'satellite-briefing', 'desktop-flythrough', 'spreadsheet',
+    'news-package', 'briefing-board', 'assembly-line-diagram',
+    'iso-infographic', 'isometric-picture-book', 'lowpoly-island',
+    'tilt-shift', 'white-model', 'kino-montage', 'newsreel',
+    'silent-film', 'double-exposure', 'flow-field', 'ukiyoe',
+    'engraving', 'vintage-collage', 'living-screencast',
+    'visual-investigation', 'lidar-survey',
+}
+_SHORT_PUNCHY = {
+    'microgame', 'pictogram-motion', 'pop-art', 'caption-news',
+    'countdown', 'game-show', 'swiss-motion', 'stick-explainer',
+    'one-line', 'neon-tubes', 'brick-toy', 'rubber-hose',
+    'midcentury-toon', 'silhouette-rhythm', 'bauhaus-shapes',
+    'spy-titles', 'marker-paper', 'dataviz',
+}
+_LONG_NARRATIVE = {
+    'dark-documentary', 'archive-lighttable', 'ink-wash', 'ukiyoe',
+    'watercolor', 'isometric-picture-book', 'visual-investigation',
+    'city-symphony', 'newsreel', 'silent-film', 'engraving',
+    'gilded-illumination', 'halftone-dossier', 'vintage-collage',
+    'cel-anime-80s', 'hd-2d', 'paper-popup', 'lowpoly-island',
+    'map-explainer', 'satellite-briefing', 'teardown',
+    'hardcore-info', 'blueprint', 'precise-mechanism',
+}
+_DENSE_DETAIL = {
+    'hardcore-info', 'teardown', 'blueprint', 'spreadsheet',
+    'briefing-board', 'instruction-manual', 'assembly-line-diagram',
+    'precise-mechanism', 'circuit-board', 'dataviz',
+    'iso-infographic', 'archive-lighttable', 'halftone-dossier',
+}
+_TEXT_DENSE = {
+    'spreadsheet', 'briefing-board', 'instruction-manual',
+    'caption-news', 'news-package', 'halftone-dossier',
+    'archive-lighttable', 'dark-keynote', 'dataviz',
+    'iso-infographic', 'countdown',
+}
+_BIG_TYPE = {
+    'caption-news', 'swiss-motion', 'pop-art', 'pictogram-motion',
+    'spy-titles', 'silkscreen-poster', 'countdown', 'game-show',
+    'bauhaus-shapes', 'art-deco',
+}
+_CATEGORY_LOOK = {
+    'Edit & Documentary': ('documental editado con titulares',
+                           'edited documentary with headlines'),
+    'Painting & Illustration': ('ilustración pintada a mano',
+                                'hand-painted illustration'),
+    'Sketch & Board': ('dibujo de pizarra paso a paso',
+                       'step-by-step board drawing'),
+    'Traditional Crafts': ('artesanía tradicional en papel/tinta',
+                           'traditional paper/ink craft'),
+    'Print & Printmaking': ('impreso con textura de taller',
+                            'textured print-shop look'),
+    'Graphic & Type': ('gráfica de póster con tipografía fuerte',
+                       'poster graphics with strong type'),
+    'Line Diagrams': ('diagrama de líneas preciso y etiquetado',
+                      'precise labeled line diagram'),
+    'Cartoons': ('caricatura con personajes expresivos',
+                 'cartoon with expressive characters'),
+    'Games': ('lenguaje visual de videojuego',
+              'video-game visual language'),
+    'Film & Tape': ('cine analógico con grano y textura',
+                    'analog film grain and texture'),
+    'Screens & Interfaces': ('interfaz de pantalla en movimiento',
+                             'moving screen interface'),
+    'Light & Lines': ('líneas de luz sobre fondo oscuro',
+                      'light lines on a dark ground'),
+    '3D & Miniature': ('miniatura 3D con profundidad real',
+                       '3D miniature with real depth'),
+    'Instruments & Evidence': ('instrumento/evidencia tipo peritaje',
+                               'instrument/evidence forensic look'),
+    'Data & Maps': ('datos y mapas como protagonistas',
+                    'data and maps as the protagonists'),
+}
 _STYLE_LOOK = {
     'dataviz': ('gráficas y números grandes, claro y directo',
                 'big charts and numbers, clear and direct'),
@@ -674,9 +1070,10 @@ _STYLE_LOOK = {
                      'crayon-drawn world on paper'),
     'teardown': ('despiece explotado: cada pieza separada y etiquetada',
                  'exploded teardown: each part separated and labeled'),
-    'hardcore-info': ('corte transversal con las piezas internas '
-                      'etiquetadas',
-                      'cutaway with the internal parts labeled'),
+    'hardcore-info': ('corte Line-Art Cutaway: objeto armado cortado '
+                      'en sección A-A, capas abiertas por el eje A-A',
+                      'Line-Art Cutaway section: assembled object cut '
+                      'along A-A, layers opening on the A-A axis'),
     'blueprint': ('plano técnico azul con piezas y medidas',
                   'blue technical blueprint with parts and measures'),
     'isometric-picture-book': ('escena isométrica tipo cuento',
@@ -725,44 +1122,270 @@ def _style_registry():
     return _CATALOG_CACHE
 
 
-def recommend_styles(topics, orientation=None, mode='film', lang='es',
-                     count=4, needs_components=None):
-    """At least ``count`` real styles fitting the topic, all Film.
+def _rotation_jitter(seed, slug):
+    import hashlib
+    digest = hashlib.sha256(f'{seed}|{slug}'.encode()).hexdigest()
+    return int(digest[:8], 16) / 0xFFFFFFFF
 
-    ``orientation`` accepts vertical/horizontal or a legacy format
-    (short-form/long-form). No style is excluded for its old engine
-    status -- the formerly ported styles recommend like any other --
-    and every recommendation is Film in either orientation. A
-    technical-parts topic gets the component styles first, ordered by
-    orientation (teardown leads horizontal, cutaway vertical, dataviz
-    last), each marked with its component capability.
+
+def _duration_label(seconds, lang):
+    if seconds is None:
+        return None
+    if seconds < 60:
+        return f'{seconds}s'
+    if seconds % 60 == 0:
+        return f'{seconds // 60}min'
+    return f'{seconds // 60}:{seconds % 60:02d}'
+
+
+def recommend_styles(topics, orientation=None, mode='film', lang='es',
+                     count=4, needs_components=None,
+                     duration_seconds=None, language=None, seed=None,
+                     session_seed=None, exclude=None, previous=None):
+    """Score all 96 styles and return at least ``count``, all Film.
+
+    Scoring inputs: topic (domain affinity), orientation, duration
+    and language; ``seed``/``session_seed`` rotates near-ties per
+    session and ``exclude``/``previous`` removes the previous set
+    outright. Each recommendation carries its photo, a topic-specific
+    reason naming the matched topic term, and the score breakdown.
+    A technical-parts topic still gets the component styles first,
+    ordered by orientation (teardown leads horizontal, the Line-Art
+    Cutaway ``hardcore-info`` leads vertical, dataviz last).
     """
     catalog, status = _style_registry()
-    haystack = ' '.join(topics).lower()
+    topics = [str(topic) for topic in (topics or [])]
+    haystack = _normalize_text(' '.join(topics))
+    language = language or lang
+    if orientation in ('short-form', 'short'):
+        orientation = 'vertical'
+    elif orientation in ('long-form', 'long'):
+        orientation = 'horizontal'
     if needs_components is None:
         needs_components, _terms = detect_component_need({}, topics)
-    ordered = []
-    if needs_components:
-        ordered.extend(_component_styles_for(orientation))
-    for keywords, pool in _STYLE_POOLS:
-        if any(keyword in haystack for keyword in keywords):
-            ordered.extend(pool)
-    ordered.extend(_STYLE_FILLERS)
-    seen, slugs = set(), []
-    for slug in ordered:
-        if slug in seen or (catalog and slug not in catalog):
+    excluded = {_style_slug(slug) for slug in
+                list(exclude or []) + list(previous or [])}
+    excluded = {STYLE_ALIASES.get(slug, slug) for slug in excluded}
+    seed = session_seed if session_seed is not None else seed
+    if seed is None:
+        seed = 'topic:' + haystack
+    component_order = _component_styles_for(orientation) \
+        if needs_components else []
+    component_bonus = {slug: 84 - 12 * index
+                       for index, slug in enumerate(component_order)}
+    matched_domains = []
+    for domain, (keywords, cat_w, slug_w, label_es, label_en) \
+            in _STYLE_DOMAINS.items():
+        hits = []
+        for kw, needle in zip(keywords,
+                              _DOMAIN_KEYWORDS_NORM[domain]):
+            if len(needle) <= 4 and ' ' not in needle:
+                if re.search(r'(?<![a-z])' + re.escape(needle) +
+                             r'(?:s|es)?(?![a-z])', haystack):
+                    hits.append(kw)
+            elif needle in haystack:
+                hits.append(kw)
+        if hits:
+            matched_domains.append(
+                (domain, hits, cat_w, slug_w, label_es, label_en))
+    # Rotation explores near-ties: wider when the topic signal is
+    # weak (neutral topic), narrower when a domain clearly leads.
+    _topic_signal = max(
+        (sum(w.get(slug, 0) + c.get(entry.get('category', ''), 0)
+             for _d, _h, c, w, _e, _n in matched_domains)
+         for slug, entry in catalog.items()), default=0)
+    _jitter_scale = 20 if _topic_signal < 5 else \
+        13 if _topic_signal < 15 else 8
+    scored = []
+    for slug, entry in catalog.items():
+        if slug in excluded:
             continue
-        seen.add(slug)
-        slugs.append(slug)
+        category = entry.get('category', '')
+        breakdown = {'topic': 0.0, 'orientation': 0.0,
+                     'duration': 0.0, 'language': 0.0,
+                     'components': 0.0, 'rotation': 0.0}
+        best = None  # (contribution, domain, hit, label_es, label_en)
+        for domain, hits, cat_w, slug_w, label_es, label_en \
+                in matched_domains:
+            strength = 1 + 0.35 * (min(len(hits), 4) - 1)
+            # Slug affinity leads; category alone is a weak signal
+            # (every Data & Maps style is not a money style).
+            slug_affinity = slug_w.get(slug, 0)
+            category_affinity = cat_w.get(category, 0) * (
+                0.5 if slug_affinity else 0.3)
+            contribution = strength * (slug_affinity
+                                       + category_affinity)
+            breakdown['topic'] += contribution
+            if contribution and (best is None
+                                 or contribution > best[0]):
+                best = (contribution, domain, hits[0],
+                        label_es, label_en)
+        for token in slug.split('-'):
+            if len(token) > 3 and token in haystack:
+                breakdown['topic'] += 8
+        if matched_domains and breakdown['topic'] == 0 \
+                and slug not in component_bonus:
+            breakdown['topic'] -= 8  # off-topic for this subject
+        if orientation == 'vertical':
+            if slug in _VERTICAL_FRIENDLY:
+                breakdown['orientation'] += 3
+            elif slug in _HORIZONTAL_FRIENDLY:
+                breakdown['orientation'] -= 2.5
+        elif orientation == 'horizontal':
+            if slug in _HORIZONTAL_FRIENDLY:
+                breakdown['orientation'] += 3
+            elif slug in _VERTICAL_FRIENDLY:
+                breakdown['orientation'] -= 2.5
+        if duration_seconds is not None:
+            if duration_seconds <= 30:
+                if slug in _SHORT_PUNCHY:
+                    breakdown['duration'] += 6
+                if slug in _DENSE_DETAIL:
+                    breakdown['duration'] -= 6
+                if slug in _LONG_NARRATIVE:
+                    breakdown['duration'] -= 2
+            elif duration_seconds <= 90:
+                if slug in _SHORT_PUNCHY:
+                    breakdown['duration'] += 4
+                if slug in _DENSE_DETAIL:
+                    breakdown['duration'] -= 2
+            elif duration_seconds < 600:
+                if slug in _LONG_NARRATIVE \
+                        and breakdown['topic'] >= 4:
+                    breakdown['duration'] += 4
+                if slug in _SHORT_PUNCHY \
+                        and slug not in _DENSE_DETAIL:
+                    breakdown['duration'] -= 1
+            else:
+                if slug in _LONG_NARRATIVE \
+                        and breakdown['topic'] >= 4:
+                    breakdown['duration'] += 7
+                if slug in _DENSE_DETAIL:
+                    breakdown['duration'] += 3
+                elif slug in _SHORT_PUNCHY:
+                    breakdown['duration'] -= 5
+        if language == 'es':
+            if slug in _BIG_TYPE:
+                breakdown['language'] += 2
+            if slug in _TEXT_DENSE:
+                breakdown['language'] -= 1.5
+        elif language == 'en':
+            if slug in _TEXT_DENSE:
+                breakdown['language'] += 1.5
+            if slug in _BIG_TYPE:
+                breakdown['language'] += 1
+        if needs_components:
+            if slug in component_bonus:
+                breakdown['components'] += component_bonus[slug]
+            elif slug in ('instruction-manual', 'whiteboard',
+                          'precise-mechanism', 'assembly-line-diagram',
+                          'circuit-board', 'chalkboard', 'sketchnote'):
+                breakdown['components'] += 6
+        jitter = _rotation_jitter(seed, slug) * _jitter_scale
+        if slug in component_bonus:
+            jitter *= 0.2  # keep the component order stable
+        breakdown['rotation'] = round(jitter, 2)
+        breakdown = {key: round(value, 2)
+                     for key, value in breakdown.items()}
+        scored.append({
+            'slug': slug, 'entry': entry, 'category': category,
+            'breakdown': breakdown, 'best': best,
+            'score': round(sum(breakdown.values()), 2),
+        })
+    # Greedy pick with same-category diversity penalty.
+    picked, remaining = [], list(scored)
+    want = max(int(count or 4), 4)
+    while remaining and len(picked) < want:
+        def adjusted(item):
+            same = sum(1 for chosen in picked
+                       if chosen['category'] == item['category'])
+            penalty = 0 if item['slug'] in component_bonus \
+                else 3.5 * same
+            return item['score'] - penalty
+        choice = max(remaining, key=lambda item: (
+            adjusted(item), item['score'], item['slug']))
+        choice['selectionScore'] = round(adjusted(choice), 2)
+        picked.append(choice)
+        remaining.remove(choice)
     text = _TEXT[lang]
+    topic_snippet = (topics[0][:48] if topics else '')
     recommendations = []
-    for slug in slugs[:max(count, 4)]:
-        look = _STYLE_LOOK.get(slug, ('', ''))
+    for item in picked:
+        slug = item['slug']
+        look = _STYLE_LOOK.get(slug) or _CATEGORY_LOOK.get(
+            item['category'], (item['entry'].get('label', slug),
+                               item['entry'].get('label', slug)))
+        look_text = look[0] if lang == 'es' else look[1]
+        if item['best']:
+            _contrib, domain, hit, label_es, label_en = item['best']
+            domain_label = label_es if lang == 'es' else label_en
+            matched_terms = [hit]
+            matched = [domain]
+            lead = (f'Para «{hit}» ({domain_label}): {look_text}'
+                    if lang == 'es' else
+                    f'For "{hit}" ({domain_label}): {look_text}')
+        else:
+            matched_terms, matched = [], []
+            lead = (f'Para «{topic_snippet}»: {look_text}'
+                    if lang == 'es' else
+                    f'For "{topic_snippet}": {look_text}')
+        notes = []
+        if slug in _COMPONENT_DISTINCTION and needs_components:
+            distinction = _COMPONENT_DISTINCTION[slug][
+                0 if lang == 'es' else 1]
+            lead = (f'Para «{topic_snippet}»: {distinction}'
+                    if lang == 'es' else
+                    f'For "{topic_snippet}": {distinction}')
+        if orientation == 'vertical' and slug in _VERTICAL_FRIENDLY:
+            notes.append('en vertical apila sin perder lectura'
+                         if lang == 'es' else
+                         'stacks cleanly in vertical')
+        elif orientation == 'horizontal' \
+                and slug in _HORIZONTAL_FRIENDLY:
+            notes.append('en horizontal respira a lo ancho'
+                         if lang == 'es' else
+                         'breathes across the horizontal frame')
+        elif orientation in ('vertical', 'horizontal'):
+            notes.append(f'funciona en {orientation} con reencuadre '
+                         'del tema' if lang == 'es' else
+                         f'works in {orientation} with the topic '
+                         're-staged')
+        duration_text = _duration_label(duration_seconds, lang)
+        if duration_text:
+            if duration_seconds <= 90 and slug in _SHORT_PUNCHY:
+                notes.append(f'en {duration_text} entra directo'
+                             if lang == 'es' else
+                             f'lands fast in {duration_text}')
+            elif duration_seconds <= 90 and slug in _DENSE_DETAIL:
+                notes.append(f'en {duration_text} resume el detalle '
+                             'a lo esencial' if lang == 'es' else
+                             f'condenses the detail in {duration_text}')
+            elif duration_seconds > 90 and slug in _LONG_NARRATIVE:
+                notes.append(f'en {duration_text} sostiene el detalle'
+                             if lang == 'es' else
+                             f'sustains detail over {duration_text}')
+            else:
+                notes.append(f'ritmo viable en {duration_text}'
+                             if lang == 'es' else
+                             f'viable pacing in {duration_text}')
+        if language == 'es' and slug in _TEXT_DENSE:
+            notes.append('etiquetas en español cortas y grandes'
+                         if lang == 'es' else
+                         'short, large Spanish labels')
+        elif language == 'es' and slug in _BIG_TYPE:
+            notes.append('titulares en español grandes'
+                         if lang == 'es' else 'big Spanish headlines')
         capability, can_show = _component_capability(slug, orientation)
         recommendations.append({
             'slug': slug,
-            'name': (catalog.get(slug) or {}).get('label', slug),
-            'reason': look[0] if lang == 'es' else look[1],
+            'name': item['entry'].get('label', slug),
+            'category': item['category'],
+            'reason': lead + ('; ' + '; '.join(notes) if notes else ''),
+            'score': item['score'],
+            'selectionScore': item['selectionScore'],
+            'scoreBreakdown': item['breakdown'],
+            'matchedTerms': matched_terms,
+            'matchedDomains': matched,
             'mode': 'film',
             'modeLabel': text['film'],
             'filmVerified': status.get(slug) == 'verified',
@@ -770,6 +1393,7 @@ def recommend_styles(topics, orientation=None, mode='film', lang='es',
             'canShowComponents': can_show,
             'componentLabel': _component_label(text, capability),
             'photo': style_photo(slug),
+            'styleLock': style_lock(slug, source='recommended'),
         })
     return recommendations
 
@@ -786,6 +1410,7 @@ def _style_question(text, recommendations, needs_components=False):
     lines.append(f"{len(recommendations) + 1}) {text['style_auto']}")
     lines.append(text['style_all'].format(
         url=STYLES_CONTACT_SHEET['url']))
+    lines.append(text['style_reshuffle'])
     if needs_components:
         lines.append(text['capability_line'])
     return '\n'.join(lines)
@@ -927,30 +1552,86 @@ def plan_intake(request):
     # short-form, horizontal -> long-form); duration is separate.
     fmt = _FORMAT_BY_ORIENTATION.get(orientation)
 
+    # Session seed + rotation: one seed per intake session (stored in
+    # answers/state), so the recommended set is stable while answering
+    # but rotates in a new session. "otras"/"more" asks for another
+    # set excluding the previous one outright.
+    session_seed = (request.get('sessionSeed') or request.get('seed')
+                    or request.get('recommendationSeed'))
+    if not session_seed and topics:
+        session_seed = uuid4().hex[:12]
+    try:
+        recommendation_round = int(
+            request.get('recommendationRound') or 0)
+    except (TypeError, ValueError):
+        recommendation_round = 0
+    excluded_styles = []
+    for _key in ('previousRecommendedStyleSlugs',
+                 '_previousRecommendedStyleSlugs', 'excludeStyleSlugs',
+                 'excludedStyleSlugs'):
+        _value = request.get(_key)
+        if isinstance(_value, (list, tuple)):
+            excluded_styles.extend(str(v) for v in _value)
+    previous_lock = request.get('styleLock') \
+        if isinstance(request.get('styleLock'), dict) else {}
+    previous_style_slug = (
+        request.get('previousStyle') or request.get('correctedFromStyle')
+        or previous_lock.get('slug'))
+    if previous_style_slug:
+        previous_style_slug = STYLE_ALIASES.get(
+            _style_slug(previous_style_slug),
+            _style_slug(previous_style_slug))
+
     style_raw = request.get('style')
     if style_raw is None:
         style_raw = request.get('styleChoice')
-    style = str(style_raw or '').strip()
+    if style_raw is None and request.get('correctedStyle'):
+        style_raw = request.get('correctedStyle')
+    style_combo = _is_style_combination(style_raw)
+    style = '' if isinstance(style_raw, (list, tuple, set)) \
+        else str(style_raw or '').strip()
+    style_reshuffle = style.lower() in (
+        'otras', 'otros', 'otra', 'more', 'reshuffle', 'nuevas',
+        'otras opciones', 'more options', 'new options', 'cambia',
+        'change')
+    if style_reshuffle:
+        excluded_styles.extend(
+            request.get('_recommendedStyleSlugs') or [])
+        recommendation_round += 1
+        style = ''
+    effective_seed = (f'{session_seed}:r{recommendation_round}'
+                      if recommendation_round else session_seed)
+    style_source = 'user'
     # Picking a number from the style question resolves to that
     # recommended style (last number = Auto).
     if style.isdigit():
         slugs = request.get('_recommendedStyleSlugs') or [
             rec['slug'] for rec in recommend_styles(
                 topics, orientation, lang=lang,
-                needs_components=needs_components)]
+                needs_components=needs_components,
+                duration_seconds=duration_seconds, language=lang,
+                seed=effective_seed, exclude=excluded_styles)]
         pick = int(style)
         style = slugs[pick - 1] if 1 <= pick <= len(slugs) else 'auto'
+        style_source = 'recommended-pick' if style != 'auto' else 'auto'
     style_missing = not style
     style_explicit_auto = style.lower() == 'auto'
-    style_invalid = False
+    if style_explicit_auto:
+        style_source = 'auto'
+    style_invalid = style_combo
     if style_missing:
         style = 'auto'  # placeholder until the user picks / says Auto
-    elif style.lower() != 'auto':
-        try:
-            from visual_styles import resolve_style
-            style = resolve_style(style)
-        except Exception:
-            style_invalid = True
+    elif style.lower() != 'auto' and not style_combo:
+        alias = STYLE_ALIASES.get(_style_slug(style)) \
+            or STYLE_ALIASES.get(style.strip().lower())
+        if alias:
+            style = alias
+        else:
+            try:
+                from visual_styles import resolve_style
+                style = resolve_style(style)
+            except Exception:
+                style_invalid = True
 
     captions_raw = request.get('captions')
     captions_given = False
@@ -995,29 +1676,47 @@ def plan_intake(request):
                           'recommended': bed_id == 'auto'}
                          for bed_id, label in MUSIC_BEDS], [], None))
 
-    # Explicit Auto on a technical-parts topic resolves here, at intake,
-    # to the component style that fits the orientation. Illustrations
-    # are then adapted automatically; the user is not asked about them.
+    # Explicit Auto resolves here, at intake, to the single best
+    # scored style for topic/orientation/duration/language (the
+    # component style first on a technical-parts topic) and locks it:
+    # production never re-picks or blends another style.
     auto_resolved_style = None
-    if needs_components and style_explicit_auto and orientation is not None:
-        auto_resolved_style = _component_styles_for(orientation)[0]
+    if style_explicit_auto and orientation is not None \
+            and duration_seconds is not None and topics:
+        auto_resolved_style = recommend_styles(
+            topics, orientation, lang=lang,
+            needs_components=needs_components,
+            duration_seconds=duration_seconds, language=lang,
+            seed=effective_seed, exclude=excluded_styles)[0]['slug']
         style = auto_resolved_style
         defaults['style_from_auto'] = style
+    locked_style = None
+    if not style_missing and not style_invalid \
+            and style.lower() != 'auto':
+        locked_style = style_lock(
+            _style_slug(style), source=style_source,
+            previous_slug=previous_style_slug)
 
     recommended_styles = []
     if style_missing or style_invalid:
         recommended_styles = recommend_styles(
             topics, orientation, lang=lang,
-            needs_components=needs_components)
+            needs_components=needs_components,
+            duration_seconds=duration_seconds, language=lang,
+            seed=effective_seed, exclude=excluded_styles)
         question = _style_question(text, recommended_styles,
                                    needs_components=needs_components)
-        if style_invalid:
+        if style_combo:
+            question = text['style_combo'].format(
+                style=style_raw) + '\n' + question
+        elif style_invalid:
             question = text['style'].format(
                 style=request.get('style')) + '\n' + question
         options = [{'id': rec['slug'], 'number': index,
                     'value': rec['slug'], 'label': rec['name'],
                     'reason': rec['reason'], 'mode': 'film',
-                    'photo': rec['photo']}
+                    'photo': rec['photo'], 'score': rec['score'],
+                    'scoreBreakdown': rec['scoreBreakdown']}
                    for index, rec in enumerate(recommended_styles, 1)]
         options.append({'id': 'auto',
                         'number': len(recommended_styles) + 1,
@@ -1138,6 +1837,10 @@ def plan_intake(request):
         'targetBeats': plan['targetBeats'] if plan else None,
         'beatRange': plan['beatRange'] if plan else None,
         'style': style,
+        'styleLock': locked_style,
+        'sessionSeed': session_seed,
+        'recommendationRound': recommendation_round,
+        'previousRecommendedStyleSlugs': excluded_styles,
         'captions': captions,
         'caption_font': caption_font,
         'music_bed': music,
@@ -1160,6 +1863,7 @@ def plan_intake(request):
         'characters': characters,
         'requests': [{
             'topic': topic, 'format': fmt, 'style': style,
+            'styleLock': locked_style, 'sessionSeed': session_seed,
             'orientation': orientation,
             'width': _dims[0] if _dims else None,
             'height': _dims[1] if _dims else None,
@@ -1212,6 +1916,16 @@ def plan_intake(request):
                     ' Voices: a distinct VoiceStudio voice per character, '
                     'auto-cast by gender/age; casting announced in chat, '
                     'changeable there.')
+    if locked_style and locked_style['correction']:
+        summary += (' Corrección de estilo: el brief y las escenas '
+                    f"de {locked_style['previousSlug']} quedan "
+                    'invalidados; se re-autora todo en '
+                    f"{locked_style['slug']}, sin mezclar."
+                    if lang == 'es' else
+                    ' Style correction: the brief and scenes from '
+                    f"{locked_style['previousSlug']} are invalidated; "
+                    f"everything is re-authored in "
+                    f"{locked_style['slug']}, never blended.")
     if capability_line:
         # The one-line bespoke-parts note rides in the summary the
         # user sees before production starts.
@@ -1221,6 +1935,12 @@ def plan_intake(request):
     answers = {}
     if topics:
         answers['topics'] = topics
+    if session_seed:
+        answers['sessionSeed'] = session_seed
+    if recommendation_round:
+        answers['recommendationRound'] = recommendation_round
+    if excluded_styles:
+        answers['_previousRecommendedStyleSlugs'] = excluded_styles
     if quantity_raw is not None:
         answers['quantity'] = quantity
     if orientation:
@@ -1229,6 +1949,8 @@ def plan_intake(request):
         answers['durationSeconds'] = duration_seconds
     if not style_missing and not style_invalid:
         answers['style'] = style
+    if locked_style:
+        answers['styleLock'] = locked_style
     pending.sort(key=lambda item: item[1])
     if recommended_styles and pending and pending[0][0] == 'style':
         answers['_recommendedStyleSlugs'] = [
@@ -1261,6 +1983,8 @@ def plan_intake(request):
         'answers': answers,
         'state': answers,
         'recommendedStyles': recommended_styles,
+        'styleLock': locked_style,
+        'sessionSeed': session_seed,
         'conflicts': conflicts,
         'semanticCapability': semantic_capability,
         'needsComponents': needs_components,
@@ -1365,7 +2089,9 @@ def create_batch(projects, requests):
                 duration_seconds=request.get('durationSeconds'),
                 language=request.get('language'),
                 **({'characters': request.get('characters')}
-                   if request.get('characters') else {}))
+                   if request.get('characters') else {}),
+                **({'style_lock': request.get('styleLock')}
+                   if request.get('styleLock') else {}))
         except (SystemExit, ValueError) as exc:
             jobs.append({
                 'job_id': None, 'topic': request.get('topic'),
@@ -1390,6 +2116,8 @@ def create_batch(projects, requests):
             or request.get('durationSeconds'),
             'language': job.get('language') or request.get('language'),
             'captions': job['captions'], 'mode': job.get('mode') or 'film',
+            'styleLock': job.get('styleLock')
+            or request.get('styleLock'),
             'status': 'waiting-agent' if waiting else 'queued',
             'project': job['project'], 'project_path': str(project),
             'brief': str(brief) if waiting else None,

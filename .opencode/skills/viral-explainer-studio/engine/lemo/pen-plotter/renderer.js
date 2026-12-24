@@ -138,6 +138,15 @@
        drawing is done it rests on the last element's outline */
     const px = penX != null ? penX : restX;
     const py = penY != null ? penY : restY;
+    /* the machine is in the shot: gantry beam + carriage over the pen */
+    ctx.save();
+    ctx.fillStyle = '#3a3a3e';
+    ctx.fillRect(frame.x - st.u*.02, py - st.u*.19, frame.w + st.u*.04, st.u*.018);
+    ctx.fillStyle = '#55555a';
+    ctx.fillRect(frame.x - st.u*.02, py - st.u*.19, frame.w + st.u*.04, st.u*.005);
+    ctx.fillStyle = '#26262a';
+    K.rounded(ctx, px - st.u*.04, py - st.u*.2, st.u*.08, st.u*.04, st.u*.008); ctx.fill();
+    ctx.restore();
     ctx.save(); ctx.translate(px, py);
     ctx.fillStyle = 'rgba(74,47,28,.25)';
     ctx.beginPath(); ctx.ellipse(st.u * .02, st.u * .012, st.u * .045, st.u * .012, 0, 0, Math.PI * 2); ctx.fill();

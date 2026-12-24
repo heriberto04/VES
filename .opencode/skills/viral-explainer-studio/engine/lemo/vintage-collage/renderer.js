@@ -24,6 +24,28 @@
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
     const st = K.stage(w, h), m = scene.lemo || {};
+    /* per-scene seed: consecutive scenes get a different palette /
+       composition variant, camera direction and dressing layout */
+    const seedStr = String(scene.title || '') + '|' + String(m.note || '') +
+      '|' + (m.elements || []).map(e => e.kind).join(',');
+    let seedH = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      seedH ^= seedStr.charCodeAt(i); seedH = Math.imul(seedH, 16777619);
+    }
+    const seed = seedH >>> 0;
+    const prevSame = window.__PREV_SCENE__ &&
+      window.__PREV_SCENE__.visualStyle === 'lemo:vintage-collage';
+    /* camera over the sheet: slow push + pan, direction from the seed,
+       plus a barely-there handheld sway; never a locked frame */
+    const camE = K.easeInOut(bp), camDir = seed % 2 ? 1 : -1;
+    ctx.save();
+    ctx.translate(w / 2 + camDir * (camE - .5) * st.u * 0.07,
+      h * .46 + (camE - .5) * st.u * -0.03 +
+      Math.sin(t * .45 + seed % 7) * st.u * .002);
+    const camS = 1.03 + camE * 0.045;
+    ctx.scale(camS, camS);
+    ctx.translate(-w / 2, -h * .46);
+
     ctx.fillStyle = '#e9dfc9'; ctx.fillRect(0, 0, w, h);
     /* faded map: contour-ish curves + latitude lines */
     ctx.save(); ctx.strokeStyle = 'rgba(122,90,50,.28)'; ctx.lineWidth = 1;
@@ -41,18 +63,21 @@
     ctx.restore();
     /* pasted color shapes: teal torn block, rust disc, ochre disc */
     ctx.save(); ctx.globalAlpha = .85;
-    ctx.fillStyle = P.soft;
-    torn(ctx, w * .66, st.y - st.u * .12, w * .38, st.height * .42, 31); ctx.fill();
+    /* torn colour fields land differently on every table layout */
+    const flip = seed % 2;
+    ctx.fillStyle = [P.soft, '#b3372a', '#2e6f8e'][seed % 3];
+    torn(ctx, flip ? -w * .04 : w * .66, st.y - st.u * .12, w * .38, st.height * .42,
+      seed % 997 + 31); ctx.fill();
     ctx.fillStyle = '#c65a2e';
-    ctx.beginPath(); ctx.arc(w * .1, st.y + st.height * .58, st.u * .15, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(w * (flip ? .9 : .1), st.y + st.height * .58, st.u * .15, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#d9a441';
-    ctx.beginPath(); ctx.arc(w * .88, st.y + st.height * .82, st.u * .09, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(w * (flip ? .12 : .88), st.y + st.height * .82, st.u * .09, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     /* ransom-note title letters */
     ctx.save();
     const words = String(scene.title || '').toUpperCase().split(' ');
     let tx = st.mx, ty = st.titleY - st.u * .045;
-    const rand = K.rng(99), cols = ['#f6efdd', '#2e2a24', '#b3372a', '#1f6f6b', '#d9a441'];
+    const rand = K.rng(seed % 997 + 99), cols = ['#f6efdd', '#2e2a24', '#b3372a', '#1f6f6b', '#d9a441'];
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const word of words) {
       const ww = word.length * st.u * .054 + st.u * .03; /* real letter advance */
@@ -190,7 +215,7 @@
     }
     /* postmark rings */
     ctx.save(); ctx.globalAlpha = .5; ctx.strokeStyle = INK; ctx.lineWidth = st.u * .004;
-    const pmx = w * .9, pmy = st.y + st.height * .05;
+    const pmx = w * (seed % 2 ? .1 : .9), pmy = st.y + st.height * .05;
     for (const r of [.062, .047]) {
       ctx.beginPath(); ctx.arc(pmx, pmy, st.u * r, 0, Math.PI * 2); ctx.stroke();
     }
@@ -199,7 +224,7 @@
     ctx.fillText('AIR MAIL', pmx, pmy + st.u * .007);
     ctx.restore();
     K.note(ctx, st, m.note, INK, { font: "'Courier New', monospace", weight: 700 });
-    K.grain(ctx, w, h, 1.1, 23);
+    K.grain(ctx, w, h, 1.1, seed % 89 + 23);
     K.vignette(ctx, w, h, .28);
     /* continuous motion: drifting dust in the stage light */
     ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
@@ -211,5 +236,15 @@
       ctx.beginPath(); ctx.arc(dx, dy, st.u * .0035, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
+    ctx.restore(); /* camera */
+    /* scene entrance: fade in from the material colour when the
+       previous beat used this style (adapter-owned transition) */
+    if (prevSame && bp < .14) {
+      ctx.save();
+      ctx.globalAlpha = (1 - bp / .14) * .88;
+      ctx.fillStyle = '#e9dfc9';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
   }});
 })();

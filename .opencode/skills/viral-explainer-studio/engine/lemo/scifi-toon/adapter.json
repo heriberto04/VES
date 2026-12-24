@@ -12,10 +12,11 @@
     "soft": "#2ec4b6"
   },
   "limitation": "Mint lab interior with flask shelves, swirling green portal behind the hero, starbursts and orbit-ring title badge; bold-ink procedural pictograms instead of drawn cartoon characters.",
-  "validatedModuleSha256": "e4aca0605b701aa0abaef07ccedfe735a691519a9fed54dd071987b43ef647cf",
+  "validatedModuleSha256": "f98c6623e86c59f2011e3cbff254256e5a20a1736eba9e1e43e7b277a59bf0b5",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "cartoonStaging": "Revalidated 2026-12-24 after cartoon staging fix (component cap 3 vertical/4 horizontal, protagonist + narration subject, shot changes, title/note/labels clear of top chrome and burned-caption box): saturated-scene frames before/after at 540x960 and 960x540, p=.5/.92, in previews/style-fidelity/cartoon/; tests/test_cartoon_staging.py."
   }
 }
