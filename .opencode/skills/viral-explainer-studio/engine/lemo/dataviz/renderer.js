@@ -128,9 +128,8 @@
     for(let i=0;i<=current;i++){
       const y=points[i][1],x=ptX(i);
       const emphasis=i===m.through&&traceP>=1;
-      /* idle: revealed markers breathe in sequence, endpoint rings out */
-      const pulse=1+.16*Math.sin(t*3.1-i*.85);
-      const radius=(emphasis?8:5.4)*s*pulse;
+      /* data marks hold their size: colour encodes value, size must not */
+      const radius=(emphasis?8:5.4)*s;
       if(emphasis){
         const ring=((t*.55)%1);
         ctx.save();ctx.globalAlpha=.55*(1-ring);ctx.strokeStyle=red;
@@ -143,9 +142,8 @@
     }
     const [pxEnd,y]=points.at(-1);
     const x=m.chartType==='bars'?left+slotW*(current+.5):pxEnd;
-    /* highlight travel: a glowing reader dot runs the revealed series
-       back and forth for the whole beat (deterministic in t) */
-    if(current>m.from||traceP>0){
+    /* no reader dot: the pencil is the only traveller on the sheet */
+    if(false){
       const travelPts=[];
       for(let i=0;i<=current;i++) travelPts.push([ptX(i),points[i][1]]);
       if(current<m.through) travelPts.push([x,y]);
@@ -236,7 +234,7 @@
       const lean=hover?1.05:.65;
       const bodyAngle=tipX>(left+right)/2?Math.PI+lean+.07*Math.sin(t*1.7)
         :-lean+.07*Math.sin(t*1.7);
-      lead(ctx,tipX,tipY,s*(V?.5:.62),lift,current>=m.through,bodyAngle);
+      lead(ctx,tipX,tipY,s*(V?.42:.5),lift,current>=m.through,bodyAngle);
     }
     ctx.textAlign='left';ctx.fillStyle='#68533d';ctx.font=`italic ${Math.round(22*s)}px Georgia`;
     const sourceY=H*(V?.905:.945);

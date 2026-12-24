@@ -4,18 +4,20 @@
   "module": "renderer.js",
   "context": "canvas2d",
   "dependencies": [
-    "shared/style-kit.js"
+    "shared/style-kit.js",
+    "shared/three-classic.js",
+    "shared/true3d.js"
   ],
   "palette": {
     "main": "#d94f30",
     "accent": "#2a7f9e",
     "soft": "#57a773"
   },
-  "limitation": "Cream engineering-sheet diagram with numbered station gantries, dashed flow arrows, moving conveyor and a crate gaining a colored part at each station. Procedural pictograms only; no cutaway machinery artwork or hand-lettered annotations.",
-  "validatedModuleSha256": "7fb37197cbc4b437eefc2bca34cd6d3619b30e057cb75a27e588cae6e3af9dc3",
+  "limitation": "Assembly line in TRUE WebGL 3D (vendored Three.js): perspective conveyor with turning rollers, volumetric station machines (press, robot arm, scanner arch, packer), workers, colour-coded pipes overhead, crate gaining a part per station, station plaques. Never flat front elevation. Diagram palette/labels kept so it does not read as teardown. Needs WebGL; SwiftShader fallback is slower at 1080p.",
+  "validatedModuleSha256": "a8124c717f794718c7953149734b3ead0af55845ae6c8ba6d6d25013b064b318",
   "validation": {
-    "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "media": "Headless Chromium WebGL frames 1920x1080 and 1080x1920 (watch exploded both orientations, mouse, assembly) visually inspected 2026-12-24 after Heriberto rejected the software-2.5D watch; evidence in previews/true3d/.",
+    "authoring": "styleScene.components[] kinds must have a full-3D builder (lemo_contracts.TECH3D_COMPONENT_KINDS, test-synced with true3d.js BUILDERS); unknown/flat kinds and wrong watch layer order bounce with the exact fix.",
+    "continuousMotion": "Deterministic in (t,p): camera drift, gears/hands/balance/rollers/robot keep moving, layer separation cue-staggered to ~85% of the beat."
   }
 }

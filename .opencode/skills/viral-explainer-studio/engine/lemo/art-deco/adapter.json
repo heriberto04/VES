@@ -8,14 +8,15 @@
   ],
   "palette": {
     "main": "#c9a227",
-    "accent": "#e8cf7a",
+    "accent": "#1f7a6d",
     "soft": "#8a6d1c"
   },
   "limitation": "Gold sunburst and arches on black, stepped frame with diamond studs, serif plaque title, gold elements rising symmetrically. Foil texture, engraved line detail and architectural ornament beyond geometric steps are not implemented.",
-  "validatedModuleSha256": "44f23230924bbffec2681284f16cbfb615cb010946c08a9605bf24cfb3441e55",
+  "validatedModuleSha256": "c0a2c623906ae0f0b4c62216705db314bb9855f46c7a9794427347f296bda5f1",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity2026_12_24": "Audited against upstream STYLE.md/demo in the documental/datos/pantallas swarm; fidelity defects fixed in renderer.js; before/after frames in previews/style-fidelity/documental-datos-pantallas/ (landscape p=.15/.5/.9, portrait p=.5), visually inspected."
   }
 }

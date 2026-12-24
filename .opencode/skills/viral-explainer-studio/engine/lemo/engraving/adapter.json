@@ -11,11 +11,12 @@
     "accent": "#6b543a",
     "soft": "#9a8468"
   },
-  "limitation": "Ivory plate with plate mark, cross-hatch tone fields, circular detail insets and caption line (extras.caption); hatching is a uniform procedural field, not burin linework following form, and subjects are pictograms, not engraved illustration.",
-  "validatedModuleSha256": "50cb1f918b03eaedebb988df16540a95f4da9f726dd4835883aa57b3b9dbbdf1",
+  "limitation": "Title letterspaced per wrapped line (no mid-word breaks); narrated subject engraved as hero; declared shot magnifies the plate field clipped clear of lettering. Tone still partly fill, not pure burin line families.",
+  "validatedModuleSha256": "4a30d3b35eec56faaa4ca4a99d160653b088a4f347a1c97800f2dfcff30e1906",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity": "Wave 2A 2026-12-24: before/after headless-Chromium frames at 360x640 and 640x360, wide/high vs close-up/low, same narrated beat (previews/style-fidelity/restantes-a/); robustness pass empty/no-lemo/extreme shots at p=0/.15/.65/.98/1 both orientations."
   }
 }

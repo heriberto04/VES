@@ -20,11 +20,38 @@
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
+    /* per-scene seed: consecutive scenes get a different palette /
+       composition variant, camera direction and dressing layout */
+    const seedStr = String(scene.title || '') + '|' + String(m.note || '') +
+      '|' + (m.elements || []).map(e => e.kind).join(',');
+    let seedH = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      seedH ^= seedStr.charCodeAt(i); seedH = Math.imul(seedH, 16777619);
+    }
+    const seed = seedH >>> 0;
+    const prevSame = window.__PREV_SCENE__ &&
+      window.__PREV_SCENE__.visualStyle === 'lemo:impasto';
+    /* camera over the sheet: slow push + pan, direction from the seed,
+       plus a barely-there handheld sway; never a locked frame */
+    const camE = K.easeInOut(bp), camDir = seed % 2 ? 1 : -1;
+    ctx.save();
+    ctx.translate(w / 2 + camDir * (camE - .5) * st.u * 0.05,
+      h * .46 + (camE - .5) * st.u * -0.025 +
+      Math.sin(t * .45 + seed % 7) * st.u * .002);
+    const camS = 1.035 + camE * 0.045;
+    ctx.scale(camS, camS);
+    ctx.translate(-w / 2, -h * .46);
+
     const horizon = st.y + st.height * .72;
     /* sunset sky laid on in horizontal knife strokes */
-    const skyCols = ['#2c3e70', '#5a4a8a', '#b85c6e', '#e88a4e', '#f2c14e'];
-    ctx.fillStyle = '#2c3e70'; ctx.fillRect(0, 0, w, h);
-    const rand = K.rng(101);
+    /* light per canvas: sunset, teal dawn, or violet night */
+    const skyCols = [
+      ['#2c3e70', '#5a4a8a', '#b85c6e', '#e88a4e', '#f2c14e'],
+      ['#1d4a56', '#2e7d7b', '#7fb894', '#e8d88a', '#f7e8b0'],
+      ['#1c1c3e', '#3a2e63', '#6e3a6e', '#b85c6e', '#e8a04e'],
+    ][seed % 3];
+    ctx.fillStyle = skyCols[0]; ctx.fillRect(0, 0, w, h);
+    const rand = K.rng(seed % 997 + 101);
     skyCols.forEach((col, band) => {
       const y0 = horizon * band / skyCols.length;
       for (let i = 0; i < 46; i++) {
@@ -55,7 +82,7 @@
         ['#f2c14e', '#e88a4e', '#7d94c4', '#fdf3da'][Math.floor(rr() * 4)], .38);
     }
     /* building walls closing in from both sides, windows as dabs */
-    for (const side of [0, 1]) {
+    for (const side of (seed % 3 === 0 ? [0] : seed % 3 === 1 ? [1] : [0, 1])) {
       const bx = side ? w * .89 : 0, bw = w * .11;
       ctx.fillStyle = side ? '#4e3a44' : '#5c4450';
       ctx.beginPath();
@@ -127,7 +154,17 @@
     ctx.shadowColor = 'rgba(20,16,30,.85)'; ctx.shadowBlur = 7; ctx.shadowOffsetY = 2;
     K.note(ctx, st, m.note, P.ink, { font: "italic Georgia, serif", weight: 600, size: .034 });
     ctx.restore();
-    K.grain(ctx, w, h, 1.5, 113);
+    K.grain(ctx, w, h, 1.5, seed % 89 + 113);
     K.vignette(ctx, w, h, .3);
+    ctx.restore(); /* camera */
+    /* scene entrance: fade in from the material colour when the
+       previous beat used this style (adapter-owned transition) */
+    if (prevSame && bp < .14) {
+      ctx.save();
+      ctx.globalAlpha = (1 - bp / .14) * .88;
+      ctx.fillStyle = '#2c3e70';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
   }});
 })();

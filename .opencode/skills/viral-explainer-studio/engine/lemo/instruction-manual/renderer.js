@@ -14,7 +14,18 @@
     ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.stroke();
   }
   VES.registerStyle('lemo:instruction-manual',{draw(ctx,w,h,scene,t,progress){
-    const {step,parts}=scene.lemo,u=Math.min(w,h);
+    const u=Math.min(w,h);
+    const step=scene.lemo?.step ?? 1;
+    /* authored parts are 3D boxes; anything else falls back to a default
+       flat-pack stack instead of crashing to a black page */
+    const valid=Array.isArray(scene.lemo?.parts)&&scene.lemo.parts.length&&
+      scene.lemo.parts.every(p=>Array.isArray(p.at)&&p.at.length===3&&Array.isArray(p.size)&&p.size.length===3);
+    const parts=valid?scene.lemo.parts:[
+      {at:[0,0,0],size:[2.6,.18,1.5]},{at:[-1.15,.18,-.6],size:[.16,1.1,.16]},
+      {at:[1.15,.18,-.6],size:[.16,1.1,.16]},{at:[-1.15,.18,.6],size:[.16,1.1,.16]},
+      {at:[1.15,.18,.6],size:[.16,1.1,.16]},
+      {at:[0,1.28,0],size:[2.6,.18,1.5],added:true,travel:.9}];
+    parts.forEach(p=>{ if(!Number.isFinite(p.travel)) p.travel=.9; });
     const active=parts.find(item=>item.added)||parts[parts.length-1];
     /* progress guard: null/NaN used to poison join/lift with NaN */
     const bp=Number.isFinite(progress)
@@ -43,20 +54,7 @@
     ctx.fillStyle=paper;ctx.fillRect(0,0,w,h);
     ctx.strokeStyle=ink;ctx.lineWidth=Math.max(1.2,u*.0023);
     ctx.lineJoin='round';
-    /* contact shadow under the assembly's footprint */
-    const groundY=Math.min(...parts.map(part=>part.at[1]));
-    const foot=parts.filter(part=>Math.abs(part.at[1]-groundY)<.025)
-      .flatMap(part=>points(part,0).slice(0,4).map(project));
-    if(foot.length){
-      const fx0=Math.min(...foot.map(p=>p[0])),fx1=Math.max(...foot.map(p=>p[0]));
-      const fy1=Math.max(...foot.map(p=>p[1]));
-      ctx.save();ctx.fillStyle='rgba(37,35,31,.14)';
-      ctx.beginPath();
-      /* shadow tightens as the part descends */
-      const shScale=.82+.18*join;
-      ctx.ellipse((fx0+fx1)/2,fy1+u*.002,(fx1-fx0)*.52*shScale,u*.024*shScale,0,0,Math.PI*2);
-      ctx.fill();ctx.restore();
-    }
+    /* no cast shadows on the printed page */
     /* guide lines run from the active part's lifted bottom corners down
        to the exact corners where it seats */
     if(join<1){
@@ -100,20 +98,21 @@
     ctx.fillStyle=ink;
     ctx.font=`800 ${u*.127}px sans-serif`;
     ctx.fillText(String(step),w*.075,h*.177);
-    /* beat-progress rule under the step number (caption-safe, top band) */
-    ctx.save();
-    ctx.fillStyle='rgba(37,35,31,.18)';
-    ctx.fillRect(w*.078,h*.195,u*.16,Math.max(2,u*.006));
-    ctx.fillStyle='#ddb02d';
-    ctx.fillRect(w*.078,h*.195,u*.16*bp,Math.max(2,u*.006));
-    ctx.restore();
+    /* words are only numbers and counts: no progress furniture */
     /* parts callout box aligned with the step number's cap height,
        quantity centred inside it */
     const boxW=Math.min(w*.19,u*.24),boxX=w*.925-boxW,boxY=h*.177-u*.127,boxH=u*.127;
     ctx.strokeRect(boxX,boxY,boxW,boxH);
     ctx.font=`650 ${u*.041}px sans-serif`;
     ctx.textAlign='center';
-    ctx.fillText(`1 ×`,boxX+boxW/2,boxY+boxH*.63,boxW*.8);
+    ctx.fillText(`1 ×`,boxX+boxW*.72,boxY+boxH*.63,boxW*.5);
+    /* mini glyph of the new part inside the parts box */
+    ctx.save(); ctx.fillStyle='#f1c13b';
+    ctx.beginPath();
+    const gx=boxX+boxW*.3, gy=boxY+boxH*.52, gw=boxW*.3, gh=boxH*.16;
+    ctx.moveTo(gx-gw/2,gy); ctx.lineTo(gx,gy-gh); ctx.lineTo(gx+gw/2,gy);
+    ctx.lineTo(gx,gy+gh); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
     ctx.textAlign='left';
     /* continuous motion: callout ring pulsing around the fitted part */
     ctx.save();

@@ -32,10 +32,13 @@
       ctx.closePath();
     };
     /* sides */
-    ctx.fillStyle = '#b8a888';
-    poly([L, B, [B[0], B[1] + depth], [L[0], L[1] + depth]]); ctx.fill();
-    ctx.fillStyle = '#97855f';
-    poly([B, R, [R[0], R[1] + depth], [B[0], B[1] + depth]]); ctx.fill();
+    /* soil strata on the cut edges of the floating board */
+    for (const [pts,tones] of [[[L,B],['#c9b48a','#a98f63','#7d6a4a']],
+                               [[B,R],['#b39d72','#937c55','#6d5c40']]])
+      tones.forEach((tone,i)=>{ ctx.fillStyle=tone;
+        const d0=depth*i/3, d1=depth*(i+1)/3;
+        poly([[pts[0][0],pts[0][1]+d0],[pts[1][0],pts[1][1]+d0],
+              [pts[1][0],pts[1][1]+d1],[pts[0][0],pts[0][1]+d1]]); ctx.fill(); });
     /* top face in two-tone halves */
     ctx.fillStyle = '#7fb069'; poly([L, T, B]); ctx.fill();
     ctx.fillStyle = '#4d96c4'; poly([T, R, B]); ctx.fill();
@@ -68,8 +71,7 @@
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
-    ctx.strokeStyle = 'rgba(34,48,58,.35)'; ctx.lineWidth = st.u * .004;
-    poly([L, T, R, B]); ctx.stroke();
+    /* no outlines on solids: faces separate by tone alone */
     /* elements stand on the slab; authored coords map into the diamond */
     const base = Math.min(st.width, st.height);
     const BOTTOM = { factory: .45, chart: .47, truck: .36, house: .45, tree: .5,
@@ -90,10 +92,10 @@
       const u = (item.at[0] - 50) / 50, v = (item.at[1] - 52) / 52;
       const x = cx + u * rx * .78;
       const groundY = top + v * ry * .72 + Math.abs(u) * ry * .18;
-      const size = base * (item.size || 26) / 100 * (st.vertical ? .58 : .95);
+      const size = base * (item.size || 26) / 100 * (st.vertical ? .72 : 1.18);
       const bf = BOTTOM[item.kind] == null ? .48 : BOTTOM[item.kind];
       /* planted idle: tiny bob once landed, shadow breathes against it */
-      const idl = K.idle(t, i * 1.9 + 2, st.u * .004 * ph);
+      const idl = {x:0,y:0}; /* projection never tilts; solids do not bob */
       const ex = x + idl.x, y = groundY - size * bf - (1 - ph) * st.u * .09 + idl.y;
       ctx.save(); ctx.globalAlpha = ph;
       ctx.fillStyle = 'rgba(34,48,58,.28)';
@@ -157,11 +159,12 @@
     ctx.fillStyle = '#22303a'; ctx.textAlign = 'left';
     ctx.font = `800 ${st.u * .022}px Arial, sans-serif`;
     ctx.fillText('AT A GLANCE', bx + st.u * .028, by + st.u * .032);
-    ctx.fillStyle = 'rgba(34,48,58,.35)';
-    [0.62, 0.45].forEach((f, i) => {
-      const grow = K.easeOut(K.cuePhase(bp, .55 + i * .14, .16));
-      ctx.fillRect(bx + st.u * .028, by + st.u * (.048 + i * .02),
-        bw * f * grow, st.u * .008);
+    ctx.font = `600 ${st.u * .02}px Arial, sans-serif`;
+    (m.elements || []).slice(0,2).forEach((e,i)=>{
+      ctx.fillStyle = P[e.tone] || P.main;
+      ctx.fillRect(bx + st.u*.028, by + st.u*(.042+i*.022), st.u*.016, st.u*.016);
+      ctx.fillStyle = '#22303a';
+      ctx.fillText(e.label || e.kind, bx + st.u*.052, by + st.u*(.056+i*.022), bw*.8);
     });
     ctx.restore();
     }

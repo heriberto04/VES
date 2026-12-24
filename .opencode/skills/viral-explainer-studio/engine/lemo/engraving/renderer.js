@@ -2,6 +2,117 @@
    hatching builds tone, circular detail insets, serif caption line. */
 (() => {
   const P = { paper: '#efe6cf', ink: '#2e2620', main: '#453626', accent: '#6b543a', soft: '#9a8468' };
+  /* --- narration cast + declared shot (style-fidelity wave 2A) -------
+     The protagonist is the subject the narration names, not the contract
+     example: a named-but-absent drawable subject (e.g. "la Luna" over a
+     generic city) is cast as hero (+co-hero), authored pieces demote to
+     smaller support. The declared shot {type, angle, movement} drives a
+     real reframing of the world layer; title/note stay outside it. */
+  const foldTxt = s => String(s || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const SUBJECT_WORDS = [
+    ['moon', /\b(luna|moon)\b/, 'La Luna', 'The Moon'],
+    ['wave', /\b(mareas?|tides?|olas?|waves?|oceano|ocean)\b/, 'La marea', 'The tide'],
+    ['sun', /\b(sol|sun|amanecer|sunrise)\b/, 'El Sol', 'The Sun'],
+    ['planet', /\b(planeta|planet|tierra|earth)\b/, 'El planeta', 'The planet'],
+    ['rocket', /\b(cohete|rocket)\b/, 'El cohete', 'The rocket'],
+    ['satellite', /\b(satelite|satellite)\b/, 'El satelite', 'The satellite'],
+    ['boat', /\b(barco|bote|boat|ship|velero)\b/, 'El barco', 'The boat'],
+    ['fish', /\b(pez|peces|fish|tiburon|shark|ballena|whale)\b/, 'El pez', 'The fish'],
+    ['plane', /\b(avion|plane|airplane)\b/, 'El avion', 'The plane'],
+    ['train', /\b(tren|train)\b/, 'El tren', 'The train'],
+    ['tree', /\b(arbol|tree|bosque|forest|selva)\b/, 'El arbol', 'The tree'],
+    ['mountain', /\b(montana|mountain|volcan|volcano)\b/, 'La montana', 'The mountain'],
+    ['island', /\b(isla|island)\b/, 'La isla', 'The island'],
+    ['bridge', /\b(puente|bridge)\b/, 'El puente', 'The bridge'],
+    ['castle', /\b(castillo|castle)\b/, 'El castillo', 'The castle'],
+    ['person', /\b(persona|person|heroe|hero|nina|nino|girl|boy|mujer|hombre)\b/, 'La protagonista', 'The hero'],
+    ['star', /\b(estrella|star)\b/, 'La estrella', 'The star'],
+    ['cloud', /\b(nube|cloud|lluvia|rain|tormenta|storm)\b/, 'La nube', 'The cloud'],
+    ['flame', /\b(fuego|fire|llama|flame)\b/, 'El fuego', 'The fire'],
+    ['drop', /\b(gota|drop|agua|water)\b/, 'La gota', 'The drop'],
+    ['flower', /\b(flor|flower)\b/, 'La flor', 'The flower'],
+    ['bird', /\b(pajaro|ave|bird)\b/, 'El pajaro', 'The bird'],
+    ['gear', /\b(engranaje|gear|maquina|machine|motor)\b/, 'El engranaje', 'The gear'],
+    ['bulb', /\b(bombilla|bulb|idea)\b/, 'La bombilla', 'The bulb'],
+    ['book', /\b(libro|book)\b/, 'El libro', 'The book'],
+    ['phone', /\b(telefono|phone|celular)\b/, 'El telefono', 'The phone'],
+    ['camera', /\b(camara|camera|foto|photo)\b/, 'La camara', 'The camera'],
+    ['key', /\b(llave|key)\b/, 'La llave', 'The key'],
+    ['heart', /\b(corazon|heart)\b/, 'El corazon', 'The heart'],
+    ['music', /\b(musica|music|cancion|song)\b/, 'La musica', 'The music'],
+    ['clock', /\b(reloj|clock|tiempo|time)\b/, 'El reloj', 'The clock'],
+    ['trophy', /\b(trofeo|trophy|premio|prize)\b/, 'El trofeo', 'The trophy'],
+  ];
+  const SKY_KINDS = { moon: 1, sun: 1, planet: 1, star: 1, cloud: 1,
+    satellite: 1, rocket: 1, plane: 1, bird: 1 };
+  const WATER_KINDS = { wave: 1, boat: 1, fish: 1, drop: 1 };
+  function castItems(scene, elements) {
+    const vc = scene.visualContext || {};
+    const text = foldTxt([scene.title, scene.narration, vc.subject,
+      vc.action, scene.purpose].join(' '));
+    const spanish = /\b(la|el|las|los|de|una|con)\b/.test(text);
+    const mentioned = SUBJECT_WORDS.filter(([, re]) => re.test(text));
+    const items = (elements || []).map(e =>
+      ({ ...e, at: [...(e.at || [50, 55])] }));
+    const cast = [];
+    for (const [kind, , es, en] of mentioned.slice(0, 2)) {
+      if (items.some(e => e.kind === kind)) continue;
+      const hero = cast.length === 0;
+      const it = { kind,
+        at: WATER_KINDS[kind] ? [hero ? 50 : 74, 76]
+          : SKY_KINDS[kind] ? [hero ? 50 : 76, 30] : [hero ? 50 : 74, 52],
+        size: kind === 'wave' ? 44 : hero ? 42 : 34,
+        tone: hero ? 'soft' : 'accent', label: spanish ? es : en,
+        cueAt: hero ? .05 : .3, narrated: true, hero, cohero: !hero };
+      cast.push(it);
+    }
+    if (cast.length) items.unshift(...cast);
+    if (cast.length) {
+      /* authored pieces the narration never names demote to a smaller
+         support row, clear of the hero/co-hero staging */
+      const support = items.filter(e => !e.narrated &&
+        !mentioned.some(([k]) => k === e.kind));
+      support.forEach((e, i) => {
+        e.size = Math.round((e.size || 26) * .58);
+        e.at = [[16, 84, 30, 70, 50][i % 5], 86];
+        e.support = true;
+      });
+    }
+    const hero = cast[0] || items.find(e => e.highlight)
+      || items.find(e => mentioned.some(([k]) => k === e.kind))
+      || [...items].sort((a, b) => (b.size || 0) - (a.size || 0))[0] || null;
+    if (hero) hero.hero = true;
+    return { items, hero, cast, mentioned: mentioned.map(([k]) => k) };
+  }
+  function shotCam(scene, bp, t) {
+    const raw = (scene.shot && typeof scene.shot === 'object') ? scene.shot
+      : (scene.styleScene && scene.styleScene.shot)
+      || ((scene.lemo || {}).shot) || {};
+    const type = foldTxt(raw.type || raw.shotType || 'medium')
+      .replace(/\s+/g, '-');
+    const angle = foldTxt(raw.angle || raw.cameraAngle || 'eye-level');
+    const move = foldTxt(raw.movement || raw.cameraMovement || 'static');
+    let scale = { wide: .94, establishing: .94, group: 1, medium: 1.08,
+      'close-up': 1.24, closeup: 1.24, 'extreme-close-up': 1.48,
+      detail: 1.44, insert: 1.44, reaction: 1.26,
+      'over-shoulder': 1.2 }[type] || 1.08;
+    let dx = Math.sin(t * .43) * .004, dy = Math.cos(t * .37) * .003;
+    let squash = 1;
+    if (angle === 'high' || angle === 'overhead' || angle === 'aerial') {
+      squash = .9; dy += .025;
+    } else if (angle === 'low') { squash = 1.07; dy -= .02; }
+    if (/zoom-in|push|dolly-in/.test(move)) scale *= .92 + .16 * bp;
+    else if (/zoom-out|pull|dolly-out/.test(move)) scale *= 1.1 - .18 * bp;
+    else if (/travelling|tracking|pan|orbit|fly/.test(move))
+      dx += (bp - .5) * .07;
+    return { scale, dx, dy, squash, type, angle, move };
+  }
+  function applyShot(ctx, cam, cx, cy, u) {
+    ctx.translate(cx + cam.dx * u, cy + cam.dy * u);
+    ctx.scale(cam.scale, cam.scale * cam.squash);
+    ctx.translate(-cx, -cy);
+  }
   VES.registerStyle('lemo:engraving', { draw(ctx, w, h, scene, t, progress) {
     /* beat progress: bp = narration progress, rp spreads authored
        reveals across ~85% of the beat; t stays seconds for idle motion */
@@ -9,7 +120,7 @@
       ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
-    const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
+    const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
     ctx.fillStyle = '#e4d9bd'; ctx.fillRect(0, 0, w, h);
     /* plate mark: embossed double border */
     const px = st.u * .055, py = st.u * .055, pw = w - px * 2, ph = h - py * 2;
@@ -23,21 +134,39 @@
     /* title in spaced serif capitals */
     ctx.save();
     ctx.fillStyle = P.ink; ctx.textAlign = 'center';
-    ctx.font = `700 ${st.u * .042}px Georgia,"Times New Roman",serif`;
-    const spaced = scene.title.toUpperCase().split('').join(' ');
-    K.wrap(ctx, spaced, pw * .86, 2).forEach((line, i) =>
+    /* wrap words first, then letterspace each line: spacing the whole
+       title first made wrap() break it mid-word with no word gaps */
+    let titleSize = st.u * .042;
+    ctx.font = `700 ${titleSize}px Georgia,"Times New Roman",serif`;
+    const titleLines = K.wrap(ctx, String(scene.title || '').toUpperCase(),
+      pw * .78, 2);
+    const spacedLines = titleLines.map(line =>
+      line.split('').join('\u2009'));
+    const widest = Math.max(1, ...spacedLines.map(line =>
+      ctx.measureText(line).width));
+    if (widest > pw * .86) {
+      titleSize *= pw * .86 / widest;
+      ctx.font = `700 ${titleSize}px Georgia,"Times New Roman",serif`;
+    }
+    spacedLines.forEach((line, i) =>
       ctx.fillText(line, w / 2, py + st.u * .085 + i * st.u * .052));
     /* rule with centre diamond */
-    const ry = py + st.u * .115 + (K.wrap(ctx, spaced, pw * .86, 2).length - 1) * st.u * .052;
+    const ry = py + st.u * .115 + (spacedLines.length - 1) * st.u * .052;
     ctx.strokeStyle = P.ink; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(w * .3, ry); ctx.lineTo(w * .47, ry);
     ctx.moveTo(w * .53, ry); ctx.lineTo(w * .7, ry); ctx.stroke();
     ctx.save(); ctx.translate(w / 2, ry); ctx.rotate(Math.PI / 4);
     ctx.fillStyle = P.ink; ctx.fillRect(-4, -4, 8, 8); ctx.restore();
     ctx.restore();
+    const casted = castItems(scene, m.elements);
+    /* magnified-detail camera over the plate field; lettering stays put */
+    const cam = shotCam(scene, bp, t);
     /* hatched field inside the plate, denser toward the edges */
     const fx = px + st.u * .04, fy = st.y - st.u * .01;
     const fw = pw - st.u * .08, fh = st.height * .99;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(fx, fy, fw, fh + st.u * .1); ctx.clip();
+    applyShot(ctx, cam, w / 2, st.y + st.height * .52, st.u);
     ctx.save();
     ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.clip();
     const hatch = (angle, gap, alpha, delay = 0) => {
@@ -79,7 +208,7 @@
     const grounded = { castle: .47, tree: .5, house: .45, person: .5, crowd: .5,
       building: .5, factory: .45, car: .36, truck: .36, train: .46, chair: .48 };
     const base = Math.min(st.width, st.height);
-    const items = (m.elements || []).map(e => {
+    const items = casted.items.map(e => {
       const size = base * (e.size || 26) / 100 * boost;
       const at = [e.at[0] + (!st.vertical && grounded[e.kind] == null ? 5 : 0),
         grounded[e.kind] != null
@@ -232,6 +361,7 @@
     };
     leader(in1[0], in1[1], ir, centres[0]);
     leader(in2[0], in2[1], ir * .85, centres[1] || centres[centres.length - 1]);
+    ctx.restore();
     /* caption line, then the note */
     if (m.caption) {
       ctx.save();

@@ -7,15 +7,16 @@
     "shared/style-kit.js"
   ],
   "palette": {
-    "main": "#ffd166",
-    "accent": "#4cc9f0",
-    "soft": "#f1fa8c"
+    "main": "#ffc84a",
+    "accent": "#3fd8ae",
+    "soft": "#ff6b5e"
   },
   "limitation": "Deep-navy starfield, rotating dotted spiral galaxy, nested dashed scale rings, push-in and dotted leader to the scale label. True powers-of-ten continuous zoom through authored scenes is approximated by rings and push-in, not implemented as nested scene transitions.",
-  "validatedModuleSha256": "e04b13d7c6832bffb9747324b8bbcf30a14c2183d32639f3e458d681cda9b89a",
+  "validatedModuleSha256": "01a97463dd215fc7cea045329951caffea699c9aaadc8d381e1f40ec224b22c5",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity2026_12_24": "Audited against upstream STYLE.md/demo in the documental/datos/pantallas swarm; fidelity defects fixed in renderer.js; before/after frames in previews/style-fidelity/documental-datos-pantallas/ (landscape p=.15/.5/.9, portrait p=.5), visually inspected."
   }
 }

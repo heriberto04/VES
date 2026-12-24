@@ -36,7 +36,7 @@
     const mc = mask.getContext('2d');
     mc.clearRect(0, 0, box, box);
     const innerGrad = mc.createLinearGradient(0, 0, 0, box);
-    innerGrad.addColorStop(0, '#7d868e'); innerGrad.addColorStop(.55, '#565e66'); innerGrad.addColorStop(1, '#33373d');
+    innerGrad.addColorStop(0, '#7a766c'); innerGrad.addColorStop(.55, '#55524a'); innerGrad.addColorStop(1, '#33312c');
     mc.fillStyle = innerGrad; mc.fillRect(0, 0, box, box);
     const drift = (bp - .5) * box * .14; /* Ken Burns across the beat */
     const innerStage = { ...st, x: box * .04 - drift, y: box * .3, width: box * .92, height: box * .44, u: box };
@@ -45,13 +45,15 @@
     K.elements(mc, innerStage,
       /* no labels inside the window: the belly clips them */
       (m.elements || []).map(e => ({ ...e, size: (e.size || 26) * 1.4, label: undefined })),
-      { main: '#23262c', accent: '#3c4654', soft: '#565e68', deep: '#17171b', ink: '#e8e4da' },
+      { main: '#23221f', accent: '#3d3a34', soft: '#56534b', deep: '#17171b', ink: '#e8e4da' },
       bp, { seconds: t, mode: 'rise', allowOverlap: true });
     /* warm lamps: the only colour */
     const rand = K.rng(42);
     for (let i = 0; i < 10; i++) {
       const lx = box * (.3 + rand() * .42), ly = box * (.58 + rand() * .14);
-      const flicker = .65 + .35 * Math.sin(t * 9 + i * 2.4);
+      /* lamps light in a direction, each with a small swell, then hold */
+      const litAt = K.clamp((rp - .3 - i * .045) / .12);
+      const flicker = litAt * (.9 + .1 * Math.sin(t * 2 + i * 2.4));
       mc.save(); mc.globalAlpha = flicker;
       mc.fillStyle = P.accent;
       mc.beginPath(); mc.arc(lx, ly, box * .012, 0, Math.PI * 2); mc.fill();
@@ -71,7 +73,7 @@
     /* wing shading over the fill, translucent so the place shows through */
     if (silhouette === 'bird') {
       /* fill the wing cutout with the inner sky tone, then shade it */
-      ctx.save(); ctx.globalAlpha = .96 * grow; ctx.fillStyle = '#4a5158';
+      ctx.save(); ctx.globalAlpha = .96 * grow; ctx.fillStyle = '#4a4740';
       ctx.beginPath();
       ctx.ellipse(cx - size * .08 * grow, cy + size * .09 * grow,
                   size * .17 * grow, size * .075 * grow, -.4, 0, Math.PI * 2);
@@ -82,8 +84,11 @@
                   size * .15 * grow, size * .06 * grow, -.4, 0, Math.PI * 2);
       ctx.fill(); ctx.restore();
     }
-    K.title(ctx, st, scene.title, '#2a2a2e', { align: 'center', weight: 700, size: .05 });
-    K.note(ctx, st, m.note, '#33302a', { align: 'center' });
+    /* very little type, quiet serif, in the empty part of the world */
+    K.title(ctx, st, scene.title, '#2a2a2e',
+      { weight: 600, size: .046, font: 'Georgia, "Times New Roman", serif' });
+    K.note(ctx, st, m.note, '#33302a',
+      { font: 'italic Georgia, "Times New Roman", serif' });
     K.grain(ctx, w, h, 1.1, 9);
     K.vignette(ctx, w, h, .35);
   }});

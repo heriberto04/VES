@@ -4,15 +4,16 @@
   "module": "renderer.js",
   "context": "canvas2d",
   "palette": [
-    "#17202a",
-    "#ffffff",
-    "#ffe052"
+    "#0e0e0c",
+    "#f7f5ef",
+    "#ffc21a"
   ],
-  "validatedModuleSha256": "05b9960b4a168dbc681b544b5223f94c80423f3d58fc37d3e8a25e771b97ad45",
+  "validatedModuleSha256": "3b0a0a6a12b82f9d432ffc8cd9cf05403fea7c6ecf5b775e40e8e3b1153275fb",
   "validation": {
     "project": "projects/ves-caption-news-validation",
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity2026_12_24": "Audited against upstream STYLE.md/demo in the documental/datos/pantallas swarm; fidelity defects fixed in renderer.js; before/after frames in previews/style-fidelity/documental-datos-pantallas/ (landscape p=.15/.5/.9, portrait p=.5), visually inspected."
   },
   "limitation": "Requires credited local evidence. Supports photos, silent WebM excerpts and highlighted document images; beat-scored editing and animated figures are not implemented."
 }

@@ -11,11 +11,12 @@
     "accent": "#ff8a3d",
     "soft": "#7c5cff"
   },
-  "limitation": "Pale desk plane with floating app windows, parallax mini-windows, dotted route, gliding cursor and dock. Camera flythrough is a gentle drift/scale pass in 2D, not a true 3D dolly through a window city.",
-  "validatedModuleSha256": "e48e23714ec21ad4e02195e6d57fa271c8a9ee17d058294d0df8a7433b56f0e5",
+  "limitation": "Narrated subject becomes the lead printed card; declared shot is the one-take flythrough over the desk (wide=whole desk, close-up=flown to hero card). 2.5D cards, no voxel cast rig or real shadows.",
+  "validatedModuleSha256": "b44a5886afe63dfe1c7476c0066f4afddb57181ae0eb2b42b7ed03b263b09c94",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity": "Wave 2A 2026-12-24: before/after headless-Chromium frames at 360x640 and 640x360, wide/high vs close-up/low, same narrated beat (previews/style-fidelity/restantes-a/); robustness pass empty/no-lemo/extreme shots at p=0/.15/.65/.98/1 both orientations."
   }
 }

@@ -12,13 +12,35 @@
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
+    /* per-scene seed: consecutive scenes get a different palette /
+       composition variant, camera direction and dressing layout */
+    const seedStr = String(scene.title || '') + '|' + String(m.note || '') +
+      '|' + (m.elements || []).map(e => e.kind).join(',');
+    let seedH = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      seedH ^= seedStr.charCodeAt(i); seedH = Math.imul(seedH, 16777619);
+    }
+    const seed = seedH >>> 0;
+    const prevSame = window.__PREV_SCENE__ &&
+      window.__PREV_SCENE__.visualStyle === 'lemo:colored-pencil';
+    /* camera over the sheet: slow push + pan, direction from the seed,
+       plus a barely-there handheld sway; never a locked frame */
+    const camE = K.easeInOut(bp), camDir = seed % 2 ? 1 : -1;
+    ctx.save();
+    ctx.translate(w / 2 + camDir * (camE - .5) * st.u * 0.04,
+      h * .46 + (camE - .5) * st.u * -0.055 +
+      Math.sin(t * .45 + seed % 7) * st.u * .002);
+    const camS = 1.025 + camE * 0.04;
+    ctx.scale(camS, camS);
+    ctx.translate(-w / 2, -h * .46);
+
     ctx.fillStyle = P.paper; ctx.fillRect(0, 0, w, h);
     /* pale sky hatching, diagonal pencil strokes */
     ctx.save(); ctx.lineCap = 'round';
     const sr = K.rng(127);
     for (let i = 0; i < 240; i++) {
       const x = sr() * w, y = sr() * (st.y + st.height * .8);
-      ctx.strokeStyle = `rgba(120,165,195,${.1 + sr() * .16})`;
+      ctx.strokeStyle = `rgba(${['120,165,195', '150,175,140', '195,160,120'][seed % 3]},${.1 + sr() * .16})`;
       ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + st.u * .045, y - st.u * .02); ctx.stroke();
     }
@@ -30,9 +52,14 @@
     ctx.strokeRect(w * .045, h * .04, w * .91, h * .92);
     /* soil strata under the specimen, roots threading down. Adjacent
        layers share one wavy boundary so no gaps or overlaps open up. */
-    const groundY = h * (st.vertical ? .64 : .68);
-    const strata = [['#8a6a48', .05], ['#6e5136', .07], ['#54402e', .09], ['#7c7668', .12]];
-    const strataBot = h * (st.vertical ? .8 : .83);
+    /* the cutaway sinks at a different depth on every plate */
+    const groundY = h * ((st.vertical ? .575 : .68) + ((seed >> 3) % 5 - 2) * .016);
+    const strata = [
+      [['#8a6a48', .05], ['#6e5136', .07], ['#54402e', .09], ['#7c7668', .12]],
+      [['#a8875e', .05], ['#8a6a48', .07], ['#6e5136', .09], ['#5d6b5a', .12]],
+      [['#7c6a58', .05], ['#5d4a3a', .07], ['#453528', .09], ['#8a7a5e', .12]],
+    ][seed % 3];
+    const strataBot = h * (st.vertical ? .695 : .83); /* strata clear the caption band */
     const boundY = (i, s) => {
       const top = groundY + (strataBot - groundY) *
         strata.slice(0, i).reduce((a, [, f]) => a + f, 0) / .33;
@@ -170,10 +197,10 @@
     if (m.note) {
       ctx.save(); ctx.fillStyle = P.deep;
       ctx.font = `italic 400 ${st.u * .032}px ${SERIF}`;
-      ctx.fillText(m.note, st.mx, sbY + st.u * .055, st.mw);
+      ctx.fillText(m.note, st.mx, sbY + st.u * .055, st.vertical ? st.mw * .62 : st.mw);
       ctx.restore();
     }
-    K.grain(ctx, w, h, .55, 149);
+    K.grain(ctx, w, h, .55, seed % 89 + 149);
     /* continuous motion: drifting dust in the stage light */
     ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
     for (let i = 0; i < 14; i++) {
@@ -184,5 +211,15 @@
       ctx.beginPath(); ctx.arc(dx, dy, st.u * .0035, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
+    ctx.restore(); /* camera */
+    /* scene entrance: fade in from the material colour when the
+       previous beat used this style (adapter-owned transition) */
+    if (prevSame && bp < .14) {
+      ctx.save();
+      ctx.globalAlpha = (1 - bp / .14) * .88;
+      ctx.fillStyle = '#f6f1e3';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
   }});
 })();

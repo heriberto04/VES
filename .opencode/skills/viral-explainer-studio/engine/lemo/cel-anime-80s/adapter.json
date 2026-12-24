@@ -13,10 +13,11 @@
     "deep": "#5a3fd4"
   },
   "limitation": "City-pop cel frame: indigo airbrushed night, neon-glow title, skyline silhouette with lit windows, speed lines, rim-lit cel pictograms on held-frame bob. No painted character cels or background paintings.",
-  "validatedModuleSha256": "b1f0394dd8647a912af54b36c7dbc8f385ab4092b121654657a12b2cb6515be1",
+  "validatedModuleSha256": "6802c4f0743fce1a0d1231ee6b4bb77a32ea7be6f4e1d7d03ec6a9352f616703",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "cartoonStaging": "Revalidated 2026-12-24 after cartoon staging fix (component cap 3 vertical/4 horizontal, protagonist + narration subject, shot changes, title/note/labels clear of top chrome and burned-caption box): saturated-scene frames before/after at 540x960 and 960x540, p=.5/.92, in previews/style-fidelity/cartoon/; tests/test_cartoon_staging.py."
   }
 }

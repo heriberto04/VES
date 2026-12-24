@@ -1,249 +1,328 @@
-/* Cyanotype drafting surface with arc-length ink reveals. */
+/* Blueprint: white technical line work on a cyanotype sheet. Closed
+   authored outlines extrude obliquely (depth factor animates 0 -> .5,
+   paper fill occludes, side edges connect front/back) so the drawing
+   gains volume without ever becoming a shaded 3D render; centre lines,
+   detail, hatching and dimensions draw on in drafting order with a
+   glowing nib. Numbered balloons, a general-notes column, a title
+   block and one red stamp (the single non-blue colour) complete the
+   sheet. With styleScene.components[] the subject is the exploded
+   volumetric model from vendor/tech3d.js traced in white line work
+   with balloon leaders. Scene: lemo {figure, note, paths[]} and/or
+   components[]. t = seconds, p = beat progress. */
 (() => {
-  const layers = ['center', 'outline', 'detail', 'hatch', 'dimension'];
-  const weights = [1, 2.5, 1.7, .9, 1.15];
-  const dashes = [[13, 4, 2, 4], [], [], [], []];
-  const compiled = new WeakMap();
-  const grain = document.createElement('canvas');
-  grain.width = grain.height = 128;
-  const texture = grain.getContext('2d');
-  let seed = 831;
-  for (let i = 0; i < 3500; i++) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    texture.fillStyle = i % 3 ? 'rgba(180,214,255,.10)' : 'rgba(0,12,47,.18)';
-    texture.fillRect(seed & 127, (seed >>> 16) & 127, i % 11 ? 1 : 7, 1);
-  }
+  'use strict';
+  const K = window.VESKit;
+  const T3 = window.VESTech3D;
+  const LAYERS = ['center', 'outline', 'detail', 'hatch', 'dimension'];
+  const WEIGHTS = [1, 2.6, 1.7, .95, 1.2];
 
-  function draft(model) {
-    if (!compiled.has(model)) {
-      const paths = model.paths.map(({layer, points}) => {
-        /* isotropic: authored proportions must survive (a square stays square) */
-        const vertices = points.map(([x, y]) => [x, y]);
-        const lengths = vertices.slice(1).map(([x, y], i) =>
-          Math.hypot(x - vertices[i][0], y - vertices[i][1]));
-        return {order: layers.indexOf(layer), vertices, lengths,
-          length: lengths.reduce((total, n) => total + n, 0)};
-      }).sort((a, b) => a.order - b.order);
-      const all = paths.flatMap(path => path.vertices);
-      const bounds = {
-        x0: Math.min(...all.map(p => p[0])), x1: Math.max(...all.map(p => p[0])),
-        y0: Math.min(...all.map(p => p[1])), y1: Math.max(...all.map(p => p[1])),
-      };
-      compiled.set(model, {paths, bounds,
-        length: paths.reduce((total, path) => total + path.length, 0)});
-    }
-    return compiled.get(model);
-  }
-
-  function ink(ctx, path, remaining) {
-    const [first, ...rest] = path.vertices;
-    ctx.beginPath();
-    ctx.moveTo(...first);
-    let [x, y] = first;
-    for (const [i, next] of rest.entries()) {
-      const length = path.lengths[i];
-      if (length > remaining) {
-        x += (next[0] - x) * remaining / length;
-        y += (next[1] - y) * remaining / length;
-        ctx.lineTo(x, y);
-        break;
-      }
-      [x, y] = next;
-      ctx.lineTo(x, y);
-      remaining -= length;
-    }
-    ctx.stroke();
-    return [x, y];
-  }
-
-  VES.registerStyle('lemo:blueprint', {draw(ctx, w, h, scene, t, progress) {
-    /* beat progress: bp = narration progress; ink + notes are cue-aware
-       and spread to 85% of the beat, t stays seconds for idle motion */
+  VES.registerStyle('lemo:blueprint', { draw(ctx, w, h, scene, t, progress) {
     const bp = progress == null
-      ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
-      : Math.max(0, Math.min(1, progress));
-    const clamp01 = v => Math.max(0, Math.min(1, v));
-    const cueAt = scene.lemo.cueAt != null ? clamp01(scene.lemo.cueAt)
-      : (scene.cueAt != null ? clamp01(scene.cueAt) : null);
-    const inkStart = cueAt == null ? .02 : Math.min(cueAt, .5);
-    const inkP = clamp01((bp - inkStart) / (.85 - inkStart));
-    const noteP = clamp01((bp - .60) / .25);
-    const portrait = h > w;
-    const sheet = Math.min(w, h);
-    ctx.fillStyle = '#101923';
-    ctx.fillRect(0, 0, w, h);
-    const edge = sheet * .035;
+      ? K.clamp(t / Math.max(1, scene.durationSec || 6)) : K.clamp(progress);
+    t = t || 0;
+    const m = scene.lemo || {};
+    const vertical = h > w, u = Math.min(w, h);
+    /* dark drafting table + cyanotype sheet */
+    ctx.fillStyle = '#0d1116'; ctx.fillRect(0, 0, w, h);
+    const edge = u * .022;
     const paper = ctx.createLinearGradient(0, 0, w, h);
-    paper.addColorStop(0, '#2f5a92');
-    paper.addColorStop(.52, '#173b70');
-    paper.addColorStop(1, '#132e5b');
+    paper.addColorStop(0, '#2a58a6'); paper.addColorStop(.52, '#1d4076'); paper.addColorStop(1, '#132e5b');
     ctx.fillStyle = paper;
     ctx.fillRect(edge, edge, w - 2 * edge, h - 2 * edge);
-    ctx.fillStyle = ctx.createPattern(grain, 'repeat');
-    ctx.fillRect(edge, edge, w - 2 * edge, h - 2 * edge);
-    ctx.strokeStyle = '#94b8df';
-    ctx.lineWidth = sheet * .001;
-    ctx.strokeRect(edge * 1.45, edge * 1.45, w - 2.9 * edge, h - 2.9 * edge);
-    /* drafting grid: minor lines breathe slowly for the whole beat so
-       the sheet is alive even while the first ink is still landing;
-       major lines stay put as registration */
+    /* coating streaks + fibre specks, deterministic */
     ctx.save();
     ctx.beginPath(); ctx.rect(edge, edge, w - 2 * edge, h - 2 * edge); ctx.clip();
-    ctx.lineWidth = 1;
-    const minor = sheet * .03, major = sheet * .15;
-    ctx.strokeStyle = `rgba(148,184,223,${(.05 + .055 * (.5 + .5 * Math.sin(t * 1.7 - 1.1))).toFixed(3)})`;
-    ctx.beginPath();
-    for (let x = edge + minor; x < w - edge; x += minor) { ctx.moveTo(x, edge); ctx.lineTo(x, h - edge); }
-    for (let y = edge + minor; y < h - edge; y += minor) { ctx.moveTo(edge, y); ctx.lineTo(w - edge, y); }
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(148,184,223,.10)';
-    ctx.beginPath();
-    for (let x = edge + major; x < w - edge; x += major) { ctx.moveTo(x, edge); ctx.lineTo(x, h - edge); }
-    for (let y = edge + major; y < h - edge; y += major) { ctx.moveTo(edge, y); ctx.lineTo(w - edge, y); }
-    ctx.stroke();
+    const rand = K.rng(831);
+    for (let i = 0; i < 260; i++) {
+      ctx.fillStyle = rand() > .5 ? 'rgba(180,214,255,.05)' : 'rgba(0,12,47,.09)';
+      ctx.fillRect(edge + rand() * (w - 2 * edge), edge + rand() * (h - 2 * edge),
+                   1 + rand() * u * .012, 1.4);
+    }
+    /* fold crease */
+    ctx.strokeStyle = 'rgba(231,240,249,.10)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(w * .68, edge); ctx.lineTo(w * .64, h - edge); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,12,47,.22)';
+    ctx.beginPath(); ctx.moveTo(w * .685, edge); ctx.lineTo(w * .645, h - edge); ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(148,184,223,.75)'; ctx.lineWidth = Math.max(1, u * .0012);
+    ctx.strokeRect(edge * 1.7, edge * 1.7, w - 3.4 * edge, h - 3.4 * edge);
+
+    /* header */
+    ctx.save();
+    ctx.fillStyle = '#e7f0f9'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.font = `800 ${u * .042}px Arial, sans-serif`;
+    T3.wrapText(ctx, scene.title || '', w * (vertical ? .86 : .6), 2)
+      .forEach((line, i) => ctx.fillText(line, w * .055, h * (vertical ? .072 : .085) + i * u * .05));
+    ctx.font = `700 ${u * .025}px ui-monospace, monospace`;
+    ctx.fillStyle = 'rgba(231,240,249,.78)';
+    ctx.fillText(`DRAFTING SHEET · FIG. ${m.figure || 1} · EXPLODED VIEW`,
+                 w * .055, h * (vertical ? .072 : .085) + u * .042);
     ctx.restore();
 
-    ctx.fillStyle = '#e7f0f9';
-    ctx.textBaseline = 'middle';
-    ctx.font = `600 ${sheet * .042}px monospace`;
-    ctx.fillText(scene.title, edge * 2, h * (portrait ? .105 : .13), w - 4 * edge);
-    ctx.font = `${sheet * .018}px monospace`;
-    ctx.fillText(`DRAFTING SHEET    /    FIG. ${scene.lemo.figure}`, edge * 2, h * (portrait ? .145 : .19), w - 4 * edge);
+    const figRect = vertical
+      ? { x: w * .04, y: h * .125, w: w * .60, h: h * .68 }
+      : { x: w * .035, y: h * .15, w: w * .605, h: h * .70 };
+    const components = T3.extractComponents(scene);
+    if (!components && vertical) { figRect.x = w * .045; figRect.w = w * .91; figRect.h = h * .64; }
+    if (components) {
+      T3.drawExploded(ctx, w, h, {
+        mode: 'blueprint', components, t, p: bp,
+        rect: vertical ? figRect : { x: w * .03, y: h * .14, w: w * .545, h: h * .72 },
+        labelX: vertical ? w * .675 : w * .61,
+      });
+    } else {
+      drawPaths(ctx, w, h, m, t, bp, figRect, u, vertical);
+    }
 
-    const travel = Math.sin(Math.PI * bp / 2);
-    const {paths, length, bounds} = draft(scene.lemo);
-    const bw = Math.max(bounds.x1 - bounds.x0, 1), bh = Math.max(bounds.y1 - bounds.y0, 1);
-    /* push-in by beat progress plus a continuous idle drift in t */
-    const scale = Math.min(w * .84 / bw, h * (portrait ? .46 : .48) / bh)
-      * (1 + .02 * travel + .006 * Math.sin(t * .6));
+    /* general notes + title block (right column landscape, bottom portrait) */
+    const colX = vertical ? w * .055 : (components ? w * .83 : w * .705);
+    const colW = vertical ? w * .89 : (components ? w * .135 : w * .255);
+    const notesY = vertical ? h * .835 : h * .17;
     ctx.save();
-    ctx.translate(w / 2 - sheet * .01 * travel + sheet * .004 * Math.sin(t * .45),
-      h * (portrait ? .44 : .485) + sheet * .003 * Math.cos(t * .5));
-    ctx.scale(scale, scale);
-    ctx.translate(-(bounds.x0 + bounds.x1) / 2, -(bounds.y0 + bounds.y1) / 2);
-    ctx.strokeStyle = '#e7f0f9';
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    let remaining = length * inkP;
-    const inked = paths.map(path => {
-      const amt = Math.max(0, Math.min(path.length, remaining));
-      remaining -= path.length;
+    ctx.fillStyle = '#e7f0f9'; ctx.textAlign = 'left';
+    ctx.font = `800 ${u * .027}px ui-monospace, monospace`;
+    ctx.fillText('GENERAL NOTES', colX, notesY);
+    ctx.strokeStyle = 'rgba(231,240,249,.7)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(colX, notesY + u * .014);
+    ctx.lineTo(colX + colW, notesY + u * .014); ctx.stroke();
+    ctx.font = `600 ${u * .026}px Arial, sans-serif`;
+    const noteP = K.clamp((bp - .45) / .4);
+    const noteText = String(m.note || '');
+    const shown = noteText.slice(0, Math.floor(noteText.length * noteP));
+    T3.wrapText(ctx, shown, colW, 4)
+      .forEach((line, i) => ctx.fillText(line, colX, notesY + u * (.052 + i * .038)));
+    if (!vertical && !components) {
+      ctx.font = `600 ${u * .023}px ui-monospace, monospace`;
+      ctx.fillStyle = 'rgba(231,240,249,.66)';
+      ['1. CENTRE LINES FIRST', '2. OUTLINES EXTRUDED', '3. DIMENSIONS LAST']
+        .forEach((line, i) => ctx.fillText(line, colX, notesY + u * (.24 + i * .04)));
+      /* scale bar fills the column like a real sheet */
+      const sbY = notesY + u * .42;
+      ctx.fillStyle = 'rgba(231,240,249,.85)';
+      ctx.font = `700 ${u * .023}px ui-monospace, monospace`;
+      ctx.fillText('SCALE BAR', colX, sbY);
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = i % 2 ? 'rgba(231,240,249,.25)' : '#e7f0f9';
+        ctx.fillRect(colX + i * colW / 5, sbY + u * .018, colW / 5, u * .02);
+      }
+      ctx.strokeStyle = 'rgba(231,240,249,.7)'; ctx.lineWidth = 1.2;
+      ctx.strokeRect(colX, sbY + u * .018, colW, u * .02);
+      ctx.fillStyle = 'rgba(231,240,249,.75)';
+      ctx.fillText('0', colX, sbY + u * .068);
+      ctx.textAlign = 'right';
+      ctx.fillText('100', colX + colW, sbY + u * .068);
+      ctx.textAlign = 'left';
+    }
+    /* title block */
+    const tbY = vertical ? h * .905 : h * .70, tbH = u * (vertical ? .075 : .17);
+    ctx.strokeStyle = '#e7f0f9'; ctx.lineWidth = 1.6;
+    ctx.strokeRect(colX, tbY, colW, tbH);
+    ctx.beginPath();
+    ctx.moveTo(colX, tbY + tbH * .42); ctx.lineTo(colX + colW, tbY + tbH * .42);
+    if (!vertical) {
+      ctx.moveTo(colX, tbY + tbH * .72); ctx.lineTo(colX + colW, tbY + tbH * .72);
+      ctx.moveTo(colX + colW * .55, tbY + tbH * .72);
+      ctx.lineTo(colX + colW * .55, tbY + tbH);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#e7f0f9';
+    ctx.font = `800 ${u * .028}px Arial, sans-serif`;
+    ctx.fillText(String(scene.title || '').toUpperCase().slice(0, 26),
+                 colX + u * .016, tbY + tbH * .30, colW - u * .03);
+    ctx.font = `700 ${u * .023}px ui-monospace, monospace`;
+    ctx.fillText(`FIG. ${m.figure || 1} · SHEET 1 OF 1`, colX + u * .016, tbY + tbH * .62, colW - u * .03);
+    if (!vertical) {
+      ctx.fillText('SCALE —', colX + u * .016, tbY + tbH * .90);
+      ctx.fillText('REV. A', colX + colW * .58, tbY + tbH * .90);
+    }
+    ctx.restore();
+
+    /* the one non-blue colour: red stamp, lands late */
+    const stampP = K.backOut(K.clamp((bp - .78) / .16));
+    if (stampP > 0) {
+      ctx.save();
+      ctx.translate(vertical ? w * .82 : (components ? w * .13 : w * .60),
+                    vertical ? h * .78 : h * .86);
+      ctx.rotate(-.21); ctx.scale(stampP, stampP);
+      ctx.globalAlpha = .88;
+      ctx.strokeStyle = '#d63a2a'; ctx.lineWidth = Math.max(2, u * .004);
+      ctx.beginPath(); ctx.arc(0, 0, u * .052, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, u * .042, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#d63a2a'; ctx.textAlign = 'center';
+      ctx.font = `800 ${u * .024}px ui-monospace, monospace`;
+      ctx.fillText(`FIG. ${m.figure || 1}`, 0, u * .009);
+      ctx.restore();
+    }
+  }});
+
+  function drawPaths(ctx, w, h, m, t, bp, rect, u, vertical) {
+    const paths = (m.paths || []).map(path => ({
+      layer: path.layer, order: Math.max(0, LAYERS.indexOf(path.layer)),
+      pts: path.points || [],
+    })).sort((a, b) => a.order - b.order);
+    if (!paths.length) return;
+    const all = paths.flatMap(p => p.pts);
+    const x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0]));
+    const y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1]));
+    const bw = Math.max(x1 - x0, 1), bh = Math.max(y1 - y0, 1);
+    /* oblique depth eats into the rect: reserve its offset */
+    const depth = (0.15 + 0.85 * K.easeInOut(K.clamp((bp - .12) / .6)))
+      * (1 + Math.sin(t * .3) * .05);
+    const dx = u * .052 * depth, dy = -u * .038 * depth;
+    const scale = Math.min((rect.w - Math.abs(dx)) / bw, (rect.h - Math.abs(dy)) / bh)
+      * (1 + .025 * bp);
+    const ox = rect.x + (rect.w - bw * scale) / 2 - x0 * scale - dx / 2
+      + Math.sin(t * .4) * u * .004;
+    const oy = rect.y + (rect.h - bh * scale) / 2 - y0 * scale - dy / 2
+      + Math.cos(t * .33) * u * .003;
+    const P = ([x, y], back) => [ox + x * scale + (back ? dx : 0),
+                                  oy + y * scale + (back ? dy : 0)];
+    const lengths = paths.map(path => path.pts.slice(1)
+      .reduce((s, pt, i) => s + Math.hypot(pt[0] - path.pts[i][0], pt[1] - path.pts[i][1]), 0));
+    const total = lengths.reduce((s, n) => s + n, 0) || 1;
+    const inkP = K.clamp((bp - .02) / .8);
+    let remaining = total * inkP;
+    const inked = lengths.map(len => {
+      const amt = Math.max(0, Math.min(len, remaining));
+      remaining -= len;
       return amt;
     });
+    const isClosed = path => path.pts.length > 2 &&
+      Math.hypot(path.pts[0][0] - path.pts[path.pts.length - 1][0],
+                 path.pts[0][1] - path.pts[path.pts.length - 1][1]) < .6;
+    const strokePartial = (pts, amt, back) => {
+      if (amt <= 0) return null;
+      let left = amt, head = P(pts[0], back);
+      ctx.beginPath(); ctx.moveTo(...head);
+      for (let i = 1; i < pts.length; i++) {
+        const len = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        if (len > left) {
+          const f = len ? left / len : 0;
+          head = P([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f,
+                    pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f], back);
+          ctx.lineTo(...head);
+          break;
+        }
+        head = P(pts[i], back);
+        ctx.lineTo(...head);
+        left -= len;
+      }
+      ctx.stroke();
+      return head;
+    };
+
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    let balloon = 0;
     paths.forEach((path, pi) => {
-      const amt = inked[pi];
+      const amt = inked[pi], full = amt >= lengths[pi] - 1e-6;
       if (amt <= 0) return;
-      ctx.globalAlpha = path.order === 0 ? .55 : .92;
-      ctx.lineWidth = weights[path.order] * sheet * .0021 / scale;
-      ctx.setLineDash(dashes[path.order].map(d => d * sheet * .0021 / scale));
-      /* centerlines march continuously; other layers stay solid */
-      ctx.lineDashOffset = path.order === 0 ? -t * sheet * .012 / scale : 0;
-      const [x, y] = ink(ctx, path, amt);
-      if (path.order === 4 && amt >= path.length - 1e-6) {
-        /* dimension end ticks pulse, perpendicular to the end segments */
-        const v = path.vertices;
-        const tick = sheet * .011 / scale * (1 + .3 * Math.sin(t * 3 + pi));
-        ctx.globalAlpha = .65 + .35 * (.5 + .5 * Math.sin(t * 3 + pi));
-        ctx.lineWidth = weights[4] * sheet * .0028 / scale;
-        for (const [a, b] of [[v[0], v[1]], [v[v.length - 1], v[v.length - 2]]]) {
+      const closed = isClosed(path);
+      /* centre lines: long-short dash, marching */
+      if (path.order === 0) {
+        ctx.save();
+        ctx.globalAlpha = .55; ctx.strokeStyle = '#e7f0f9';
+        ctx.lineWidth = WEIGHTS[0] * u * .0016;
+        ctx.setLineDash([u * .02, u * .008, u * .004, u * .008]);
+        ctx.lineDashOffset = -t * u * .02;
+        strokePartial(path.pts, amt, false);
+        ctx.restore();
+        return;
+      }
+      if (path.order === 1 && closed) {
+        /* extruded solid: back face, side walls, paper-filled front */
+        const front = path.pts.map(pt => P(pt, false));
+        const back = path.pts.map(pt => P(pt, true));
+        if (full) {
+          ctx.save();
+          ctx.beginPath();
+          back.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+          ctx.closePath();
+          ctx.fillStyle = '#173a6e'; ctx.fill();
+          ctx.strokeStyle = 'rgba(231,240,249,.65)';
+          ctx.lineWidth = WEIGHTS[1] * u * .0013; ctx.stroke();
+          /* side walls */
+          ctx.fillStyle = 'rgba(94,140,205,.34)';
+          for (let i = 0; i < front.length - 1; i++) {
+            ctx.beginPath();
+            ctx.moveTo(...front[i]); ctx.lineTo(...front[i + 1]);
+            ctx.lineTo(...back[i + 1]); ctx.lineTo(...back[i]);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = 'rgba(231,240,249,.5)'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(...front[i]); ctx.lineTo(...back[i]); ctx.stroke();
+          }
+          ctx.beginPath();
+          front.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+          ctx.closePath();
+          ctx.fillStyle = pi % 2 ? '#24508f' : '#2a58a6'; ctx.fill();
+          ctx.strokeStyle = '#e7f0f9';
+          ctx.lineWidth = WEIGHTS[1] * u * .0018; ctx.stroke();
+          ctx.restore();
+          /* numbered balloon on a leader */
+          balloon++;
+          const cx = front.reduce((s, p) => s + p[0], 0) / front.length;
+          const cy = front.reduce((s, p) => s + p[1], 0) / front.length;
+          const bx = Math.min(rect.x + rect.w - u * .03, cx + u * .11);
+          const by = Math.max(rect.y + u * .035, cy - u * .085);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(231,240,249,.8)'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(bx, by); ctx.stroke();
+          ctx.beginPath(); ctx.arc(bx, by, u * .024, 0, Math.PI * 2);
+          ctx.fillStyle = '#18336b'; ctx.fill();
+          ctx.strokeStyle = '#e7f0f9'; ctx.lineWidth = 1.8; ctx.stroke();
+          ctx.fillStyle = '#e7f0f9'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.font = `800 ${u * .026}px ui-monospace, monospace`;
+          ctx.fillText(String(balloon), bx, by + 1);
+          ctx.restore();
+          return;
+        }
+      }
+      /* detail / hatch / dimension / open outlines on the front face */
+      ctx.save();
+      ctx.globalAlpha = path.order === 3 ? .8 : .95;
+      ctx.strokeStyle = '#e7f0f9';
+      ctx.lineWidth = WEIGHTS[path.order] * u * .0017;
+      if (path.order === 4) ctx.setLineDash([]);
+      const head = strokePartial(path.pts, amt, false);
+      ctx.setLineDash([]);
+      if (path.order === 4 && full) {
+        /* dimension end ticks, pulsing */
+        const tick = u * .013 * (1 + .25 * Math.sin(t * 3 + pi));
+        ctx.lineWidth = WEIGHTS[4] * u * .002;
+        for (const [a, b] of [[path.pts[0], path.pts[1]],
+                              [path.pts[path.pts.length - 1], path.pts[path.pts.length - 2]]]) {
           const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
           const nx = -(b[1] - a[1]) / d * tick, ny = (b[0] - a[0]) / d * tick;
-          ctx.beginPath(); ctx.moveTo(a[0] - nx, a[1] - ny);
-          ctx.lineTo(a[0] + nx, a[1] + ny); ctx.stroke();
+          const [ax, ay] = P(a, false);
+          ctx.beginPath(); ctx.moveTo(ax - nx, ay - ny); ctx.lineTo(ax + nx, ay + ny); ctx.stroke();
         }
       }
-      if (inkP < 1 && amt < path.length - 1e-6) {
-        /* glowing pen tip while ink is still landing */
-        ctx.save(); ctx.globalAlpha = 1;
-        ctx.shadowColor = '#bfe0ff'; ctx.shadowBlur = sheet * .02 / scale;
+      if (inkP < 1 && !full && head) {
+        ctx.shadowColor = '#bfe0ff'; ctx.shadowBlur = u * .02;
         ctx.fillStyle = '#f3fbff';
-        ctx.beginPath();
-        ctx.arc(x, y, sheet * .007 / scale * (1 + .25 * Math.sin(t * 6)),
-          0, Math.PI * 2);
-        ctx.fill(); ctx.restore();
+        ctx.beginPath(); ctx.arc(head[0], head[1], u * .007, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.restore();
     });
-    /* inspection flow: glow dots travel the inked outline + dimension
-       lines for the whole beat, so the finished sheet stays alive */
-    const flowPaths = paths.map((path, pi) => ({ path, amt: inked[pi] }))
-      .filter(({ path, amt }) => (path.order === 1 || path.order === 4) && amt > 0);
-    const flowTotal = flowPaths.reduce((sum, f) => sum + f.amt, 0);
-    if (flowTotal > 0) {
-      const pointAt = (path, dist) => {
-        let walked = 0;
-        for (let i = 0; i < path.lengths.length; i++) {
-          const len = path.lengths[i];
-          if (walked + len >= dist || i === path.lengths.length - 1) {
-            const f = len ? Math.min(1, Math.max(0, (dist - walked) / len)) : 0;
-            const a = path.vertices[i], b = path.vertices[i + 1];
-            return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
-          }
-          walked += len;
-        }
-        return path.vertices.at(-1);
-      };
-      ctx.save(); ctx.setLineDash([]);
+    /* inspection flow: glow dots travel finished outlines */
+    const outlines = paths.filter((path, pi) => path.order === 1 && inked[pi] > 0);
+    if (outlines.length) {
+      ctx.save();
       for (let d = 0; d < 3; d++) {
-        let dist = ((t * .11 + d / 3) % 1) * flowTotal;
-        for (const f of flowPaths) {
-          if (dist <= f.amt) {
-            const [gx, gy] = pointAt(f.path, dist);
-            ctx.globalAlpha = .9;
-            ctx.shadowColor = '#9fd0ff'; ctx.shadowBlur = sheet * .025 / scale;
-            ctx.fillStyle = '#eaf6ff';
-            ctx.beginPath();
-            ctx.arc(gx, gy, sheet * .0085 / scale, 0, Math.PI * 2); ctx.fill();
-            ctx.shadowBlur = 0;
-            ctx.strokeStyle = '#7db8ef';
-            ctx.lineWidth = sheet * .002 / scale; ctx.stroke();
-            break;
-          }
-          dist -= f.amt;
-        }
+        const path = outlines[d % outlines.length];
+        const f = (t * .14 + d / 3) % 1;
+        const idx = Math.min(path.pts.length - 2, Math.floor(f * (path.pts.length - 1)));
+        const local = f * (path.pts.length - 1) - idx;
+        const pt = [lerp2(path.pts[idx][0], path.pts[idx + 1][0], local),
+                    lerp2(path.pts[idx][1], path.pts[idx + 1][1], local)];
+        const [gx, gy] = P(pt, false);
+        ctx.shadowColor = '#9fd0ff'; ctx.shadowBlur = u * .022;
+        ctx.fillStyle = '#eaf6ff';
+        ctx.beginPath(); ctx.arc(gx, gy, u * .008, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
     }
-    ctx.globalAlpha = 1; ctx.setLineDash([]);
     ctx.restore();
-    /* drafting-lamp glow drifting across the drawing area only
-       (radial falloff, so no hard band edges; above the notes) */
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(edge, h * .18, w - 2 * edge, h * (portrait ? .48 : .52)); ctx.clip();
-    const sweepX = edge + ((t * .13) % 1) * (w - 2 * edge + sheet * .5) - sheet * .25;
-    const sweepY = h * .44 + Math.sin(t * .5) * h * .04;
-    const sweep = ctx.createRadialGradient(sweepX, sweepY, 0,
-      sweepX, sweepY, sheet * .38);
-    sweep.addColorStop(0, 'rgba(190,220,255,.15)');
-    sweep.addColorStop(1, 'rgba(190,220,255,0)');
-    ctx.fillStyle = sweep;
-    ctx.fillRect(edge, h * .18, w - 2 * edge, h * .52);
-    ctx.restore();
-    const noteTop = h * (portrait ? .685 : .715);
-    ctx.strokeRect(edge * 2, noteTop, w - edge * 4, sheet * .095);
-    ctx.font = `${sheet * .021}px monospace`;
-    const shown = `GENERAL NOTES / ${scene.lemo.note}`.slice(0,
-      Math.floor((`GENERAL NOTES / ${scene.lemo.note}`).length * noteP));
-    /* wrap by hand: never squeeze drafting lettering to fit */
-    const words = shown.split(' '); let line = '', row = 0;
-    for (const word of words) {
-      const test = line ? line + ' ' + word : word;
-      if (ctx.measureText(test).width > w - edge * 5 && line) {
-        ctx.fillText(line, edge * 2.4, noteTop + sheet * (.034 + row * .032));
-        line = word; row++;
-      } else line = test;
-    }
-    if (line && row < 2)
-      ctx.fillText(line, edge * 2.4, noteTop + sheet * (.034 + row * .032));
-    /* drafting caret blinks after the note lands */
-    if (noteP > 0 && Math.floor(t * 2.2) % 2 === 0) {
-      const caretRow = Math.min(row, 1);
-      const caretX = edge * 2.4 + ctx.measureText(line).width + sheet * .008;
-      if (caretX < w - edge * 2.4) {
-        ctx.fillStyle = '#e7f0f9';
-        ctx.fillRect(caretX, noteTop + sheet * (.02 + caretRow * .032),
-          sheet * .003, sheet * .02);
-      }
-    }
-  }});
+    function lerp2(a, b, f) { return a + (b - a) * f; }
+  }
 })();

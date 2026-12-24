@@ -12,8 +12,8 @@
     "soft": "#f2c14e",
     "deep": "#33415c"
   },
-  "limitation": "Dusk diorama with perspective ground, warm lantern glow, light shafts, dust motes, sprite reflections and tilt-shift vignette bands. Pictogram sprites, not pixel-art characters or true depth-of-field blur.",
-  "validatedModuleSha256": "7bf5e651d5386d903cb7e8cd02d345271767b8dc5f968c3525c1c9627644232a",
+  "limitation": "Narrated subject cast as protagonist sprite (sky/water placement, depth order, coast ground), support demoted; declared shot reframes the diorama. Pictogram sprites, not pixel-art characters or true depth-of-field blur.",
+  "validatedModuleSha256": "fc2d7bf38ac110947149c5e1216aa0ad854bcc73ba73d9bbb91f319d4dabe9df",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

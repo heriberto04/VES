@@ -1,7 +1,7 @@
 /* Engineering briefing board: enamel whiteboard wall, pinned cut-out cards
    with magnets and tape, marker arrows in three meaning colours. */
 (() => {
-  const P = { ink: '#23272e', main: '#c1272d', accent: '#1f6fb2', soft: '#2e8b57', deep: '#5a6270' };
+  const P = { ink: '#23272e', main: '#3a3f45', accent: '#1f6fb2', soft: '#8b9097', deep: '#5a6270', red: '#c1272d' };
   VES.registerStyle('lemo:briefing-board', { draw(ctx, w, h, scene, t, progress) {
     /* beat progress: bp = narration progress, rp spreads authored
        reveals across ~85% of the beat; t stays seconds for idle motion */
@@ -30,7 +30,7 @@
     ctx.fillStyle = P.ink;
     ctx.font = `700 ${st.u * .05}px 'Segoe Print', 'Comic Sans MS', cursive, sans-serif`;
     ctx.fillText(scene.title, bx + bw * .05, by + bh * .11, bw * .88);
-    ctx.strokeStyle = P.main; ctx.lineWidth = st.u * .009; ctx.lineCap = 'round';
+    ctx.strokeStyle = P.ink; ctx.lineWidth = st.u * .009; ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(bx + bw * .05, by + bh * .145);
     ctx.lineTo(bx + bw * (.05 + .5 * K.easeOut(K.clamp(rp / .3))), by + bh * .14);
@@ -64,16 +64,18 @@
       ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cardW, cardH);
       ctx.strokeStyle = '#c9cdd1'; ctx.lineWidth = 1.5; ctx.strokeRect(0, 0, cardW, cardH);
       /* photo area */
-      ctx.fillStyle = '#e8eef2'; ctx.fillRect(cardW * .07, cardH * .07, cardW * .86, cardH * .68);
-      K.element(ctx, item.kind, cardW / 2, cardH * .41, Math.min(cardW * .78, cardH * .6), P[item.tone] || P.accent);
+      ctx.fillStyle = '#eceae4'; ctx.fillRect(cardW * .07, cardH * .07, cardW * .86, cardH * .68);
+      K.element(ctx, item.kind, cardW / 2, cardH * .41, Math.min(cardW * .78, cardH * .6),
+        item.tone === 'soft' ? P.soft : P.ink); /* blue is measurement ink, not fill */
       if (item.label) {
         ctx.fillStyle = P.ink; ctx.textAlign = 'center';
         ctx.font = `600 ${st.u * .026}px 'Segoe Print', cursive, sans-serif`;
         ctx.fillText(item.label, cardW / 2, cardH * .875, cardW * .9);
         ctx.textAlign = 'left';
       }
-      /* magnet */
-      ctx.fillStyle = [P.main, P.accent, P.soft][i % 3];
+      /* magnet: neutral props; a red magnet is a verdict, so only the
+         last card (the decision) gets one */
+      ctx.fillStyle = i === items.length - 1 ? P.red : '#6b7078';
       ctx.beginPath(); ctx.arc(cardW / 2, cardH * .045, st.u * .02, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.55)';
       ctx.beginPath(); ctx.arc(cardW / 2 - st.u * .006, cardH * .045 - st.u * .006, st.u * .007, 0, Math.PI * 2); ctx.fill();
@@ -112,7 +114,7 @@
     /* tray bolted to the board's bottom edge, markers resting on it */
     const trayY = by + bh;
     ctx.fillStyle = '#b9bdc0'; ctx.fillRect(bx + bw * .08, trayY, bw * .84, st.u * .024);
-    [P.main, P.accent, P.soft].forEach((color, i) => {
+    [P.ink, P.accent, P.red].forEach((color, i) => {
       /* marker lying on the tray: white barrel, colored cap + tip */
       const mx2 = bx + bw * (.58 + i * .11), my2 = trayY - st.u * .02;
       ctx.fillStyle = '#ffffff'; ctx.fillRect(mx2, my2, bw * .085, st.u * .02);
