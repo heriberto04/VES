@@ -731,6 +731,57 @@ def validate_scenes(project, script, style, *, render=True,
                     f'seconds so the hold fits inside the scene, in '
                     f'THIS project.')
             pauses[scene['beatId']] = pause
+    # Style-fidelity bounce: SCENES entries declare subject /
+    # palette / transitionToNext (see the authoring brief). When
+    # any entry declares them, every entry is checked (mixing,
+    # saturation, missing transition, absent subject); legacy
+    # scene code with no declarations validates as before and QA
+    # warns fidelity is unmeasured.
+    fidelity_keys = ('subject', 'palette', 'transitionToNext',
+                     'transition')
+    if any(isinstance(scene, dict)
+           and any(scene.get(key) is not None
+                   for key in fidelity_keys)
+           for scene in scenes):
+        import style_fidelity
+        if style_fidelity.has_row(style):
+            try:
+                style_fidelity.assert_fidelity(
+                    style_fidelity.validate_scenes_fidelity(
+                        style, scenes))
+            except ValueError as exc:
+                raise FilmModeError(
+                    f'{exc} Fix the SCENES declarations in '
+                    'scenes/film.js of THIS project and validate '
+                    'again.') from exc
+    # True-3D bounce: technical-3d styles must declare real Three.js
+    # geometry; flat plate scenes bounce with the exact fix.
+    try:
+        import style_families
+        record = style_families.family(style) or {}
+    except ImportError:
+        record = {}
+    if record.get('dimension') == 'full-3d':
+        code = scene_file.read_text(encoding='utf-8', errors='replace')
+        uses_three = any(token in code for token in (
+            "from 'three'", 'from "three"', 'WebGLRenderer',
+            'VESTrue3D', 'three-classic', '/vendor/', 'WebGL'))
+        flat = [scene.get('beatId') for scene in scenes
+                if isinstance(scene, dict)
+                and scene.get('geometry') not in ('three-3d', 'webgl-3d')
+                and not scene.get('components')]
+        if not uses_three or flat:
+            raise FilmModeError(
+                f"{style} is a full-3d style: scenes must be "
+                'TRUE WebGL 3D (vendored Three.js volumetric geometry, '
+                'PBR materials, shadows, perspective camera), never '
+                'flat plates or generic symbols. '
+                + ('scenes/film.js does not import/use Three.js. '
+                   if not uses_three else '')
+                + (f"SCENES entries {flat} declare neither "
+                   "geometry: 'three-3d' nor components[]. "
+                   if flat else '')
+                + 'Fix scenes/film.js in THIS project and validate again.')
     times, names = [], []
     for scene in scenes:
         span = scene['end'] - scene['start']

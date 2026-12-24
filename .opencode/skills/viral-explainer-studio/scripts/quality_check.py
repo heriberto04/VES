@@ -458,6 +458,31 @@ def main(argv=None):
                 'Character identity check failed',str(_exc),
                 'Register every character with gender/appearance and declare charactersPresent/speakingCharacter per scene; draw the speaker in that scene')
 
+    # Style fidelity: authored scenes bounce on style mixing,
+    # saturation over the style cap, missing transition and absent
+    # subject (style_fidelity.py / docs/style-fidelity-matrix.md).
+    # Legacy projects with no fidelity metadata warn, never fail blind.
+    try:
+        sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+        import style_fidelity as _fidelity
+        _fid=_fidelity.qa_report_for_project(proj)
+        if _fid is not None:
+            _errors=_fid.get('errors') or []
+            add('style.fidelity','story',_fid.get('status','pass'),'high',
+                f"Style fidelity ({_fid['style']}): "
+                + (f"{len(_errors)} bounce(s)" if _errors else
+                   'scenes within the style matrix'
+                   if _fid.get('status')=='pass' else 'unmeasured'),
+                '; '.join(f"[{e['code']}] {e['scene']}: {e['detail']}"
+                          for e in _errors)
+                or '; '.join(_fid.get('warnings') or []),
+                '; '.join(e['fix'] for e in _errors))
+            report['styleFidelity']=_fid
+    except Exception as _exc:
+        add('style.fidelity','story','fail','high',
+            'Style fidelity check failed',str(_exc),
+            'Fix the authored scenes against docs/style-fidelity-matrix.md')
+
     # subtitles
     sub=os.path.join(proj,'production','subtitles',f'subtitles.{args.format}.srt')
     add('subtitles.exists','story','pass' if os.path.exists(sub) or args.subtitle_mode=='none' else 'fail',

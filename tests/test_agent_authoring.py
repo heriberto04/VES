@@ -45,6 +45,8 @@ def fixture_script():
                 'title': heading, 'setting': 'Paper coastline under a scribbled sky',
                 'subject': 'Ocean bulge', 'action': 'Water rises toward the shore',
                 'background': 'Crayon hills and sky',
+                'palette': ['#7fb2d9', '#f2e3b3', '#88b06a'],
+                'transitionToNext': 'push',
                 'model': {'note': 'Two bulges, one spinning Earth',
                           'elements': [
                               {'kind': kind, 'at': [42, 56], 'size': 42,

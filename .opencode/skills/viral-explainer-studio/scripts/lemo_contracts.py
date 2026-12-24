@@ -89,6 +89,42 @@ COMPONENT_KINDS = (
     'usb-port', 'knob', 'lid', 'filter', 'tank', 'pipe', 'hose', 'needle',
     'mirror', 'prism', 'filament', 'electrode', 'membrane', 'wing',
     'rudder', 'sail', 'anchor', 'mast', 'keel',
+    # Watch/clock anatomy (teardown + Line-Art Cutaway layers, FRONT
+    # first: crystal -> bezel -> hands -> dial -> movement -> case.
+    # Hands sit ABOVE the dial; the old dial-before-hands order was
+    # the anatomy error Heriberto rejected on 2026-12-24).
+    'crystal', 'bezel', 'hands', 'dial', 'movement', 'gear-train',
+    'escapement', 'balance-wheel', 'mainspring', 'case', 'crown',
+    'strap', 'watch', 'clock', 'mouse', 'mouse-shell', 'mouse-base',
+    'phone', 'computer', 'heart', 'eye', 'bridge', 'plane', 'rocket',
+    'car', 'plant', 'surface', 'housing', 'gears',
+)
+
+# Styles rendered as TRUE WebGL 3D (vendored Three.js, volumetric
+# geometry, PBR materials, shadows, perspective camera) by
+# engine/lemo/shared/true3d.js. Their components must use a kind with
+# a real 3D builder; anything else (flat plate, generic symbol,
+# invented slug) bounces at validation instead of silently rendering
+# a substitute. Keep in sync with true3d.js BUILDERS (test-enforced).
+TRUE3D_STYLES = frozenset({
+    'lemo:teardown', 'lemo:hardcore-info', 'lemo:assembly-line-diagram',
+})
+TECH3D_COMPONENT_KINDS = frozenset({
+    'antenna', 'balance-wheel', 'battery', 'bezel', 'bridge', 'bulb',
+    'button', 'cable', 'capacitor', 'car', 'case', 'chip', 'circuit-board',
+    'clock', 'computer', 'crystal', 'crown', 'dial', 'encoder', 'engine',
+    'escapement', 'eye', 'gear', 'gear-train', 'gears', 'hands', 'heart',
+    'housing', 'keyboard', 'led', 'left-button', 'lens', 'mainspring',
+    'motherboard', 'motor', 'mouse', 'mouse-base', 'mouse-shell',
+    'movement', 'optical-sensor', 'phone', 'plane', 'plant', 'pulley',
+    'receiver', 'resistor', 'right-button', 'rocket', 'screen',
+    'scroll-wheel', 'screw', 'sensor', 'shell', 'speaker', 'spring', 'strap',
+    'surface', 'switch', 'watch',
+})
+# Canonical watch stack, front (layer 0) to back.
+WATCH_LAYER_ORDER = (
+    'crystal', 'bezel', 'hands', 'dial', 'movement', 'gear-train',
+    'escapement', 'balance-wheel', 'mainspring', 'case',
 )
 
 # A complete wireless mouse, exploded: every part the narration of a mouse
@@ -368,7 +404,7 @@ def _central_element(model):
 
 
 def validate_semantic_components(components, narration='', model=None,
-                                 required=True):
+                                 required=True, style=None):
     """Validate styleScene.components[] against the beat's narration.
 
     Returns (normalized_components_or_None, warnings). Raises ValueError
@@ -382,6 +418,15 @@ def validate_semantic_components(components, narration='', model=None,
     """
     warnings = []
     detected = detect_key_components(narration) if required else []
+    if (components is None and required and not detected
+            and style in TRUE3D_STYLES
+            and style != 'lemo:assembly-line-diagram'):
+        raise ValueError(
+            f'{style} is a true-3D style: the scene must declare '
+            'styleScene.components[] with full-3D kinds ('
+            + ', '.join(sorted(TECH3D_COMPONENT_KINDS))
+            + '); a flat element scene never renders as plates or '
+            'generic symbols.')
     if components is None:
         if detected:
             names = ', '.join(item['id'] for item in detected)
@@ -467,6 +512,28 @@ def validate_semantic_components(components, narration='', model=None,
                 f'component "{item["id"]}" uses generic symbol kind '
                 f'"{item["kind"]}"; draw the real part (kind names the '
                 f'part, e.g. "scroll-wheel", "optical-sensor")')
+    if style in TRUE3D_STYLES:
+        for item in normalized:
+            if item['kind'] not in TECH3D_COMPONENT_KINDS:
+                raise ValueError(
+                    f'component "{item["id"]}" kind "{item["kind"]}" has '
+                    f'no full-3D builder; {style} renders true WebGL 3D '
+                    'and never substitutes a flat plate or generic '
+                    'symbol. Use one of: '
+                    + ', '.join(sorted(TECH3D_COMPONENT_KINDS)))
+        watch = [(WATCH_LAYER_ORDER.index(item['kind']), item)
+                 for item in normalized
+                 if item['kind'] in WATCH_LAYER_ORDER]
+        for (rank_a, a), (rank_b, b) in zip(watch, watch[1:]):
+            if rank_a < rank_b and a['layer'] > b['layer']:
+                raise ValueError(
+                    f'watch anatomy order is wrong: "{a["kind"]}" '
+                    f'(layer {a["layer"]}) must sit in front of '
+                    f'"{b["kind"]}" (layer {b["layer"]}). Correct stack, '
+                    'front to back: crystal -> bezel -> hands -> dial '
+                    '-> movement -> gear-train -> escapement -> '
+                    'balance-wheel -> mainspring -> case (hands ABOVE '
+                    'the dial).')
     missing = [part for part in detected
                if not any(_component_matches(item, part)
                           for item in normalized)]
@@ -846,7 +913,16 @@ STYLE_CONTRACTS = {
         'Stage the beat as a 16-bit RPG field scene: hero and companions as '
         'sprites on the tiled ground, a dialog line of at most 90 characters '
         'in the text box, a hero name and an HP value that reflects the '
-        'story stakes. No existing game names, characters or UI text.',
+        'story stakes. No existing game names, characters or UI text.'
+        ' NARRATION FIDELITY: the hero is the subject THIS beat names '
+        '(size 46-58, highlight true, cueAt<=.08), in its real place: '
+        'moon/sun/planet in the sky, wave/boat in the water foreground, '
+        'never clamped onto the ground or a generic city; support pieces '
+        'smaller (size<=30) behind it, each on its narration cue. The '
+        'example shows SHAPE ONLY: never copy its elements unless the '
+        'narration names them. Declare shot {type, angle, movement, '
+        'subject} and vary it per beat (wide/high, medium, close-up/low, '
+        'reverse, travelling): the renderer reframes from it.',
         {'hero': 'HERO', 'hp': 82, 'dialog': 'The road ahead is longer than the map promised.',
          'note': 'A new area opens',
          'elements': [
@@ -861,7 +937,16 @@ STYLE_CONTRACTS = {
         'Choreograph a rhythm round: mascot elements bounce on the beat at '
         'left, note lanes fall at right. Give a judgement word (PERFECT!, '
         'GREAT!, CLEAR!) earned by the beat, and optionally notes: four '
-        'lanes, each a list of beat numbers 0-7 when notes hit the line.',
+        'lanes, each a list of beat numbers 0-7 when notes hit the line.'
+        ' NARRATION FIDELITY: the hero is the subject THIS beat names '
+        '(size 46-58, highlight true, cueAt<=.08), in its real place: '
+        'moon/sun/planet in the sky, wave/boat in the water foreground, '
+        'never clamped onto the ground or a generic city; support pieces '
+        'smaller (size<=30) behind it, each on its narration cue. The '
+        'example shows SHAPE ONLY: never copy its elements unless the '
+        'narration names them. Declare shot {type, angle, movement, '
+        'subject} and vary it per beat (wide/high, medium, close-up/low, '
+        'reverse, travelling): the renderer reframes from it.',
         {'judgement': 'PERFECT!', 'note': 'The round is won on the beat',
          'elements': [
              {'kind': 'person', 'at': [30, 55], 'size': 38, 'tone': 'main', 'label': 'Player one'},
@@ -904,7 +989,16 @@ STYLE_CONTRACTS = {
         ('main', 'accent', 'soft', 'deep'),
         'Build a tiny faceted island world: pieces land on the island top '
         'with a bounce. Keep 2-6 pieces, spread across the diamond, taller '
-        'pieces toward the back (smaller y). Variant day or dusk.',
+        'pieces toward the back (smaller y). Variant day or dusk.'
+        ' NARRATION FIDELITY: the hero is the subject THIS beat names '
+        '(size 46-58, highlight true, cueAt<=.08), in its real place: '
+        'moon/sun/planet in the sky, wave/boat in the water foreground, '
+        'never clamped onto the ground or a generic city; support pieces '
+        'smaller (size<=30) behind it, each on its narration cue. The '
+        'example shows SHAPE ONLY: never copy its elements unless the '
+        'narration names them. Declare shot {type, angle, movement, '
+        'subject} and vary it per beat (wide/high, medium, close-up/low, '
+        'reverse, travelling): the renderer reframes from it.',
         {'variant': 'day', 'note': 'A tiny world, built piece by piece',
          'elements': [
              {'kind': 'house', 'at': [42, 44], 'size': 34, 'tone': 'main', 'label': 'The house'},
@@ -1268,7 +1362,15 @@ STYLE_CONTRACTS.update({
         'sensor, battery, receiver — see the brief example) appears as a '
         'component; never substitute a gear, bolt or screen symbol for a '
         'named part, and never invent internal parts the script does not '
-        'name.',
+        'name. Layers render as TRUE WebGL 3D (vendored Three.js): '
+        'volumetric geometry with real thickness, PBR materials, '
+        'light and shadows, perspective camera, separating along one '
+        'real axis with leader labels; never flat plates, never '
+        'software-2.5D. Component kinds must have a full-3D builder '
+        '(see TECH3D_COMPONENT_KINDS); unknown kinds bounce. Give '
+        'each component a short note (its spec), layer 0 = frontmost. '
+        'A watch reads crystal, bezel, hands, dial, movement, case — '
+        'hands ABOVE the dial, crown at 3, strap on the case.',
         {'note': 'Taken apart, in order',
          'elements': [
              {'kind': 'document', 'at': [50, 50], 'size': 52, 'tone': 'main',
@@ -1279,7 +1381,19 @@ STYLE_CONTRACTS.update({
         'hatching, dimension callouts. The cutaway systems the narration '
         'names are real parts in styleScene.components[], each drawn and '
         'labelled; model elements are the subject silhouette and context, '
-        'never a generic gear/arrow symbol standing in for a named system.',
+        'never a generic gear/arrow symbol standing in for a named system. '
+        'This is the paper line-art section (hatched cut faces, A-A '
+        'section line, one accent route), NOT the dark PBR exploded '
+        'teardown: the assembled subject is cut in section and its '
+        'layers open along the A-A axis staying registered to the '
+        'section plane, ink-traced on warm paper with index/name/spec '
+        'labels; never floating plates on a dark studio sweep. The '
+        'geometry is the same TRUE WebGL 3D as teardown (Three.js '
+        'solids), rendered as ink line-art over paper materials with '
+        'edge lines and section hatching — line-art medium, real 3D '
+        'anatomy. Component kinds must have a full-3D builder; '
+        'unknown kinds bounce. Layer 0 = frontmost part, note = spec. '
+        'A watch reads crystal, bezel, hands, dial, movement, case.',
         {'note': 'Every line earns its place',
          'elements': [
              {'kind': 'plane', 'at': [44, 52], 'size': 48, 'tone': 'main', 'label': 'Airframe'}]}),
@@ -1303,9 +1417,15 @@ STYLE_CONTRACTS.update({
              {'kind': 'sun', 'at': [82, 28], 'size': 22, 'tone': 'soft'}]}),
     'lemo:assembly-line-diagram': _contract(
         ('main', 'accent', 'soft'),
-        'Run an assembly line diagram: conveyor, stations in sequence, '
-        'the product gaining a part at each stop. Elements are stations '
-        'left to right.',
+        'Run an assembly line in TRUE WebGL 3D (vendored Three.js): '
+        'perspective conveyor with turning rollers, stations in '
+        'sequence, the product gaining a part at each stop. Elements '
+        'are stations left to right; each station is a volumetric '
+        'machine (kind/label picks press, robot-arm assembly, '
+        'scanner, packer), a worker and colour-coded pipes overhead, '
+        'with station plaques. Never flat front elevation. Label '
+        'stations with the process verb (Estampar, Ensamblar, '
+        'Inspeccionar, Empacar).',
         {'note': 'One product, four stations',
          'elements': [
              {'kind': 'gear', 'at': [22, 52], 'size': 30, 'tone': 'accent', 'label': 'Stamp'},
@@ -1354,7 +1474,16 @@ STYLE_CONTRACTS.update({
     'lemo:hd-2d': _contract(
         ('main', 'accent', 'soft', 'deep'),
         'Build an HD-2D scene: pixel-style elements standing in a softly '
-        'lit diorama with depth blur, tilt and warm window light.',
+        'lit diorama with depth blur, tilt and warm window light.'
+        ' NARRATION FIDELITY: the hero is the subject THIS beat names '
+        '(size 46-58, highlight true, cueAt<=.08), in its real place: '
+        'moon/sun/planet in the sky, wave/boat in the water foreground, '
+        'never clamped onto the ground or a generic city; support pieces '
+        'smaller (size<=30) behind it, each on its narration cue. The '
+        'example shows SHAPE ONLY: never copy its elements unless the '
+        'narration names them. Declare shot {type, angle, movement, '
+        'subject} and vary it per beat (wide/high, medium, close-up/low, '
+        'reverse, travelling): the renderer reframes from it.',
         {'note': 'Sprites in a miniature world',
          'elements': [
              {'kind': 'castle', 'at': [42, 48], 'size': 44, 'tone': 'main', 'label': 'The keep'},
@@ -1363,7 +1492,16 @@ STYLE_CONTRACTS.update({
     'lemo:microgame': _contract(
         ('main', 'accent', 'soft'),
         'Flash a five-second microgame: one instruction word, a timer '
-        'bar, elements as the game pieces reacting to success.',
+        'bar, elements as the game pieces reacting to success.'
+        ' NARRATION FIDELITY: the hero is the subject THIS beat names '
+        '(size 46-58, highlight true, cueAt<=.08), in its real place: '
+        'moon/sun/planet in the sky, wave/boat in the water foreground, '
+        'never clamped onto the ground or a generic city; support pieces '
+        'smaller (size<=30) behind it, each on its narration cue. The '
+        'example shows SHAPE ONLY: never copy its elements unless the '
+        'narration names them. Declare shot {type, angle, movement, '
+        'subject} and vary it per beat (wide/high, medium, close-up/low, '
+        'reverse, travelling): the renderer reframes from it.',
         {'instruction': 'CATCH!', 'note': 'Five seconds. Go.',
          'elements': [
              {'kind': 'star', 'at': [50, 40], 'size': 36, 'tone': 'soft', 'label': 'Target'},
@@ -1440,7 +1578,11 @@ STYLE_CONTRACTS.update({
     'lemo:circuit-board': _contract(
         ('main', 'accent', 'soft'),
         'Route a circuit board: copper traces connect component elements, '
-        'pulses travel the paths, silkscreen labels name each part.',
+        'pulses travel the paths, silkscreen labels name each part. '
+        'Top-down board filling the frame; elements become component '
+        'bodies (terminal, processor/QFP, memory, LED output) on gold '
+        'pads with silk designators, so label them by function '
+        '(Energía, Procesador, Memoria, Salida).',
         {'note': 'Follow the pulse',
          'elements': [
              {'kind': 'bolt', 'at': [28, 52], 'size': 34, 'tone': 'accent', 'label': 'Power'},
@@ -1470,17 +1612,31 @@ STYLE_CONTRACTS.update({
 STYLE_CONTRACTS.update({
     'lemo:paper-popup': _contract(
         ('main', 'accent', 'soft', 'deep'),
-        'Open a pop-up book: paper elements fold up from the page crease '
-        'in layered planes with tabs and shadows.',
+        'Open a pop-up book: every beat is a NEW spread of the book '
+        '(its own hue family, backdrop and folio, reached by a page '
+        'turn), never the same page twice. Paper elements pop up '
+        'back-to-front from tabs on the ground page with cut-out '
+        'shadows; sky pieces live on the standing backdrop. Optional '
+        'page (number) pins the spread; otherwise the scene picks it.',
         {'note': 'The page stands up',
          'elements': [
              {'kind': 'castle', 'at': [42, 52], 'size': 44, 'tone': 'main', 'label': 'The castle'},
              {'kind': 'tree', 'at': [72, 62], 'size': 32, 'tone': 'accent'},
-             {'kind': 'sun', 'at': [80, 28], 'size': 24, 'tone': 'soft'}]}),
+             {'kind': 'sun', 'at': [80, 28], 'size': 24, 'tone': 'soft'}]},
+        extras={'page': 'number:0:60'}),
     'lemo:tilt-shift': _contract(
         ('main', 'accent', 'soft'),
         'Miniaturize a city with tilt-shift: a sharp band of elements '
-        'between blurred foreground/background, saturated model colors.',
+        'between blurred foreground/background, saturated model colors.'
+        ' NARRATION FIDELITY: the hero is the subject THIS beat names '
+        '(size 46-58, highlight true, cueAt<=.08), in its real place: '
+        'moon/sun/planet in the sky, wave/boat in the water foreground, '
+        'never clamped onto the ground or a generic city; support pieces '
+        'smaller (size<=30) behind it, each on its narration cue. The '
+        'example shows SHAPE ONLY: never copy its elements unless the '
+        'narration names them. Declare shot {type, angle, movement, '
+        'subject} and vary it per beat (wide/high, medium, close-up/low, '
+        'reverse, travelling): the renderer reframes from it.',
         {'note': 'A real city, shrunk to a model',
          'elements': [
              {'kind': 'building', 'at': [32, 54], 'size': 40, 'tone': 'main', 'label': 'Downtown'},
@@ -1489,7 +1645,16 @@ STYLE_CONTRACTS.update({
     'lemo:glass-product': _contract(
         ('main', 'accent', 'soft'),
         'Stage a glass product shot: the hero element inside a refractive '
-        'glass slab on a studio sweep, caustic light, slow turntable.',
+        'glass slab on a studio sweep, caustic light, slow turntable.'
+        ' NARRATION FIDELITY: the hero is the subject THIS beat names '
+        '(size 46-58, highlight true, cueAt<=.08), in its real place: '
+        'moon/sun/planet in the sky, wave/boat in the water foreground, '
+        'never clamped onto the ground or a generic city; support pieces '
+        'smaller (size<=30) behind it, each on its narration cue. The '
+        'example shows SHAPE ONLY: never copy its elements unless the '
+        'narration names them. Declare shot {type, angle, movement, '
+        'subject} and vary it per beat (wide/high, medium, close-up/low, '
+        'reverse, travelling): the renderer reframes from it.',
         {'note': 'Light does the selling',
          'elements': [
              {'kind': 'phone', 'at': [50, 52], 'size': 44, 'tone': 'main', 'label': 'The device'},
@@ -1498,7 +1663,16 @@ STYLE_CONTRACTS.update({
     'lemo:memphis-diorama': _contract(
         ('main', 'accent', 'soft', 'deep'),
         'Build a Memphis diorama: squiggles, confetti shapes and pastel '
-        'blocks, elements as playful 80s objects on a stage.',
+        'blocks, elements as playful 80s objects on a stage.'
+        ' NARRATION FIDELITY: the hero is the subject THIS beat names '
+        '(size 46-58, highlight true, cueAt<=.08), in its real place: '
+        'moon/sun/planet in the sky, wave/boat in the water foreground, '
+        'never clamped onto the ground or a generic city; support pieces '
+        'smaller (size<=30) behind it, each on its narration cue. The '
+        'example shows SHAPE ONLY: never copy its elements unless the '
+        'narration names them. Declare shot {type, angle, movement, '
+        'subject} and vary it per beat (wide/high, medium, close-up/low, '
+        'reverse, travelling): the renderer reframes from it.',
         {'note': 'Serious about not being serious',
          'elements': [
              {'kind': 'chair', 'at': [38, 58], 'size': 40, 'tone': 'accent', 'label': 'The chair'},
@@ -1507,7 +1681,16 @@ STYLE_CONTRACTS.update({
     'lemo:isometric-picture-book': _contract(
         ('main', 'accent', 'soft', 'deep'),
         'Open an isometric picture book: a tiny cutaway world on a page, '
-        'elements as storybook rooms and streets in iso view.',
+        'elements as storybook rooms and streets in iso view.'
+        ' NARRATION FIDELITY: the hero is the subject THIS beat names '
+        '(size 46-58, highlight true, cueAt<=.08), in its real place: '
+        'moon/sun/planet in the sky, wave/boat in the water foreground, '
+        'never clamped onto the ground or a generic city; support pieces '
+        'smaller (size<=30) behind it, each on its narration cue. The '
+        'example shows SHAPE ONLY: never copy its elements unless the '
+        'narration names them. Declare shot {type, angle, movement, '
+        'subject} and vary it per beat (wide/high, medium, close-up/low, '
+        'reverse, travelling): the renderer reframes from it.',
         {'note': 'A whole street on one page',
          'elements': [
              {'kind': 'house', 'at': [36, 56], 'size': 42, 'tone': 'main', 'label': 'The house'},
@@ -1629,13 +1812,16 @@ STYLE_CONTRACTS.update({
              {'kind': 'flag', 'at': [78, 36], 'size': 28, 'tone': 'main', 'label': 'Finish'}]}),
     'lemo:pip-simulation': _contract(
         ('main', 'accent', 'soft'),
-        'Run a picture-in-picture simulation: main simulation window with '
-        'elements, a smaller inset showing the same system at another '
-        'scale, parameter readouts from the script.',
-        {'readout': 't = 12.0 s', 'note': 'Same system, two scales',
+        'Run a real simulation with flocked Pip characters on a warm '
+        'paper lab board (NOT picture-in-picture: no inset window). '
+        'One Pip = one individual; the rules are stated, the outcome '
+        'is computed deterministically, and at the end the Pips line '
+        'up into the chart themselves. Elements are the followed Pip, '
+        'its food/resource and the printed board bars.',
+        {'readout': 'generation 12', 'note': 'One Pip, one individual',
          'elements': [
-             {'kind': 'planet', 'at': [40, 54], 'size': 44, 'tone': 'accent', 'label': 'Orbit'},
-             {'kind': 'satellite', 'at': [72, 38], 'size': 30, 'tone': 'main', 'label': 'Probe'},
-             {'kind': 'chart', 'at': [76, 70], 'size': 26, 'tone': 'soft'}]},
+             {'kind': 'person', 'at': [40, 54], 'size': 44, 'tone': 'accent', 'label': 'Pip'},
+             {'kind': 'leaf', 'at': [72, 38], 'size': 30, 'tone': 'main', 'label': 'Food'},
+             {'kind': 'chart', 'at': [76, 70], 'size': 26, 'tone': 'soft', 'label': 'Pips in bars'}]},
         extras={'readout': 'text:24'}),
 })

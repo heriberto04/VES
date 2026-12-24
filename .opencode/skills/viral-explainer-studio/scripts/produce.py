@@ -123,7 +123,17 @@ def duration_preflight(script, fmt, text, duration_seconds=None):
         'the project to fix length.')
 
 
-def validate_documents(script, storyboard, fmt):
+def validate_documents(script, storyboard, fmt, style=None):
+    """Schema + authored-brief validation for script/storyboard.
+
+    When ``style`` is one of the 96 Film styles, every scene brief
+    also passes the style-fidelity bounce (style_fidelity.py):
+    validate_brief is called with style=/subject=/palette=/
+    transition= taken from the authored declarations
+    (visualContext.subject, scene/styleScene/visualBrief palette,
+    transitionToNext -- never the director's scene.transition
+    default). Callers pass style=None for prepared packages and
+    legacy flows, which validate exactly as before."""
     try:
         import jsonschema
     except ImportError as exc:
@@ -144,7 +154,12 @@ def validate_documents(script, storyboard, fmt):
     board_text=' '.join(str(scene.get('narration') or '') for scene in scenes)
     if board_text.split()!=script_text(script).split():
         raise ValueError('Storyboard narration differs from the script')
-    for scene in scenes:
+    fidelity_style=None
+    if style:
+        import style_fidelity
+        if style_fidelity.has_row(style):
+            fidelity_style=style
+    for index,scene in enumerate(scenes):
         context=scene.get('visualContext')
         fields=('scriptEvidence','setting','subject','action','background')
         if not isinstance(context,dict) or any(not isinstance(context.get(k),str) or not context[k].strip() for k in fields):
@@ -152,8 +167,23 @@ def validate_documents(script, storyboard, fmt):
         if ' '.join(context['scriptEvidence'].split()) not in ' '.join(scene['narration'].split()):
             raise ValueError(f"Scene {scene.get('id')} visualContext scriptEvidence must quote that scene's narration")
         from scene_briefs import validate_brief
+        brief=scene.get('visualBrief') if isinstance(
+            scene.get('visualBrief'),dict) else {}
+        style_scene=scene.get('styleScene') if isinstance(
+            scene.get('styleScene'),dict) else {}
+        palette=(scene.get('palette') or scene.get('colors')
+                 or style_scene.get('palette') or brief.get('palette'))
+        transition=(scene.get('transitionToNext')
+                    or style_scene.get('transition')
+                    or style_scene.get('transitionToNext')
+                    or brief.get('transition'))
         try:
-            validate_brief(scene.get('visualBrief'))
+            validate_brief(
+                scene.get('visualBrief'), style=fidelity_style,
+                subject=context.get('subject'), palette=palette,
+                transition=transition,
+                is_final=index==len(scenes)-1,
+                scene_id=scene.get('id'))
         except ValueError as exc:
             raise ValueError(f"Scene {scene.get('id')}: {exc}") from exc
 

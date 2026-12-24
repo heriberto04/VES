@@ -205,9 +205,12 @@ class CameraDirectionTests(unittest.TestCase):
 
     def test_diagram_style_exempt_and_missing_shot_blocked(self):
         import camera_direction
+        # blueprint is a flat sheet by design: exempt. teardown was
+        # misruled as exempt diagram; it is technical-3d with camera.
         report = camera_direction.validate_camera_direction(
-            'lemo:teardown', [{'beatId': 'beat-1'}], copy.deepcopy(SCRIPT))
+            'lemo:blueprint', [{'beatId': 'beat-1'}], copy.deepcopy(SCRIPT))
         self.assertFalse(report['applicable'])
+        self.assertTrue(camera_direction.needs_camera('lemo:teardown'))
         with self.assertRaisesRegex(ValueError, 'needs camera direction'):
             camera_direction.validate_camera_direction(
                 'lemo:crayon-world', [{'beatId': 'beat-1'}],
@@ -230,5 +233,5 @@ class CaptionCalibrationTests(unittest.TestCase):
         self.assertEqual(vertical['maxLines'], 2)
         template = (ROOT / '.opencode/skills/viral-explainer-studio/engine'
                     '/src/renderer/template.html').read_text()
-        self.assertIn('vertical?0.029:0.030', template)
+        self.assertIn('vertical?0.031:0.035', template)
         self.assertIn('lines.length<=2', template)

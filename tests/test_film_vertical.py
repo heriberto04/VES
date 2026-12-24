@@ -109,8 +109,8 @@ class FakePortraitRenderer:
         self.dur = dur
         self.commands = []
         self.scenes = [
-            {'beatId': 'beat-1', 'start': 0, 'end': dur / 2, 'shot': {'type':'wide','angle':'eye-level','movement':'pan','subject':'subject'}},
-            {'beatId': 'beat-2', 'start': dur / 2, 'end': dur, 'shot': {'type':'close-up','angle':'low','movement':'zoom-in','subject':'subject'}},
+            {'beatId': 'beat-1', 'start': 0, 'end': dur / 2, 'shot': {'type':'wide','angle':'eye-level','movement':'pan','subject':'subject'}, 'geometry':'three-3d'},
+            {'beatId': 'beat-2', 'start': dur / 2, 'end': dur, 'shot': {'type':'close-up','angle':'low','movement':'zoom-in','subject':'subject'}, 'geometry':'three-3d'},
         ]
 
     def __call__(self, command, **kwargs):
@@ -154,7 +154,7 @@ class VerticalValidateTests(unittest.TestCase):
         (self.project / 'authoring/TREATMENT.md').write_text(
             '# Treatment', encoding='utf-8')
         (self.project / 'scenes/film.js').write_text(
-            'export const DUR = 12;', encoding='utf-8')
+            "import * as THREE from 'three';\nexport const DUR = 12;", encoding='utf-8')
         self.script = {'sections': [
             {'id': 'beat-1', 'narration': 'One.'},
             {'id': 'beat-2', 'narration': 'Two.'}]}
