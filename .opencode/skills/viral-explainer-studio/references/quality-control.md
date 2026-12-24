@@ -57,3 +57,20 @@ run over ~1.5 s) unless that pause covers it. Pillow (PIL) is
 required for the Film frame diff; without it validation bounces
 rather than passing motion unmeasured. See
 references/animation-techniques.md.
+
+Style-fidelity check (brief + QA): every Film style has an authored row
+in `docs/style-fidelity-matrix.md` (material, composition, camera,
+motion, typography, colour, do-not, components, transition; generated
+from `scripts/style_fidelity.py`, original VES rules — no upstream
+STYLE.md text). Briefs validated with a style
+(`scene_briefs.validate_brief(..., style=..., subject=..., palette=...,
+transition=...)`) and QA (`style.fidelity` check in quality_check.py,
+from the authored storyboard/script scenes) bounce on style mixing
+(foreign signature material, wrong declared style, foreign transition),
+palette/frame saturation over the style cap, a missing transition into
+the next scene (final scene exempt), and an absent subject (none
+declared, or declared but nowhere in brief/components/model). Legacy
+projects whose scenes declare no fidelity metadata warn in QA instead
+of failing blind. Manual check:
+`python scripts/style_fidelity.py --style lemo:<slug> --brief scene.json`
+(or `--scenes`, `--frame` for sampled-frame saturation).

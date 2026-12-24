@@ -43,7 +43,7 @@
     ctx.fillRect(0,0,w,h);
     const sheen = ctx.createLinearGradient(w * .22 + offset * .3,0,w * .58 + offset * .3,h*.40);
     sheen.addColorStop(0,'#fff0');
-    sheen.addColorStop(.5,'#fffc');
+    sheen.addColorStop(.5,'rgba(255,255,255,.14)');
     sheen.addColorStop(1,'#fff0');
     ctx.fillStyle = sheen;
     ctx.fillRect(0,0,w,h);
@@ -119,7 +119,8 @@
     ctx.restore(); /* end camera-clipped board contents */
     /* glossy magnets holding the board's top corners, cast shadow first */
     for (const [i,x] of [w*.10,w*.88].entries()) {
-      const my = h*.075, mr = unit*.024;
+      const drop = K.backOut(K.cuePhase(bp, .04+i*.08, .18));
+      const my = h*.075 - (1-drop)*unit*.09, mr = unit*.024;
       ctx.beginPath();
       ctx.fillStyle = 'rgba(35,38,44,.22)';
       ctx.ellipse(x+mr*.35, my+mr*.55, mr*.95, mr*.5, 0, 0, Math.PI*2);
@@ -143,23 +144,6 @@
     ctx.fillStyle = '#4a4d52';
     ctx.fillRect(-unit*.06, 0, unit*.12, unit*.014);
     ctx.restore();
-    /* continuous motion: glare drifting across the board + dust motes
-       catching it, both kept above the tray / caption strip */
-    ctx.save();
-    const glareX = (((t * .09) % 1.4) - .2) * w;
-    const glare = ctx.createLinearGradient(glareX - unit * .18, 0, glareX + unit * .18, 0);
-    glare.addColorStop(0, 'rgba(0,0,0,0)'); glare.addColorStop(.5, 'rgba(150,175,200,.11)');
-    glare.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = glare; ctx.fillRect(0, 0, w, h * .865); /* edges land on frame/tray, no hard slab */
-    ctx.fillStyle = '#7d8ea3';
-    for (let i = 0; i < 26; i++) {
-      const hx = Math.abs(Math.sin(i * 149.3) * 28001.8) % 1;
-      const hy = Math.abs(Math.sin(i * 271.9) * 12543.8) % 1;
-      const dx = ((hx + t * .013 * (1 + (i % 3) * .6)) % 1) * w;
-      const dy = h * (.1 + hy * .68) + Math.sin(t * .7 + i * 2.3) * unit * .012;
-      ctx.globalAlpha = .22 * (.45 + .55 * Math.abs(Math.sin(t * 1.5 + i * 2.9)));
-      ctx.beginPath(); ctx.arc(dx, dy, unit * (.0024 + (i % 4) * .0008), 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
+    /* glossy sheen only: no dust motes, no glare slab */
   }});
 })();

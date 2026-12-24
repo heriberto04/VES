@@ -5,18 +5,20 @@
   "context": "canvas2d",
   "dependencies": [
     "shared/style-kit.js",
-    "shared/semantic-components.js"
+    "shared/semantic-components.js",
+    "shared/three-classic.js",
+    "shared/true3d.js"
   ],
   "palette": {
     "main": "#e8e6df",
     "accent": "#e4572e",
     "soft": "#8fb8c9"
   },
-  "limitation": "Dark stage, authored layers exploding along a dashed vertical axis on floating plates with leader lines and numbered part labels. With styleScene.components[] each layer is a real schematic part from shared/semantic-components.js (mouse shell/buttons/wheel+encoder/switches/PCB/optical sensor/lens/battery/surface, keyboard, phone, computer/motherboard, engine, heart, eye, plant, bridge, plane, rocket, bulb, gears, pulleys, custom parts[]); unknown kinds draw a labelled specific cutaway form. Legacy elements[] layers remain flat silhouettes on plates.",
-  "validatedModuleSha256": "39e513a8746af0aba4622c20b361b4551baf29ee183bea9b298f75340955889d",
+  "limitation": "Dark studio exploded teardown in TRUE WebGL 3D (vendored Three.js r170, shared/three-classic.js + shared/true3d.js): volumetric geometry with real thickness, PBR materials, directional shadows, perspective camera, layers separating along one real axis, leader labels at >=0.036u. Watch anatomy is correct (crystal -> bezel -> hands ABOVE dial -> movement with bridges/toothed gears/balance/escapement/barrel/jewels/screws -> case with crown+strap); mouse, keyboard, phone, computer, motor, engine, heart, eye, bridge, plane, rocket, bulb, battery and gears are full-3D builders. Unknown component kinds throw/bounce at validation; never flat plates, generic symbols or software-2.5D. Needs WebGL; SwiftShader fallback is slower at 1080p.",
+  "validatedModuleSha256": "bf92262a9379f7fc1f16c162fd3224ab6b1ea43ee4769f680a4f0716ed834ffe",
   "validation": {
-    "media": "Headless Chromium frames of the semantic mouse assembly at 960x540 and 540x960 (t=0.35/0.85) plus a components contact sheet, visually inspected 2026-12-23; previews in previews/semantic-mouse/ (harness.html loads the real renderer). Legacy elements[] frames re-rendered unchanged.",
-    "authoring": "styleScene.components[] contract in shared/semantic-components.js header; dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "media": "Headless Chromium WebGL frames 1920x1080 and 1080x1920 (watch exploded both orientations, mouse, assembly) visually inspected 2026-12-24 after Heriberto rejected the software-2.5D watch; evidence in previews/true3d/.",
+    "authoring": "styleScene.components[] kinds must have a full-3D builder (lemo_contracts.TECH3D_COMPONENT_KINDS, test-synced with true3d.js BUILDERS); unknown/flat kinds and wrong watch layer order bounce with the exact fix.",
+    "continuousMotion": "Deterministic in (t,p): camera drift, gears/hands/balance/rollers/robot keep moving, layer separation cue-staggered to ~85% of the beat."
   }
 }

@@ -12,11 +12,12 @@
     "soft": "#f2b01e",
     "deep": "#8e2434"
   },
-  "limitation": "One glowing lancet of jewel panes with lead lines, rose window and floor light pool in a dark stone interior; panes are a procedural grid/diamond pattern, figures are pictograms, and light refraction/caustics are not simulated.",
-  "validatedModuleSha256": "103fa9dd9bc9be441d8d9c15f3b5eee007c8a3308d651426ec46085baaf8955b",
+  "limitation": "Leaded jewel panes with per-scene palette rotation and window placement; the light shaft rakes across during the beat. Figures are kit silhouettes inside the glass, not grisaille-painted forms.",
+  "validatedModuleSha256": "e542b9236bb2d1868e5901cf0bb39dd7127e057cf8bce721a8b6d62575038e56",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity20261224": "Before/after frames at 960x540 and 540x960 (two consecutive scenes, beat .9/.07/.3/.9) in previews/style-fidelity/crafts-frames-before|after and crafts-contact-*.jpg; visually inspected 2026-12-24."
   }
 }

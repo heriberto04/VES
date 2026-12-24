@@ -4,12 +4,13 @@
   "context": "canvas2d",
   "dependencies": [],
   "status": "Limited",
-  "validatedModuleSha256": "8de80216b12f10d39a66ca609af830d5a414df5201bbaf8c71bac64c8de9daef",
+  "validatedModuleSha256": "8f88f8688663f54d4b0e220fa51d9042a9367bbcf49fa2d0b93bda919ce4b678",
   "validation": {
     "project": "projects/ves-watercolor-validation",
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "priorBotanicalModuleSha256": "3bfee8470548da5df2146987c7f1bb3b2f1cfc1f73d987a080ee49d937d496ce",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelityWave2": "Headless Chromium frames at 960x540 and 540x960, two consecutive scenes (A settled, B transition/mid/settled with __PREV_SCENE__), visually inspected 2026-12-24 in previews/style-fidelity/restantes-b/ (contact-before/after, metrics-before/after.json with scene-change/transition/idle diffs and renderer fingerprints)."
   },
   "description": "Translucent brush ribbons, warm paper grain and a botanical field-journal layout.",
   "topics": [
@@ -24,5 +25,5 @@
     "#97684c",
     "#4c7995"
   ],
-  "limitation": "Prepared oak scenes and authored stroke-by-stroke watercolor studies. Continuous panoramas, creature animation and style-specific audio are not implemented."
+  "limitation": "Authored stroke-by-stroke studies with wet wash underlay, translucent ribbons, bristle tracks, pooling blooms and pen annotation leaders, plus prepared botanical plates (oak/roots/leaf/buds/rings). Paper-mist transition between sheets. Continuous panoramas, creature animation and style-specific audio are not implemented."
 }

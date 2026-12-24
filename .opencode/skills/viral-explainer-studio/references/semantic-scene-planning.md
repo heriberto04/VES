@@ -105,9 +105,17 @@ the shape, not the parts; include every part the beat names):
 ]
 ```
 
-Lay parts out as the real object (exploded along one axis for a
-teardown/cutaway), keep labels readable and clear of title/caption zones,
-and never invent internal parts the narration does not name.
+Lay parts out as the real object, keep labels readable and clear of
+title/caption zones, and never invent internal parts the narration
+does not name. Composition follows the locked slug exactly:
+**teardown** = exploded view, parts physically separated along one
+axis on floating plates over a dark studio sweep;
+**hardcore-info (Line-Art Cutaway)** = the assembled object cut in
+A-A section on warm paper, layers opening along the A-A axis
+registered to the section, hatched cut faces. Never stage a
+teardown as a paper section cutaway or a cutaway as a floating
+PBR exploded stack, and never blend the two — one style
+lock per video.
 
 Build each multi-part object as a unified primitive or a grouped vector object.
 Use slightly exaggerated, motivated motion that is plainly visible at normal

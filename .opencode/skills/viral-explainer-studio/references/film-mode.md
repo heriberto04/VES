@@ -11,6 +11,11 @@ orientation → duration → style with photos → language → captions →
 sound → characters if a story, one question at a time. Some styles
 need user-supplied material (footage, data, imagery): ask in chat,
 never invent it; keep producing other batch videos meanwhile.
+**Style lock:** one slug per film, never a combination/blend;
+"Line-Art Cutaway" is `hardcore-info` (assembled subject cut in A-A section on warm paper, layers opening along the A-A axis registered to the section, hatched cut faces),
+while `teardown` is the exploded view (PBR parts physically separated on floating plates, dark studio) — never stage one
+as the other. Correcting the style invalidates the old brief/
+treatment/scenes (quarantined, re-authored in the new lock).
 Portrait composition: subject large and centered upper-middle, stack
 on the vertical axis, keep text inside the safe zone clear of Shorts/
 Reels UI (top ~230px, bottom ~345px, right rail), captions in the

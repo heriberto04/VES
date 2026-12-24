@@ -1,7 +1,7 @@
 /* Sketchnote: live visual notes — banner title, boxed doodle steps in
    speaking order joined by marker arrows, yellow highlighter accents. */
 (() => {
-  const P = { ink: '#23211d', main: '#23211d', accent: '#1f7a8c', soft: '#e07b39',
+  const P = { ink: '#23211d', main: '#23211d', accent: '#6b6b66', soft: '#9a9a94', /* grey marker only */
               paper: '#fbf8ef', hi: '#ffe45e' };
   const HAND = "'Comic Sans MS', 'Chalkboard SE', 'Segoe Print', sans-serif";
   function wobblyRect(ctx, K, x, y, w, h, seed) {
@@ -114,16 +114,16 @@
       const phase = K.easeOut(K.stagger(rp, i, .16, .5));
       if (phase <= 0) return;
       const [cx, cy0] = centers[i];
-      const cy = cy0 + Math.sin(t * 1.4 + i * 1.7) * st.u * .005 * phase; /* idle bob */
+      const cy = cy0; /* anchored to the page: no bob, no boil of boxes */
       const size = boxSize(e);
       const bw2 = size * (st.vertical ? 1.6 : 1.14), bh2 = size * 1.3;
       ctx.save();
-      ctx.translate(cx, cy); ctx.globalAlpha = phase;
+      ctx.translate(cx, cy); /* drawn, never faded in */
       ctx.fillStyle = '#fffdf6';
       wobblyRect(ctx, K, -bw2 / 2, -bh2 / 2, bw2, bh2, 160 + i * 7); ctx.fill();
       ctx.strokeStyle = P.ink; ctx.lineWidth = 2.6; ctx.stroke();
       /* step number tab */
-      ctx.fillStyle = P.hi;
+      ctx.fillStyle = '#e3e0d4'; /* grey tab: yellow is reserved for the one thing */
       ctx.fillRect(-bw2 / 2 + 6, -bh2 / 2 + 6, st.u * .115, st.u * .04);
       ctx.strokeStyle = P.ink; ctx.lineWidth = 1.8;
       ctx.strokeRect(-bw2 / 2 + 6, -bh2 / 2 + 6, st.u * .115, st.u * .04);
@@ -132,10 +132,10 @@
       ctx.fillText('STEP ' + (i + 1), -bw2 / 2 + 6 + st.u * .0575, -bh2 / 2 + 6 + st.u * .03);
       ctx.restore();
       K.element(ctx, e.kind, cx, cy - bh2 * .04, size * .82, P[e.tone] || P.main,
-        { alpha: phase, scale: K.backOut(phase) });
+        { alpha: 1, scale: K.backOut(phase) });
       if (e.label && phase > .8) {
-        ctx.save(); ctx.globalAlpha = phase;
-        ctx.fillStyle = P.hi;
+        ctx.save();
+        ctx.fillStyle = 'rgba(154,154,148,.35)'; /* grey marker under label */
         ctx.font = `700 ${st.u * .032}px ${HAND}`;
         const lw = Math.min(ctx.measureText(e.label.toUpperCase()).width, bw2 * .9);
         ctx.fillRect(cx - lw / 2 - 4, cy + bh2 * .3, lw + 8, st.u * .04);
@@ -156,7 +156,7 @@
     if (m.note) {
       ctx.save();
       ctx.font = `700 ${st.u * .036}px ${HAND}`;
-      ctx.fillStyle = P.hi; ctx.globalAlpha = .8;
+      ctx.fillStyle = 'rgba(154,154,148,.35)';
       const nw = Math.min(ctx.measureText(m.note).width, st.mw);
       ctx.fillRect(st.mx - 4, st.noteY - st.u * .036, nw + 10, st.u * .05);
       ctx.globalAlpha = 1; ctx.fillStyle = P.ink;

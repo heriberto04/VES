@@ -1,4 +1,8 @@
-/* Original VES pen-and-wash renderer. References: Lemo-Opuscar / Urban Sketch. */
+/* Urban sketch: a sketchbook page drawn on location. Fine sepia
+   fineliner that wobbles, overshoots and never quite closes, loose
+   transparent wash dropped on top, misregistered from the line,
+   spilling past it, paper white left for highlights. Line and
+   wash, both, always. */
 (() => {
   const {hash, lerp, smooth, wrapLines} = VES.math;
   const ink = '#413126';
@@ -225,7 +229,13 @@
       ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
-    const portrait=H>W, {view,detail=1}=scene.lemo;
+    const portrait=H>W, {view,detail=1,note}=scene.lemo;
+    const seedStr=String(scene.title||'')+'|'+String(view||'')+'|'+detail;
+    let seedH=2166136261;
+    for(let i=0;i<seedStr.length;i++){seedH^=seedStr.charCodeAt(i);seedH=Math.imul(seedH,16777619);}
+    const seed=seedH>>>0;
+    const prevSame=window.__PREV_SCENE__&&
+      window.__PREV_SCENE__.visualStyle==='lemo:urban-sketch';
     const key=view==='field'?`${scene.id}/${portrait}`:`${view}/${detail}/${portrait}`;
     let byContext=pages.get(ctx);
     if(!byContext){byContext=new Map();pages.set(ctx,byContext);}
@@ -238,19 +248,33 @@
       byContext.set(key,marks);
     }
     const marks=byContext.get(key);
-    ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
-    const s=Math.min(W/(portrait?800:1130),H/(portrait?840:630));
+    /* cream cold-press sheet, tint per page, deckle edge + tape */
+    ctx.fillStyle=['#f4ebd9','#f6eedd','#f2e7d0'][seed%3];ctx.fillRect(0,0,W,H);
+    ctx.save();
+    ctx.strokeStyle='rgba(120,92,54,.35)';ctx.lineWidth=2;
+    ctx.strokeRect(10,10,W-20,H-20);
+    ctx.fillStyle='rgba(232,220,180,.75)';
+    for(const tx of [W*.06,W*.86]){
+      ctx.save();ctx.translate(tx,H*.035);ctx.rotate(tx<W/2?-.5:.5);
+      ctx.fillRect(-Math.min(W,H)*.055,-Math.min(W,H)*.016,Math.min(W,H)*.11,Math.min(W,H)*.032);
+      ctx.restore();
+    }
+    ctx.restore();
+    const s=Math.min(W/(portrait?760:980),H/(portrait?900:600));
     ctx.font=`italic ${Math.round(s*22)}px Georgia`;
     ctx.fillStyle='#765a46';
     ctx.fillText('FIELD NOTES  /  '+String(scene.id).split('-').at(-1),W*.09,H*.095);
     ctx.font=`italic ${Math.round(s*(portrait?58:55))}px Georgia`;
     ctx.fillStyle=ink;
     wrapLines(ctx,scene.title,W*.82,2).forEach((line,i)=>ctx.fillText(line,W*.09,H*.16+i*s*60));
-    ctx.translate(W/2,H*.52);
+    ctx.translate(W/2,H*(portrait?.5:.54));
     const reveal=smooth(rp);
-    const camera=s*(1+smooth(progress)*(view==='cell'?.065:.029));
+    const camera=s*(1+smooth(bp)*(view==='cell'?.065:.04));
     ctx.scale(camera,camera);
-    ctx.translate(-410+(detail%3-1)*9*smooth(progress),-(portrait?275:218));
+    /* pan across the page as it is drawn; artwork centred on its
+       plate bounds and lifted clear of the caption zone */
+    ctx.translate(-405+(seed%2?1:-1)*(smooth(bp)-.5)*26+(detail%3-1)*9*smooth(bp),
+      -(portrait?285:228));
     marks.forEach((mark,i)=>{
       const start=.42*i/marks.length;
       pen(ctx,mark.p,smooth((rp-start)/.36),i+21,mark.w);
@@ -268,11 +292,46 @@
       });
       ctx.globalAlpha=1;
     }
+    /* idle life on the page: pen birds drift, wash pools breathe */
+    ctx.save();
+    ctx.strokeStyle='rgba(65,49,38,.65)';ctx.lineWidth=2;ctx.lineCap='round';
+    for(let i=0;i<6;i++){
+      const bx2=120+((hash(seed+i*7)+t*.012*(1+i*.2))%1)*560;
+      const by2=90+hash(seed+i*13)*90+Math.sin(t*2.1+i*1.7)*5;
+      const flap=Math.sin(t*7+i*2.3)*4;
+      ctx.beginPath();
+      ctx.moveTo(bx2-16,by2+flap);
+      ctx.quadraticCurveTo(bx2-3,by2-6,bx2,by2);
+      ctx.quadraticCurveTo(bx2+4,by2-8,bx2+16,by2+flap);
+      ctx.stroke();
+    }
+    ctx.restore();
     ctx.setTransform(1,0,0,1,0,0);
     ctx.fillStyle=paperPattern(ctx);ctx.fillRect(0,0,W,H);
+    /* handwritten note at the page foot, above the caption zone */
+    if(note){
+      ctx.save();
+      ctx.fillStyle='#5d4632';
+      ctx.font=`italic 600 ${Math.round(s*27)}px Georgia`;
+      wrapLines(ctx,note,W*.8,1).forEach(line=>
+        ctx.fillText(line,W*.09,H*(portrait?.74:.845)));
+      ctx.restore();
+    }
+    /* scene entrance: page turn, shadow sweeping the sheet */
+    if(prevSame&&bp<.16){
+      const turn=bp/.16;
+      ctx.save();
+      const gx=W*(1-turn);
+      const g=ctx.createLinearGradient(gx-Math.min(W,H)*.14,0,gx+Math.min(W,H)*.05,0);
+      g.addColorStop(0,'rgba(90,64,34,0)');
+      g.addColorStop(.75,`rgba(90,64,34,${.4*(1-turn)})`);
+      g.addColorStop(1,'rgba(244,235,217,.95)');
+      ctx.fillStyle=g;ctx.fillRect(gx-Math.min(W,H)*.14,0,W-gx+Math.min(W,H)*.14,H);
+      ctx.restore();
+    }
     const title={x:W*.09,y:H*.073,w:W*.82,h:H*.18};
     const artwork={x:W/2+(-410+(detail%3-1)*9*smooth(progress))*camera,
-      y:H*(portrait?.53:.495)-(portrait?275:218)*camera,w:800*camera,h:(portrait?510:445)*camera};
+      y:H*(portrait?.5:.54)-(portrait?285:228)*camera,w:800*camera,h:(portrait?510:445)*camera};
     const valid=[title,artwork].every(r=>r.x>=0&&r.y>=0&&r.x+r.w<=W&&r.y+r.h<=H);
     window.__VES_LAYOUT_REPORT__={engine:'lemo:urban-sketch',valid,coverage:'adapter composition bounds',
       issues:[],illustrationLabels:[title]};

@@ -1,5 +1,8 @@
-/* Silkscreen travel poster: deep navy, flat limited inks, huge yellow
-   destination type, ringed sun, perspective path, landmark silhouettes. */
+/* Silkscreen travel poster: opaque hard-edged flat inks pulled one
+   colour at a time, 4-6 inks, stepped colour bands instead of
+   gradients, thin paper-white gaps where registration slips.
+   Information is revealed the way the print is made: one layer,
+   one beat. Line-free, flat and banded; never a gradient. */
 (() => {
   const P = { ink: '#f4ead2', main: '#1f8a9e', accent: '#e4572e', soft: '#f2b01e', deep: '#2c4a9e' };
   VES.registerStyle('lemo:silkscreen-poster', { draw(ctx, w, h, scene, t, progress) {
@@ -9,31 +12,64 @@
       ? Math.max(0, Math.min(1, t / Math.max(1, scene.durationSec || 5)))
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
-    const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
+    const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
+    const items0 = m.elements || [];
+    const seedStr = String(scene.title || '') + '|' + String(m.destination || '') +
+      '|' + items0.map(e => e.kind).join(',');
+    let seedH = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      seedH ^= seedStr.charCodeAt(i); seedH = Math.imul(seedH, 16777619);
+    }
+    const seed = seedH >>> 0;
+    const prevSame = window.__PREV_SCENE__ &&
+      window.__PREV_SCENE__.visualStyle === 'lemo:silkscreen-poster';
+    /* ink set per print run: sky bands, sun, accent, deep */
+    const inkSets = [
+      { bands: ['#16296b', '#1b3585', '#23459f', '#2c55b8'], main: '#1f8a9e', accent: '#e4572e', soft: '#f2b01e', deep: '#2c4a9e', ridge: '#0d1c4e' },
+      { bands: ['#0f4c4c', '#146666', '#1a8080', '#229999'], main: '#e9a13b', accent: '#d94f30', soft: '#f6d743', deep: '#0a3838', ridge: '#083030' },
+      { bands: ['#7a2e1d', '#96402a', '#b25238', '#cc6a4a'], main: '#2e7d6b', accent: '#f2b01e', soft: '#ffe08a', deep: '#5c2115', ridge: '#4a1a10' },
+      { bands: ['#3d4a1f', '#52652c', '#687f3a', '#7f9a4a'], main: '#c96f2e', accent: '#e4572e', soft: '#f6d743', deep: '#2c3816', ridge: '#222c10' },
+    ];
+    const inks = inkSets[seed % inkSets.length];
+    Object.assign(P, { main: inks.main, accent: inks.accent, soft: inks.soft, deep: inks.deep });
+    /* camera: slow push over the sheet; type and caption stay put */
+    const camE = K.easeInOut(bp);
+    ctx.save();
+    ctx.translate(w / 2 + (seed % 2 ? 1 : -1) * (camE - .5) * st.u * .03, h * .46);
+    const camS = 1.015 + camE * .035;
+    ctx.scale(camS, camS);
+    ctx.translate(-w / 2, -h * .46);
     /* poster sheet with cream border */
-    ctx.fillStyle = '#f4ead2'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#f4ead2'; ctx.fillRect(-st.u * .05, -st.u * .05, w + st.u * .1, h + st.u * .1);
     const px = st.u * .035, py = st.u * .035, pw = w - px * 2, ph = h - py * 2;
     ctx.save();
     ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
-    const navy = ctx.createLinearGradient(0, py, 0, py + ph);
-    navy.addColorStop(0, '#16296b'); navy.addColorStop(.65, '#10215c'); navy.addColorStop(1, '#0a1844');
-    ctx.fillStyle = navy; ctx.fillRect(px, py, pw, ph);
-    /* flat sky bands */
-    ctx.fillStyle = 'rgba(31,138,158,.35)';
-    ctx.fillRect(px, py + ph * .34, pw, ph * .05);
-    ctx.fillStyle = 'rgba(31,138,158,.2)';
-    ctx.fillRect(px, py + ph * .42, pw, ph * .04);
+    /* stepped colour bands, pulled one ink at a time: each band
+       lands on its own beat of the print run, paper gap between */
+    const bandEdges = [0, .3, .55, .78, 1];
+    inks.bands.forEach((band, i) => {
+      const land = K.easeOut(K.cuePhase(bp, i * .07, .2));
+      if (land <= 0) return;
+      const by2 = py + ph * bandEdges[i];
+      ctx.save(); ctx.globalAlpha = land;
+      ctx.fillStyle = band;
+      ctx.fillRect(px, by2 + (i ? st.u * .002 : 0), pw,
+        ph * (bandEdges[i + 1] - bandEdges[i]) - (i ? st.u * .002 : 0));
+      ctx.restore();
+    });
     /* ringed sun, printed in two inks */
     const sunItem = (m.elements || []).find(e => e.kind === 'sun');
     const sunX = sunItem ? st.x + sunItem.at[0] / 100 * st.width : px + pw * .76;
     const sunY = sunItem ? st.y + sunItem.at[1] / 100 * st.height : st.y + st.height * .3;
     const sunR = st.u * (st.vertical ? .085 : .1);
-    const sunIn = K.backOut(K.clamp(rp / .4));
+    const sunIn = K.backOut(K.clamp(rp / .4)) * (1 + .02 * Math.sin(t * 1.7));
     ctx.save(); ctx.translate(sunX, sunY); ctx.scale(sunIn, sunIn);
     ctx.strokeStyle = P.soft; ctx.lineWidth = st.u * .008;
     ctx.beginPath(); ctx.arc(0, 0, sunR * 1.35, 0, Math.PI * 2); ctx.stroke();
     ctx.lineWidth = st.u * .004;
     ctx.beginPath(); ctx.arc(0, 0, sunR * 1.62, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#f4ead2';
+    ctx.beginPath(); ctx.arc(st.u * .009, st.u * .007, sunR, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = P.soft;
     ctx.beginPath(); ctx.arc(0, 0, sunR, 0, Math.PI * 2); ctx.fill();
     /* second ink as an offset inner disc, not a bar across the sun */
@@ -41,7 +77,7 @@
     ctx.beginPath(); ctx.arc(-sunR * .34, sunR * .3, sunR * .42, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     /* distant ridge + perspective path to the landmark */
-    ctx.fillStyle = '#0d1c4e';
+    ctx.fillStyle = inks.ridge;
     ctx.beginPath();
     ctx.moveTo(px, st.y + st.height * .82);
     ctx.lineTo(px + pw * .22, st.y + st.height * .62);
@@ -69,7 +105,7 @@
       ctx.beginPath(); ctx.moveTo(pathCx - half, y); ctx.lineTo(pathCx + half, y); ctx.stroke();
     }
     /* tree silhouettes flanking the path */
-    ctx.fillStyle = '#081233';
+    ctx.fillStyle = inks.ridge;
     const blobTree = (x, base, s) => {
       ctx.fillRect(x - s * .05, base - s * .5, s * .1, s * .5);
       for (const [dx, dy, r] of [[0, -.78, .42], [-.34, -.52, .3], [.34, -.52, .3]]) {
@@ -94,7 +130,17 @@
         : K.spreadStagger(bp, i, posterItems.length);
       const phase = K.easeOut(raw);
       const rise = (1 - phase) * st.u * .16;
-      const idl = K.idle(t, i * 1.37, st.u * .007 * phase);
+      const idl = K.idle(t, i * 1.37, st.u * .011 * phase);
+      /* registration slip: paper-white crescent + multiply ghost
+         offset under the ink, the knocked-out shape showing through */
+      if (e.kind !== 'mountain' && e.kind !== 'boat') {
+        K.element(ctx, e.kind, x + st.u * .008, y + st.u * .006, size,
+          '#f4ead2', { alpha: phase });
+        ctx.save(); ctx.globalCompositeOperation = 'multiply';
+        K.element(ctx, e.kind, x - st.u * .007, y + st.u * .009, size,
+          P.deep, { alpha: .35 * phase });
+        ctx.restore();
+      }
       ctx.save(); ctx.globalAlpha = phase;
       ctx.translate(idl.x, rise + idl.y * (e.kind === 'mountain' ? .3 : 1));
       if (e.kind === 'mountain') {
@@ -158,7 +204,7 @@
       ctx.save(); ctx.globalAlpha = la;
       ctx.font = `700 ${st.u * .026}px sans-serif`;
       const lw = ctx.measureText(e.label).width + st.u * .045;
-      ctx.fillStyle = 'rgba(10,24,68,.88)';
+      ctx.fillStyle = inks.ridge;
       ctx.fillRect(x - lw / 2, y - st.u * .033, lw, st.u * .048);
       ctx.fillStyle = P.ink; ctx.textAlign = 'center';
       ctx.fillText(e.label, x, y + st.u * .001);
@@ -171,7 +217,7 @@
     const dest = String(m.destination || scene.title).toUpperCase();
     ctx.save();
     const slide = K.easeOut(K.clamp(rp / .35));
-    ctx.translate(-(1 - slide) * st.u * .2, 0);
+    ctx.translate(-(1 - slide) * st.u * .06, 0);
     ctx.globalAlpha = slide;
     ctx.fillStyle = P.soft;
     let size = st.u * .105;
@@ -195,20 +241,32 @@
     if (m.note) {
       ctx.save(); ctx.font = `700 ${st.u * .03}px sans-serif`;
       const nw = ctx.measureText(m.note).width + st.u * .06;
-      ctx.fillStyle = 'rgba(10,24,68,.85)';
+      ctx.fillStyle = inks.ridge;
       ctx.fillRect(w / 2 - nw / 2, st.noteY - st.u * .038, nw, st.u * .056);
       ctx.restore();
     }
     K.note(ctx, st, m.note, P.ink, { align: 'center', weight: 700 });
-    K.grain(ctx, w, h, .5, 37, '255,240,210');
-    /* continuous motion: slow light sweep across the stage */
-    ctx.save(); ctx.beginPath(); ctx.rect(st.x, st.y, st.width, st.height); ctx.clip();
-    const sweepX = st.x + (((t * .07) % 1.4) - .2) * st.width;
-    const sweepG = ctx.createLinearGradient(sweepX - st.u * .16, 0, sweepX + st.u * .16, 0);
-    sweepG.addColorStop(0, 'rgba(0,0,0,0)'); sweepG.addColorStop(.5, 'rgba(255,240,210,.09)');
-    sweepG.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = sweepG;
-    ctx.fillRect(st.x, st.y, st.width, st.height);
-    ctx.restore();
+    K.grain(ctx, w, h, .5, seed % 89 + 37, '255,240,210');
+    /* fresh ink wet sheen: a brief flat gloss band that fades
+       within the first second of the print, then matte */
+    if (bp < .18) {
+      ctx.save(); ctx.globalAlpha = (1 - bp / .18) * .12;
+      ctx.fillStyle = '#fff8e8';
+      ctx.beginPath();
+      ctx.moveTo(px + pw * .55, py); ctx.lineTo(px + pw * .8, py);
+      ctx.lineTo(px + pw * .45, py + ph); ctx.lineTo(px + pw * .2, py + ph);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore(); /* camera */
+    /* scene entrance: the next print is pulled over the last */
+    if (prevSame && bp < .14) {
+      ctx.save();
+      ctx.fillStyle = '#f4ead2';
+      ctx.fillRect(0, 0, w * (1 - bp / .14), h);
+      ctx.fillStyle = inks.bands[0];
+      ctx.fillRect(w * (1 - bp / .14) - st.u * .01, 0, st.u * .01, h);
+      ctx.restore();
+    }
   }});
 })();

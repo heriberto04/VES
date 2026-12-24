@@ -11,11 +11,12 @@
     "accent": "#6a6a6a",
     "soft": "#9a9a9a"
   },
-  "limitation": "Monochrome projected scene behind curtains with gate weave, flicker, scratches, iris vignette and an ornate intertitle card rising over the picture. Procedural pictograms, not filmed actors or sets.",
-  "validatedModuleSha256": "84ad31883ac8f01dfad0dd2634b4c06bdb51262ec793ce4d62c988ffa8f125bb",
+  "limitation": "True 4:3 engraved print between velvet curtains (valance in portrait), silver wash with diagonal hatching, gate weave, flicker, scratches, seeded backdrop sets (windows/skyline/hills), iris-open transition, and a full intertitle card replacing the picture late in the beat. Procedural pictograms, not filmed actors; no cinema piano track.",
+  "validatedModuleSha256": "f52a9b3c6e10929b45add56125f2acb4a7b6261d4d16b93e8e81356c4ea0aa3b",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelityWave2": "Headless Chromium frames at 960x540 and 540x960, two consecutive scenes (A settled, B transition/mid/settled with __PREV_SCENE__), visually inspected 2026-12-24 in previews/style-fidelity/restantes-b/ (contact-before/after, metrics-before/after.json with scene-change/transition/idle diffs and renderer fingerprints)."
   }
 }

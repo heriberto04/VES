@@ -7,15 +7,16 @@
     "shared/style-kit.js"
   ],
   "palette": {
-    "main": "#ff7b1c",
-    "accent": "#ffe93c",
-    "soft": "#ff4d1c"
+    "main": "#fa7812",
+    "accent": "#ffbf21",
+    "soft": "#db3352"
   },
   "limitation": "False-color heat illustration with layered glow and script-only readout; no real thermal imagery or measured temperatures.",
-  "validatedModuleSha256": "81cebd0102a5f2c532299948a2af8e12b5a838bea55a3c900f0fb64d7c0a2a34",
+  "validatedModuleSha256": "096a9b0edbb1a310f664f63a24bf896823d41f18abbf15c0dbda75f7b3fee3a9",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity2026_12_24": "Audited against upstream STYLE.md/demo in the documental/datos/pantallas swarm; fidelity defects fixed in renderer.js; before/after frames in previews/style-fidelity/documental-datos-pantallas/ (landscape p=.15/.5/.9, portrait p=.5), visually inspected."
   }
 }

@@ -11,14 +11,41 @@
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
+    /* per-scene seed: consecutive scenes get a different palette /
+       composition variant, camera direction and dressing layout */
+    const seedStr = String(scene.title || '') + '|' + String(m.note || '') +
+      '|' + (m.elements || []).map(e => e.kind).join(',');
+    let seedH = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      seedH ^= seedStr.charCodeAt(i); seedH = Math.imul(seedH, 16777619);
+    }
+    const seed = seedH >>> 0;
+    const prevSame = window.__PREV_SCENE__ &&
+      window.__PREV_SCENE__.visualStyle === 'lemo:ukiyoe';
+    /* camera over the sheet: slow push + pan, direction from the seed,
+       plus a barely-there handheld sway; never a locked frame */
+    const camE = K.easeInOut(bp), camDir = seed % 2 ? 1 : -1;
+    ctx.save();
+    ctx.translate(w / 2 + camDir * (camE - .5) * st.u * 0.06,
+      h * .46 + (camE - .5) * st.u * -0.015 +
+      Math.sin(t * .45 + seed % 7) * st.u * .002);
+    const camS = 1.03 + camE * 0.035;
+    ctx.scale(camS, camS);
+    ctx.translate(-w / 2, -h * .46);
+
     ctx.fillStyle = P.paper; ctx.fillRect(0, 0, w, h);
     const px = st.x, py = st.y - st.u * .015, pw = st.width,
-      ph = st.height * (st.vertical ? 1.24 : 1.04);
+      ph = st.height * (st.vertical ? 1.12 : 1.04); /* plate clears the caption band */
     /* print plate */
     ctx.save();
     ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
     /* bokashi sky: indigo bands dissolving downward */
-    const bands = ['#33587e', '#4a7196', '#7595ad', '#a8b8ac', '#d8cfae'];
+    /* bokashi family per print: indigo dawn, teal noon, plum dusk */
+    const bands = [
+      ['#33587e', '#4a7196', '#7595ad', '#a8b8ac', '#d8cfae'],
+      ['#1f5a63', '#3d7f83', '#6fa39b', '#a8bfa4', '#ddd2ac'],
+      ['#4a3566', '#6e4f7d', '#96748c', '#c2a08e', '#e2d2ae'],
+    ][seed % 3];
     bands.forEach((c, i) => {
       ctx.globalAlpha = .92 - i * .06; ctx.fillStyle = c;
       ctx.fillRect(px, py + ph * .62 * i / bands.length, pw, ph * .62 / bands.length + 2);
@@ -26,7 +53,8 @@
     ctx.globalAlpha = 1;
     /* kasumi cloud bands */
     ctx.fillStyle = 'rgba(233,220,188,.92)';
-    [[.06, .16, .5], [.55, .3, .42], [.12, .44, .34]].forEach(([fx, fy, fw], i) => {
+    [[.06, .16, .5], [.55, .3, .42], [.12, .44, .34]].forEach(([fx0, fy, fw], i) => {
+      const fx = fx0 + (((seed >> (i * 3 + 2)) % 10) / 10 - .5) * .14;
       const cx = px + pw * fx + Math.sin(t * 3 + i * 2) * st.u * .006;
       const cy = py + ph * fy, cw = Math.min(pw * fw, st.u * .58), chh = st.u * .034;
       ctx.beginPath();
@@ -97,9 +125,12 @@
     /* key-block plate border */
     ctx.strokeStyle = P.ink; ctx.lineWidth = st.u * .007;
     ctx.strokeRect(px, py, pw, ph);
+    /* thin inner key-block rule: the double border of a real print */
+    ctx.lineWidth = Math.max(1, st.u * .0022);
+    ctx.strokeRect(px + st.u * .013, py + st.u * .013, pw - st.u * .026, ph - st.u * .026);
     /* cartouche: vertical title block at left of the plate */
     const cw2 = st.u * .105, ch2 = ph * .52;
-    const cx2 = px + st.u * .02, cy2 = py + st.u * .02;
+    const cx2 = seed % 2 ? px + pw - cw2 - st.u * .02 : px + st.u * .02, cy2 = py + st.u * .02;
     const slide = K.easeOut(K.clamp(rp / .35));
     ctx.save();
     ctx.translate(0, -(1 - slide) * ch2 * .4);
@@ -145,9 +176,10 @@
     /* artist seal */
     const seal = st.u * .052;
     ctx.fillStyle = '#b3372a';
-    ctx.fillRect(px + pw - seal - st.u * .025, py + ph - seal - st.u * .025, seal, seal);
+    const sealX = seed % 2 ? px + st.u * .025 : px + pw - seal - st.u * .025;
+    ctx.fillRect(sealX, py + ph - seal - st.u * .025, seal, seal);
     ctx.strokeStyle = '#f2e8ce'; ctx.lineWidth = st.u * .006; ctx.lineCap = 'round';
-    const sx0 = px + pw - seal - st.u * .025, sy0 = py + ph - seal - st.u * .025;
+    const sx0 = sealX, sy0 = py + ph - seal - st.u * .025;
     ctx.beginPath();
     ctx.moveTo(sx0 + seal * .25, sy0 + seal * .3); ctx.lineTo(sx0 + seal * .75, sy0 + seal * .3);
     ctx.moveTo(sx0 + seal * .5, sy0 + seal * .18); ctx.lineTo(sx0 + seal * .5, sy0 + seal * .82);
@@ -157,6 +189,16 @@
     K.title(ctx, st, scene.title, P.ink, { font: 'Georgia,"Times New Roman",serif', weight: 700 });
     K.note(ctx, { ...st, noteY: Math.max(st.noteY, py + ph + st.u * .055) },
       m.note, P.deep, { font: 'Georgia,serif', weight: 600 });
-    K.grain(ctx, w, h, .8, 14);
+    K.grain(ctx, w, h, .8, seed % 89 + 14);
+    ctx.restore(); /* camera */
+    /* scene entrance: fade in from the material colour when the
+       previous beat used this style (adapter-owned transition) */
+    if (prevSame && bp < .14) {
+      ctx.save();
+      ctx.globalAlpha = (1 - bp / .14) * .88;
+      ctx.fillStyle = '#e9dcbc';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
   }});
 })();

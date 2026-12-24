@@ -4,7 +4,7 @@
   "context": "canvas2d",
   "dependencies": [],
   "status": "Limited",
-  "validatedModuleSha256": "dfd3cc5fc241255ce6bc2e5ca844220fd763824521337c6b1b1ab53b58fcd06e",
+  "validatedModuleSha256": "967cd9301acabc6d4489aba00f287702493e028582db7220ea2e13d190e4ae3b",
   "validation": {
     "fieldPlates": {
       "media": "1080x1920 Short with six OpenCode-authored pen-and-wash plates and burned-in captions; inspected encoded frames. A 1280x720 fixture rendered and decoded with FFmpeg.",
@@ -30,7 +30,8 @@
       "media": "350.1 s full FFmpeg decode, continuous browser playback, and audio correspondence",
       "review": "10 of 44 encoded scenes distinct; 3 ASR timing flags; human listening remains open."
     },
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelityWave2": "Headless Chromium frames at 960x540 and 540x960, two consecutive scenes (A settled, B transition/mid/settled with __PREV_SCENE__), visually inspected 2026-12-24 in previews/style-fidelity/restantes-b/ (contact-before/after, metrics-before/after.json with scene-change/transition/idle diffs and renderer fingerprints)."
   },
   "description": "On-location sepia pen marks, off-register glazes, soft paper grain and moving pages.",
   "topics": [
@@ -45,5 +46,5 @@
     "#466b77",
     "#342820"
   ],
-  "limitation": "Procedural 2D solar environments plus authored pen-and-wash field plates. Field plates are scene-specific; editorial accuracy and motion still need review. No upstream WebGL compositor, full character rig, or sound treatment."
+  "limitation": "Procedural pen-and-wash plates (home/roof/cell/circuit/scatter/compare/night/shade) plus authored field plates: sepia fineliner, misregistered transparent wash, deckle sheet with tape, page-turn transition, drifting pen birds. Plates are scene-specific solar/house subjects; no upstream WebGL compositor, character rig, or sound treatment."
 }

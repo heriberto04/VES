@@ -215,7 +215,8 @@ def authored_style_storyboard(script, project, fmt, selection, prepared=False):
             components,warnings=validate_semantic_components(
                 plan.get('components'),narration=narration_by_id[beat_id],
                 model=model,required=not prepared
-                and style not in SEMANTIC_COMPONENT_EXEMPT_STYLES)
+                and style not in SEMANTIC_COMPONENT_EXEMPT_STYLES,
+                style=style)
         except ValueError as exc:
             raise NeedsPreparation(f'Beat {beat_id}: {exc}') from exc
         if components is not None:
@@ -271,7 +272,10 @@ def authored_style_storyboard(script, project, fmt, selection, prepared=False):
         except ValueError as exc:
             raise NeedsPreparation(str(exc)) from exc
     storyboard=build(script,project.name,fmt,max(len(unit['narration'].split()) for unit in units),selection)
-    validate_documents(script,storyboard,fmt)
+    # Style-fidelity bounce for agent-authored scenes (prepared
+    # packages exempt, same as semantic components above).
+    validate_documents(script,storyboard,fmt,
+                       style=None if prepared else selection.get('primary'))
     if character_identity is not None:
         storyboard['characterIdentity']=character_identity
         presence={row['beatId']:row for row in character_identity['scenes']}
@@ -323,7 +327,8 @@ def validate_storyboard_components(storyboard, prepared=False, script=None):
                 components,narration=scene.get('narration') or '',
                 model=scene.get('lemo'),required=not prepared
                 and (scene.get('lemo') or {}).get('style')
-                not in SEMANTIC_COMPONENT_EXEMPT_STYLES)
+                not in SEMANTIC_COMPONENT_EXEMPT_STYLES,
+                style=(scene.get('lemo') or {}).get('style'))
         except ValueError as exc:
             raise NeedsPreparation(
                 f"Scene {scene.get('id')}: {exc}") from exc
@@ -576,7 +581,8 @@ def validate_authored_job(project, job):
         from produce import validate_documents
         try:
             storyboard=lemo_styles.read_json(storyboard_path)
-            validate_documents(script,storyboard,fmt)
+            validate_documents(script,storyboard,fmt,
+                               style=None if prepared is not None else style)
             validate_storyboard_components(
                 storyboard,prepared=prepared is not None,script=script)
             scene_media(project,storyboard['scenes'])
@@ -601,7 +607,8 @@ def validate_authored_job(project, job):
         from storyboard_from_script import build
         try:
             storyboard=build(script,project.name,fmt,45,{'primary':style,'styles':[style]})
-            validate_documents(script,storyboard,fmt)
+            validate_documents(script,storyboard,fmt,
+                               style=None if prepared is not None else style)
         except (ValueError,TypeError,KeyError) as exc:
             raise NeedsPreparation(f'Authored vector scenes are invalid: {exc}') from exc
         # Built-in vector scenes get the same presence gate as the

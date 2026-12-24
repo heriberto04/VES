@@ -11,19 +11,29 @@ from pathlib import Path
 
 TEMPLATES = Path(__file__).resolve().parent.parent / 'templates'
 
-CAMERA_CATEGORIES = {
-    'Cartoons', '3D & Miniature', 'Edit & Documentary', 'Film & Tape',
-    'Games', 'Painting & Illustration', 'Traditional Crafts',
-}
-CAMERA_SLUGS = {
-    'stick-explainer', 'flat-space-explainer', 'silhouette-rhythm',
-    'desktop-flythrough', 'printed-long-take', 'shadow-puppet',
-}
-EXEMPT_CATEGORIES = {
-    'Line Diagrams', 'Data & Maps', 'Screens & Interfaces',
-    'Light & Lines', 'Print & Printmaking', 'Graphic & Type',
-    'Instruments & Evidence', 'Sketch & Board',
-}
+# Family rules live in style_families.py (single source of truth,
+# audit 2026-12-24): catalog category = opuscar family, rule family
+# decides camera/3D. Technical-3D styles inside Line Diagrams
+# (teardown, hardcore-info, assembly) DO have camera grammar.
+try:
+    import style_families
+    CAMERA_CATEGORIES = style_families.CAMERA_CATEGORIES
+    EXEMPT_CATEGORIES = style_families.EXEMPT_CATEGORIES
+    CAMERA_SLUGS = {slug for slug, (_f, cam, _t, _r)
+                    in style_families.OVERRIDES.items() if cam}
+except ImportError:  # pragma: no cover - direct module load
+    style_families = None
+    CAMERA_CATEGORIES = {
+        'Cartoons', '3D & Miniature', 'Edit & Documentary',
+        'Film & Tape', 'Games', 'Painting & Illustration',
+        'Traditional Crafts',
+    }
+    CAMERA_SLUGS = set()
+    EXEMPT_CATEGORIES = {
+        'Line Diagrams', 'Data & Maps', 'Screens & Interfaces',
+        'Light & Lines', 'Print & Printmaking', 'Graphic & Type',
+        'Instruments & Evidence', 'Sketch & Board',
+    }
 SHOT_TYPES = {
     'wide': 'wide', 'plano general': 'wide', 'general': 'wide',
     'establishing': 'wide', 'group': 'group', 'plano conjunto': 'group',
@@ -83,15 +93,12 @@ def style_category(style):
 
 
 def needs_camera(style):
+    if style_families is not None:
+        return style_families.needs_camera(style)
     slug = _slug(style)
     if slug in CAMERA_SLUGS:
         return True
-    category = style_category(style)
-    if category in CAMERA_CATEGORIES:
-        return True
-    if category in EXEMPT_CATEGORIES:
-        return False
-    return False
+    return style_category(style) in CAMERA_CATEGORIES
 
 
 def camera_grammar(style):

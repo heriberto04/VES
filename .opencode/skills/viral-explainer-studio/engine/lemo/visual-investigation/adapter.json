@@ -7,15 +7,16 @@
     "shared/style-kit.js"
   ],
   "palette": {
-    "main": "#2a2a2e",
-    "accent": "#5a5a60",
-    "soft": "#9a968c"
+    "main": "#2a2c30",
+    "accent": "#3a3e45",
+    "soft": "#4a4f57"
   },
   "limitation": "Dark evidence wall of pinned monochrome exhibit cards joined by sagging red string with one highlighted reading. Exhibits are procedural pictograms, not photographs or real case material.",
-  "validatedModuleSha256": "913319db4f47c057dab58c6e955e6a285c0a8b07ce6385d35e2604f5f8304d93",
+  "validatedModuleSha256": "237cc332eeef76845a246f014339c9922a60fb8daec27fcd6119de96dd2841e9",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
+    "styleFidelity2026_12_24": "Audited against upstream STYLE.md/demo in the documental/datos/pantallas swarm; fidelity defects fixed in renderer.js; before/after frames in previews/style-fidelity/documental-datos-pantallas/ (landscape p=.15/.5/.9, portrait p=.5), visually inspected."
   }
 }
