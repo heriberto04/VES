@@ -283,12 +283,17 @@ def main(argv=None):
                     sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
                     import turbo as _turbo
                     size=os.path.getsize(video)
-                    budget=_turbo.size_budget_bytes(dur,w,h,24,args.quality)
+                    film_report = Path(proj) / 'reports' / 'film-turbo.json'
+                    target = _turbo.target_video_bitrate(w,h,24,args.quality)
+                    if film_report.is_file() and args.quality == 'production':
+                        film = json.loads(film_report.read_text(encoding='utf-8'))
+                        target = film.get('targetVideoBitrate', target)
+                    budget = int((target * 1.15 + _turbo.audio_bitrate(args.quality)) * dur / 8)
                     mb=size/1e6; per_min=mb/max(dur/60,0.001)
                     over=size>budget*1.10
                     add('video.size_budget','video','warn' if over else 'pass','medium',
-                        f'File size {mb:.1f} MB ({per_min:.1f} MB/min); compact budget ~{budget/1e6:.1f} MB for {dur:.0f}s',
-                        'capped-VBR target %.2f Mbps video + %d kbps AAC'%(_turbo.target_video_bitrate(w,h,24,args.quality)/1e6,_turbo.audio_bitrate(args.quality)//1000),
+                        f'File size {mb:.1f} MB ({per_min:.1f} MB/min); budget ~{budget/1e6:.1f} MB for {dur:.0f}s',
+                        'capped-VBR target %.2f Mbps video + %d kbps AAC'%(target/1e6,_turbo.audio_bitrate(args.quality)//1000),
                         'Re-encode compact (scripts/compact_encode.py) without re-rendering' if over else '')
                     report['fileSizeBytes']=size; report['sizeBudgetBytes']=budget
                 except Exception as exc:

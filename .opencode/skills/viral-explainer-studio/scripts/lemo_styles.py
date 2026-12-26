@@ -14,10 +14,7 @@ RAW = f'https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/{REVISION}'
 INSTALL = ROOT/'engine'/'lemo'
 SHARED = INSTALL/'shared'
 CATALOG = ROOT/'templates'/'lemo-catalog.json'
-# Removed by owner decision: upstream styles that need a separate image
-# generator (manga-panels, text-flash-cuts, comic-history) are not in VES.
-REMOVED = {'text-flash-cuts', 'comic-history', 'manga-panels'}
-BLOCKED = REMOVED
+from lemo_media import ART_STYLES
 PRIORITY_STYLES = {
     'Edit & Documentary': ('caption-news','news-package'),
     'Painting & Illustration': ('urban-sketch','watercolor'),
@@ -130,8 +127,8 @@ def discover(index):
             if slug in styles or not category:
                 raise ValueError(f'Invalid or repeated upstream style {slug}')
             styles[slug] = {'label': name.removesuffix(' ✦'), 'chinese': chinese, 'category': category, 'demo': demo}
-    if len(styles) != 96:
-        raise ValueError(f'Expected 96 styles (99 upstream minus 3 removed image-generator styles), found {len(styles)}')
+    if len(styles) != 99:
+        raise ValueError(f'Expected 99 styles, found {len(styles)}')
     return styles
 
 
@@ -141,8 +138,8 @@ def records():
         row = dict(entry, id=style, description=MEDIUM[entry['category']],
                    specification=f'{REPO}/blob/{REVISION}/styles/{slug}/STYLE.md',
                    preview=f'https://lemomo-ai.github.io/lemo-opuscar/styles/{slug}/', status='Available')
-        if slug in BLOCKED:
-            row.update(status='Removed', limitation='Removed from VES: upstream requires a separate image generator.')
+        if style in ART_STYLES:
+            row.update(status='Film', limitation='Local artwork or ComfyUI via MCP.')
         manifest = INSTALL/slug/'adapter.json'
         if manifest.is_file():
             row.update(read_json(manifest))
@@ -200,7 +197,10 @@ def coverage(priority=False):
             entry['priorityGroup']='two per category' if slug in chosen else 'started extra'
         entry['requirements']=[name for name,styles_for_requirement in SCENE_REQUIREMENTS.items()
                                if slug in styles_for_requirement]
-        if row['status'] in ('Ready','Limited','Integrating'):
+        if row['id'] in ART_STYLES:
+            entry['requirements'].append('project artwork or local ComfyUI via MCP')
+            entry['dashboardAuthoring'] = 'Film scene code with project artwork'
+        elif row['status'] in ('Ready','Limited','Integrating'):
             try:
                 adapter(row['id'])
             except ValueError as exc:

@@ -78,7 +78,7 @@ function highlightStyle() {
   }
   const modeHelp = document.querySelector('#mode-help');
   if (modeHelp && selected) {
-    modeHelp.textContent = 'Film is the only mode: bespoke scene code, all 96 styles verified, vertical or horizontal, 10 s–30 min.';
+    modeHelp.textContent = 'Film is the only mode: bespoke scene code, 96 verified styles plus 3 illustrated styles, vertical or horizontal, 10 s–30 min.';
   }
 }
 

@@ -18,9 +18,6 @@ from pathlib import Path
 SKILL = Path(__file__).resolve().parent.parent
 MANIFEST = SKILL / 'templates' / 'film-engines.json'
 
-# Removed from VES by owner decision (need a separate image generator);
-# upstream audit skips them entirely: not ported, not counted.
-REMOVED = {'manga-panels', 'text-flash-cuts', 'comic-history'}
 REAL_MATERIAL = {
     'caption-news': 'real footage/photos/documents with sources',
     'dark-documentary': 'real documentary material',
@@ -117,7 +114,10 @@ def main():
                json.loads(MANIFEST.read_text(encoding='utf-8'))['styles']}
     rows = []
     for slug in sorted(p.name for p in styles_dir.iterdir()
-                       if p.is_dir() and not p.name.startswith('_') and p.name not in REMOVED):
+                       if p.is_dir() and not p.name.startswith('_')):
+        if old.get(slug, {}).get('status') == 'illustrated':
+            rows.append(old[slug])
+            continue
         row = audit_style(root, slug)
         if slug in old:  # human-verified progress survives re-audit
             for key in ('status', 'credit', 'note'):

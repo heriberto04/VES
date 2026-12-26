@@ -1,0 +1,3 @@
+# Optional local ComfyUI integration for the illustrated Film styles.
+comfy-mcp>=0.10,<0.11
+mcp>=2.3,<3

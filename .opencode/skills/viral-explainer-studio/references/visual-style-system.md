@@ -13,6 +13,6 @@ display name of `hardcore-info` (assembled subject cut in A-A section on warm pa
 must never be blended or staged as each other. A style correction
 invalidates the old brief/treatment/scenes (quarantined under
 `authoring/invalidated/`) and re-authors in the new locked style.
-Recommendations score all 96 catalog styles on topic, orientation,
+Recommendations score all 99 catalog styles on topic, orientation,
 duration and language, rotated by a per-session seed; "otras"/"more"
 shows another set excluding the previous one.

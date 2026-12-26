@@ -1,7 +1,7 @@
-# Auditoría de familias de estilo — 96 estilos
+# Auditoría de familias de estilo — 99 estilos
 
 Generado por `scripts/style_families.py` (no editar a mano).
-La categoría de catálogo de los 96 estilos coincide con la
+La categoría de catálogo de los 99 estilos coincide con la
 categoría real de lemo-opuscar (`category_en`): 0 diferencias.
 Lo mal clasificado eran las REGLAS: categorías enteras tratadas
 como planas/sin cámara hacían que estilos dimensionales
@@ -78,7 +78,7 @@ WebGL); escena plana en estilo full-3D rebota en validación.
 - instruction-manual: Printed manual illustration on paper.
 - pen-plotter: One ink line on graph paper.
 
-## Los 96
+## Los 99
 
 | Estilo | Categoría opuscar | Familia de reglas | Dimensión | Cámara | Full 3D | Veredicto |
 |---|---|---|---|---|---|---|
@@ -97,6 +97,7 @@ WebGL); escena plana en estilo full-3D rebota en validación.
 | circuit-board | Light & Lines | Light & Lines | 2d | no | no | correcta |
 | city-symphony | Edit & Documentary | Edit & Documentary | 2d | sí | no | correcta |
 | colored-pencil | Painting & Illustration | Painting & Illustration | 2.5d | sí | no | correcta |
+| comic-history | Cartoons | Cartoons | 2d | sí | no | correcta |
 | countdown | Edit & Documentary | Edit & Documentary | 2d | sí | no | correcta |
 | crayon-book | Painting & Illustration | Painting & Illustration | 2d | sí | no | correcta |
 | crayon-world | 3D & Miniature | 3D & Miniature | full-3d | sí | sí | correcta |
@@ -127,6 +128,7 @@ WebGL); escena plana en estilo full-3D rebota en validación.
 | lidar-survey | Instruments & Evidence | instrument-spatial | full-3d | sí | sí | reclasificado (reglas) |
 | living-screencast | Screens & Interfaces | Screens & Interfaces | 2d | no | no | correcta |
 | lowpoly-island | 3D & Miniature | 3D & Miniature | full-3d | sí | sí | correcta |
+| manga-panels | Cartoons | Cartoons | 2d | sí | no | correcta |
 | map-explainer | Data & Maps | dimensional-diagram | full-3d | sí | sí | reclasificado (reglas) |
 | marker-paper | Sketch & Board | Sketch & Board | 2d | no | no | correcta |
 | memphis-diorama | 3D & Miniature | 3D & Miniature | full-3d | sí | sí | correcta |
@@ -167,6 +169,7 @@ WebGL); escena plana en estilo full-3D rebota en validación.
 | swiss-motion | Graphic & Type | Graphic & Type | 2d | no | no | correcta |
 | teardown | Line Diagrams | technical-3d | full-3d | sí | sí | reclasificado (reglas) |
 | telestrator | Edit & Documentary | Edit & Documentary | 2d | sí | no | correcta |
+| text-flash-cuts | Graphic & Type | Graphic & Type | 2d | no | no | correcta |
 | thermal-camera | Instruments & Evidence | instrument-spatial | 2.5d | sí | no | reclasificado (reglas) |
 | tilt-shift | 3D & Miniature | 3D & Miniature | full-3d | sí | sí | correcta |
 | transit-map | Data & Maps | Data & Maps | 2d | no | no | correcta |

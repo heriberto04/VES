@@ -574,5 +574,23 @@
   "chinese": "小人模拟实验",
   "category": "Data & Maps",
   "demo": "Is Faster Better?"
+ },
+ "comic-history": {
+  "label": "Comic History Cartoon",
+  "chinese": "搞笑历史卡通",
+  "category": "Cartoons",
+  "demo": "One Piece of Paper"
+ },
+ "manga-panels": {
+  "label": "Manga Panels",
+  "chinese": "黑白漫画分格",
+  "category": "Cartoons",
+  "demo": "KOMA ONE: Thirty Frames a Second"
+ },
+ "text-flash-cuts": {
+  "label": "Text Flash Cuts",
+  "chinese": "文字闪切",
+  "category": "Graphic & Type",
+  "demo": "Behind You"
  }
 }

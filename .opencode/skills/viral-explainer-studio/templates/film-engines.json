@@ -569,6 +569,26 @@
    "note": "Original VES film engine (upstream monolithic, nothing separable): paper, hatch/shade layered colour, outline, scribbleBlob, branch, leaf, plate, scale bar, labels; seeded, progress reveal, continuous sway. Frames inspected 1920x1080 + 1080x1920 (previews/film-styles3/)."
   },
   {
+   "slug": "comic-history",
+   "label": "Comic History Cartoon",
+   "category": "Cartoons",
+   "engineDir": true,
+   "modules": [
+    {
+     "file": "film.js",
+     "kb": 0.1
+    }
+   ],
+   "moduleKB": 0.1,
+   "deps": [
+    "/shared/illustrated.js"
+   ],
+   "material": "Local artwork or ComfyUI Text to Image via MCP",
+   "status": "illustrated",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), original VES adaptation",
+   "note": "Requires a project image plan and inspection of the generated artwork."
+  },
+  {
    "slug": "countdown",
    "label": "Live Countdown Split-screen",
    "category": "Edit & Documentary",
@@ -1592,6 +1612,26 @@
    "status": "verified",
    "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
    "note": "Hex-tile island village world (tiles/trees/houses/lighthouse grow-in), sea shader, sky/star/tilt post. Test scene: grown island day->dusk->night with lit windows."
+  },
+  {
+   "slug": "manga-panels",
+   "label": "Manga Panels",
+   "category": "Cartoons",
+   "engineDir": true,
+   "modules": [
+    {
+     "file": "film.js",
+     "kb": 0.1
+    }
+   ],
+   "moduleKB": 0.1,
+   "deps": [
+    "/shared/illustrated.js"
+   ],
+   "material": "Local artwork or ComfyUI Text to Image via MCP",
+   "status": "illustrated",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), original VES adaptation",
+   "note": "Requires a project image plan and inspection of the generated artwork."
   },
   {
    "slug": "map-explainer",
@@ -3039,6 +3079,26 @@
    "status": "verified",
    "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
    "note": "none separable (demo index.html is story); minimal treatment layer"
+  },
+  {
+   "slug": "text-flash-cuts",
+   "label": "Text Flash Cuts",
+   "category": "Graphic & Type",
+   "engineDir": true,
+   "modules": [
+    {
+     "file": "film.js",
+     "kb": 0.1
+    }
+   ],
+   "moduleKB": 0.1,
+   "deps": [
+    "/shared/illustrated.js"
+   ],
+   "material": "Local artwork or ComfyUI Text to Image via MCP",
+   "status": "illustrated",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab), original VES adaptation",
+   "note": "Requires a project image plan and inspection of the generated artwork."
   },
   {
    "slug": "thermal-camera",

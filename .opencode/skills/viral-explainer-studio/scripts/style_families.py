@@ -2,7 +2,7 @@
 
 Audit 2026-12-24 (Heriberto: "creo que es posible que algunos estilos
 estan en las familias que no son las indicadas"): the catalog category
-of all 96 styles matches upstream lemo-opuscar ``category_en``
+of all 99 styles matches upstream lemo-opuscar ``category_en``
 exactly (0 mismatches, test-enforced against film-engines.json). The
 misclassification was in the RULES: whole categories were treated as
 flat/no-camera, so Line Diagrams styles whose real medium is
@@ -223,10 +223,10 @@ def render_audit():
     rows = all_families()
     changed = [r for r in rows if r['verdict'] != 'correcta']
     lines = [
-        '# Auditoría de familias de estilo — 96 estilos',
+        '# Auditoría de familias de estilo — 99 estilos',
         '',
         'Generado por `scripts/style_families.py` (no editar a mano).',
-        'La categoría de catálogo de los 96 estilos coincide con la',
+        'La categoría de catálogo de los 99 estilos coincide con la',
         'categoría real de lemo-opuscar (`category_en`): 0 diferencias.',
         'Lo mal clasificado eran las REGLAS: categorías enteras tratadas',
         'como planas/sin cámara hacían que estilos dimensionales',
@@ -271,7 +271,7 @@ def render_audit():
         lines.append(f'- {slug}: {reason}')
     lines += [
         '',
-        '## Los 96',
+        '## Los 99',
         '',
         '| Estilo | Categoría opuscar | Familia de reglas | Dimensión | '
         'Cámara | Full 3D | Veredicto |',

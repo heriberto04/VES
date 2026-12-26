@@ -19,9 +19,9 @@ def catalog_slugs():
 
 
 class StylePreviewsTests(unittest.TestCase):
-    def test_all_96_catalog_styles_have_a_photo(self):
+    def test_all_99_catalog_styles_have_a_photo(self):
         slugs = catalog_slugs()
-        self.assertEqual(len(slugs), 96)
+        self.assertEqual(len(slugs), 99)
         previews = style_previews.all_style_previews()
         self.assertEqual(sorted(previews), sorted(slugs))
         for slug in slugs:

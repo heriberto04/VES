@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Style photos for chat intake: attach photo/rawUrl per recommended style and link contactSheet.url to show all 96 styles. Photos are real Film-engine frames rendered by VES (no upstream stills). Regenerate entries when the catalog changes; tests/test_style_previews.py verifies coverage.",
+ "note": "Local VES style previews, including the three illustration styles. Attach the selected photos and link the full contact sheet.",
  "contactSheet": {
   "path": "docs/images/styles-contact-sheet.jpg",
   "url": "https://github.com/heriberto04/VES/blob/main/docs/images/styles-contact-sheet.jpg",
@@ -96,6 +96,12 @@
    "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/colored-pencil.jpg",
    "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/colored-pencil.jpg",
    "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/colored-pencil.jpg"
+  },
+  "comic-history": {
+   "label": "Comic History Cartoon",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/comic-history.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/comic-history.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/comic-history.jpg"
   },
   "countdown": {
    "label": "Live Countdown Split-screen",
@@ -276,6 +282,12 @@
    "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/lowpoly-island.jpg",
    "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/lowpoly-island.jpg",
    "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/lowpoly-island.jpg"
+  },
+  "manga-panels": {
+   "label": "Manga Panels",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/manga-panels.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/manga-panels.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/manga-panels.jpg"
   },
   "map-explainer": {
    "label": "3D Map Explainer",
@@ -516,6 +528,12 @@
    "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/telestrator.jpg",
    "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/telestrator.jpg",
    "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/telestrator.jpg"
+  },
+  "text-flash-cuts": {
+   "label": "Text Flash Cuts",
+   "path": ".opencode/skills/viral-explainer-studio/dashboard/previews/text-flash-cuts.jpg",
+   "url": "https://github.com/heriberto04/VES/blob/main/.opencode/skills/viral-explainer-studio/dashboard/previews/text-flash-cuts.jpg",
+   "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/.opencode/skills/viral-explainer-studio/dashboard/previews/text-flash-cuts.jpg"
   },
   "thermal-camera": {
    "label": "Thermal Camera",

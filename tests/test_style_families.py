@@ -1,7 +1,7 @@
 """Style family audit (2026-12-24).
 
 Heriberto suspected some styles were in the wrong families. Catalog
-categories match upstream opuscar for all 96; the rules were wrong:
+categories match upstream opuscar for all 99; the rules were wrong:
 dimensional styles inside exempt categories (teardown/hardcore-info/
 assembly in Line Diagrams) were briefed as flat diagrams. These tests
 pin the rule-family overrides and cross-registry consistency.
@@ -20,9 +20,9 @@ import style_families  # noqa: E402
 
 
 class FamilyAuditTests(unittest.TestCase):
-    def test_all_96_classified(self):
+    def test_all_99_classified(self):
         rows = style_families.all_families()
-        self.assertEqual(len(rows), 96)
+        self.assertEqual(len(rows), 99)
         for row in rows:
             self.assertTrue(row['category'], row)
             self.assertTrue(row['ruleFamily'], row)

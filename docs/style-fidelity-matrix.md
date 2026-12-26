@@ -1,6 +1,6 @@
-# Style fidelity matrix — 96 Film styles
+# Style fidelity matrix — 99 Film styles
 
-Original VES guardrail rules, one row per verified Film style, written from each style's medium and category. No upstream STYLE.md text is reproduced here; those guides stay in the user's local Lemo-Opuscar library and remain the production reference. This matrix is the brief/QA contract enforced by `scripts/style_fidelity.py` (generated from it; do not edit by hand — run `python style_fidelity.py --write-matrix docs/style-fidelity-matrix.md`).
+Original VES guardrail rules, one row per Film style, written from each style's medium and category. No upstream STYLE.md text is reproduced here; those guides stay in the user's local Lemo-Opuscar library and remain the production reference. This matrix is the brief/QA contract enforced by `scripts/style_fidelity.py` (generated from it; do not edit by hand — run `python style_fidelity.py --write-matrix docs/style-fidelity-matrix.md`).
 
 ## Validation contract (brief + QA)
 
@@ -32,6 +32,7 @@ Negated mentions ("no neon tubes") and the brief `assumptions` field do not coun
 | `circuit-board` Circuit Board | Light & Lines | 0.60 | scan, draw-on, zoom, fade |
 | `city-symphony` City Symphony | Edit & Documentary | 0.45 | cut, dissolve, wipe, match-cut |
 | `colored-pencil` Colored-Pencil Science Illustration | Painting & Illustration | 0.50 | draw-on, fade, slide, dissolve |
+| `comic-history` Comic History Cartoon | Cartoons | 0.55 | cut, page-turn, slide |
 | `countdown` Live Countdown Split-screen | Edit & Documentary | 0.60 | cut, split, slide, flash |
 | `crayon-book` Crayon Picture Book | Painting & Illustration | 0.60 | page-turn, draw-on, fade, slide |
 | `crayon-world` Crayon World 3D | 3D & Miniature | 0.65 | push, pan, dissolve, page-turn |
@@ -62,6 +63,7 @@ Negated mentions ("no neon tubes") and the brief `assumptions` field do not coun
 | `lidar-survey` LiDAR Survey | Instruments & Evidence | 0.55 | scan, zoom, fade, drift |
 | `living-screencast` Mascot Screencast | Screens & Interfaces | 0.55 | slide, push, pop, fade |
 | `lowpoly-island` Low-poly Isometric Island | 3D & Miniature | 0.65 | orbit, push, fade, rise |
+| `manga-panels` Manga Panels | Cartoons | 0.42 | cut, page-turn, wipe |
 | `map-explainer` 3D Map Explainer | Data & Maps | 0.50 | zoom, pan, route-draw, fade |
 | `marker-paper` Marker on Paper | Sketch & Board | 0.55 | draw-on, page-turn, fade, slide |
 | `memphis-diorama` Memphis Diorama | 3D & Miniature | 0.75 | pop, slide, spin, wipe |
@@ -102,6 +104,7 @@ Negated mentions ("no neon tubes") and the brief `assumptions` field do not coun
 | `swiss-motion` Swiss Motion Graphics | Graphic & Type | 0.50 | slide, wipe, push, cut |
 | `teardown` Exploded Teardown | Line Diagrams | 0.50 | rise, slide, zoom, fade |
 | `telestrator` Sports Telestrator | Edit & Documentary | 0.55 | draw-on, cut, freeze, wipe |
+| `text-flash-cuts` Text Flash Cuts | Graphic & Type | 0.95 | cut, flash, match-cut |
 | `thermal-camera` Thermal Camera | Instruments & Evidence | 0.75 | scan, fade, zoom, cut |
 | `tilt-shift` Tilt-Shift Miniature | 3D & Miniature | 0.60 | pan, push, fade, drift |
 | `transit-map` Transit Map | Data & Maps | 0.60 | route-draw, pan, zoom, slide |
@@ -313,6 +316,19 @@ Negated mentions ("no neon tubes") and the brief `assumptions` field do not coun
 - **Components:** Type block, grid column, rule line, red accent, numeral
 - **Transition:** Blocks slide along the grid into the next layout
 - **Machine checks:** saturation cap 0.50; transitions slide, wipe, push, cut; signature terms "swiss motion", "diseño suizo", "typographic grid"
+
+### `text-flash-cuts` — Text Flash Cuts
+
+- **Material:** Flat cel portraits, angular forms and high-contrast text
+- **Composition:** A large isolated figure and a bold diagonal field
+- **Camera:** Jump between silhouette, face and detail
+- **Motion:** Snap poses on the beat with brief red and black accents
+- **Typography:** Oversized display lettering on a solid field
+- **Colour:** Signal red, off-white and near-black
+- **Do not:** Avoid soft glows, texture and blurred edges
+- **Components:** Cutout, title card, silhouette, hard shadow
+- **Transition:** Cut between matching poses or punctuate an impact with a flash
+- **Machine checks:** saturation cap 0.95; transitions cut, flash, match-cut; signature terms "text flash cut", "corte tipográfico", "cel portrait"
 
 
 ## Film & Tape
@@ -718,6 +734,32 @@ Negated mentions ("no neon tubes") and the brief `assumptions` field do not coun
 - **Components:** Character cel, background painting, speed lines, cel shadow, grain
 - **Transition:** Cut or painted wipe; white flash for impact beats
 - **Machine checks:** saturation cap 0.65; transitions cut, wipe, flash, pan; signature terms "cel anime", "anime ochentero", "speed lines", "líneas de velocidad"
+
+### `comic-history` — Comic History Cartoon
+
+- **Material:** Paper cutouts, engraved maps and warm card stock
+- **Composition:** Layered historical setting with a foreground silhouette and clear edges
+- **Camera:** Track across the printed stage or push into a detail
+- **Motion:** Pivot paper figures around their joints and move the cast shadows
+- **Typography:** Period lettering on paper tags
+- **Colour:** Muted print colours and warm ink
+- **Do not:** Avoid translucent paper, gloss or invented geographic evidence
+- **Components:** Printed backdrop, hinged figure, card edge, cast shadow
+- **Transition:** Slide another panel over the sheet or turn the page
+- **Machine checks:** saturation cap 0.55; transitions cut, page-turn, slide; signature terms "paper puppet", "títere de papel", "mapa impreso"
+
+### `manga-panels` — Manga Panels
+
+- **Material:** Warm paper, black ink, angled panels and screened shadows
+- **Composition:** Right-to-left reading order with clear gutters and a dominant panel
+- **Camera:** Push into the drawing or pull back to reveal the sheet
+- **Motion:** Timed panel reveals, speed lines and restrained camera travel
+- **Typography:** Ink lettering inside the panel or a speech balloon
+- **Colour:** Ivory, black and a single red accent
+- **Do not:** Avoid gradients and full-colour paintings
+- **Components:** Ink panel, gutter, printed dots, spotlight colour
+- **Transition:** Turn the sheet or cut on the subject
+- **Machine checks:** saturation cap 0.42; transitions cut, page-turn, wipe; signature terms "manga panel", "viñeta manga", "screentone"
 
 ### `midcentury-toon` — Mid-century Cartoon
 

@@ -532,6 +532,10 @@ def validate_authored_job(project, job):
     from lemo_media import ART_STYLES, MEDIA_STYLES, load_media
     if style in MEDIA_STYLES|ART_STYLES:
         try:
+            plan = project / 'authoring' / 'image-plan.json'
+            if style in ART_STYLES and plan.is_file():
+                from comfy_artwork import prepare
+                prepare(project, json.loads(plan.read_text(encoding='utf-8-sig')))
             load_media(project,artwork=style in ART_STYLES)
         except (ValueError,OSError,subprocess.TimeoutExpired) as exc:
             raise NeedsPreparation(str(exc)) from exc
@@ -699,7 +703,8 @@ def run_job(job, update, project):
     if not selection_path.is_file():
         write(selection_path,{'visualStyle':{'primary':style,'styles':[style]}})
     log_path=project/'dashboard.log'
-    if style.startswith('lemo:'):
+    from lemo_media import ART_STYLES
+    if style.startswith('lemo:') and style not in ART_STYLES:
         try:
             lemo_styles.adapter(style)
         except ValueError as exc:

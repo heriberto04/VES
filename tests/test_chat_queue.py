@@ -261,7 +261,7 @@ class IntakeTests(unittest.TestCase):
         self.assertGreaterEqual(len(recs), 4)
         catalog = json.loads((SKILL / 'templates' / 'lemo-catalog.json')
                              .read_text(encoding='utf-8'))
-        self.assertEqual(len(catalog), 96)
+        self.assertEqual(len(catalog), 99)
         for rec in recs:
             self.assertIn(rec['slug'], catalog)
             self.assertTrue(rec['name'] and rec['reason'])
@@ -288,6 +288,7 @@ class IntakeTests(unittest.TestCase):
 
     def test_vertical_recommendations_are_all_film(self):
         plan = chat_queue.plan_intake({
+            'sessionSeed': 'game-levels',
             'topic': 'Un juego de niveles', 'orientation': 'vertical',
             'duration': '45 segundos', 'language': 'es', 'captions': 'burned',
             'music_bed': 'auto'})

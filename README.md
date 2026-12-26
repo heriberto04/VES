@@ -7,7 +7,7 @@
 An [Agent Skills](https://agentskills.io/) skill you use by **talking to your
 AI agent**: describe the video you want, answer only the questions that matter,
 approve a short summary, and ask **“¿cómo va?”** (“how's it going?”) whenever
-you want progress. It has a persistent production queue, **96 visual styles**,
+you want progress. It has a persistent production queue, **99 visual styles**,
 **Film as the only production mode** (bespoke scene code per movie), vertical or horizontal, 10 seconds to 30 minutes, Spanish or English,
 style-matched caption fonts, a turbo local render engine and compact encodes.
 Every final video is **24 fps**. The only external piece is the AI model that
@@ -33,7 +33,7 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
 
 - [✨ Features](#-features)
 - [🚀 Quickstart: just ask in chat](#-quickstart-just-ask-in-chat)
-- [🎨 The 96 styles](#-the-96-styles)
+- [🎨 The 99 styles](#-the-99-styles)
 - [🎥 Film: the only mode](#-film-the-only-mode)
 - [🧠 How it works](#-how-it-works)
 - [⚡ Render performance and file size](#-render-performance-and-file-size)
@@ -55,12 +55,12 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
 
 - **💬 Chat-first creation** — tell your AI agent the idea in plain language
   (or ask it to suggest ideas from live search trends, evergreen explainers
-  and, when configured, the regional YouTube popular-video chart). It asks **one question at a time** — topic, vertical/horizontal, duration, style (4+ recommended **with photos** plus a link to all 96 styles), language, captions, sound, characters if a story — skipping anything you already gave, then shows a short summary before production starts. Ask for one
+  and, when configured, the regional YouTube popular-video chart). It asks **one question at a time** — topic, vertical/horizontal, duration, style (4+ recommended **with photos** plus a link to all 99 styles), language, captions, sound, characters if a story — skipping anything you already gave, then shows a short summary before production starts. Ask for one
   video or a batch of several; the persistent queue keeps their order and
   state, and you can ask **“¿cómo va?”** at any time instead of watching a
   page. There is no silent waiting state: the agent reports each phase and
   any blocker in the conversation.
-- **🎨 96 visual styles** — **all 96 Film-verified** with style frames in both orientations; engines ship in this repo, no engine-creation wait.
+- **🎨 99 visual styles** — 96 verified engines and 3 illustrated styles with local ComfyUI support.
 - **🔩 Technical parts shown honestly** — component styles lead for inside-how-it-works topics and Film draws the parts bespoke, labeled, in any style/orientation; illustrations adapt automatically.
 - **🇪🇸 Spanish or English** — script, captions, scene labels, SEO and voices in your language; Spanish casting uses Spanish VoiceStudio voices, and if none exists the agent proposes creating one in VoiceStudio's voice creator, confirmed by you first.
 - **🔤 Caption fonts that match the style** — 10 bundled open-license fonts,
@@ -82,7 +82,7 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
   in testing), H.264 by default for browser-preview compatibility, with
   AV1/HEVC opt-in when re-encoding for upload. A QA size-budget check warns
   if an export grows past budget; it never fails the job for size alone.
-- **🎬 Film, the only mode (96/96 verified)** — bespoke scene code per movie over the style engines in this repo (ported MIT upstream engines, attributed), directed from upstream guides in your local library, style frames + contact sheet in chat before the full render, vertical 9:16 or horizontal 16:9, 10 s–30 min. The three upstream styles needing a separate image generator were removed entirely.
+- **🎬 Film, the only mode (99 styles)** — bespoke scene code per movie over the style engines in this repo (ported MIT upstream engines, attributed), directed from upstream guides in your local library, style frames + contact sheet in chat before the full render, vertical 9:16 or horizontal 16:9, 10 s–30 min. Manga Panels, Comic History Cartoon and Text Flash Cuts support local artwork and ComfyUI via MCP.
 - **📖 Measured story structure** — the authoring brief carries a beat map
   adapted from measured retention structure: premise in the first seconds,
   central question with an open loop, three causal blocks that close on a
@@ -140,7 +140,7 @@ narrator voice or use your own). The agent asks **one question at a time**: topi
 > Ask me only the questions you need, propose defaults for the rest,
 > show me a short summary before you start, and keep me posted.
 
-Answer each question as it comes — or give everything up front and it asks nothing. Style recommendations come with a photo of each style plus a link to the contact sheet of all 96. Then a brief summary and it starts authoring. You never copy instructions between tools and
+Answer each question as it comes — or give everything up front and it asks nothing. Style recommendations come with a photo of each style plus a link to the contact sheet of all 99. Then a brief summary and it starts authoring. You never copy instructions between tools and
 nothing waits silently: the agent reports authoring, narration, rendering
 and QA as they happen, and tells you immediately if something blocks.
 
@@ -224,9 +224,9 @@ profile, or set `VES_VOICE_NAME` yourself (see
 
 </details>
 
-## 🎨 The 96 styles
+## 🎨 The 99 styles
 
-All 96 styles are **Film-verified** (style frames inspected in both orientations) and render locally. Documentary styles are verified as treatments over labelled material — a real film needs your real footage/photos/documents, requested honestly, never invented.
+All 99 styles render locally. The catalog distinguishes 96 verified engines from 3 illustrated styles. Documentary styles are verified as treatments over labelled material — a real film needs your real footage/photos/documents, requested honestly, never invented.
 
 ![Styles gallery](docs/images/styles-gallery.jpg)
 
@@ -250,9 +250,9 @@ python .opencode/skills/viral-explainer-studio/scripts/lemo_styles.py coverage
 ```
 
 <details>
-<summary><strong>🖼️ Full contact sheet — all 96 styles, landscape</strong></summary>
+<summary><strong>🖼️ Full contact sheet — all 99 styles, landscape</strong></summary>
 
-![All 96 styles](docs/images/styles-contact-sheet.jpg)
+![All 99 styles](docs/images/styles-contact-sheet.jpg)
 
 </details>
 
@@ -268,6 +268,12 @@ stick figure, game-show contestant, HD-2D hero, midcentury stride).
 
 </details>
 
+### Local ComfyUI artwork
+
+The three illustrated styles use existing project images or the saved MOSS-Image `Text to Image.json` workflow. Install the optional dependencies from `.opencode/skills/viral-explainer-studio/requirements-comfy.txt` and run ComfyUI locally. VES discovers the workflow through Comfy Desktop or `~/Documents/ComfyUI`. Set `VES_COMFY_WORKFLOW` to the saved JSON path for a custom installation. Set `VES_COMFY_URL` for a different local port (default `http://127.0.0.1:8188`).
+
+The agent writes `authoring/image-plan.json` and validation invokes `comfy-mcp` over stdio, storing the PNGs in `assets/` for offline rendering. The original workflow file stays intact. See [Film authoring](.opencode/skills/viral-explainer-studio/references/film-mode.md) for the image plan and scene contract.
+
 ## 🎥 Film: the only mode
 
 There is no mode to choose. Every video is Film: bespoke scene code
@@ -279,7 +285,7 @@ frames + contact sheet in chat before the full render.
 
 | | **Film** |
 |---|---|
-| Styles | **96/96 verified** with style frames, both orientations |
+| Styles | 96 verified engines and 3 illustrated styles, both orientations |
 | Orientation | Vertical 9:16 (1080×1920) or horizontal 16:9 (1920×1080) |
 | Duration | **10 seconds to 30 minutes**, either orientation |
 | Language | Spanish or English (script, captions, labels, SEO, voices) |
@@ -353,13 +359,12 @@ below 1.0 means faster than realtime.
 | Creator PC | Film benchmark, 12 s | ratio 1.29 before the film-route fix; re-measurement pending |
 | Creator PC | First real Film long-form, 424.6 s narration | render 717.5 s, **ratio 1.69** — looks great, not yet faster than realtime |
 
-Historical adapter benchmarks were faster than realtime; Film's cost is
+Film now samples the authored scene at every 24 fps output frame. Historical adapter benchmarks were faster than realtime; Film's cost is
 the crayon engine drawing and capturing each unique frame (12 drawings per
-second at 24 fps); closing that gap on GPU hardware is active work, and
+second at 24 fps in that benchmark); closing that gap on GPU hardware is active work, and
 this README will not claim it until it is measured.
 
-File size is capped by design: capped VBR targets ~1.49 Mbps video +
-128 kbps AAC at 1080p24, about **86 MB for 7 minutes**. Re-encode an
+Film now targets 8 Mbps video and 128 kbps AAC at 1080p24 to preserve fine lines and textures. Set `VES_FILM_BITRATE` in bits per second to adjust the target. The compact preset targets ~1.49 Mbps video, about 86 MB for 7 minutes. Re-encode an
 existing MP4 without re-rendering:
 
 ```sh
@@ -381,7 +386,7 @@ need controls for is now something you simply ask for:
 - **Idea** — describe your own, or ask the agent to suggest ideas from
   trend-backed and evergreen topics.
 - **Orientation + duration** — vertical 9:16 or horizontal 16:9, 10 s–30 min either way, asked one at a time.
-- **Visual style** — 4+ recommended with a photo of each, plus a link to all 96 styles; pick a number or write a name.
+- **Visual style** — 4+ recommended with a photo of each, plus a link to all 99 styles; pick a number or write a name.
 - **Language** — Spanish or English for script, captions, labels, SEO and voices.
 - **Captions** — burned in, selectable subtitles + SRT, or none; the
   caption font auto-matches the style, and you can ask in chat for a
@@ -438,7 +443,7 @@ rendering never loads a web font and works fully offline.
 | Handwritten marker | Permanent Marker | Chalkboard, sketchnotes |
 | Clean minimal | Inter | Dataviz, transit maps, UI |
 
-Every one of the 96 styles (plus the built-ins) is mapped to a matching font in
+Every one of the 99 styles (plus the built-ins) is mapped to a matching font in
 `templates/caption-fonts.json`, and the skill picks it automatically. Want a
 different one for a video? Ask in chat — “use the typewriter caption font” —
 and the agent applies it (`--caption-font <id>` on the command line;
@@ -546,7 +551,7 @@ VES/
     ├── SKILL.md                      # Agent skill definition
     ├── dashboard/                    # Legacy optional read-only UI + style previews (not required)
     ├── engine/                       # Animation/render engine
-    │   └── lemo/                     # 96 style adapters + film engines in lemo/<style>/vendor (MIT, attributed)
+    │   └── lemo/                     # 99 Film styles and engines in lemo/<style>/vendor (MIT, attributed)
     ├── scripts/                      # Chat queue, agent authoring, turbo render, QA, benchmarks
     ├── templates/                    # Style catalog, caption-font mapping, config
     ├── assets/
@@ -573,7 +578,7 @@ cd .opencode/skills/viral-explainer-studio/engine
 npm test
 ```
 
-Current suite: **345 Python tests** (1 skip where Playwright is absent) and
+Current suite: **434 Python tests** (1 skip where Playwright is absent) and
 **24 engine Node tests**. CI runs both on every push and pull request.
 Useful audits while developing styles:
 
@@ -681,7 +686,7 @@ VES is built by Heriberto with AI collaborators. Official accounts:
 
 ## 🙏 Acknowledgements
 
-- **Lemo-Opuscar by Lemomo (LemoLab)** — the 96-style catalog and style
+- **Lemo-Opuscar by Lemomo (LemoLab)** — the 99-style catalog and style
   definitions this project adapts. **Crayon World 3D by 2nd1st**, in
   Lemo-Opuscar by Lemomo (LemoLab) — its MIT demo engine is ported for
   Film mode with attribution. Adapted easing code retains its original

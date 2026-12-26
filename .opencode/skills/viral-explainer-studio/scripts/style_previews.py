@@ -2,7 +2,7 @@
 
 Maps each catalog style slug to its preview photo (a real Film-engine
 frame rendered by VES) plus GitHub URLs, so intake can show recommended
-styles with a photo and link one contact sheet with all 96 styles:
+styles with a photo and link one contact sheet with all 99 styles:
 
     from style_previews import style_preview, contact_sheet
     photo = style_preview('crayon-world')   # {label, path, url, rawUrl}
@@ -35,5 +35,5 @@ def all_style_previews():
 
 
 def contact_sheet():
-    """Photo entry for the all-96-styles contact sheet."""
+    """Photo entry for the all-99-styles contact sheet."""
     return _load()['contactSheet']

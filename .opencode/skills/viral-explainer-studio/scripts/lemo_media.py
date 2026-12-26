@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 
 MEDIA_STYLES = {'lemo:caption-news'}
-ART_STYLES = frozenset()  # image-generator styles removed from VES by owner decision
+ART_STYLES = frozenset({'lemo:manga-panels', 'lemo:text-flash-cuts', 'lemo:comic-history'})
 MEDIA_TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webm': 'video/webm'}
 ASSET_ID = re.compile(r'[a-zA-Z0-9_-]{1,64}')
 MAX_BYTES = 32 * 1024 * 1024

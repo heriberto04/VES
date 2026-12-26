@@ -175,6 +175,13 @@ if _script and _dialogue.is_dialogue(_script) and not args.text and not args.tex
     sys.exit(0)
 
 chunks=(split_lines(text,args.max_chars) if args.segment_lines else split_text(text,args.max_chars))
+beat_ids = []
+if args.segment_lines and isinstance(_script, dict):
+    units = _script.get('sections') or _script.get('scenes') or []
+    parts = [(unit.get('id'), split_text(unit.get('narration', ''), args.max_chars))
+             for unit in units]
+    if [chunk for _, group in parts for chunk in group] == chunks:
+        beat_ids = [beat for beat, group in parts for _ in group]
 out_dir=os.path.join(proj,'production','narration')
 seg_dir=os.path.join(out_dir,'segments')
 os.makedirs(seg_dir, exist_ok=True)
@@ -247,6 +254,8 @@ for i,chunk in enumerate(chunks, start=1):
         dur=float(fmt.get('duration') or stream.get('duration') or 0)
         if dur<=0: raise RuntimeError('invalid duration')
         manifest['segments'].append({'id':seg_id,'text':chunk,'status':'ok','file':seg_path,'durationSec':dur,'format':'wav','sampleRate':int(float(stream.get('sample_rate') or 0)),'channels':int(stream.get('channels') or 0),'voiceName':VOICE_NAME,'voiceId':voice['id'],'language':LANG,'error':None})
+        if beat_ids:
+            manifest['segments'][-1]['beatId'] = beat_ids[i - 1]
         seg_files.append(seg_path)
         print(f'OK {seg_id} {dur:.2f}s {len(audio_bytes)} bytes')
     except Exception as e:

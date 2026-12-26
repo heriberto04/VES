@@ -35,7 +35,7 @@ class CatalogTests(unittest.TestCase):
         slugs = {p.name for p in lemo.iterdir() if p.is_dir() and p.name != 'shared'}
         mapped = caption_fonts.catalog()['styleFonts']
         self.assertEqual(set(mapped), slugs)
-        self.assertEqual(len(slugs), 96)
+        self.assertEqual(len(slugs), 99)
 
     def test_every_mapped_font_exists(self):
         data = caption_fonts.catalog()

@@ -9,9 +9,8 @@ A film job is ``mode='film'`` with ``orientation`` 'vertical'
 ``durationSeconds`` of 10-1800 in either orientation, always 24 fps.
 Legacy 'short-form'/'long-form' format names still map onto
 vertical/horizontal for file naming (subtitles, timeline, publish)
-so existing projects and callers keep working. Only styles whose
-engine has been ported (MIT, with credit) and verified are enabled;
-verified styles are listed in templates/film-engines.json.
+so existing projects and callers keep working. The Film registry lists verified engines and three illustrated treatments
+with project artwork in templates/film-engines.json.
 """
 import hashlib
 import json
@@ -150,7 +149,7 @@ def caption_safe_zone(orientation=None, fmt=None):
     return dict(CAPTION_SAFE_ZONES[normalize_orientation(orientation, fmt)])
 
 
-def burned_caption_filter(srt_path, orientation=None, fmt=None):
+def burned_caption_filter(srt_path, orientation=None, fmt=None, font=None):
     """ffmpeg subtitles filter with captions in the UI-safe zone.
 
     Vertical style values are libass script units (384x288 SRT
@@ -161,27 +160,35 @@ def burned_caption_filter(srt_path, orientation=None, fmt=None):
     """
     zone = caption_safe_zone(orientation, fmt)
     srt_arg = str(srt_path).replace('\\', '/').replace(':', '\\:')
+    font_options = ''
+    if font:
+        from caption_fonts import FONTS_DIR, get
+        face = get(font)
+        directory = FONTS_DIR.as_posix().replace(':', '\\:')
+        font_options = f"fontsdir='{directory}':"
+        zone['assFontSize'] = round(zone['assFontSize'] * face['sizeScale'], 2)
+    # libass matches the embedded full name for this subset.
+    family = ''
+    if font:
+        name = 'Fredoka Light' if face['family'] == 'Fredoka' else face['family']
+        family = f'FontName={name},'
     if normalize_orientation(orientation, fmt) == 'vertical':
-        return (f"subtitles='{srt_arg}':force_style='"
+        return (f"subtitles='{srt_arg}':{font_options}force_style='{family}"
                 f"FontSize={zone['assFontSize']},PrimaryColour=&HFFFFFF,"
                 'OutlineColour=&H40000000,BorderStyle=1,'
                 f"Outline={zone['assOutline']},"
                 f"Alignment=2,MarginV={zone['assMarginV']},"
                 f"MarginL={zone['assMarginL']},"
                 f"MarginR={zone['assMarginR']}'")
-    return (f"subtitles='{srt_arg}':force_style='"
+    return (f"subtitles='{srt_arg}':{font_options}force_style='{family}"
             f"FontSize={zone['assFontSize']},PrimaryColour=&HFFFFFF,"
             'OutlineColour=&H40000000,BorderStyle=1,'
             f"Outline={zone['assOutline']},Alignment=2,"
             f"MarginV={zone['assMarginV']},MarginL={zone['assMarginL']},"
             f"MarginR={zone['assMarginR']}'")
 
-# Film-engine registry: templates/film-engines.json audits all 96 kept
-# styles (the three upstream image-generator styles were removed from
-# VES). A style is film-enabled only when its manifest status is
-# "verified": engine ported (MIT, credit kept) AND style frames
-# inspected in both orientations. Material-needing styles stay
-# honest in the dashboard, never enabled on hope.
+# The registry distinguishes verified engines from the three illustrated
+# treatments that need project artwork and a separate editorial review.
 MANIFEST = SKILL / 'templates' / 'film-engines.json'
 SHARED = SKILL / 'engine' / 'shared-film'
 
@@ -198,10 +205,10 @@ def film_entry(slug):
     return _manifest().get(slug)
 
 
-def _verified_styles():
+def _enabled_styles():
     styles = {}
     for slug, row in _manifest().items():
-        if row.get('status') != 'verified':
+        if row.get('status') not in ('verified', 'illustrated'):
             continue
         styles[f'lemo:{slug}'] = {
             'label': row['label'], 'slug': slug,
@@ -222,12 +229,14 @@ def _verified_styles():
     return styles
 
 
-FILM_STYLES = _verified_styles()
+FILM_STYLES = _enabled_styles()
 
 
 def film_note(style):
     slug = style.split(':', 1)[-1]
     row = film_entry(slug)
+    if row and row.get('status') == 'illustrated':
+        return 'Film with local artwork or ComfyUI via MCP. Inspect generated art before export.'
     if style in FILM_STYLES:
         note = ('Film mode verified (bespoke scene code, vertical '
                 '1080x1920 or horizontal 1920x1080, 10s-30min)')
@@ -315,9 +324,9 @@ def check_job(mode, style, fmt=None, orientation=None,
     entry = film_style(style)
     if entry is None:
         raise FilmModeError(
-            f'Film mode is verified for {len(FILM_STYLES)} styles today; '
+            f'Film mode supports {len(FILM_STYLES)} styles today; '
             f'{style}: '
-            f'{film_note(style)}. Choose a verified film style.')
+            f'{film_note(style)}. Choose an available film style.')
     resolved = normalize_orientation(orientation, fmt)
     if resolved not in entry.get('orientations', ORIENTATIONS):
         raise FilmModeError(
@@ -413,7 +422,8 @@ def style_frames(project):
     if not folder.is_dir():
         return []
     return sorted(p.name for p in folder.glob('*.jpg')
-                  if p.name != 'contact-sheet.jpg')
+                  if p.name not in ('contact-sheet.jpg', 'transitions.jpg')
+                  and not p.name.startswith('cut-'))
 
 
 # --- scene-code validation: contract, network, determinism, frames ---
@@ -690,12 +700,20 @@ def validate_scenes(project, script, style, *, render=True,
         raise FilmModeError(
             f'SCENES beatIds {scene_beats} must match the script beats '
             f'{beat_ids} in order. Fix scenes/film.js in THIS project.')
+    previous_end = 0
     for scene in scenes:
         start, end = scene.get('start'), scene.get('end')
         if not (isinstance(start, (int, float)) and isinstance(end, (int, float))
                 and 0 <= start < end <= dur + 0.001):
             raise FilmModeError(
                 f"Scene {scene.get('beatId')} needs 0 <= start < end <= DUR.")
+        if abs(start - previous_end) > 0.001:
+            raise FilmModeError(
+                f"Scene {scene['beatId']} starts at {start}s, expected {previous_end}s. "
+                'SCENES must form a continuous timeline. Draw overlapping transitions inside a scene.')
+        previous_end = end
+    if abs(previous_end - dur) > 0.001:
+        raise FilmModeError(f'The last scene must end at DUR ({dur}s), got {previous_end}s.')
     # Five frames per scene spread across the beat + one repeat for
     # the determinism hash check. dramaticPause is validated here so
     # the frozen-scene escape is explicit, never accidental, and
@@ -788,18 +806,42 @@ def validate_scenes(project, script, style, *, render=True,
         for suffix, frac in zip('abcde', MOTION_FRAME_FRACTIONS):
             times.append(round(scene['start'] + span * frac, 3))
             names.append(f"{scene['beatId']}-{suffix}.jpg")
+    # Review the boundary itself, not just the middle of each beat.
+    cuts = []
+    cut_names = []
+    cut_labels = []
+    for index, (left, right) in enumerate(zip(scenes, scenes[1:])):
+        transition = left.get('transitionToNext') or left.get('transition')
+        if not transition:
+            continue
+        boundary = right['start']
+        step = min(1 / FILM_FPS, (left['end'] - left['start']) / 3,
+                   (right['end'] - right['start']) / 6)
+        cuts.extend(boundary + n * step for n in (-1, 0, 1, 3, 5))
+        cut_names.extend(f'cut-{index:03}-{n}.jpg' for n in range(5))
+        cut_labels.append(f"{left['beatId']} > {right['beatId']}  {transition}")
     repeat_t = times[0]
     report = _run_renderer(project, style, frames_dir,
-                           times=[*times, repeat_t], runner=runner,
+                           times=[*times, *cuts, repeat_t], runner=runner,
                            orientation=resolved_orientation)
     rendered = report['frames']
+    width, height = ORIENTATION_DIMENSIONS[resolved_orientation]
+    for frame in rendered:
+        for label in frame.get('texts', []):
+            if label.get('pass'):
+                continue
+            if not (0 <= label['x0'] < label['x1'] <= width and
+                    0 <= label['y0'] < label['y1'] <= height):
+                raise FilmModeError(
+                    f"Text {label.get('id')} is cropped at {frame['t']}s. "
+                    f"Restage the label for {width}x{height}.")
     if rendered[0]['sha256'] != rendered[-1]['sha256']:
         raise FilmModeError(
             'Film scene code is not deterministic: rendering t='
             f'{repeat_t} twice gave different frames. Remove Date.now / '
             'unseeded Math.random / frame-to-frame state from '
             'scenes/film.js and validate again.')
-    for frame, name in zip(rendered, names):
+    for frame, name in zip(rendered, names + cut_names):
         source = frames_dir / frame['file']
         if source.name != name:
             source.replace(frames_dir / name)
@@ -808,7 +850,9 @@ def validate_scenes(project, script, style, *, render=True,
     # Clean stale frames from earlier validations (renamed/removed
     # beats, old probe frames): style-frames/ is generated output,
     # so anything not in this run's frame set goes.
-    keep = set(names) | {'contact-sheet.jpg'}
+    keep = set(names + cut_names) | {'contact-sheet.jpg'}
+    if cuts:
+        keep.add('transitions.jpg')
     for stale in frames_dir.glob('*.jpg'):
         if stale.name not in keep:
             stale.unlink(missing_ok=True)
@@ -848,12 +892,15 @@ def validate_scenes(project, script, style, *, render=True,
         frames_dir, names,
         scene_labels=[_scene_label(scene) for scene in scenes],
         frozen_beats=set(frozen))
-    width, height = ORIENTATION_DIMENSIONS[resolved_orientation]
+    if cuts:
+        make_contact_sheet(frames_dir, cut_names, scene_labels=cut_labels,
+                           output='transitions.jpg', tags=('-1', 'cut', '+1', '+3', '+5'))
     validation = {'dur': dur, 'durationSeconds': target_duration or dur,
                   'orientation': resolved_orientation,
                   'width': width, 'height': height, 'fps': FILM_FPS,
                   'scenes': scenes, 'frames': names,
                   'contactSheet': sheet.name if sheet else None,
+                  'transitionSheet': 'transitions.jpg' if cuts else None,
                   'deterministic': True, 'networkBlocked': True,
                   'motion': motion, 'frozenScenes': frozen,
                   'characterIdentity': character_identity,
@@ -900,8 +947,34 @@ def validate_scenes(project, script, style, *, render=True,
     return validation
 
 
+def narration_clock(validation, manifest, duration):
+    """Use measured beat starts when available, including dialogue turn gaps."""
+    scenes = validation['scenes']
+    segments = manifest.get('segments') or []
+    starts = {}
+    if segments and all(seg.get('beatId') for seg in segments):
+        cursor = 0.0
+        for index, seg in enumerate(segments):
+            if index:
+                cursor += seg.get('gapBeforeSec', manifest.get('segmentGapSec', 0))
+            cursor = seg.get('startSec', cursor)
+            starts.setdefault(seg['beatId'], cursor)
+            cursor += seg['durationSec']
+        if list(starts) != [scene['beatId'] for scene in scenes]:
+            raise FilmModeError('Narration beat IDs differ from SCENES. Regenerate the narration.')
+    bounds = [0.0]
+    for scene in scenes[1:]:
+        bounds.append(starts.get(scene['beatId'], scene['start'] * duration / validation['dur']))
+    bounds.append(duration)
+    if any(not a < b for a, b in zip(bounds, bounds[1:])):
+        raise FilmModeError('Narration has invalid scene boundaries.')
+    return [dict(start=scene['start'], end=scene['end'],
+                 audioStart=bounds[i], audioEnd=bounds[i + 1])
+            for i, scene in enumerate(scenes)]
+
+
 def write_film_timeline(project, fmt='long-form', duration=None,
-                        orientation=None):
+                        orientation=None, clock=None):
     """Write production/timeline.<long|short>.json from film validation.
 
     ``fmt`` may be a legacy format or an orientation; the tag follows
@@ -929,7 +1002,7 @@ def write_film_timeline(project, fmt='long-form', duration=None,
     scale = (duration / dur) if duration and dur else 1.0
     motion = validation.get('motion') or {}
     rows = []
-    for scene in scenes:
+    for index, scene in enumerate(scenes):
         if not isinstance(scene, dict):
             continue
         start, end = scene.get('start'), scene.get('end')
@@ -940,10 +1013,14 @@ def write_film_timeline(project, fmt='long-form', duration=None,
         pause = (motion.get(beat) or {}).get('dramaticPause')
         if pause is None:
             pause = scene.get('dramaticPause')
-        row = {'id': beat, 'startSec': round(start * scale, 3),
-               'durationSec': round((end - start) * scale, 3),
+        audio_start = clock[index]['audioStart'] if clock else start * scale
+        audio_end = clock[index]['audioEnd'] if clock else end * scale
+        row = {'id': beat, 'startSec': round(audio_start, 3),
+               'durationSec': round(audio_end - audio_start, 3),
                'source': 'film-validation'}
         if pause:
+            if clock and isinstance(pause, dict) and pause.get('seconds'):
+                pause = dict(pause, seconds=pause['seconds'] * (audio_end - audio_start) / (end - start))
             row['dramaticPause'] = pause
         rows.append(row)
     if not rows:
@@ -962,7 +1039,7 @@ def write_film_timeline(project, fmt='long-form', duration=None,
 
 
 def make_contact_sheet(frames_dir, names, scene_labels=None,
-                       frozen_beats=()):
+                       frozen_beats=(), output='contact-sheet.jpg', tags=None):
     """Grid the style frames into one labelled sheet the card can show.
 
     One row per scene with a label bar (beatId, plus FROZEN in red
@@ -977,12 +1054,13 @@ def make_contact_sheet(frames_dir, names, scene_labels=None,
     except ImportError:
         return None
     frames_dir = Path(frames_dir)
-    images = [Image.open(frames_dir / name).convert('RGB') for name in names]
-    if not images:
+    if not names:
         return None
     cols = len(MOTION_FRAME_FRACTIONS)  # one row per scene
-    rows = (len(images) + cols - 1) // cols
-    portrait = images[0].height > images[0].width
+    rows = (len(names) + cols - 1) // cols
+    with Image.open(frames_dir / names[0]) as first:
+        portrait = first.height > first.width
+        thumb_ratio = first.height / first.width
     if portrait:
         # 9:16 thumbs: cap width so a row stays ~480 px tall instead
         # of an 853 px-tall strip per scene.
@@ -992,9 +1070,8 @@ def make_contact_sheet(frames_dir, names, scene_labels=None,
         thumb_w = 480 if rows <= 12 else 320 if rows <= 24 else \
             240 if rows <= 40 else 192
     label_h = 28 if thumb_w >= 320 else 24
-    thumbs = [im.resize((thumb_w, round(im.height * thumb_w / im.width)))
-              for im in images]
-    cell_h = max(t.height for t in thumbs) + label_h
+    thumb_h = round(thumb_w * thumb_ratio)
+    cell_h = thumb_h + label_h
     sheet = Image.new('RGB', (cols * thumb_w, rows * cell_h), (24, 24, 24))
     draw = ImageDraw.Draw(sheet)
     try:
@@ -1011,15 +1088,16 @@ def make_contact_sheet(frames_dir, names, scene_labels=None,
                        fill=(90, 24, 24) if beat in frozen else (38, 38, 38))
         draw.text((8, row * cell_h + 5), text, fill=(255, 255, 255),
                   font=font)
-    for i, thumb in enumerate(thumbs):
+    for i, name in enumerate(names):
         x = (i % cols) * thumb_w
         y = (i // cols) * cell_h + label_h
-        sheet.paste(thumb, (x, y))
+        with Image.open(frames_dir / name) as im:
+            sheet.paste(im.resize((thumb_w, thumb_h)), (x, y))
         frac = MOTION_FRAME_FRACTIONS[i % cols]
-        tag = f'{round(frac * 100)}%'
+        tag = tags[i % cols] if tags else f'{round(frac * 100)}%'
         draw.rectangle([x, y, x + 52, y + 22], fill=(0, 0, 0))
         draw.text((x + 5, y + 3), tag, fill=(255, 255, 255), font=font)
-    out = frames_dir / 'contact-sheet.jpg'
+    out = frames_dir / output
     sheet.save(out, quality=86)
     return out
 
@@ -1053,6 +1131,7 @@ def produce_film(project, job, script, update):
         update('Film mode: narrating locally (VoiceStudio)')
         text_file = project / 'writing' / 'narration.txt'
         text_file.parent.mkdir(parents=True, exist_ok=True)
+        units = script.get('sections') or script.get('scenes') or []
         text_file.write_text(script['narration'], encoding='utf-8')
         # Dialogue must go through the script so each line is cast to
         # its character id; --text-file would read every voice as the
@@ -1062,6 +1141,10 @@ def produce_film(project, job, script, update):
                              str(SCRIPTS / 'generate_narration.py'),
                              '--project', str(project)]
         if not _dialogue.is_dialogue(script):
+            lines = [' '.join(unit.get('narration', '').split()) for unit in units]
+            if lines and all(lines) and ' '.join(lines) == ' '.join(script['narration'].split()):
+                text_file.write_text('\n'.join(lines), encoding='utf-8')
+                narration_command += ['--segment-lines']
             narration_command += ['--text-file', str(text_file)]
         result = subprocess.run(
             narration_command,
@@ -1071,6 +1154,7 @@ def produce_film(project, job, script, update):
                 'Narration failed: ' + (result.stderr or result.stdout)[-600:])
     manifest_path = project / 'production' / 'narration' / 'narration-manifest.json'
     duration = None
+    manifest = {}
     if manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text(encoding='utf-8-sig'))
         duration = float((manifest.get('master') or {}).get('durationSec') or 0) or None
@@ -1091,22 +1175,33 @@ def produce_film(project, job, script, update):
             'either orientation. Adjust the script in THIS project '
             'and resume.') from exc
     srt = project / 'production' / 'subtitles' / f'subtitles.{fmt}.srt'
-    if job['captions'] != 'none' and not srt.is_file():
-        subprocess.run([sys.executable, str(SCRIPTS / 'sync_subtitles.py'),
+    if job['captions'] != 'none' and (not srt.is_file() or
+            srt.stat().st_mtime_ns < narration.stat().st_mtime_ns):
+        sync = subprocess.run([sys.executable, str(SCRIPTS / 'sync_subtitles.py'),
                         '--project', str(project), '--format', fmt],
                        capture_output=True, text=True, encoding='utf-8',
                        errors='replace')
+        if sync.returncode or not srt.is_file() or not srt.stat().st_size:
+            raise NeedsPreparation('Subtitle sync failed: ' + (sync.stderr or sync.stdout)[-500:])
+    validation = json.loads((project / 'authoring' / 'film-validation.json').read_text(encoding='utf-8'))
+    clock = narration_clock(validation, manifest, duration)
     update('Film mode: rendering scene code in parallel chunks (local Chromium)')
     import tempfile, time as _time
     import turbo as _turbo
     fps = entry['fps']
     total_frames = int(round(duration * fps))
-    target_bitrate = _turbo.target_video_bitrate(width, height, fps)
+    # Fine print, screentone and grain need more bandwidth than the compact preset.
+    target_bitrate = int(os.getenv('VES_FILM_BITRATE', '8000000'))
+    if target_bitrate <= 0:
+        raise FilmModeError('VES_FILM_BITRATE must be a positive bitrate in bits per second.')
     det = _turbo.detect_encoders(profile='balanced', target_bitrate=target_bitrate)
     workers = _turbo.auto_workers(gpu=det['recommended'] != 'libx264')
-    chunks = _turbo.plan_chunks(total_frames, fps, workers)
+    boundaries = [round(scene['audioEnd'] * fps) for scene in clock[:-1]]
+    chunks = _turbo.plan_chunks(total_frames, fps, workers, scene_boundaries_frames=boundaries)
     segdir = Path(tempfile.mkdtemp(prefix='ves-film-turbo-',
                                     dir=str(project / 'production')))
+    clock_file = segdir / 'clock.json'
+    clock_file.write_text(json.dumps(clock), encoding='utf-8')
     node = shutil.which('node')
     if not node:
         raise FilmModeError('Film mode needs Node 20+ on PATH.')
@@ -1122,7 +1217,7 @@ def produce_film(project, job, script, update):
                    '--duration-sec', str(chunk['dur_sec']),
                    '--orientation', orientation,
                    '--width', str(width), '--height', str(height),
-                   '--fps', str(fps), '--unique-fps', '12',
+                   '--fps', str(fps), '--unique-fps', str(fps), '--clock', str(clock_file),
                    '--encoder', enc,
                    '--ffmpeg-encoder', det['recommended'], '--bitrate', str(target_bitrate),
                    '--timeout-ms', '120000']
@@ -1136,6 +1231,9 @@ def produce_film(project, job, script, update):
                 f"({chunk['start_sec']:.1f}-{chunk['end_sec']:.1f}s) failed "
                 f"in scenes/film.js of THIS project: {raw[-500:]} "
                 'Fix it in this same project and resume; never -v2.')
+        segment = json.loads(result.stdout.strip().splitlines()[-1])['segment']
+        if segment['outputFrames'] != chunk['frames']:
+            raise FilmModeError(f"Chunk {chunk['index']} has the wrong frame count.")
         return str(out)
     t0 = _time.perf_counter()
     queue = _turbo.ChunkQueue(chunks, max_retries=2, on_progress=lambda pr:
@@ -1150,6 +1248,12 @@ def produce_film(project, job, script, update):
     segments = [result_q['results'][c['index']] for c in chunks]
     silent = project / 'production' / 'film-silent.mp4'
     _turbo.concat_segments(segments, silent)
+    probe = subprocess.run(
+        ['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+         'stream=nb_frames', '-of', 'default=nw=1:nk=1', str(silent)],
+        capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if probe.returncode or probe.stdout.strip() != str(total_frames):
+        raise FilmModeError(f'Joined film must contain {total_frames} frames, found {probe.stdout.strip()}.')
     render_seconds = _time.perf_counter() - t0
     shutil.rmtree(segdir, ignore_errors=True)
     update('Film mode: encoding with narration and captions')
@@ -1161,7 +1265,11 @@ def produce_film(project, job, script, update):
     if job['captions'] == 'burned' and srt.is_file():
         # Vertical captions sit in the Shorts/Reels safe band above
         # the bottom UI; horizontal keeps the legacy bottom strip.
-        filters.append(burned_caption_filter(srt, orientation))
+        import caption_fonts
+        font = caption_fonts.validate(job.get('caption_font'))
+        if font == 'auto':
+            font = caption_fonts.font_for_style(style)
+        filters.append(burned_caption_filter(srt, orientation, font=font))
     if filters:
         # Burned captions need one re-encode pass, on the detected
         # hardware encoder when available.
@@ -1197,13 +1305,9 @@ def produce_film(project, job, script, update):
     if bed != 'off' or sfx_volume > 0:
         update('Film mode: mixing music bed and SFX (-14 LUFS)')
         units = script.get('sections') or script.get('scenes') or []
-        total_words = sum(len(str(u.get('narration') or '').split()) for u in units) or 1
-        scenes, cursor = [], 0.0
-        for unit in units:
-            span = duration * len(str(unit.get('narration') or '').split()) / total_words
-            scenes.append({'start': cursor, 'end': cursor + span,
-                           'narration': unit.get('narration') or ''})
-            cursor += span
+        scenes = [{'start': span['audioStart'], 'end': span['audioEnd'],
+                   'narration': unit.get('narration') or ''}
+                  for unit, span in zip(units, clock)]
         try:
             import sound_design
             # Bed tempo/cue flavour follows duration, not orientation:
@@ -1225,7 +1329,7 @@ def produce_film(project, job, script, update):
     # QA maps freeze segments to timeline scenes and exempts declared
     # dramaticPause holds; film must write that timeline itself.
     write_film_timeline(project, fmt, duration=duration,
-                        orientation=orientation)
+                        orientation=orientation, clock=clock)
     update('Film mode: checking export (QA)')
     report = project / 'reports' / f'quality-report.{fmt}.production.film.json'
     report.parent.mkdir(parents=True, exist_ok=True)

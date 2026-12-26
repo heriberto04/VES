@@ -5,7 +5,7 @@ Reference: https://github.com/lemomo-ai/lemo-opuscar, by Lemomo / LemoLab.
 ## VES selection and integration
 
 Use `visual_styles.py` to recommend and persist a style as usual. The gallery
-includes the pinned 96-style index and upstream preview links. `lemo_styles.py
+includes the pinned 99-style index and upstream preview links. `lemo_styles.py
 catalog` reads the same index offline. A selection is a request, not proof
 there is an installed renderer.
 
@@ -18,7 +18,7 @@ style. The Brick Toy adapter is the first WebGL 2 integration.
 each of the 15 categories plus the three already-started styles outside
 that set. It uses the same readiness rules as the full catalog.
 
-The audit covers all 96 pinned specifications and records renderer and chat-queue
+The audit covers all 99 pinned specifications and records renderer and chat-queue
 authoring coverage separately. A style can have a working renderer and still
 need a per-beat authoring stage, as with Brick Toy, or genuine input assets,
 such as licensed footage, a product's CAD files or a sourced dataset. The

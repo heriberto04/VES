@@ -65,7 +65,7 @@ class SelectionTests(unittest.TestCase):
                              .read_text(encoding='utf-8'))
         missing = [slug for slug in catalog if slug not in sd.STYLE_BED]
         self.assertEqual(missing, [])
-        # removed image-generation styles may stay mapped; fallback survives
+        # Illustrated styles use their own sound palettes.
         for slug in ('manga-panels', 'text-flash-cuts', 'comic-history'):
             self.assertIn(sd.select_bed(f'lemo:{slug}', 'a topic')['bed'], sd.BEDS)
 

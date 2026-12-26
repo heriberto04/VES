@@ -1,4 +1,4 @@
-"""Style fidelity matrix (96 styles) + brief/QA validation bounces.
+"""Style fidelity matrix (99 styles) + brief/QA validation bounces.
 
 One authored row per verified Film style (material, composition,
 camera, motion, typography, colour, do-not, components, transition),
@@ -46,16 +46,16 @@ def codes(report):
 
 
 class MatrixCoverageTests(unittest.TestCase):
-    def test_96_styles_match_film_engines_exactly(self):
+    def test_99_styles_match_film_engines_exactly(self):
         catalog = json.loads(
             (SKILL / 'templates' / 'film-engines.json')
             .read_text(encoding='utf-8'))['styles']
-        self.assertEqual(len(catalog), 96)
+        self.assertEqual(len(catalog), 99)
         self.assertEqual({s['slug'] for s in catalog}, set(sf.ROWS))
 
     def test_every_row_complete_and_specific(self):
         rows = sf.all_rows()
-        self.assertEqual(len(rows), 96)
+        self.assertEqual(len(rows), 99)
         for row in rows:
             for field in sf.FIELDS:
                 self.assertTrue(row[field].strip(),
@@ -76,7 +76,7 @@ class MatrixCoverageTests(unittest.TestCase):
         doc = (ROOT / 'docs' / 'style-fidelity-matrix.md') \
             .read_text(encoding='utf-8')
         self.assertEqual(doc, sf.render_matrix())
-        self.assertEqual(doc.count('\n### `'), 96)
+        self.assertEqual(doc.count('\n### `'), 99)
         for label in ('Material', 'Composition', 'Camera', 'Motion',
                       'Typography', 'Colour', 'Do not', 'Components',
                       'Transition', 'Machine checks'):
@@ -87,7 +87,7 @@ class MatrixCoverageTests(unittest.TestCase):
     def test_every_style_accepts_its_own_signature(self):
         # A brief staged in the style's own material, with subject,
         # muted palette and an allowed transition, never bounces:
-        # catches lexicon self-foreign false positives across all 96.
+        # catches lexicon self-foreign false positives across all 99.
         for row in sf.all_rows():
             brief = dict(BRIEF)
             brief['foreground'] = (

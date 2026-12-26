@@ -1,7 +1,7 @@
 # Chat-first workflow — Film only, one question at a time
 
 The chat is the only interface. **Film is the only production mode**:
-bespoke scene code per movie, all 96 styles Film-verified, vertical
+bespoke scene code per movie, 96 verified styles and 3 illustrated styles, vertical
 9:16 (1080×1920) or horizontal 16:9 (1920×1080), any duration from
 **10 seconds to 30 minutes** in either orientation, Spanish or
 English. There is no mode question, ever. No dashboard, no form, and
@@ -26,7 +26,7 @@ one question per message, never a grouped round:
    https://github.com/heriberto04/VES/blob/main/docs/images/styles-contact-sheet.jpg
    The user picks a number, writes a style name, says Auto (extra
    option, never a substitute for the 4), or says "otras"/"more"
-   for another set excluding the previous one. All 96 styles are
+   for another set excluding the previous one. All 99 styles are
    scored on topic + orientation + duration + language and rotated
    by a per-session seed stored in intake state, so different
    topics/sessions get different sets with topic-specific reasons —

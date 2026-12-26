@@ -1138,6 +1138,39 @@ ROWS = {
  'Gouge line, black field, carved lettering, paper impression, block edge',
  'Print lifts; next block presses down',
  ('woodcut print', 'xilografía impresa', 'gouged lines', 'grabado en madera', 'woodblock print')),
+'manga-panels': (0.42, ('cut', 'page-turn', 'wipe'),
+ 'Warm paper, black ink, angled panels and screened shadows',
+ 'Right-to-left reading order with clear gutters and a dominant panel',
+ 'Push into the drawing or pull back to reveal the sheet',
+ 'Timed panel reveals, speed lines and restrained camera travel',
+ 'Ink lettering inside the panel or a speech balloon',
+ 'Ivory, black and a single red accent',
+ 'Avoid gradients and full-colour paintings',
+ 'Ink panel, gutter, printed dots, spotlight colour',
+ 'Turn the sheet or cut on the subject',
+ ('manga panel', 'viñeta manga', 'screentone')),
+'comic-history': (0.55, ('cut', 'page-turn', 'slide'),
+ 'Paper cutouts, engraved maps and warm card stock',
+ 'Layered historical setting with a foreground silhouette and clear edges',
+ 'Track across the printed stage or push into a detail',
+ 'Pivot paper figures around their joints and move the cast shadows',
+ 'Period lettering on paper tags',
+ 'Muted print colours and warm ink',
+ 'Avoid translucent paper, gloss or invented geographic evidence',
+ 'Printed backdrop, hinged figure, card edge, cast shadow',
+ 'Slide another panel over the sheet or turn the page',
+ ('paper puppet', 'títere de papel', 'mapa impreso')),
+'text-flash-cuts': (0.95, ('cut', 'flash', 'match-cut'),
+ 'Flat cel portraits, angular forms and high-contrast text',
+ 'A large isolated figure and a bold diagonal field',
+ 'Jump between silhouette, face and detail',
+ 'Snap poses on the beat with brief red and black accents',
+ 'Oversized display lettering on a solid field',
+ 'Signal red, off-white and near-black',
+ 'Avoid soft glows, texture and blurred edges',
+ 'Cutout, title card, silhouette, hard shadow',
+ 'Cut between matching poses or punctuate an impact with a flash',
+ ('text flash cut', 'corte tipográfico', 'cel portrait')),
 }
 
 
@@ -1670,8 +1703,8 @@ def render_matrix():
         if row['category'] not in categories:
             categories.append(row['category'])
     lines = [
-        '# Style fidelity matrix — 96 Film styles', '',
-        'Original VES guardrail rules, one row per verified Film style, '
+        '# Style fidelity matrix — 99 Film styles', '',
+        'Original VES guardrail rules, one row per Film style, '
         'written from each style\'s medium and category. No upstream '
         'STYLE.md text is reproduced here; those guides stay in the '
         'user\'s local Lemo-Opuscar library and remain the production '

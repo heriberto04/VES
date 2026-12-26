@@ -3,7 +3,7 @@
 Film is the only mode VES offers: the agent writes bespoke scene code
 for this one movie, following the upstream Lemo-Opuscar guides, over a
 ported MIT style engine — how the official gallery films are made.
-**All 96 catalog styles are Film-verified**, in **vertical 9:16
+**96 verified engines and 3 illustrated styles**, in **vertical 9:16
 (1080×1920) and horizontal 16:9 (1920×1080)**, any duration from
 **10 seconds to 30 minutes** in either orientation, Spanish or
 English. Intake never asks about mode (see `chat-first.md`): topic →
@@ -20,6 +20,18 @@ Portrait composition: subject large and centered upper-middle, stack
 on the vertical axis, keep text inside the safe zone clear of Shorts/
 Reels UI (top ~230px, bottom ~345px, right rail), captions in the
 calibrated safe band, motion continuous with `cueAt` timing.
+
+## Illustrated styles with local ComfyUI
+
+For Manga Panels, Comic History Cartoon and Text Flash Cuts, check for supplied character art and tell the user which images the story needs. Write `authoring/image-plan.json` for missing art before validating. Use one entry per shot or cutout, with size matching the panel and subject. Example
+
+```json
+{"hero":{"prompt":"Ink portrait of a young astronomer with a red scarf, with no lettering","size":[768,1024],"seed":13}}
+```
+
+Validation runs the local `Text to Image.json` MOSS-Image workflow through `comfy-mcp` and caches PNGs in `assets/artwork.json`. Use `chromaKey: true` for isolated figures on solid green. Keep real historical maps and documentary evidence sourced. Use the same asset ID for the same character. Review every image before resuming. An existing supplied asset takes priority. Changing the prompt or seed regenerates that image only.
+
+In `scenes/film.js`, import `createFilm` from `/vendor/film.js`, declare `DUR` and `SCENES` with the usual shot, subject, palette, timing and transition fields, and give each scene an `asset` ID. Finish with `export const {init, frame} = createFilm(SCENES)`. Use `layers` for paper figures, `title` for short typography and `focus` to set the focal point. The engine accepts `fit: "cover"` when deliberate cropping is required. Keep the original artwork inside the composition. Check the frames on both sides of each transition.
 
 ## Guides live in the user's local library, never in VES
 

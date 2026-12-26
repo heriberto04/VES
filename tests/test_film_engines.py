@@ -8,24 +8,24 @@ SKILL = ROOT / '.opencode' / 'skills' / 'viral-explainer-studio'
 sys.path.insert(0, str(SKILL / 'scripts'))
 import film_mode  # noqa: E402
 
-REMOVED = {'manga-panels', 'text-flash-cuts', 'comic-history'}
+ILLUSTRATED = {'manga-panels', 'text-flash-cuts', 'comic-history'}
 
 
 class FilmEnginesRegistryTests(unittest.TestCase):
-    def test_manifest_covers_96_kept_styles(self):
+    def test_manifest_covers_all_styles(self):
         rows = json.loads((SKILL / 'templates' / 'film-engines.json')
-                          .read_text())['styles']
-        self.assertEqual(len(rows), 96)
-        self.assertFalse(REMOVED & {r['slug'] for r in rows})
+                          .read_text(encoding='utf-8'))['styles']
+        self.assertEqual(len(rows), 99)
+        self.assertEqual(ILLUSTRATED, {r['slug'] for r in rows if r['status'] == 'illustrated'})
 
-    def test_image_generator_styles_removed_everywhere(self):
+    def test_image_generator_styles_available_in_film(self):
         catalog = json.loads((SKILL / 'templates' / 'lemo-catalog.json')
-                             .read_text())
-        self.assertEqual(len(catalog), 96)
-        self.assertFalse(REMOVED & set(catalog))
-        for slug in REMOVED:
-            self.assertFalse((SKILL / 'engine' / 'lemo' / slug).exists())
-            self.assertFalse((SKILL / 'dashboard' / 'previews'
+                             .read_text(encoding='utf-8'))
+        self.assertEqual(len(catalog), 99)
+        self.assertTrue(ILLUSTRATED <= set(catalog))
+        for slug in ILLUSTRATED:
+            self.assertTrue((SKILL / 'engine' / 'lemo' / slug).exists())
+            self.assertTrue((SKILL / 'dashboard' / 'previews'
                               / f'{slug}.jpg').exists())
 
     def test_verified_styles_have_vendor_and_credit(self):
@@ -34,11 +34,11 @@ class FilmEnginesRegistryTests(unittest.TestCase):
             self.assertTrue(entry['credit'], style)
             self.assertEqual(entry['fps'], 24)
 
-    def test_all_96_styles_film_verified(self):
+    def test_film_status_distinguishes_illustrated_styles(self):
         rows = json.loads((SKILL / 'templates' / 'film-engines.json')
-                          .read_text())['styles']
-        self.assertEqual({r['status'] for r in rows}, {'verified'})
-        self.assertEqual(len(film_mode.FILM_STYLES), 96)
+                          .read_text(encoding='utf-8'))['styles']
+        self.assertEqual({r['status'] for r in rows}, {'verified', 'illustrated'})
+        self.assertEqual(len(film_mode.FILM_STYLES), 99)
         for slug in ('halftone-dossier', 'vintage-collage',
                      'colored-pencil'):
             self.assertEqual(

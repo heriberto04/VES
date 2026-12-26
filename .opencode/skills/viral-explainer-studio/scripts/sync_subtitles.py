@@ -57,6 +57,7 @@ def from_manifest(manifest, max_words=10, gap_sec=None):
         text=(seg.get('text') or '').strip()
         if dur<=0 or not text: 
             t+=max(0,dur); continue
+        t = float(seg.get('startSec', t))
         chunks=split_words(text, max_words=max_words)
         # weight by words
         weights=[max(1,len(c.split())) for c in chunks]

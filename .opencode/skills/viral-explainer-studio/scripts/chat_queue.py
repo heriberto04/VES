@@ -56,8 +56,7 @@ import agent_authoring
 import dashboard_production
 import story_structure
 
-# Film engines not yet verified (see film_mode.py /
-# templates/film-engines.json): none — all 96 styles verified
+# The registry marks 96 verified engines and three illustrated styles.
 # 2026-12-23. Kept as the single gate if a style ever regresses.
 PORTED_FILM_STYLES = ()
 
@@ -600,7 +599,7 @@ def _component_alternatives(orientation, lang):
 
 
 # --- style recommendations --------------------------------------------------
-# Every one of the 96 catalog styles is scored on every call -- there
+# Every one of the 99 catalog styles is scored on every call -- there
 # are no fixed pools and no fillers. The score combines:
 #   topic       domain affinity (category + slug) for the words the
 #               topic actually uses, plus slug/label word overlap;
@@ -1142,7 +1141,7 @@ def recommend_styles(topics, orientation=None, mode='film', lang='es',
                      count=4, needs_components=None,
                      duration_seconds=None, language=None, seed=None,
                      session_seed=None, exclude=None, previous=None):
-    """Score all 96 styles and return at least ``count``, all Film.
+    """Score all 99 styles and return at least ``count``, all Film.
 
     Scoring inputs: topic (domain affinity), orientation, duration
     and language; ``seed``/``session_seed`` rotates near-ties per
@@ -1350,6 +1349,9 @@ def recommend_styles(topics, orientation=None, mode='film', lang='es',
                          'del tema' if lang == 'es' else
                          f'works in {orientation} with the topic '
                          're-staged')
+        if status.get(slug) == 'illustrated':
+            notes.append('imágenes propias o ComfyUI local' if lang == 'es'
+                         else 'supplied artwork or local ComfyUI')
         duration_text = _duration_label(duration_seconds, lang)
         if duration_text:
             if duration_seconds <= 90 and slug in _SHORT_PUNCHY:
@@ -1389,6 +1391,7 @@ def recommend_styles(topics, orientation=None, mode='film', lang='es',
             'mode': 'film',
             'modeLabel': text['film'],
             'filmVerified': status.get(slug) == 'verified',
+            'requiresArtwork': status.get(slug) == 'illustrated',
             'componentCapability': capability,
             'canShowComponents': can_show,
             'componentLabel': _component_label(text, capability),
