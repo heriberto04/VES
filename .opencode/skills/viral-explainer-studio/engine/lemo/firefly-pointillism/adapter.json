@@ -12,7 +12,7 @@
     "soft": "#fff6dd"
   },
   "limitation": "Narrated subject gathered from points as hero/co-hero; declared shot reframes hill and silhouettes. Point pool is per-element sampling, not one conserved particle system.",
-  "validatedModuleSha256": "44d663d0786ebfe33b0f971c6e8ccf06335629708287aa6b1fb78629cf066b6e",
+  "validatedModuleSha256": "937fe7ef7df4f17e72be1374996830fdb76b8b85021d17dc1de8759c995040c3",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

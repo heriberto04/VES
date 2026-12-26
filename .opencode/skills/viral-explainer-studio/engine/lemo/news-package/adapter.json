@@ -13,7 +13,7 @@
     "#f4f1e8"
   ],
   "limitation": "Code-built broadcast package: bug, headline strap, ticker and framed graphic panel with authored evidence elements. Licensed footage, split-flap boards and map graphics are not implemented; elements are procedural pictograms, not photography.",
-  "validatedModuleSha256": "2671a4f1cbc2b95fe9492bd15bb869998d291c155cb98ef59f9bd74fcd68852b",
+  "validatedModuleSha256": "ef94a9025a9e616004b2fa01913f24f8c56e277e8bbb94c50b7a17c7e14e6117",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

@@ -87,7 +87,7 @@
     const base = Math.min(st.width, st.height);
     let penX = null, penY = null, restX = w * .8, restY = frame.y + frame.h * .2;
     (m.elements || []).forEach((item, i) => {
-      const ph = K.easeInOut(K.stagger(rp, i, .16, .5));
+      const ph = K.spreadStagger(bp, i, m.elements.length, { end: 1 });
       if (ph <= 0) return;
       const x = st.x + item.at[0] / 100 * st.width;
       const y = frame.y + frame.h * .08 + item.at[1] / 100 * frame.h * .8;

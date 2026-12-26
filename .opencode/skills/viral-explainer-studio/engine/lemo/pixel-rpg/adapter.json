@@ -14,7 +14,7 @@
     "#181425"
   ],
   "limitation": "Narrated subject cast in the field (big pixel moon, tide in foreground water, coast tiles), dialog/HUD fixed while the declared shot reframes the world. Battle system, menus, palette cycling and chip audio are not implemented.",
-  "validatedModuleSha256": "c70610df9393adad374e32aa53bc510eae0c0cbfdc394d6ca35aad589bdeeae2",
+  "validatedModuleSha256": "982f78cb9593b11292b484b11e4bd2b493185d49067b8527d2031b83ab6721fe",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

@@ -12,10 +12,14 @@
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo;
     /* wall + board */
     ctx.fillStyle = '#d9d4c8'; ctx.fillRect(0, 0, w, h);
-    const bx = w * .045, by = h * .04, bw = w * .91, bh = h * .85;
+    const bx = w * .045, by = h * (st.vertical ? .125 : .04);
+    const bw = w * (st.vertical ? .845 : .91), bh = h * (st.vertical ? .54 : .74);
     ctx.fillStyle = '#f7f8f6'; ctx.fillRect(bx, by, bw, bh);
-    const sheen = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
-    sheen.addColorStop(0, 'rgba(255,255,255,.5)'); sheen.addColorStop(.45, 'rgba(255,255,255,0)');
+    const windowX = bx + bw * (.48 + .18 * Math.sin(t * .62));
+    const sheen = ctx.createLinearGradient(windowX - bw * .22, by, windowX + bw * .22, by + bh * .22);
+    sheen.addColorStop(0, 'rgba(255,255,255,0)');
+    sheen.addColorStop(.5, 'rgba(255,255,255,.6)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = sheen; ctx.fillRect(bx, by, bw, bh);
     ctx.strokeStyle = '#9aa0a3'; ctx.lineWidth = st.u * .008; ctx.strokeRect(bx, by, bw, bh);
     /* erased-marker ghosts */
@@ -47,6 +51,12 @@
     const gridH = cardH * rows + gapY * (rows - 1);
     const cardY = by + bh * .19 + (bh * .69 - gridH) / 2;
     const centers = [];
+    ctx.save();
+    const focus = bp;
+    const zoom = 1 + .08 * focus;
+    ctx.translate(bx + bw / 2, cardY + gridH / 2);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-w / 2, -cardY - gridH / 2);
     items.forEach((item, i) => {
       const phase = K.easeOut(K.stagger(rp, i, .12, .4));
       if (phase <= 0) return;
@@ -110,6 +120,7 @@
         ctx.closePath(); ctx.fill();
       }
     }
+    ctx.restore();
     ctx.restore();
     /* tray bolted to the board's bottom edge, markers resting on it */
     const trayY = by + bh;

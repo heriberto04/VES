@@ -12,7 +12,7 @@
     "soft": "#a1a7a9"
   },
   "limitation": "Procedural illustrative terrain with bracket markers, coordinates and scanning reticle; no real satellite imagery or surveillance data.",
-  "validatedModuleSha256": "4a63937ccdef8e99667a38cd2e877319f6ffa672bfd75fc4d8342598c075248c",
+  "validatedModuleSha256": "986faea2c6fd887df600677f3aa7f500d4dbf87d3d462bf56e5f69a369837f01",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

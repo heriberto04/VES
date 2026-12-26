@@ -35,7 +35,7 @@
     const hero0 = (m.elements || [])[0] || { at: [50, 52] };
     const gx = st.x + hero0.at[0] / 100 * st.width;
     const gy = st.y + hero0.at[1] / 100 * st.height;
-    const push = 1 + K.easeInOut(rp) * .12;
+    const push = 1 + bp * .12;
     ctx.save(); ctx.translate(gx, gy); ctx.scale(push, push * .62); ctx.rotate(-.35 + bp * .25);
     const gr = st.u * (st.vertical ? .4 : .47);
     const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, gr);

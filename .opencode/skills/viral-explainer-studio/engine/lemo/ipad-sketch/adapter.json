@@ -12,7 +12,7 @@
     "soft": "#d9a441"
   },
   "limitation": "Cream tablet canvas with toolbar/layer chrome, swatches, undo ghosts and stroke-sweep reveals over procedural pictograms; no real brush engine, pressure strokes, hand-drawn character artwork or licensed footage.",
-  "validatedModuleSha256": "e8117679adef559c0d78367c8b1750e27fade38376fea16decb66d58c0efec5d",
+  "validatedModuleSha256": "2bd4ff9e02287bf35ff846a9324797debe282ffee019b5de66b98fa38b60f820",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

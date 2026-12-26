@@ -50,7 +50,7 @@
     }
     const SHOTS = [1, 1.05, 1.09]; /* wide / medium / close, per subject */
     const shotBlend = K.easeOut(K.cuePhase(bp, cues[current] || 0, .12));
-    const shot = SHOTS[Math.max(0, current - 1) % 3] +
+    const shot = .045 * bp + SHOTS[Math.max(0, current - 1) % 3] +
       (SHOTS[current % 3] - SHOTS[Math.max(0, current - 1) % 3]) * shotBlend;
     /* the whole page is colored in: dark-blue crayon night */
     ctx.fillStyle = '#2c4a8a'; ctx.fillRect(0, 0, w, h);

@@ -74,7 +74,7 @@
     /* bracket-marked sites */
     const base = Math.min(st.width, st.height) * (st.vertical ? .94 : 1.38);
     (m.elements || []).forEach((item, i) => {
-      const phase = K.easeOut(K.stagger(rp, i, .13, .4));
+      const phase = K.spreadStagger(bp, i, m.elements.length, { end: 1 });
       if (phase <= 0) return;
       const x = st.x + item.at[0] / 100 * st.width;
       const y = st.y + item.at[1] / 100 * st.height;

@@ -27,7 +27,7 @@
     for(const [index,block] of modules.entries()){
       const cue=K.resolveCue(block,index,{});
       const enter=cue!=null?K.cuePhase(bp,cue,.18)
-        :K.spreadStagger(bp,index,modules.length);
+        :K.spreadStagger(bp,index,modules.length,{end:1});
       const snap=enter*enter*(3-2*enter);
       const [col,row,cols,rows]=block.cells;
       ctx.fillStyle=block.tone==='signal'?signal:block.tone==='secondary'?'#bcb8ad':ink;
@@ -40,7 +40,7 @@
         const inset=unit*.008;
         ctx.fillRect(x+col*cw+inset,top+row*ch+inset,
           Math.max(0,cols*cw*snap-inset*2),rows*ch-inset*2);
-        const hl=K.highlightTravel(bp,index,modules.length);
+        const hl=K.highlightTravel(bp,index,modules.length,{end:1});
         if(hl>.02){
           ctx.globalAlpha=hl*.85; ctx.strokeStyle=signal;
           ctx.lineWidth=Math.max(2,unit*.0045);

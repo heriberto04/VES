@@ -33,7 +33,7 @@ vec3 sig(vec2 q){
   return mix(c, o.rgb, o.a);
 }
 void main(){
-  vec2 fc = gl_FragCoord.xy; float bw = res.y * 4. / 3.; float x0 = (res.x - bw) * .5;
+  vec2 fc = gl_FragCoord.xy; float bw = min(res.x, res.y * 4. / 3.); float x0 = (res.x - bw) * .5;
   if (fc.x < x0 || fc.x > x0 + bw) { gl_FragColor = vec4(0., 0., 0., 1.); return; }
   vec2 uv = vec2((fc.x - x0) / bw, fc.y / res.y);
   float F = floor(frame);

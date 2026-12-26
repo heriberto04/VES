@@ -13,7 +13,7 @@
     "deep": "#2456a6"
   },
   "limitation": "Narrated subject cast in crayon (moon/wave switch an unauthored variant to coast); declared shot moves the world while paper/title stay put. Still a 2.5D crayon stage, not a traced 3D world at 12 drawings/s.",
-  "validatedModuleSha256": "d5e856f721b9fe1e64a62eb38d905e98988626a4c7878b32a56d26a7f5bcc927",
+  "validatedModuleSha256": "5499048419e7eb7a4dedb5a863995d5e909a159f20c1b890ea5c5d1422633d23",
   "validation": {
     "media": "Headless Chromium frames at 1920x1080 and 1080x1920 (t=0.5/0.85) for coast/space/ocean/landscape/city variants, visually inspected 2026-12-22 after the real-crayon rework; evidence in VES-styles/previews/crayon-*.png.",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model; variant must be landscape/coast/ocean/space/city, old models without variant default to landscape.",

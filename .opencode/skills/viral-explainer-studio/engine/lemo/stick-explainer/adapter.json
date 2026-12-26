@@ -12,7 +12,7 @@
     "soft": "#8a8578"
   },
   "limitation": "Animated red hero stick figure acting against authored props on a plain numbered stage. Props are procedural pictograms; no character artwork beyond the stick figures.",
-  "validatedModuleSha256": "481f0741d23d8dd61db3539a14deae5b864ac197dce385fcac8e900245be7629",
+  "validatedModuleSha256": "0a24e1ec3fbf490f1f597521e03f50c7f27dcc614a437e081af70c1ffd714a11",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

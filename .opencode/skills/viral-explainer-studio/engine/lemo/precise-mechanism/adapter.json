@@ -13,7 +13,7 @@
     "deep": "#5a5148"
   },
   "limitation": "Color-coded toothed gears with spokes and index marks rotating at radius-true ratios in alternating directions on a screwed mounting plate, with ratio readout. Tooth profiles are trapezoidal approximations and meshing phase is approximate, not involute-accurate.",
-  "validatedModuleSha256": "6da47353f9006991dbffb4a2185d62025458d03974935d88dde3fe8738bea621",
+  "validatedModuleSha256": "df57344d3376413b9dc9bd44a0d672d3e51d0b1a9bb63cb54f33519b3764e6ef",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

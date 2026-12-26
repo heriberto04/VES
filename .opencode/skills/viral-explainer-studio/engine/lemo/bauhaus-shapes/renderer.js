@@ -73,7 +73,7 @@
     /* baseline is a ruler, not a track: nothing travels on it */
     for(const [i,item] of shapes.entries()){
       const cue=K.resolveCue(item,i,{});
-      const raw=cue!=null?K.cuePhase(bp,cue,.18):K.spreadStagger(bp,i,shapes.length);
+      const raw=cue!=null?K.cuePhase(bp,cue,.18):K.spreadStagger(bp,i,shapes.length,{end:1});
       const phase=raw*raw*(3-2*raw);
       const area=bound*item.amount/max;
       const x=Math.max(mx+halfW(item.kind,area),Math.min(mx+ww-halfW(item.kind,area),
@@ -83,7 +83,7 @@
       /* area is the amount: shapes never breathe, sway or rescale.
          Only the narrated ring moves, outside the measured area. */
       const breathe=1, bob=0, sway=0;
-      const hl=K.highlightTravel(bp,i,shapes.length);
+      const hl=K.highlightTravel(bp,i,shapes.length,{end:1});
       if(hl>.02&&phase>0){
         ctx.save(); ctx.globalAlpha=hl*.55; ctx.strokeStyle=palette.ink;
         ctx.lineWidth=Math.max(1.6,u*.004);

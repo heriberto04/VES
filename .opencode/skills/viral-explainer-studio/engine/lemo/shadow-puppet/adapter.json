@@ -3,7 +3,7 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "validatedModuleSha256": "269abb688162de482bb6580a287caef7e68bde9de56cc52145abe2b25e36e9fb",
+  "validatedModuleSha256": "95a5263aa52c5a9d69169835e5f8681344b2e16f6cf2893402661357518531c9",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
@@ -16,5 +16,8 @@
     "#385a77",
     "#513319"
   ],
-  "limitation": "Authored translucent dyed-hide pieces with carved apertures, pivot swings, visible rods, lamp-count pools (1-3 lamps drive heat/colour), scenery pressed to the cloth, depth grow/blur toward the lamp, lamp-dim transition. No joint IK, cloth optics, backstage view, or style-specific music/foley; piece shapes are authored polygons."
+  "limitation": "Authored translucent dyed-hide pieces with carved apertures, pivot swings, visible rods, lamp-count pools (1-3 lamps drive heat/colour), scenery pressed to the cloth, depth grow/blur toward the lamp, lamp-dim transition. No joint IK, cloth optics, backstage view, or style-specific music/foley; piece shapes are authored polygons.",
+  "dependencies": [
+    "shared/style-kit.js"
+  ]
 }

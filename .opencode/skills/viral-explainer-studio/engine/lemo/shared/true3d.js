@@ -1351,20 +1351,54 @@
     const v = v3.clone().project(camera);
     return { x: (v.x * .5 + .5) * w, y: (-v.y * .5 + .5) * h, behind: v.z > 1 };
   }
+  // Fit the projected geometry instead of using a fixed distance for
+  // every subject. Camera offset reserves the annotation column without
+  // changing the proportions of the model or the angle of its parts.
+  function frameObject(T, root, camera, w, h, region, direction) {
+    const bounds = new T.Box3().setFromObject(root);
+    if (bounds.isEmpty()) throw new Error('No visible geometry to frame');
+    const center = bounds.getCenter(new T.Vector3());
+    const view = new T.Vector3(...direction).normalize();
+    camera.aspect = w / h;
+    camera.position.copy(center).addScaledVector(view, 1);
+    camera.lookAt(center);
+    camera.updateMatrixWorld(true);
+    const halfSlope = Math.tan(camera.fov * Math.PI / 360);
+    const slopeY = halfSlope * region.height;
+    const slopeX = halfSlope * camera.aspect * region.width;
+    let distance = 0;
+    for (const x of [bounds.min.x, bounds.max.x])
+      for (const y of [bounds.min.y, bounds.max.y])
+        for (const z of [bounds.min.z, bounds.max.z]) {
+          const pt = new T.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+          distance = Math.max(distance, 1 + pt.z +
+            Math.max(Math.abs(pt.x) / slopeX, Math.abs(pt.y) / slopeY));
+        }
+    camera.position.copy(center).addScaledVector(view, distance * 1.035);
+    camera.far = Math.max(100, distance * 3);
+    camera.setViewOffset(w, h, w * (.5 - region.cx), h * (.5 - region.cy), w, h);
+    camera.updateMatrixWorld(true);
+  }
   function drawLabels(ctx, w, h, items, mode, portrait) {
     const u = Math.min(w, h);
     const nameSize = Math.max(19, u * .036), specSize = Math.max(15, u * .0255);
-    const labelX = portrait ? w * .635 : w * .705;
-    const maxW = w - labelX - u * .035;
+    const labelX = portrait ? w * .59 : w * .705;
+    const maxW = w * (portrait ? .86 : .96) - labelX - u * .014;
     const sorted = items.slice().sort((a, b) => a.y - b.y);
-    const minGap = nameSize + specSize + u * .045;
-    let cursor = h * .1;
+    const start = h * (portrait ? .235 : .18);
+    const end = h * (portrait ? .625 : .74);
+    const minGap = Math.min(nameSize + specSize + u * .045,
+      (end - start) / Math.max(1, sorted.length - 1));
+    let cursor = start;
     sorted.forEach(item => {
       item.labelY = Math.max(item.y, cursor);
       cursor = item.labelY + minGap;
     });
-    const overflow = cursor - minGap - h * .86;
-    if (overflow > 0) sorted.forEach(item => { item.labelY -= overflow; });
+    let last = end;
+    for (let i = sorted.length - 1; i >= 0; --i) {
+      sorted[i].labelY = Math.min(sorted[i].labelY, last);
+      last = sorted[i].labelY - minGap;
+    }
     const layout = [];
     ctx.save();
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -1388,12 +1422,11 @@
       }
       ctx.fillStyle = ink;
       ctx.font = `800 ${nameSize}px Arial, sans-serif`;
-      const name = wrapText(ctx, item.label, maxW, 1)[0] || item.label;
-      ctx.fillText(name, labelX + u * .014, item.labelY - specSize * .62);
+      ctx.fillText(item.label, labelX + u * .014, item.labelY - specSize * .62, maxW);
       ctx.fillStyle = sub;
       ctx.font = `600 ${specSize}px Arial, sans-serif`;
-      const spec = wrapText(ctx, item.spec, maxW, 1)[0] || '';
-      ctx.fillText(spec, labelX + u * .014, item.labelY + nameSize * .58);
+      if (minGap > nameSize + specSize)
+        ctx.fillText(item.spec, labelX + u * .014, item.labelY + nameSize * .58, maxW);
       layout.push({ label: item.label, x: labelX, y: item.labelY,
         nameSize, specSize, anchorX: item.x, anchorY: item.y });
     });
@@ -1404,7 +1437,7 @@
     const st = ensureStage(w, h), T = st.T;
     const components = extractComponents(scene, mode);
     const key = mode + '|' + components.map(c =>
-      [c.kind, c.label, c.layer, c.scale, c.highlight].join(':')).join('|');
+      [c.kind, c.label, c.layer, c.scale, c.highlight, c.x, c.y, c.cueAt, c.spec].join(':')).join('|');
     if (st.key !== key) {
       disposeScene(T, st.scene && st.scene.scene);
       st.scene = buildExplodedScene(T, mode, components);
@@ -1450,7 +1483,13 @@
       part.group.traverse(o => {
         if (o.isMesh && o.material && o.material.isMeshStandardMaterial) {
           const baseOpacity = o.userData.baseOpacity == null ? 1 : o.userData.baseOpacity;
-          o.material.transparent = reveal < .98 || baseOpacity < 1;
+          // Three.js specializes the shader for opaque materials. Recompile
+          // when a seek crosses that boundary, including backward seeks.
+          const transparent = reveal < .98 || baseOpacity < 1;
+          if (o.material.transparent !== transparent) {
+            o.material.transparent = transparent;
+            o.material.needsUpdate = true;
+          }
           o.material.opacity = reveal * baseOpacity;
         }
       });
@@ -1464,18 +1503,16 @@
       S.axis.computeLineDistances();
       S.axis.visible = explode > .25;
     } else S.axis.visible = false;
-    const dist = (portrait ? 12.4 : 10.6) + rows * .3;
-    const yaw = Math.sin(t * .24) * .09;
-    S.camera.aspect = w / h;
-    S.camera.position.set(Math.sin(yaw) * dist,
-      (S.orientation === 'top' ? 4.1 : 2.35) + Math.sin(t * .3) * .22,
-      Math.cos(yaw) * dist);
-    S.camera.lookAt(portrait ? -.35 : -.55, 0, 0);
-    S.camera.updateProjectionMatrix();
+    const yaw = Math.sin(t * .33) * .16;
+    frameObject(T, S.root, S.camera, w, h, {
+      cx: portrait ? .32 : .39, cy: portrait ? .435 : .46,
+      width: portrait ? .46 : .54, height: portrait ? .37 : .55
+    }, [Math.sin(yaw), (S.orientation === 'top' ? .36 : .2) + Math.sin(t * .37) * .035,
+        Math.cos(yaw)]);
     st.renderer.render(S.scene, S.camera);
     ctx.drawImage(st.canvas, 0, 0, w, h);
     S.root.updateMatrixWorld(true);
-    const items = S.parts.map(part => {
+    const items = S.parts.filter(part => part.group.visible).map(part => {
       const world = part.anchor.clone().applyMatrix4(part.group.matrixWorld);
       const pt = project(T, S.camera, world, w, h);
       return { x: pt.x, y: pt.y, label: part.comp.label,
@@ -1610,11 +1647,10 @@
     const travel = easeInOut(clamp(p * 1.08));
     S.product.position.x = lerp(-S.span / 2 + .6, S.span / 2 - .6, travel);
     S.product.position.y = .58 + Math.abs(Math.sin(t * 3.2)) * .025;
-    S.camera.aspect = w / h;
-    const dist = portrait ? 13.5 : 12.2;
-    S.camera.position.set(Math.sin(t * .22) * 1.1, 3.9, dist);
-    S.camera.lookAt(0, .55, 0);
-    S.camera.updateProjectionMatrix();
+    frameObject(T, S.root, S.camera, w, h, {
+      cx: portrait ? .47 : .5, cy: portrait ? .44 : .49,
+      width: portrait ? .76 : .86, height: portrait ? .35 : .51
+    }, [Math.sin(t * .22) * .09, .31, 1]);
     st.renderer.render(S.scene, S.camera);
     ctx.drawImage(st.canvas, 0, 0, w, h);
     S.root.updateMatrixWorld(true);
@@ -1628,15 +1664,20 @@
     });
     /* station plaques above machines, not the side label column */
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    items.forEach(item => {
+    const labels = items.slice().sort((a, b) => a.x - b.x);
+    let previousRight = 0;
+    labels.forEach((item, i) => {
       const size = Math.max(17, u * .027);
       ctx.font = `800 ${size}px Arial, sans-serif`;
-      const tw = ctx.measureText(item.label).width + size * 1.1;
+      const tw = Math.min(w * .75 / labels.length, ctx.measureText(item.label).width + size * 1.1);
+      if (item.x - tw / 2 < previousRight) item.y -= size * 1.7;
+      previousRight = item.x + tw / 2;
+      if (i && item.y < labels[i - 1].y - size * 1.6) item.y = labels[i - 1].y + size * 1.7;
       ctx.fillStyle = item.highlight ? '#e04a2f' : 'rgba(23,25,29,.88)';
       ctx.beginPath(); ctx.roundRect(item.x - tw / 2, item.y - size * .78, tw, size * 1.56, size * .4);
       ctx.fill();
       ctx.fillStyle = '#fbf7ee';
-      ctx.fillText(item.label, item.x, item.y);
+      ctx.fillText(item.label, item.x, item.y, tw - size * .6);
     });
     ctx.restore();
     return { stations, layout: items, renderer: 'three-webgl' };
@@ -1700,7 +1741,12 @@
     return null;
   }
   function normalizeComponent(item, i) {
-    const kind = BUILDERS[item.kind] ? item.kind : kindFromLabel(item.label || item.kind);
+    const aliases = {
+      'mouse-button': item.side === 'right' ? 'right-button' : 'left-button',
+      pcb: 'circuit-board', 'mouse-pcb': 'circuit-board',
+      'button-left': 'left-button', 'button-right': 'right-button'
+    };
+    const kind = aliases[item.kind] || (BUILDERS[item.kind] ? item.kind : kindFromLabel(item.label || item.kind));
     if (!kind)
       throw new Error('VESTrue3D: component "' + (item.label || item.kind) +
         '" has no full-3D builder (kind "' + item.kind + '"). Technical ' +
@@ -1708,15 +1754,16 @@
         'from: ' + OBJECT_KINDS.join(', '));
     return {
       id: item.id || ('part-' + i), label: item.label || kind,
-      kind, x: item.x == null ? 50 : item.x, y: item.y == null ? 50 : item.y,
+      kind, x: item.x ?? (item.side === 'left' || kind === 'left-button' ? 30 :
+        item.side === 'right' || kind === 'right-button' ? 70 : 50), y: item.y ?? 50,
       scale: item.scale || 1, layer: item.layer == null ? i : item.layer,
       highlight: !!item.highlight, cueAt: item.cueAt, spec: item.spec || item.note,
     };
   }
   function extractComponents(scene, mode) {
     const s = scene || {};
-    const declared = s.components ||
-      (s.styleScene && s.styleScene.components);
+    const declared = s.components || s.lemo?.components || s.model?.components ||
+      (s.styleScene && (s.styleScene.components || s.styleScene.model?.components));
     if (Array.isArray(declared) && declared.length)
       return declared.map(normalizeComponent);
     if (Array.isArray(s.parts) && s.parts.length)
@@ -1743,7 +1790,7 @@
   }
   function extractStations(scene) {
     const s = scene || {};
-    const raw = s.stations || s.components ||
+    const raw = s.stations || s.components || s.lemo?.components || s.model?.components ||
       (s.styleScene && s.styleScene.components) ||
       (s.model && s.model.elements) || s.elements ||
       (s.lemo && s.lemo.elements) || [];

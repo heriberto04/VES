@@ -12,7 +12,7 @@
     "soft": "#ff5964"
   },
   "limitation": "Direct animation on black emulsion at 15 drawings a second: cream cut with transparent dye hatching clipped to each silhouette, boiling multi-pass lines, a hot point travelling the horizon, dye palette per reel. Silhouettes are kit pictograms re-scratched per frame, not hand-drawn creatures; no style-specific sound.",
-  "validatedModuleSha256": "543346ada1519cf3a7f798feda2123d71ff5703ef3e299add7805dac1ef3afca",
+  "validatedModuleSha256": "22a39dc73b5e1920545052a9a444a9ccc852938a40fc0e716e4f8e3bb936ac87",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

@@ -236,14 +236,15 @@
     const cam = shotCam(scene, m, bp, t);
     cam.sx = 1 + (cam.sx - 1) * .5; cam.sy = 1 + (cam.sy - 1) * .5;
     cam.dx *= .6; cam.dy *= .6;
-    const LW = 320, LH = Math.round(320 * h / w);
+    const LW = w > h ? 320 : 180, LH = h > w ? 320 : 180;
     if (!low) low = document.createElement('canvas');
     if (low.width !== LW || low.height !== LH) { low.width = LW; low.height = LH; }
     const c = low.getContext('2d');
+    c.reset();
     const st = K.stage(LW, LH);
     const vertical = LH > LW;
-    const dy = LH - (vertical ? Math.round(LH * .17) : 48) - 8;
-    const dh = LH - dy - 8;
+    const dy = Math.round(LH * (vertical ? .515 : .55));
+    const dh = Math.round(LH * (vertical ? .17 : .26));
     const gy = Math.round(LH * (vertical ? .44 : .42));
     c.fillStyle = '#141c3d'; c.fillRect(0, 0, LW, LH);
     c.save(); applyCam(c, cam, LW, LH, st);
@@ -397,31 +398,33 @@
     c.restore();
     /* HUD */
     c.fillStyle = 'rgba(16,14,32,.88)';
-    c.fillRect(8, 8, 118, 34);
-    c.strokeStyle = '#f4f1e8'; c.lineWidth = 2; c.strokeRect(8, 8, 118, 34);
+    const hy = vertical ? Math.round(LH * .13) : 8;
+    c.fillRect(8, hy, 118, 34);
+    c.strokeStyle = '#f4f1e8'; c.lineWidth = 2; c.strokeRect(8, hy, 118, 34);
     c.fillStyle = '#f4f1e8'; c.font = 'bold 10px monospace';
-    c.fillText((m.hero || 'HERO').toUpperCase().slice(0, 12), 14, 21);
+    c.fillText((m.hero || 'HERO').toUpperCase().slice(0, 12), 14, hy + 13);
     const hp = Math.max(0, Math.min(100, m.hp == null ? 82 : m.hp));
-    c.fillStyle = '#3a3550'; c.fillRect(14, 27, 92, 7);
+    c.fillStyle = '#3a3550'; c.fillRect(14, hy + 19, 92, 7);
     c.fillStyle = hp > 30 ? '#7bc96f' : '#e05252';
-    c.fillRect(14, 27, 92 * hp / 100 * K.easeOut(K.cuePhase(bp, .04, .55)), 7);
+    c.fillRect(14, hy + 19, 92 * hp / 100 * K.easeOut(K.cuePhase(bp, .04, .55)), 7);
     c.fillStyle = '#f4f1e8'; c.textAlign = 'right';
-    c.fillText('LV 12', LW - 10, 20); c.textAlign = 'left';
+    c.fillText('LV 12', LW - (vertical ? 25 : 10), hy + 12); c.textAlign = 'left';
     /* dialog box with typewriter text (dy/dh set with the field layout) */
     c.fillStyle = 'rgba(20,18,44,.94)';
-    c.fillRect(8, dy, LW - 16, dh);
-    c.strokeStyle = '#f4f1e8'; c.lineWidth = 2; c.strokeRect(8, dy, LW - 16, dh);
+    const dialogWidth = LW - (vertical ? 33 : 16);
+    c.fillRect(8, dy, dialogWidth, dh);
+    c.strokeStyle = '#f4f1e8'; c.lineWidth = 2; c.strokeRect(8, dy, dialogWidth, dh);
     c.fillStyle = '#ffd76a'; c.font = 'bold 11px monospace';
-    c.fillText(scene.title.toUpperCase().slice(0, 34), 16, dy + 16);
+    c.fillText(scene.title.toUpperCase().slice(0, 34), 16, dy + 14, dialogWidth - 16);
     const dialog = m.dialog || m.note || '';
     /* typewriter paced to the narration: text completes at ~85% */
     const shown = dialog.slice(0, Math.floor(dialog.length * K.cuePhase(bp, .08, .77)));
     c.fillStyle = '#f4f1e8'; c.font = '11px monospace';
-    K.wrap(c, shown, LW - 36, 2).forEach((line, i) => c.fillText(line, 16, dy + 31 + i * 12));
+    K.wrap(c, shown, dialogWidth - 18, 2).forEach((line, i) => c.fillText(line, 16, dy + 28 + i * 11));
     if (bp > .87 && Math.floor(t * 2.4) % 2 === 0) {
       c.fillStyle = '#ffd76a';
-      c.beginPath(); c.moveTo(LW - 26, dy + dh - 14); c.lineTo(LW - 16, dy + dh - 14);
-      c.lineTo(LW - 21, dy + dh - 6); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(dialogWidth - 10, dy + dh - 11); c.lineTo(dialogWidth, dy + dh - 11);
+      c.lineTo(dialogWidth - 5, dy + dh - 3); c.closePath(); c.fill();
     }
     /* upscale pixelated */
     ctx.save();

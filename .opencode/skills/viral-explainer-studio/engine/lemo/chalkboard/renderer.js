@@ -19,7 +19,9 @@
       : Math.max(0, Math.min(1, progress));
     const K = window.VESKit;
     const u = Math.min(w,h), margin = u*.035, rail = u*.03;
-    const frame = {x:margin, y:h*.075, w:w-2*margin, h:h*.835}; /* wall + clock above */
+    const portrait = h > w;
+    const frame = {x:margin, y:h*(portrait?.13:.075),
+      w:w-2*margin, h:h*(portrait?.53:.705)}; /* wall + clock above */
     const slate = {x:frame.x+rail, y:frame.y+rail,
       w:frame.w-2*rail, h:frame.h-2*rail};
     const wall = ctx.createLinearGradient(0,0,0,h);
@@ -27,7 +29,7 @@
     wall.addColorStop(.781,'#7d8b7a'); wall.addColorStop(1,'#6d7d6a');
     ctx.fillStyle = wall; ctx.fillRect(0,0,w,h); /* wall + coloured dado */
     /* wall clock above the board, hands at lesson time */
-    ctx.save(); ctx.translate(w/2, h*.038); ctx.fillStyle='#f4efe2';
+    ctx.save(); ctx.translate(w/2, h*(portrait?.1:.038)); ctx.fillStyle='#f4efe2';
     ctx.beginPath(); ctx.arc(0,0,u*.027,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle='#4a4234'; ctx.lineWidth=u*.003; ctx.stroke();
     ctx.lineCap='round'; ctx.beginPath();
@@ -89,7 +91,10 @@
        clipped to the slate so frame/tray/caption zone stay put */
     ctx.save();
     ctx.beginPath(); ctx.rect(slate.x,slate.y,slate.w,slate.h); ctx.clip();
-    K.applyCamera(ctx, K.cameraDrift(t, bp, 3),
+    const drift = K.cameraDrift(t, bp, 3);
+    drift.scale = 1 + .085 * bp;
+    drift.x += .018 * Math.sin(t * .75);
+    K.applyCamera(ctx, drift,
       slate.x+slate.w/2, slate.y+slate.h*.44, u);
     /* clean, freshly wiped slate: no ghost lessons, no smudges, no dust */
     const inkStart = wipe ? Math.min(.12, .55/Math.max(1,scene.durationSec||5)) : .02;

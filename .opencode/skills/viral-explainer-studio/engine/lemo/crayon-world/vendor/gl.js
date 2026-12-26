@@ -1,6 +1,6 @@
 // WebGL2 compositor: paper -> crayon layers (wax sticks by a paper-tooth threshold) -> watercolour layer (resisted by wax) -> final pass (tooth emboss, vignette)
 // Each crayon layer is a Canvas2D: RGB = crayon colour, A = pressure. The shader deposits wax where the pressure beats the depth of the tooth.
-export const W = 1920, H = 1080;
+export const W = globalThis.__VES_WIDTH || 1920, H = globalThis.__VES_HEIGHT || 1080;
 
 const VS = `#version 300 es
 in vec2 p; out vec2 uv;

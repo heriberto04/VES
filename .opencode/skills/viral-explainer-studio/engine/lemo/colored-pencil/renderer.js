@@ -25,7 +25,7 @@
       window.__PREV_SCENE__.visualStyle === 'lemo:colored-pencil';
     /* camera over the sheet: slow push + pan, direction from the seed,
        plus a barely-there handheld sway; never a locked frame */
-    const camE = K.easeInOut(bp), camDir = seed % 2 ? 1 : -1;
+    const camE = bp, camDir = seed % 2 ? 1 : -1;
     ctx.save();
     ctx.translate(w / 2 + camDir * (camE - .5) * st.u * 0.04,
       h * .46 + (camE - .5) * st.u * -0.055 +
@@ -110,7 +110,7 @@
     const items = m.elements || [];
     const base = Math.min(w * .91, groundY - h * .14) * (st.vertical ? 1.12 : 1.5);
     items.forEach((e, i) => {
-      const phase = K.easeOut(K.stagger(rp, i));
+      const phase = K.spreadStagger(bp, i, items.length, { end: 1 });
       if (phase <= 0) return;
       const size = base * (e.size || 30) / 100;
       let cx = w * .06 + e.at[0] / 100 * w * .88;

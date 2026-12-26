@@ -244,9 +244,14 @@
       const need = (layout[i].size + layout[i - 1].size) * .52;
       if (layout[i].x - layout[i - 1].x < need) layout[i].x = layout[i - 1].x + need;
     }
-    const overflow = layout.length
-      ? layout[layout.length - 1].x + layout[layout.length - 1].size * .5 - (w - st.u * .03) : 0;
-    if (overflow > 0) layout.forEach(q => { q.x -= overflow; });
+    if (layout.length) {
+      const first = layout[0], last = layout[layout.length - 1];
+      const start = first.x - first.size * .7;
+      const span = last.x + last.size * .7 - start;
+      const scale = Math.min(1, st.width / span);
+      const left = Math.max(st.x, Math.min(st.x + st.width - span * scale, start));
+      layout.forEach(q => { q.x = left + (q.x - start) * scale; q.size *= scale; });
+    }
     items.forEach((item, i) => {
       const cue = K.resolveCue ? K.resolveCue(item, i, { cues: m.cues || m.words }) : null;
       const phase = K.easeOut(cue != null ? K.cuePhase(bp, cue, .18)
@@ -282,11 +287,12 @@
       ctx.restore();
       if (phase > .85 && item.label && !item.narrated) {
         ctx.save(); ctx.font = `700 ${st.u * .026}px sans-serif`;
-        const tw = ctx.measureText(item.label).width + st.u * .036;
+        const tw = Math.min(st.mw, ctx.measureText(item.label).width + st.u * .036);
+        const tx = Math.max(st.mx + tw / 2, Math.min(st.mx + st.mw - tw / 2, x));
         ctx.fillStyle = 'rgba(255,248,230,.92)';
-        K.rounded(ctx, x - tw / 2, seatY + st.u * .018, tw, st.u * .042, st.u * .01); ctx.fill();
+        K.rounded(ctx, tx - tw / 2, seatY + st.u * .018, tw, st.u * .042, st.u * .01); ctx.fill();
         ctx.fillStyle = P.ink; ctx.textAlign = 'center';
-        ctx.fillText(item.label, x, seatY + st.u * .048);
+        ctx.fillText(item.label, tx, seatY + st.u * .048, tw - st.u * .036);
         ctx.restore();
       }
     });

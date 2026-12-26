@@ -83,7 +83,7 @@
     };
     views.forEach((v, vi) => {
       items.forEach((e, i) => {
-        const phase = K.easeOut(K.stagger(rp, i));
+        const phase = K.spreadStagger(bp, i, items.length, { end: 1 });
         if (phase <= 0) return;
         const { x: cx, y: cy, size } = place(v, e);
         /* ring identity by tone, same in both views: yellow = followed,

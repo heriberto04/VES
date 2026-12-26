@@ -12,7 +12,7 @@
     "soft": "#f6ead2"
   },
   "limitation": "Red cut-paper silhouettes on a per-scene ground (cream day, indigo or plum night); camera push/pan over the sheet and a material fade between scenes. Jointed figures are kit silhouettes, not articulated rivet puppets.",
-  "validatedModuleSha256": "cbc8b908e5e0062f7e9c4eac9230616d9b59fd5fb290d5fb669483037f900e0b",
+  "validatedModuleSha256": "f273521849723f392842028090c8f8329937305925e53660cd120b87afc32f4e",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

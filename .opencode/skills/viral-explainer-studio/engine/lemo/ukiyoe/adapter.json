@@ -13,7 +13,7 @@
     "deep": "#1d3a5f"
   },
   "limitation": "Woodblock print with per-scene bokashi family, cartouche/seal sides and double key-block border; camera pans over the print. Colour blocks are flat fills, not separate carved blocks.",
-  "validatedModuleSha256": "e561df4d5f080310025556be8ffc5ea30a71f296ba613428bf219ecafffb263c",
+  "validatedModuleSha256": "3d116ae3e8c71d36b140058a94da1a7f8aa273e1ccc43a7a1a5ad7cf1cb22bdd",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

@@ -1,12 +1,12 @@
 // Ported from Lemo-Opuscar by Lemomo (LemoLab) — MIT; see engine/LEMO-OPUSCAR-MIT.txt.
 // Changes for VES film mode: header/titleBlock/partsList parameterized; demo title, inventor and parts list removed
 // Sheet furniture: drawing border, header, title block, parts list, notes column; revision cloud ↔ cloud; rain and water stains; hand shadow; stamp.
-import { g, f, S, line, knock, fillV, hatch, circ, rect, xf, text, textW, LW, FONT, TAU, cam, lw, fxShadow, fxWet, fxUnshadow, camMatrix } from './draw.js';
+import { W, H, g, f, S, line, knock, fillV, hatch, circ, rect, xf, text, textW, LW, FONT, TAU, cam, lw, fxShadow, fxWet, fxUnshadow, camMatrix } from './draw.js';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 export const SW = 3200, SH = 2200;
-const MASK = document.createElement('canvas'); MASK.width = 1920; MASK.height = 1080;
-const MASK2 = document.createElement('canvas'); MASK2.width = 1920; MASK2.height = 1080;
+const MASK = document.createElement('canvas'); MASK.width = W; MASK.height = H;
+const MASK2 = document.createElement('canvas'); MASK2.width = W; MASK2.height = H;
 const stag = (P, i, n, span = .4) => clamp((P - (i / Math.max(1, n)) * (1 - span)) / span);
 
 export function border(u = 1) {
@@ -175,14 +175,14 @@ export function revCloud(cx, cy, rx, ry, o = {}) {
     g.clip(); g.globalCompositeOperation = 'lighter';
     const [hx, hy] = S(cx - rx * .3, cy - ry * .75), R = rx * 1.45 * cam.z, a = (.30 - .16 * dark) * Math.min(1, lift * 1.5);
     const gr = g.createRadialGradient(hx, hy, 0, hx, hy, R); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(.55, `rgba(255,255,255,${a * .45})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 1920, 1080);
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
     // a little soft light on top of each outer puff (upper half only)
     for (const c of L) if (!c.inner && c.r > 4 && c.y < cy + ry * .1) { const [sx, sy] = S(c.x - c.r * .2, c.y - c.r * .35), rr = c.r * cam.z * .9; const g2 = g.createRadialGradient(sx, sy, 0, sx, sy, rr); g2.addColorStop(0, `rgba(255,255,255,${a * .35})`); g2.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = g2; g.beginPath(); g.arc(sx, sy, rr, 0, TAU); g.fill(); }
     g.restore(); g.globalCompositeOperation = 'source-over';
   }
   // shading (fine-line hatching, light from top-left): shadow area = union of puffs − the same union shifted toward top-left; an offscreen canvas is the mask
   {
-    const m = MASK.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, 1920, 1080);
+    const m = MASK.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H);
     m.fillStyle = '#fff'; m.beginPath();
     for (const c of L) if (c.r > 1) { const [sx, sy] = S(c.x, c.y); m.moveTo(sx + c.r * cam.z, sy); m.arc(sx, sy, c.r * cam.z, 0, TAU); }
     m.fill();
@@ -194,20 +194,20 @@ export function revCloud(cx, cy, rx, ry, o = {}) {
     m.globalCompositeOperation = 'source-in';
     const hv = Math.round((.62 + .2 * dark) * 255), sp = lerp(9, 6.5, dark) * cam.z;
     m.strokeStyle = `rgb(${hv},${hv},${hv})`; m.lineWidth = lw(LW.hair); m.beginPath();
-    for (let i = -1100; i < 1920; i += sp) { m.moveTo(i, 0); m.lineTo(i + 1080, 1080); }
+    for (let i = -H - 20; i < W; i += sp) { m.moveTo(i, 0); m.lineTo(i + H, H); }
     m.stroke();
     if (dark > .02) {   // rain cloud: cross-hatching on the lower half
       m.globalCompositeOperation = 'source-over';
-      const M2 = MASK2.getContext('2d'); M2.setTransform(1, 0, 0, 1, 0, 0); M2.globalCompositeOperation = 'source-over'; M2.clearRect(0, 0, 1920, 1080);
+      const M2 = MASK2.getContext('2d'); M2.setTransform(1, 0, 0, 1, 0, 0); M2.globalCompositeOperation = 'source-over'; M2.clearRect(0, 0, W, H);
       M2.fillStyle = '#fff'; M2.beginPath();
       for (const c of L) if (c.r > 1) { const [sx, sy] = S(c.x, c.y); M2.moveTo(sx + c.r * cam.z, sy); M2.arc(sx, sy, c.r * cam.z, 0, TAU); }
       M2.fill();
       M2.globalCompositeOperation = 'destination-in';
       const [, ty] = S(cx, cy + ry * (.25 - .6 * dark)), [, by] = S(cx, cy + ry * 1.9);
       const gr = M2.createLinearGradient(0, ty, 0, by); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.35, `rgba(255,255,255,${Math.min(1, dark * 1.4)})`); gr.addColorStop(1, `rgba(255,255,255,${Math.min(1, dark * 1.4)})`);
-      M2.fillStyle = gr; M2.fillRect(0, 0, 1920, 1080);
+      M2.fillStyle = gr; M2.fillRect(0, 0, W, H);
       M2.globalCompositeOperation = 'source-in'; M2.strokeStyle = 'rgb(150,150,150)'; M2.lineWidth = lw(LW.hair); M2.beginPath();
-      const sp2 = lerp(12, 7, dark) * cam.z; for (let i = 0; i < 3000; i += sp2) { M2.moveTo(i, 0); M2.lineTo(i - 1080, 1080); }
+      const sp2 = lerp(12, 7, dark) * cam.z; for (let i = 0; i < W + H; i += sp2) { M2.moveTo(i, 0); M2.lineTo(i - H, H); }
       M2.stroke();
       m.drawImage(MASK2, 0, 0);
     }

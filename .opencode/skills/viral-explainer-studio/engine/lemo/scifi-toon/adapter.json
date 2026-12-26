@@ -12,7 +12,7 @@
     "soft": "#2ec4b6"
   },
   "limitation": "Mint lab interior with flask shelves, swirling green portal behind the hero, starbursts and orbit-ring title badge; bold-ink procedural pictograms instead of drawn cartoon characters.",
-  "validatedModuleSha256": "f98c6623e86c59f2011e3cbff254256e5a20a1736eba9e1e43e7b277a59bf0b5",
+  "validatedModuleSha256": "d0581a0410185b46eafd170c6b514e2e77e6612952f232bfb442ef0cf50cc5d1",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

@@ -12,7 +12,7 @@
     "soft": "#1f6f6b"
   },
   "limitation": "Torn-paper collage whose colour fields, ransom-letter seed and postmark side vary per scene; rostrum camera push/pan. Subjects are drawn silhouettes on scraps, not real engraving cut-outs.",
-  "validatedModuleSha256": "acb5e9ca33c8f0fa7dd2ef98eb755967d472f962b624c491388fcd7ab4195d67",
+  "validatedModuleSha256": "102a5c59282a74ed061295a70f1ba0e34216b37932699f23d5a08497bdf10dba",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

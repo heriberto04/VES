@@ -111,7 +111,7 @@
     ctx.restore();
     /* each step: numbered doodle box, element, handwritten label */
     items.forEach((e, i) => {
-      const phase = K.easeOut(K.stagger(rp, i, .16, .5));
+      const phase = K.spreadStagger(bp, i, items.length, { end: 1 });
       if (phase <= 0) return;
       const [cx, cy0] = centers[i];
       const cy = cy0; /* anchored to the page: no bob, no boil of boxes */
@@ -147,7 +147,7 @@
     /* margin doodles: star, check, squiggle underline for the note */
     ctx.save();
     ctx.strokeStyle = P.soft; ctx.lineWidth = st.u * .007; ctx.lineCap = 'round';
-    const starPh = K.clamp((rp - .7) / .3);
+    const starPh = K.clamp((bp - .7) / .3);
     if (starPh > 0) {
       K.element(ctx, 'star', w * .9, st.y + st.height * .06, st.u * .07, P.soft,
         { alpha: starPh, scale: K.backOut(starPh) * (1 + Math.sin(t * 2.2) * .08), rotate: (1 - starPh) * .8 + Math.sin(t * 1.3) * .15 }); /* star twinkle idle */

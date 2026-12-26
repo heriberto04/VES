@@ -94,18 +94,18 @@
       if (!moved) break;
     }
     (m.elements || []).forEach((item, i) => {
-      const phase = K.stagger(rp, i, .16, .5);
+      const phase = K.spreadStagger(bp, i, placed.length, { end: 1 });
       if (phase <= 0) return;
       const x = placed[i].x, y = placed[i].y;
       const size = base * (item.size || 26) / 100;
-      const pop = K.backOut(K.easeOut(phase));
+      const pop = K.backOut(phase) * (.88 + .12 * bp);
       const fill = P[item.tone] || P.ink;
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(pop, pop * (1 - Math.sin(K.clamp(phase) * Math.PI) * .12));
       ctx.translate(-x, -y);
       K.element(ctx, item.kind, x, y, size, P.paper,
-        { alpha: Math.min(1, phase * 2), outline: fill, outlineWidth: .085 });
+        { alpha: phase, outline: fill, outlineWidth: .085 });
       ctx.restore();
       if (phase > .85 && item.label) {
         ctx.save(); ctx.fillStyle = P.ink; ctx.textAlign = 'center';

@@ -134,13 +134,15 @@
      zone, drawing stage in between. Works for 9:16 and 16:9. */
   function stage(w, h) {
     const vertical = h > w, u = Math.min(w, h);
+    // Reserve the right-hand action rail and the subtitle band in portrait.
+    const left = w * .075, right = vertical ? w * .86 : w * .93;
     return {
       w, h, u, vertical,
-      mx: w * .07, mw: w * .86,
-      titleY: h * (vertical ? .085 : .11),
-      x: w * .07, y: h * (vertical ? .17 : .21),
-      width: w * .86, height: h * (vertical ? .5 : .52),
-      noteY: h * (vertical ? .715 : .79),
+      mx: left, mw: right - left,
+      titleY: h * (vertical ? .16 : .11),
+      x: left, y: h * (vertical ? .225 : .21),
+      width: right - left, height: h * (vertical ? .365 : .49),
+      noteY: h * (vertical ? .64 : .775),
     };
   }
   function wrap(ctx, text, maxWidth, maxLines = 3) {
@@ -159,9 +161,9 @@
     ctx.fillStyle = color;
     ctx.textAlign = opts.align || 'left';
     ctx.font = `${opts.weight || 800} ${st.u * (opts.size || .058)}px ${opts.font || 'sans-serif'}`;
-    const x = opts.align === 'center' ? st.w / 2 : st.mx;
+    const x = opts.align === 'center' ? st.mx + st.mw / 2 : st.mx;
     wrap(ctx, text, st.mw, 2).forEach((line, i) =>
-      ctx.fillText(line, x, st.titleY + i * st.u * .068));
+      ctx.fillText(line, x, st.titleY + i * st.u * .068, st.mw));
     ctx.restore();
   }
   function note(ctx, st, text, color, opts = {}) {
@@ -170,9 +172,9 @@
     ctx.fillStyle = color;
     ctx.textAlign = opts.align || 'left';
     ctx.font = `${opts.weight || 600} ${st.u * (opts.size || .03)}px ${opts.font || 'sans-serif'}`;
-    const x = opts.align === 'center' ? st.w / 2 : st.mx;
+    const x = opts.align === 'center' ? st.mx + st.mw / 2 : st.mx;
     wrap(ctx, text, st.mw, 2).forEach((line, i) =>
-      ctx.fillText(line, x, st.noteY + i * st.u * .04));
+      ctx.fillText(line, x, st.noteY + i * st.u * .04, st.mw));
     ctx.restore();
   }
   function rounded(ctx, x, y, w, h, r) {
@@ -847,10 +849,10 @@
           const a = placed[i], b = placed[j];
           const dx = b.x - a.x, dy = b.y - a.y;
           const dist = Math.hypot(dx, dy) || .001;
-          const min = (a.r + b.r) * .92; // slight touch allowed, stacking not
+          const min = (a.r + b.r) * 1.15 + st.u * .02;
           if (dist < min) {
             const push = Math.min((min - dist) / 2, base * .06);
-            const ux = dx / dist, uy = dy / dist;
+            const ux = dx || dy ? dx / dist : 1, uy = dy / dist;
             a.x -= ux * push; a.y -= uy * push;
             b.x += ux * push; b.y += uy * push;
             moved = true;
@@ -858,8 +860,9 @@
         }
       }
       for (const p of placed) {
-        p.x = Math.max(st.x + p.r * .55, Math.min(st.x + st.width - p.r * .55, p.x));
-        p.y = Math.max(st.y + p.r * .55, Math.min(st.y + st.height - p.r * .55, p.y));
+        const pad = p.r * 1.23 + st.u * .01;
+        p.x = Math.max(st.x + pad, Math.min(st.x + st.width - pad, p.x));
+        p.y = Math.max(st.y + pad, Math.min(st.y + st.height - pad, p.y));
       }
       if (!moved) break;
     }

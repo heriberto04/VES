@@ -86,8 +86,8 @@
       /* reveal spread to 85% of the beat (was frozen after bp~.60),
          cue-keyed when authored */
       const cue = K.resolveCue(item, i, { cues: m.cues });
-      const ph = K.easeOut(cue != null ? K.cuePhase(bp, cue, .18)
-        : K.spreadStagger(bp, i, ordered.length, { end: .85 }));
+      const ph = (cue != null ? K.cuePhase(bp, cue, .18)
+        : K.spreadStagger(bp, i, ordered.length, { end: 1 }));
       if (ph <= 0) return;
       const u = (item.at[0] - 50) / 50, v = (item.at[1] - 52) / 52;
       const x = cx + u * rx * .78;
@@ -96,7 +96,7 @@
       const bf = BOTTOM[item.kind] == null ? .48 : BOTTOM[item.kind];
       /* planted idle: tiny bob once landed, shadow breathes against it */
       const idl = {x:0,y:0}; /* projection never tilts; solids do not bob */
-      const ex = x + idl.x, y = groundY - size * bf - (1 - ph) * st.u * .09 + idl.y;
+      const ex = x + idl.x, y = groundY - size * bf - (1 - ph) * st.u * .16 + idl.y;
       ctx.save(); ctx.globalAlpha = ph;
       ctx.fillStyle = 'rgba(34,48,58,.28)';
       ctx.beginPath();
@@ -104,7 +104,7 @@
         size * .42 * (1 - idl.y / (st.u * .09)), size * .11, 0, 0, Math.PI * 2);
       ctx.fill(); ctx.restore();
       /* ground highlight travelling with the narration */
-      const hl = K.highlightTravel(bp, i, ordered.length, { end: .85 });
+      const hl = K.highlightTravel(bp, i, ordered.length, { end: 1 });
       if (hl > .02) {
         ctx.save(); ctx.globalAlpha = ph * hl * .5;
         ctx.strokeStyle = P[item.tone] || P.main;

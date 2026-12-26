@@ -269,16 +269,28 @@
     wrapLines(ctx,scene.title,W*.82,2).forEach((line,i)=>ctx.fillText(line,W*.09,H*.16+i*s*60));
     ctx.translate(W/2,H*(portrait?.5:.54));
     const reveal=smooth(rp);
-    const camera=s*(1+smooth(bp)*(view==='cell'?.065:.04));
+    const pan = (seed%2?1:-1)*(bp-.5)*26+(detail%3-1)*9*bp;
+    const camera=s*(1+bp*(view==='cell'?.065:.055));
     ctx.scale(camera,camera);
     /* pan across the page as it is drawn; artwork centred on its
        plate bounds and lifted clear of the caption zone */
-    ctx.translate(-405+(seed%2?1:-1)*(smooth(bp)-.5)*26+(detail%3-1)*9*smooth(bp),
+    ctx.translate(-405+pan,
       -(portrait?285:228));
     marks.forEach((mark,i)=>{
       const start=.42*i/marks.length;
-      pen(ctx,mark.p,smooth((rp-start)/.36),i+21,mark.w);
-      if(mark.c) glaze(ctx,mark,13+i,smooth((rp-start-.27)/.67));
+      const inkP = smooth((rp - start) / .36);
+      const colorP = smooth((rp - start - .27) / .67);
+      if (scene.native) {
+        const { penStroke, drawPen, wash } = scene.native;
+        if (mark.c && colorP > 0) {
+          const rgb = [1, 3, 5].map(offset => parseInt(mark.c.slice(offset, offset + 2), 16));
+          wash(ctx, mark.p, rgb, { seed: i + 13, a: .65 * colorP, j: 4 });
+        }
+        drawPen(ctx, penStroke(mark.p, { seed: i + 21, w: mark.w, smooth: false }), inkP);
+        return;
+      }
+      pen(ctx, mark.p, inkP, i + 21, mark.w);
+      if (mark.c) glaze(ctx, mark, 13 + i, colorP);
     });
     if(view==='scatter'||view==='cell'||view==='circuit'||view==='roof'){
       const paths=view==='scatter'?[[[158,174],[209,228],[portrait?243:267,portrait?352:263]],
@@ -330,7 +342,7 @@
       ctx.restore();
     }
     const title={x:W*.09,y:H*.073,w:W*.82,h:H*.18};
-    const artwork={x:W/2+(-410+(detail%3-1)*9*smooth(progress))*camera,
+    const artwork={x:W/2+(-405+pan)*camera,
       y:H*(portrait?.5:.54)-(portrait?285:228)*camera,w:800*camera,h:(portrait?510:445)*camera};
     const valid=[title,artwork].every(r=>r.x>=0&&r.y>=0&&r.x+r.w<=W&&r.y+r.h<=H);
     window.__VES_LAYOUT_REPORT__={engine:'lemo:urban-sketch',valid,coverage:'adapter composition bounds',

@@ -12,7 +12,7 @@
     "soft": "#7a8a7d"
   },
   "limitation": "Procedural circular field with drifting specimen silhouettes and a script-quoted scale bar; no real microscopy imagery.",
-  "validatedModuleSha256": "511478bf46fee1c5e1d3ec4294d259e0b16333ce463ccc299b6ad8545df453c6",
+  "validatedModuleSha256": "aef2f2072f0721bb77894bd1b445e6001854e8462a41fc446f009a7ee4b30a06",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

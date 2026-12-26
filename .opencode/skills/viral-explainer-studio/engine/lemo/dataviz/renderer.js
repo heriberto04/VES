@@ -53,7 +53,7 @@
     const cueAt=m.cueAt!=null?clamp01(m.cueAt)
       :(scene.cueAt!=null?clamp01(scene.cueAt):null);
     const traceStart=cueAt==null?.02:Math.min(cueAt,.55);
-    const traceEnd=.70, annEnd=.85;
+    const traceEnd=.93, annEnd=1;
     const traceP=clamp01((bp-traceStart)/(traceEnd-traceStart));
     const annP=clamp01((bp-traceEnd)/(annEnd-traceEnd));
     ctx.fillStyle=graphPaper(ctx);ctx.fillRect(0,0,W,H);
@@ -99,7 +99,7 @@
     ctx.fillText(m.yLabel,left,top-20*s,W*.74);
     ctx.textAlign='center';
     ctx.fillText(m.xLabel,(left+right)/2,bottom+62*s,width);
-    const position=m.from+(m.through-m.from)*smooth(traceP);
+    const position=m.from+(m.through-m.from)*traceP;
     const current=Math.floor(position+1e-8);
     const points=m.points.slice(0,current+1).map(locate);
     if(current<m.through){
@@ -121,7 +121,9 @@
         ctx.strokeRect(x-slot*.32,Math.min(topY,zeroY),slot*.64,Math.abs(zeroY-topY));
       }
     } else {
-      path(ctx,points,blue,3.15*s);
+      const width = (V ? 6.5 : 3.15) * s;
+      if (scene.native) scene.native.pencilStroke(ctx, points, { color: blue, width, taper: false });
+      else path(ctx, points, blue, width);
     }
     const slotW=width/Math.max(1,m.points.length);
     const ptX=i=>m.chartType==='bars'?left+slotW*(i+.5):points[i][0];
@@ -171,7 +173,7 @@
       }
     }
     /* endpoint annotation is the last reveal: leader + note land
-       across .70–.85, then its underline keeps a travelling shimmer */
+       at the end of the trace, then its underline keeps a travelling shimmer */
     let noteGeo=null;
     if(current===m.through&&annP>0){
       const align=x>left+width*.53?-1:1;
@@ -234,7 +236,11 @@
       const lean=hover?1.05:.65;
       const bodyAngle=tipX>(left+right)/2?Math.PI+lean+.07*Math.sin(t*1.7)
         :-lean+.07*Math.sin(t*1.7);
-      lead(ctx,tipX,tipY,s*(V?.42:.5),lift,current>=m.through,bodyAngle);
+      const scale = s * (V ? .55 : .5);
+      if (scene.native) {
+        scene.native.drawPencil(ctx, { tip: [tipX, tipY], s: scale, lift, ang: bodyAngle,
+          flip: current >= m.through ? 1 : 0 });
+      } else lead(ctx, tipX, tipY, scale, lift, current >= m.through, bodyAngle);
     }
     ctx.textAlign='left';ctx.fillStyle='#68533d';ctx.font=`italic ${Math.round(22*s)}px Georgia`;
     const sourceY=H*(V?.905:.945);

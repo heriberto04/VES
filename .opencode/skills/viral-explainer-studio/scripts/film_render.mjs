@@ -75,6 +75,17 @@ for (let i = 2; i < process.argv.length; i++) {
 const project = resolve(args.project || '.');
 const vendor = resolve(args.vendor || '.');
 const SHARED = resolve(args.shared || fileURLToPath(new URL('../engine/shared-film', import.meta.url)));
+const engine = fileURLToPath(new URL('../engine', import.meta.url));
+const adapterRoot = dirname(vendor);
+const adapterManifest = join(adapterRoot, 'adapter.json');
+const adapter = existsSync(adapterManifest) && dirname(adapterRoot) === join(engine, 'lemo')
+  ? JSON.parse(await readFile(adapterManifest, 'utf8')) : null;
+const adapterFiles = adapter ? [
+  join(engine, 'src/renderer/engine.js'),
+  ...(adapter.dependencies || []).map(name => name.startsWith('shared/')
+    ? join(engine, 'lemo', name) : join(adapterRoot, name)),
+  join(adapterRoot, 'renderer.js')
+] : [];
 const outDir = resolve(args.out || 'film-frames');
 const timeoutMs = Number(args['timeout-ms'] || 60000);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
@@ -294,6 +305,8 @@ const HARNESS = `<!doctype html><html><head><meta charset="utf-8">
 window.__VES_ORIENTATION = '${ORIENTATION}';
 window.__VES_WIDTH = ${WIDTH};
 window.__VES_HEIGHT = ${HEIGHT};
+window.__VES_STYLE = ${JSON.stringify(adapter ? 'lemo:' + adapterRoot.split(/[\\/]/).pop() : null)};
+window.__VES_ADAPTER_FILES = ${adapterFiles.length};
 try {
   const M = await import('/scenes/film.js');
   if (M.init) await M.init();
@@ -396,6 +409,17 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': 'text/html' }).end(HARNESS); return;
   }
   let root = null, rel = null;
+  if (/^\/adapter\/\d+\.js$/.test(url)) {
+    const file = adapterFiles[Number(url.slice(9, -3))];
+    if (!file || !file.startsWith(engine + (process.platform === 'win32' ? '\\' : '/'))) {
+      res.writeHead(404).end(); return;
+    }
+    try {
+      const data = await readFile(file);
+      res.writeHead(200, { 'content-type': 'text/javascript' }).end(data);
+    } catch { res.writeHead(404).end(); }
+    return;
+  }
   if (url.startsWith('/artwork/')) {
     const key = url.slice(9);
     if (!/^[a-zA-Z0-9_-]{1,64}$/.test(key)) { res.writeHead(404).end(); return; }
@@ -470,7 +494,10 @@ function withTimeout(promise, ms, onTimeout) {
 
 async function launchBrowser(mode) {
   const flags = ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle',
-    '--font-render-hinting=none', '--force-color-profile=srgb', '--ignore-gpu-blocklist'];
+    '--font-render-hinting=none', '--force-color-profile=srgb', '--ignore-gpu-blocklist',
+    // Keep 2D rasterization on one backend throughout a render. Chromium
+    // otherwise switches after repeated reads, changing antialiased edges.
+    '--disable-accelerated-2d-canvas'];
   if (mode !== 'default') flags.push('--use-angle=' + mode);
   if (mode === 'swiftshader') flags.push('--enable-unsafe-swiftshader');
   else flags.push('--enable-gpu-rasterization');
@@ -580,7 +607,9 @@ let exitCode = 0;
 let segmentTemp = null;
 try {
   await browser.S('Page.addScriptToEvaluateOnNewDocument', { source: `
-    addEventListener('webglcontextlost', e => { window.__vesLost = e.target.id || 'canvas'; }, true);
+    addEventListener('webglcontextlost', e => {
+  if (!e.target.dataset?.vesDisposed) window.__vesLost = e.target.id || 'canvas';
+}, true);
     addEventListener('webglcontextrestored', () => { window.__vesLost = null; }, true);
   ` });
   await browser.S('Page.navigate', { url: `http://127.0.0.1:${port}/` });
@@ -596,6 +625,7 @@ try {
   if (!ready) throw new Error('scene module never became READY (init/render contract)');
   const dur = await evaluate('window.DUR');
   const scenes = await evaluate('window.SCENES');
+  const activeAdapter = await evaluate('window.__VES_ACTIVE_ADAPTER__ || null');
   pageCapture = await evaluate('window.__vesPageCapture');
 
   if (!seg) {
@@ -613,8 +643,10 @@ try {
       clearTimeout(frameWatch);
       await writeFile(join(outDir, name), buf);
       const texts = await evaluate(`window.__vesTexts ? window.__vesTexts(${t}) : null`);
+      const webgl = await evaluate('window.__VES_WEBGL_FRAME__ || null');
       frames.push({ t, file: name, sha256: createHash('sha256').update(buf).digest('hex'),
-        ms: Date.now() - t0, ...(texts ? {texts} : {}) });
+        ms: Date.now() - t0, ...(texts ? {texts} : {}),
+        ...(webgl ? {webgl} : {}) });
     }
     const firstT = args.clip ? 0
       : Number(String(args.times || '0').split(',')[0]);
@@ -629,7 +661,7 @@ try {
       for (let i = 0; i < times.length; i++)
         await shot(times[i], `frame-${String(i).padStart(3, '0')}.jpg`);
     }
-    console.log(JSON.stringify({ dur, scenes, frames, blocked, gpu,
+    console.log(JSON.stringify({ dur, scenes, frames, blocked, gpu, activeAdapter,
       orientation: ORIENTATION, width: WIDTH, height: HEIGHT }));
     exitCode = blocked.length ? 4 : 0;
   } else {

@@ -13,7 +13,7 @@
     "deep": "#2f5d50"
   },
   "limitation": "Narrated subject cast as protagonist on a setting-matched page (night coast for moon/tide), support demoted to plinths; declared shot reframes the page. Elements are flat storybook silhouettes, not true iso-modeled rooms.",
-  "validatedModuleSha256": "b8231944be7b74f5332ad0a4e50b16e73ed35abb3088d06b338517d1c8918f8b",
+  "validatedModuleSha256": "6a51cd6b0752ec57af36950861ab166f5acabe9f7a0d929cb6c147241b077b47",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

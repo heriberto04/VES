@@ -12,7 +12,7 @@
     "soft": "#9a9a9a"
   },
   "limitation": "True 4:3 engraved print between velvet curtains (valance in portrait), silver wash with diagonal hatching, gate weave, flicker, scratches, seeded backdrop sets (windows/skyline/hills), iris-open transition, and a full intertitle card replacing the picture late in the beat. Procedural pictograms, not filmed actors; no cinema piano track.",
-  "validatedModuleSha256": "f52a9b3c6e10929b45add56125f2acb4a7b6261d4d16b93e8e81356c4ea0aa3b",
+  "validatedModuleSha256": "63d24195f8cb1fe8f8baf4c11537831aad3ed78fed997e915a74c75709efe26f",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

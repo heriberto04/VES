@@ -96,7 +96,7 @@
         ctx.fillRect(tx, clockY - (i % 5 === 0 ? st.u * .018 : st.u * .01), 1,
           i % 5 === 0 ? st.u * .018 : st.u * .01);
       }
-      const headX = st.mx + st.mw * K.easeInOut(bp);
+      const headX = st.mx + st.mw * bp;
       ctx.fillStyle = P.red;
       ctx.fillRect(headX - 1, clockY - st.u * .03, 2.5, st.u * .045);
       ctx.font = `600 ${st.u * .02}px monospace`; ctx.textAlign = 'left';
@@ -107,7 +107,7 @@
       ctx.restore();
     }
     /* highlighted reading: red bar + bold line, wipes in late */
-    const read = K.easeOut(K.clamp((bp - .62) / .23)); /* caption lands ~85% */
+    const read = K.clamp((bp - .62) / .38);
     if (m.reading && read > 0) {
       ctx.save(); ctx.globalAlpha = read;
       const ry = st.noteY - st.u * .055;

@@ -55,7 +55,9 @@
       nib = {x:finish,y:y+tall/2};
     } else {
       const bp = progress == null ? Math.min(1, t/Math.max(1,scene.durationSec||5)) : Math.max(0,Math.min(1,progress));
-      const reveal = Math.min(1, Math.max(0, bp/.9)); /* progress-keyed, never seconds */
+      // Decelerate into the final dot. The endpoint is reached just
+      // before the next sheet enters, rather than freezing at 90%.
+      const reveal = Math.min(1, Math.max(0, bp/.99));
       if (continues) {
         ctx.strokeStyle = ink;
         ctx.lineWidth = Math.min(boxW,tall)/100*.7;

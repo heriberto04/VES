@@ -13,7 +13,7 @@
     "deep": "#5b3a29"
   },
   "limitation": "Canvas2D pop-up book (not true 3D paper mechanics): each scene is a new spread with its own hue family/backdrop/folio, reached by a curling page turn; cut-paper cards with off-white border and grey cardboard edge pop back-to-front on tabs with V-fold struts and cut-out shadows; macro camera moves per spread with desk parallax.",
-  "validatedModuleSha256": "5ad4d87ad8b21e3b8bf1d6173d17330e4cdf2a56d48bbc758a84a151306197d8",
+  "validatedModuleSha256": "a90eac706975f520193042f995dbac7031a380330606f9117695d03273bdb2d2",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

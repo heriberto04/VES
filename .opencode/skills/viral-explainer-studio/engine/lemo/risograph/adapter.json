@@ -14,7 +14,7 @@
     "#3d5588"
   ],
   "limitation": "Translucent spot inks with per-scene ink-pair/sun-side/feed-streak variation and misregistration; camera over the print. Overprint is multiply compositing, not stencil plates.",
-  "validatedModuleSha256": "aec4d560339e0dd140c72c845749337e716705013ad9f52b11e43ba41fa8c909",
+  "validatedModuleSha256": "a98bad5ccec337d2f2d49db6cec168628f81b31421ae1a3dd46ac19f89c2fa03",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

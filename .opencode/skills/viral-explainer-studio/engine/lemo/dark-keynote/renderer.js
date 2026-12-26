@@ -77,7 +77,7 @@
     const cardH = Math.min(cardW * 1.18, h * (st.vertical ? .665 : .70) - cardY);
     cards.forEach((item, i) => {
       const x = w / 2 - totalW / 2 + i * (cardW + gap);
-      const phase = K.easeOut(K.stagger(p, i, .12, .38));
+      const phase = K.spreadStagger(bp, i, cards.length, { end: 1 });
       /* reserved slot */
       ctx.save();
       ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1;

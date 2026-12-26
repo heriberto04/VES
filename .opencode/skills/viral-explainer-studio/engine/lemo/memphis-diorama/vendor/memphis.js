@@ -3,9 +3,10 @@
 // normal/depth outlines, grainy spray-paint frame, three lines of type at the bottom. Everything is a deterministic function of t.
 import * as THREE from 'three';
 
-export const W = 1920, H = 1080, SS = 2;
+export const W = globalThis.__VES_WIDTH || 1920, H = globalThis.__VES_HEIGHT || 1080, SS = 2;
 export const INK = '#25214A', PAPER = '#FFFCF6';
-export const FRAME = { cx: 960, cy: 468, hw: 760, hh: 372, r: 34 };
+export const FRAME = { cx: W / 2, cy: H * .433, hw: W * .396, hh: H * .344,
+  r: Math.min(W, H) * .0315 };
 export const SUN = new THREE.Vector3(-0.42, 0.78, 0.46).normalize();
 
 // ---------- Random ----------

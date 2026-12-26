@@ -13,7 +13,7 @@
     "deep": "#8e2434"
   },
   "limitation": "Leaded jewel panes with per-scene palette rotation and window placement; the light shaft rakes across during the beat. Figures are kit silhouettes inside the glass, not grisaille-painted forms.",
-  "validatedModuleSha256": "e542b9236bb2d1868e5901cf0bb39dd7127e057cf8bce721a8b6d62575038e56",
+  "validatedModuleSha256": "b1e86264675434a8a977ae1c82f85b5282ba041c143d983f054a6db7a4113fb7",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

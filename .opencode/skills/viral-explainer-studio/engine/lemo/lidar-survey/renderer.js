@@ -33,6 +33,14 @@
     const bg = ctx.createRadialGradient(w / 2, h * .42, st.u * .08, w / 2, h * .5, Math.max(w, h) * .75);
     bg.addColorStop(0, '#0d1512'); bg.addColorStop(1, '#05080a'); /* near-black, cold tint */
     ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+    // The survey continues as a camera orbit after the returns have landed.
+    // Keep the scanner readout and the caption stationary.
+    ctx.save();
+    const azimuth = .065 * Math.sin(t * .69);
+    const cx = st.x + st.width * .5, cy = st.y + st.height * .5;
+    ctx.translate(cx, cy);
+    ctx.transform(1 + .035 * Math.sin(t * .78), azimuth * .26, -azimuth, 1, 0, 0);
+    ctx.translate(-cx, -cy);
     /* ground plane grid, receding */
     const groundY = st.y + st.height * .94;
     const gridTop = groundY - st.height * .34, gridBot = groundY + st.u * .1;
@@ -50,9 +58,6 @@
       ctx.moveTo(w / 2 + (st.x - w / 2) * k, y);
       ctx.lineTo(w / 2 + (st.x + st.width - w / 2) * k, y); ctx.stroke();
     }
-    K.title(ctx, st, scene.title, P.ink, { weight: 700, size: .048, font: 'monospace' });
-    ctx.fillStyle = P.soft; ctx.font = `600 ${st.u * .024}px monospace`;
-    ctx.fillText('LIDAR SURVEY · ILLUSTRATIVE SCAN', st.mx, st.titleY + st.u * .058, st.mw);
     /* scan plane sweeps left to right, then holds */
     const sweep = K.lerp(st.x - st.u * .06, st.x + st.width + st.u * .06,
       K.easeInOut(K.clamp(rp / .65)));
@@ -150,7 +155,10 @@
       ctx.fillStyle = 'rgba(212,255,240,.95)'; /* front is light, not colour */
       ctx.fillRect(sweep - 1, st.y - st.u * .05, 2, st.height + st.u * .12);
     }
+    ctx.restore();
+    K.title(ctx, st, scene.title, P.ink, { weight: 700, size: .048, font: 'monospace' });
+    ctx.fillStyle = P.soft; ctx.font = `600 ${st.u * .024}px monospace`;
+    ctx.fillText('LIDAR SURVEY · ILLUSTRATIVE SCAN', st.mx, st.titleY + st.u * .058, st.mw);
     K.note(ctx, st, m.note, P.ink, { font: 'monospace', size: .03 });
-    /* no radar sweep: one designed camera move, points hold still */
   }});
 })();

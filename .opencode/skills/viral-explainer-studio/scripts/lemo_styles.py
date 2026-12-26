@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import tempfile
+import time
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -248,7 +249,16 @@ def store(target, payload):
         pending = Path(stream.name)
         stream.write(payload)
     try:
-        pending.replace(target)
+        # Windows may hold script.json briefly while the dashboard or
+        # antivirus reads it. Keep the replacement atomic on every attempt.
+        for attempt in range(5):
+            try:
+                pending.replace(target)
+                break
+            except PermissionError:
+                if attempt == 4:
+                    raise
+                time.sleep(.04 * 2 ** attempt)
     finally:
         pending.unlink(missing_ok=True)
 

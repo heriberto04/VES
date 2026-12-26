@@ -31,7 +31,7 @@
     ctx.fillStyle = '#f2f0e9'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     ctx.font = `800 ${st.u * .046}px Arial, sans-serif`;
     T3.wrapText(ctx, scene.title || '', st.mw * .92, 2)
-      .forEach((line, i) => ctx.fillText(line, st.mx, h * (st.vertical ? .075 : .085) + i * st.u * .055));
+      .forEach((line, i) => ctx.fillText(line, st.mx, h * (st.vertical ? .16 : .085) + i * st.u * .055));
     ctx.restore();
 
     T3.drawExploded(ctx, w, h, scene, t, p, 'teardown');
@@ -40,7 +40,7 @@
       ctx.save();
       ctx.fillStyle = 'rgba(242,240,233,.78)'; ctx.textAlign = 'left';
       ctx.font = `600 ${st.u * .03}px Arial, sans-serif`;
-      ctx.fillText(m.note, st.mx, h * (st.vertical ? .895 : .9), st.mw);
+      ctx.fillText(m.note, st.mx, st.noteY, st.mw);
       ctx.restore();
     }
     K.vignette(ctx, w, h, .4);

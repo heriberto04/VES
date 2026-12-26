@@ -224,10 +224,12 @@
         base * (it.size || 26) / 100 * (st.vertical ? .8 : 1.02) * emphasis,
         st.u * (st.vertical ? .42 : .5));
       const r = size * .66;
-      const xLo = shotCx + (r + w * .035 - shotCx) / shot;
-      const xHi = shotCx + (w - r - w * .035 - shotCx) / shot;
+      const panAllowance = w * .035;
+      const xLo = shotCx + (r + st.mx + panAllowance - shotCx) / shot;
+      const xHi = shotCx + (st.mx + st.mw - r - panAllowance - shotCx) / shot;
       const yLo = shotCy + (titleY + st.u * .1 + r - shotCy) / shot;
-      const yHi = shotCy + (captionTop - r - shotCy) / shot;
+      const floor = m.note ? noteY - st.u * .11 : captionTop - st.u * .03;
+      const yHi = shotCy + (floor - r - shotCy) / shot;
       let x = st.x + (50 + (it.at[0] - 50) * (st.vertical ? 1.02 : 1.08)) / 100 * st.width;
       x = Math.max(xLo, Math.min(xHi, x));
       const y = FLYING.includes(it.kind)

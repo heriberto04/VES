@@ -14,7 +14,7 @@
     "#bcd6ea"
   ],
   "limitation": "Octilinear schematic on a physical sheet with river band, stations, interchanges and glowing pen-tip line drawing. Perspective camera moves over the sheet and depth-of-field are not implemented.",
-  "validatedModuleSha256": "b275b26c46e0b5fdd4d705effd02566698c4a0e2db53e82b184e1b48fbe754eb",
+  "validatedModuleSha256": "4ff387d77aa3888d4b79d84747b4dabe02353836233ae84dec987c2f82266e36",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

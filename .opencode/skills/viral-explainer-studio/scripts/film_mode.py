@@ -310,6 +310,11 @@ def film_style(style):
     return FILM_STYLES.get(style)
 
 
+def webgl_engine(style):
+    entry = film_style(style)
+    return bool(entry and (Path(entry['vendor']) / 'webgl.js').is_file())
+
+
 def check_job(mode, style, fmt=None, orientation=None,
               duration_seconds=None):
     """Reject film jobs that cannot succeed before they enter the queue.
@@ -502,6 +507,27 @@ def _require_pil():
             'again.')
 
 
+def repeat_capture_matches(first, repeated):
+    """Reject changed content, allowing only isolated JPEG rounding noise.
+
+    Hardware WebGL can vary a handful of edge samples after a different
+    view has been drawn. Measure every channel at full resolution, never
+    a thumbnail. Keep the original hashes in the renderer report.
+    """
+    from PIL import Image, ImageChops
+    with Image.open(first) as a, Image.open(repeated) as b:
+        if a.size != b.size or a.mode != b.mode:
+            return False
+        diff = ImageChops.difference(a, b)
+        if max(hi for _, hi in diff.getextrema()) > 8:
+            return False
+        # Count pixels, not three independent channels per pixel.
+        nonzero = ImageChops.lighter(*diff.split()[:2])
+        for channel in diff.split()[2:]:
+            nonzero = ImageChops.lighter(nonzero, channel)
+        return sum(nonzero.histogram()[1:]) <= a.width * a.height * 0.001
+
+
 def frame_diff(path_a, path_b):
     """Mean absolute luminance diff between two frames, normalized 0-1.
 
@@ -614,7 +640,7 @@ def validate_scenes(project, script, style, *, render=True,
     [{beatId, start, end}] covering every script beat in order, optional
     init(), and frame(t) or render(t) deterministic in t. Validation
     renders five frames per scene (15/40/65/90/98% of the scene)
-    plus a repeated frame whose hash must match (determinism),
+    plus a repeat checked for determinism (isolated WebGL rounding allowed),
     blocks network, writes a labelled contact sheet with all five
     frames per scene, measures consecutive frame diffs, and bounces
     a stalled scene (see scene_motion_metrics) unless its SCENES
@@ -784,10 +810,30 @@ def validate_scenes(project, script, style, *, render=True,
         uses_three = any(token in code for token in (
             "from 'three'", 'from "three"', 'WebGLRenderer',
             'VESTrue3D', 'three-classic', '/vendor/', 'WebGL'))
+        # A model-based Film delegates its geometry to the installed adapter.
+        # Only a fingerprint-checked, actually loaded Three.js adapter qualifies.
+        bridge = '/shared/webgl-film.js' in code
+        if bridge:
+            first = probe['frames'][0].get('webgl') or {}
+            uses_three = (webgl_engine(style) and first.get('style') == style
+                          and first.get('calls', 0) > 0
+                          and (first.get('triangles') or first.get('points')))
+        adapter_3d = False
+        if probe.get('activeAdapter') == style:
+            import lemo_styles
+            try:
+                manifest, _, _ = lemo_styles.adapter(style)
+            except ValueError as exc:
+                raise FilmModeError(str(exc)) from exc
+            deps = set(manifest.get('dependencies', []))
+            adapter_3d = {'shared/true3d.js', 'shared/three-classic.js'} <= deps
+            uses_three = uses_three or adapter_3d
         flat = [scene.get('beatId') for scene in scenes
                 if isinstance(scene, dict)
-                and scene.get('geometry') not in ('three-3d', 'webgl-3d')
-                and not scene.get('components')]
+                and not scene.get('components')
+                and not (adapter_3d and isinstance(scene.get('model'), dict)
+                         and scene['model'].get('components'))
+                and (adapter_3d or scene.get('geometry') not in ('three-3d', 'webgl-3d'))]
         if not uses_three or flat:
             raise FilmModeError(
                 f"{style} is a full-3d style: scenes must be "
@@ -825,6 +871,12 @@ def validate_scenes(project, script, style, *, render=True,
                            times=[*times, *cuts, repeat_t], runner=runner,
                            orientation=resolved_orientation)
     rendered = report['frames']
+    if '/shared/webgl-film.js' in scene_file.read_text(encoding='utf-8'):
+        for frame in rendered:
+            evidence = frame.get('webgl') or {}
+            if (evidence.get('style') != style or evidence.get('calls', 0) < 1
+                    or not (evidence.get('triangles') or evidence.get('points'))):
+                raise FilmModeError(f'No WebGL geometry from {style} at {frame["t"]}s')
     width, height = ORIENTATION_DIMENSIONS[resolved_orientation]
     for frame in rendered:
         for label in frame.get('texts', []):
@@ -835,7 +887,11 @@ def validate_scenes(project, script, style, *, render=True,
                 raise FilmModeError(
                     f"Text {label.get('id')} is cropped at {frame['t']}s. "
                     f"Restage the label for {width}x{height}.")
-    if rendered[0]['sha256'] != rendered[-1]['sha256']:
+    exact_repeat = rendered[0]['sha256'] == rendered[-1]['sha256']
+    if not exact_repeat and not (
+            report.get('gpu', {}).get('webgl')
+            and repeat_capture_matches(frames_dir / rendered[0]['file'],
+                                       frames_dir / rendered[-1]['file'])):
         raise FilmModeError(
             'Film scene code is not deterministic: rendering t='
             f'{repeat_t} twice gave different frames. Remove Date.now / '
@@ -899,9 +955,10 @@ def validate_scenes(project, script, style, *, render=True,
                   'orientation': resolved_orientation,
                   'width': width, 'height': height, 'fps': FILM_FPS,
                   'scenes': scenes, 'frames': names,
+        **({'webgl': [f['webgl'] for f in rendered]} if rendered[0].get('webgl') else {}),
                   'contactSheet': sheet.name if sheet else None,
                   'transitionSheet': 'transitions.jpg' if cuts else None,
-                  'deterministic': True, 'networkBlocked': True,
+                  'deterministic': True, 'exactRepeat': exact_repeat, 'networkBlocked': True,
                   'motion': motion, 'frozenScenes': frozen,
                   'characterIdentity': character_identity,
                   'camera': camera_report}

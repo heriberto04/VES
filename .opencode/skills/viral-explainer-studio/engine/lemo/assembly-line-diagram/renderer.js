@@ -37,7 +37,7 @@
     const signW = Math.min(w * .7,
       Math.max(...titleLines.map(l => ctx.measureText(l).width), 0) + u * .07);
     const signH = titleLines.length * u * .058 + u * .04;
-    const signX = w * .045, signY = h * .035;
+    const signX = w * .045, signY = h * (st.vertical ? .14 : .035);
     ctx.strokeStyle = P.ink; ctx.lineWidth = Math.max(2, u * .004);
     for (const fx of [.08, .92]) {
       ctx.beginPath();
@@ -60,7 +60,7 @@
       ctx.save();
       ctx.font = `800 ${u * .028}px Arial, sans-serif`;
       const nw = Math.min(w * .8, ctx.measureText(m.note).width + u * .07);
-      const ny = h * (st.vertical ? .885 : .9);
+      const ny = st.noteY - u * .03;
       ctx.fillStyle = 'rgba(29,32,48,.18)';
       ctx.fillRect(w * .045 + u * .008, ny + u * .008, nw, u * .058);
       ctx.fillStyle = P.wall; ctx.fillRect(w * .045, ny, nw, u * .058);

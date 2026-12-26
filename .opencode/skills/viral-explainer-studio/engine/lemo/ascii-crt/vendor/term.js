@@ -1,7 +1,7 @@
 // Character-grid engine: VT323 glyph atlas + glyphs stamped cell by cell.
 // Convention: the scene canvas is drawn with 'lighter' (additive); R channel = amber phosphor intensity, G channel = earth-blue intensity (crt.js does the colouring).
 // Cell: width cw, height ch = 2cw (VT323 advance = 0.4em, glyphs 0.8em tall), font size fs = cw / 0.4.
-export const W = 1920, H = 1080;
+export const W = globalThis.__VES_WIDTH || 1920, H = globalThis.__VES_HEIGHT || 1080;
 export const FONT = 'VT323';
 const GS = 160;                 // atlas font size
 const GW = GS * .4, GH = GS * .8, BASE = GS * .64;   // atlas cell 64×128, baseline 102.4

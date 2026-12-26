@@ -12,7 +12,7 @@
     "soft": "#9a8468"
   },
   "limitation": "Title letterspaced per wrapped line (no mid-word breaks); narrated subject engraved as hero; declared shot magnifies the plate field clipped clear of lettering. Tone still partly fill, not pure burin line families.",
-  "validatedModuleSha256": "4a30d3b35eec56faaa4ca4a99d160653b088a4f347a1c97800f2dfcff30e1906",
+  "validatedModuleSha256": "77f816c589ca74b9126c135ca0247ee0c736dd9ee8a9fe8bafdb682656b5dcac",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

@@ -575,12 +575,13 @@ def film_requirements(style, orientation=None, duration_seconds=None,
         "geometry: 'three-3d' and components[] kinds with a full-3D "
         'builder (watch: crystal, bezel, hands ABOVE dial, movement, '
         'case with crown/strap). Validation bounces flat scenes.',
-    ] if family.get('dimension') == 'full-3d' else [])
+    ] if family.get('dimension') == 'full-3d' and not film_mode.webgl_engine(style) else [])
     status = film_mode.library_status(style)
     entry = film_mode.film_style(style) or {}
     vendor_dir = entry.get('vendor')
     vendor_modules = ', '.join(sorted(
-        p.name for p in Path(vendor_dir).glob('*.js'))) if vendor_dir else 'none'
+        p.relative_to(vendor_dir).as_posix() for p in Path(vendor_dir).rglob('*.js')
+        if 'three' not in p.relative_to(vendor_dir).parts)) if vendor_dir else 'none'
     from lemo_media import ART_STYLES
     material_rule = ([f"This style needs user material: {entry['material']}. "
                       'Ask the user for it; never invent footage, documents, '
@@ -598,6 +599,45 @@ def film_requirements(style, orientation=None, duration_seconds=None,
             "Export const {init, frame} = createFilm(SCENES). Review generated frames and correct prompts "
             "or framing in this same project. Use only the assets actually needed for this story.",
         ]
+    if film_mode.webgl_engine(style):
+        fields = {
+            'backrooms': 'path: [[x,y,z],[x,y,z]] in corridor coordinates',
+            'brick-toy': 'pieces: [{at:[x,y,z],studs:[width,depth],height,color,delay}]',
+            'data-physical': 'labels, series:[{name,values}], unitPerSheet, source',
+            'desktop-flythrough': 'cards:[{label,subtitle,at:[x,y],lines:[text]}]',
+            'glass-product': 'product: phone or earbud',
+            'lidar-survey': 'points:[[x,height,z]], source',
+            'map-explainer': 'heights: rectangular elevation grid, width, depth, route:[[x,z]], source',
+            'lowpoly-island': 'variant: day or night',
+            'pip-simulation': 'agents:[{at:[x,y],color}], readout',
+            'precise-mechanism': 'teeth: integer tooth counts, one entry per wheel',
+            'tilt-shift': 'sign, label',
+            'white-model': 'size:[width,depth], b:[[year,height]], p:[[buildingIndex,height,rings]], decks, source',
+        }
+        schema = fields.get(style.split(':')[1], 'elements:[{kind,at:[x,y],size,label}]')
+        material_rule.append(
+            'For the installed WebGL engine import {createFilm} from "/shared/webgl-film.js" '
+            'and export const {init, frame} = createFilm(SCENES). Each scene declares '
+            "geometry: 'webgl-3d', shot, title and model. Model fields: " + schema +
+            '. Use actual sourced data where required. Author a custom native scene when '
+            'the subject needs geometry beyond these primitives.')
+    model_adapter = (family.get('dimension') != 'full-3d' or style in {
+        'lemo:teardown', 'lemo:hardcore-info', 'lemo:assembly-line-diagram',
+    })
+    if style not in ART_STYLES and model_adapter:
+        material_rule.append(
+            'Use the native engine when its primitives fit the subject. For an authored VES '
+            'drawing model, import {createFilm} from "/shared/adapter-film.js", set '
+            'SCENES[].model to the style-specific model and export const {init, frame} = '
+            'createFilm(SCENES). This runs the locked renderer and its dependencies, '
+            'composes its transitions and preserves each scene duration. For full-3D '
+            'shots using this adapter, put the actual components in model.components[] '
+            'with their layer, side and cueAt. The adapter supplies Three.js itself.')
+    if style == 'lemo:blueprint':
+        material_rule.append(
+            'Use /vendor/draw.js, /vendor/paper.js and /vendor/sheet.js together. '
+            'Call await loadFonts() in init(). Camera and masks use the real viewport. '
+            'Stage the drafted subject, dimension leaders, notes and title block on the sheet.')
     return {
         'style': style,
         'styleLock': make_style_lock(style),

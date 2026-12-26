@@ -12,7 +12,7 @@
     "soft": "#8a8a8a"
   },
   "limitation": "Whole scene rendered grayscale offscreen and Bayer ordered-dithered to pure ink / warm paper with hard pixels, including title and note. Camera travel offsets the Bayer phase so dots ride the surface; value-order variants (night/day/dusk) per scene, block-dissolve transition. Element interiors are flat tones, so dither texture comes from gradients and mid-density companions rather than detailed 3D shading; no per-medium dot kinds (fax/halftone) yet.",
-  "validatedModuleSha256": "e02dd0fb63ac36dd9908dfdd9e18b8b96261be128f3d8ed29a5fb3f2bde8b540",
+  "validatedModuleSha256": "e48c3adfeeb00129a44a4555db7ae00fc5ce38b4d424114f9da02669dcab493d",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

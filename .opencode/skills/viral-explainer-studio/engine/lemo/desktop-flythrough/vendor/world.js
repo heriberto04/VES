@@ -4,11 +4,12 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as K from './cards.js';
 
-export const W = 1920, H = 1080, D = .03;   // D: dot spacing; dot centres sit at ((i+.5)D, (k+.5)D)
+export const W = globalThis.__VES_WIDTH || 1920, H = globalThis.__VES_HEIGHT || 1080, D = .03;   // D: dot spacing; dot centres sit at ((i+.5)D, (k+.5)D)
 
 export function makeWorld(opt = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(1); renderer.setSize(W, H); document.body.prepend(renderer.domElement);
+  renderer.setPixelRatio(1); renderer.setSize(W, H);
+  if (!opt.offscreen) document.body.prepend(renderer.domElement);
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.localClippingEnabled = true;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;

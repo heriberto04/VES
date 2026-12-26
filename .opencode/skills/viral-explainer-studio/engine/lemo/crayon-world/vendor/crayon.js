@@ -2,8 +2,8 @@
 // World -> screen through CAM; line widths are in screen pixels (every frame is a fresh drawing, so the crayon width barely follows the zoom).
 // BOIL.step = floor(t*12): the jitter seed changes every 2 frames (at 24 fps) = the lines boil.
 import { clamp, lerp, hash, vnoise } from './lib.js';
-export const W = 1920, H = 1080;
-export const CAM = { x: 960, y: 540, s: 1 };
+export const W = globalThis.__VES_WIDTH || 1920, H = globalThis.__VES_HEIGHT || 1080;
+export const CAM = { x: W / 2, y: H / 2, s: 1 };
 export const BOIL = { step: 0, amp: 1 };
 export const WMUL = { k: 1 };   // global line-width multiplier (for big close-ups on a model sheet)
 

@@ -37,7 +37,7 @@
       window.__PREV_SCENE__.visualStyle === 'lemo:vintage-collage';
     /* camera over the sheet: slow push + pan, direction from the seed,
        plus a barely-there handheld sway; never a locked frame */
-    const camE = K.easeInOut(bp), camDir = seed % 2 ? 1 : -1;
+    const camE = bp, camDir = seed % 2 ? 1 : -1;
     ctx.save();
     ctx.translate(w / 2 + camDir * (camE - .5) * st.u * 0.07,
       h * .46 + (camE - .5) * st.u * -0.03 +

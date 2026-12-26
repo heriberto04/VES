@@ -12,7 +12,7 @@
     "soft": "#4a4f57"
   },
   "limitation": "Dark evidence wall of pinned monochrome exhibit cards joined by sagging red string with one highlighted reading. Exhibits are procedural pictograms, not photographs or real case material.",
-  "validatedModuleSha256": "237cc332eeef76845a246f014339c9922a60fb8daec27fcd6119de96dd2841e9",
+  "validatedModuleSha256": "6b454d8a8d46228b193aac397f5913df58d48f0b9a66d6730feda1a1c48734a2",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

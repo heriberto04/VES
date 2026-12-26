@@ -13,7 +13,7 @@
     "#8b9097"
   ],
   "limitation": "Backlit slide/negative frames with catalogue numbers and a descending loupe that enlarges the middle object. Real archive photography and negative-to-positive inversion are not implemented.",
-  "validatedModuleSha256": "cb5af3d109e085896387eea2a22b5c5def406cfc7e773d7102228f165135bd83",
+  "validatedModuleSha256": "459be6c35d52dcdbbe9f6241c0cd3bd6122e6c2b065ca0378d50a28da99fa5a7",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

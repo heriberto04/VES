@@ -1,11 +1,11 @@
 // Ported from Lemo-Opuscar by Lemomo (LemoLab) — MIT; see engine/LEMO-OPUSCAR-MIT.txt.
-// Changes for VES film mode: import paths only
+// Changes for VES film mode: import paths and output dimensions
 // Data Storytelling engine — "a pencil-annotated chart on cream paper".
 // Everything visual in this style lives here; film.js only calls these functions.
 // World units = chart pixels at zoom 1. A 2D camera {x, y, zoom, roll, sx, sy} looks at the paper.
 import { clamp, lerp, hash, vnoise, mulberry } from '/shared/lib.js';
 
-export const W = 1920, H = 1080;
+export const W = globalThis.__VES_WIDTH || 1920, H = globalThis.__VES_HEIGHT || 1080;
 
 // ---------- palette ----------
 export const P = {

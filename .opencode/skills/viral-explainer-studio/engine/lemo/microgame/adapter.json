@@ -12,7 +12,7 @@
     "soft": "#ffd23f"
   },
   "limitation": "Narrated subject is the game piece protagonist inside a setting-matched screen; declared shot reframes the screen interior, frame/instruction/timer fixed. No actual playable microgame logic.",
-  "validatedModuleSha256": "505699f84e171b4aa0c0916a25396c141a4f3798767dabc6c3fbed2866bbae4e",
+  "validatedModuleSha256": "785ff51e40600d5922540f69b429793905351001f895eb1159612db73729acaf",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

@@ -2,8 +2,8 @@
 // World coords → screen coords via CAM; line widths are in screen pixels (each frame is a freshly "redrawn" picture, so stroke width does not scale much with the camera).
 // BOIL.step = floor(t*12): the jitter seed changes every 2 frames (at 24fps) = line boil.
 import { clamp, lerp, hash, vnoise } from '/shared/lib.js';
-export const W = 1920, H = 1080;
-export const CAM = { x: 960, y: 540, s: 1 };
+export const W = globalThis.__VES_WIDTH || 1920, H = globalThis.__VES_HEIGHT || 1080;
+export const CAM = { x: W / 2, y: H / 2, s: 1 };
 export const BOIL = { step: 0, amp: 1 };
 export const WMUL = { k: 1 };        // global line-width multiplier (adjustable for big close-ups on the model sheet)
 

@@ -12,7 +12,7 @@
     "soft": "#ffe14d"
   },
   "limitation": "Narrated subject bent as the lead tube; declared shot reframes panel and wet street; reflections fade inside the wet band. Hollowed tube outlines, not glass/gas cross-section rendering.",
-  "validatedModuleSha256": "c12635511b70e18ac5edc00b7f67b06a7b5abb8e42fbaa5207aa5b90407ff29b",
+  "validatedModuleSha256": "3fa7e2df64fadcbcd5889aabed7e3523c719029b289b4bd41bf4fbf6e72e2c7a",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

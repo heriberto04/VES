@@ -13,7 +13,7 @@
     "deep": "#111111"
   },
   "limitation": "Whole-frame printed poster: full-bleed flat field, Ben-Day screen fixed to the page at 45 degrees, hero print repeated in a tile wall with one colourway changed, misregistered colour plates behind the black key, printed label tags instead of balloons/onomatopoeia. Hand-inked contours are not implemented; elements are kit pictograms printed large.",
-  "validatedModuleSha256": "7f12e18a4b07fc4a11ecebd65cc69ba6610bfadf2b3c3ab647c41f5a01f9d362",
+  "validatedModuleSha256": "4d45a2f9ae059d42f32f29863bfd2e53562b43706e61d41b95fb3e512eae2549",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

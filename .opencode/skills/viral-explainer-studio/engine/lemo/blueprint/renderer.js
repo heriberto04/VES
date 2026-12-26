@@ -50,20 +50,24 @@
     /* header */
     ctx.save();
     ctx.fillStyle = '#e7f0f9'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.font = `800 ${u * .042}px Arial, sans-serif`;
-    T3.wrapText(ctx, scene.title || '', w * (vertical ? .86 : .6), 2)
-      .forEach((line, i) => ctx.fillText(line, w * .055, h * (vertical ? .072 : .085) + i * u * .05));
-    ctx.font = `700 ${u * .025}px ui-monospace, monospace`;
+    ctx.font = `400 ${u * .045}px Architects, Arial, sans-serif`;
+    const heading = T3.wrapText(ctx, scene.title || '', w * (vertical ? .86 : .6), 2);
+    const top = h * (vertical ? .072 : .085);
+    heading.forEach((line, i) => ctx.fillText(line, w * .055, top + i * u * .05));
+    ctx.font = `700 ${u * .025}px B612Mono, ui-monospace, monospace`;
     ctx.fillStyle = 'rgba(231,240,249,.78)';
     ctx.fillText(`DRAFTING SHEET · FIG. ${m.figure || 1} · EXPLODED VIEW`,
-                 w * .055, h * (vertical ? .072 : .085) + u * .042);
+                 w * .055, top + u * (.042 + .05 * Math.max(0, heading.length - 1)));
     ctx.restore();
 
     const figRect = vertical
       ? { x: w * .04, y: h * .125, w: w * .60, h: h * .68 }
       : { x: w * .035, y: h * .15, w: w * .605, h: h * .70 };
+    const extraLine = heading.length > 1 ? .05 * u : 0;
+    figRect.y += extraLine;
+    figRect.h -= extraLine;
     const components = T3.extractComponents(scene);
-    if (!components && vertical) { figRect.x = w * .045; figRect.w = w * .91; figRect.h = h * .64; }
+    if (!components && vertical) { figRect.x = w * .055; figRect.w = w * .89; figRect.h = h * .64 - extraLine; }
     if (components) {
       T3.drawExploded(ctx, w, h, {
         mode: 'blueprint', components, t, p: bp,
@@ -80,26 +84,26 @@
     const notesY = vertical ? h * .835 : h * .17;
     ctx.save();
     ctx.fillStyle = '#e7f0f9'; ctx.textAlign = 'left';
-    ctx.font = `800 ${u * .027}px ui-monospace, monospace`;
+    ctx.font = `800 ${u * .027}px B612Mono, ui-monospace, monospace`;
     ctx.fillText('GENERAL NOTES', colX, notesY);
     ctx.strokeStyle = 'rgba(231,240,249,.7)'; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(colX, notesY + u * .014);
     ctx.lineTo(colX + colW, notesY + u * .014); ctx.stroke();
-    ctx.font = `600 ${u * .026}px Arial, sans-serif`;
+    ctx.font = `600 ${u * .026}px B612, Arial, sans-serif`;
     const noteP = K.clamp((bp - .45) / .4);
     const noteText = String(m.note || '');
     const shown = noteText.slice(0, Math.floor(noteText.length * noteP));
-    T3.wrapText(ctx, shown, colW, 4)
+    T3.wrapText(ctx, shown, colW, vertical ? 2 : 4)
       .forEach((line, i) => ctx.fillText(line, colX, notesY + u * (.052 + i * .038)));
     if (!vertical && !components) {
-      ctx.font = `600 ${u * .023}px ui-monospace, monospace`;
+      ctx.font = `600 ${u * .023}px B612Mono, ui-monospace, monospace`;
       ctx.fillStyle = 'rgba(231,240,249,.66)';
       ['1. CENTRE LINES FIRST', '2. OUTLINES EXTRUDED', '3. DIMENSIONS LAST']
         .forEach((line, i) => ctx.fillText(line, colX, notesY + u * (.24 + i * .04)));
       /* scale bar fills the column like a real sheet */
       const sbY = notesY + u * .42;
       ctx.fillStyle = 'rgba(231,240,249,.85)';
-      ctx.font = `700 ${u * .023}px ui-monospace, monospace`;
+      ctx.font = `700 ${u * .023}px B612Mono, ui-monospace, monospace`;
       ctx.fillText('SCALE BAR', colX, sbY);
       for (let i = 0; i < 5; i++) {
         ctx.fillStyle = i % 2 ? 'rgba(231,240,249,.25)' : '#e7f0f9';
@@ -126,10 +130,10 @@
     }
     ctx.stroke();
     ctx.fillStyle = '#e7f0f9';
-    ctx.font = `800 ${u * .028}px Arial, sans-serif`;
+    ctx.font = `800 ${u * .028}px B612, Arial, sans-serif`;
     ctx.fillText(String(scene.title || '').toUpperCase().slice(0, 26),
                  colX + u * .016, tbY + tbH * .30, colW - u * .03);
-    ctx.font = `700 ${u * .023}px ui-monospace, monospace`;
+    ctx.font = `700 ${u * .023}px B612Mono, ui-monospace, monospace`;
     ctx.fillText(`FIG. ${m.figure || 1} · SHEET 1 OF 1`, colX + u * .016, tbY + tbH * .62, colW - u * .03);
     if (!vertical) {
       ctx.fillText('SCALE —', colX + u * .016, tbY + tbH * .90);
@@ -149,7 +153,7 @@
       ctx.beginPath(); ctx.arc(0, 0, u * .052, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(0, 0, u * .042, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = '#d63a2a'; ctx.textAlign = 'center';
-      ctx.font = `800 ${u * .024}px ui-monospace, monospace`;
+      ctx.font = `800 ${u * .024}px B612Mono, ui-monospace, monospace`;
       ctx.fillText(`FIG. ${m.figure || 1}`, 0, u * .009);
       ctx.restore();
     }
@@ -169,8 +173,10 @@
     const depth = (0.15 + 0.85 * K.easeInOut(K.clamp((bp - .12) / .6)))
       * (1 + Math.sin(t * .3) * .05);
     const dx = u * .052 * depth, dy = -u * .038 * depth;
-    const scale = Math.min((rect.w - Math.abs(dx)) / bw, (rect.h - Math.abs(dy)) / bh)
-      * (1 + .025 * bp);
+    // Include the camera drift and stroke width in the fit at maximum zoom.
+    const margin = u * .015;
+    const scale = Math.min((rect.w - Math.abs(dx) - 2 * margin) / bw,
+                           (rect.h - Math.abs(dy) - 2 * margin) / bh) * (.975 + .025 * bp);
     const ox = rect.x + (rect.w - bw * scale) / 2 - x0 * scale - dx / 2
       + Math.sin(t * .4) * u * .004;
     const oy = rect.y + (rect.h - bh * scale) / 2 - y0 * scale - dy / 2
@@ -271,7 +277,7 @@
           ctx.fillStyle = '#18336b'; ctx.fill();
           ctx.strokeStyle = '#e7f0f9'; ctx.lineWidth = 1.8; ctx.stroke();
           ctx.fillStyle = '#e7f0f9'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.font = `800 ${u * .026}px ui-monospace, monospace`;
+          ctx.font = `800 ${u * .026}px B612Mono, ui-monospace, monospace`;
           ctx.fillText(String(balloon), bx, by + 1);
           ctx.restore();
           return;

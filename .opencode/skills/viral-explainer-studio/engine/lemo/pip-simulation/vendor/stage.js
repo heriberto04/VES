@@ -8,7 +8,7 @@ import { makePost } from '/shared/three-post.js';
 import { PAL } from './blob.js';
 import { PALETTE } from './palette.js';
 
-export const W = 1920, H = 1080;
+export const W = globalThis.__VES_WIDTH || 1920, H = globalThis.__VES_HEIGHT || 1080;
 export function makeStage({ fov = 30, ssaa = 2, ao = false, bg = PALETTE.studio, fog = [30, 90], canvas = null, overlay = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas: canvas || undefined, antialias: false, preserveDrawingBuffer: true });
   renderer.setPixelRatio(ssaa); renderer.setSize(W, H);
