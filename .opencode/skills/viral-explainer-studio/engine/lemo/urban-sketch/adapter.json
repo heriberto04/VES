@@ -4,7 +4,7 @@
   "context": "canvas2d",
   "dependencies": [],
   "status": "Limited",
-  "validatedModuleSha256": "de65aae5bc69db2f3103f761e691cc6d623512fcb9034c0510fcf14f5b6d0e4a",
+  "validatedModuleSha256": "b12545acd2e57f0fe5c9c8c0f3e7d918069c83d665b9c493652472ea92da3d6e",
   "validation": {
     "fieldPlates": {
       "media": "1080x1920 Short with six OpenCode-authored pen-and-wash plates and burned-in captions; inspected encoded frames. A 1280x720 fixture rendered and decoded with FFmpeg.",

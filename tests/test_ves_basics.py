@@ -85,6 +85,17 @@ class StyleContractTests(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, str(SKILL / 'scripts'))
 
+    def test_module_fingerprint_is_independent_of_checkout_line_endings(self):
+        from lemo_styles import module_sha
+
+        module = mock.Mock(spec=Path)
+        module.read_bytes.return_value = b'const value = 1;\n'
+        expected = module_sha(module)
+        module.read_bytes.return_value = b'const value = 1;\r\n'
+        self.assertEqual(module_sha(module), expected)
+        module.read_bytes.return_value = b'const value = 2;\r\n'
+        self.assertNotEqual(module_sha(module), expected)
+
     def test_contract_examples_validate(self):
         from lemo_contracts import STYLE_CONTRACTS
         from lemo_direction import validate_model

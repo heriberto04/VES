@@ -1,6 +1,7 @@
 """Chat-first queue: intake questions, batches, run events, resume."""
 import json
 import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -33,7 +34,7 @@ def fake_create_factory(projects, waiting_topics=(), fail_topics=()):
         job_id = f'job-{len(calls)}'
         project_name = f'proj-{len(calls)}'
         waiting = topic in waiting_topics
-        with agent_authoring.connect(projects) as db, db:
+        with closing(agent_authoring.connect(projects)) as db, db:
             db.execute(
                 'INSERT INTO jobs (id,topic,format,style,captions,project,'
                 'status,stage,created,caption_font,mode,music_bed,'
@@ -828,8 +829,8 @@ class BatchTests(unittest.TestCase):
         self.assertTrue(job['brief'].endswith('AUTHORING.md'))
         self.assertIn('Legacy job', chat_queue.format_status_text(data))
         # Read-only status did not migrate the old DB.
-        columns = {row[1] for row in sqlite3.connect(db_path).execute(
-            'PRAGMA table_info(jobs)')}
+        with closing(sqlite3.connect(db_path)) as db:
+            columns = {row[1] for row in db.execute('PRAGMA table_info(jobs)')}
         self.assertNotIn('mode', columns)
 
 

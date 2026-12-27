@@ -14,7 +14,7 @@
     "soft": "#57a773"
   },
   "limitation": "Assembly line in TRUE WebGL 3D (vendored Three.js): perspective conveyor with turning rollers, volumetric station machines (press, robot arm, scanner arch, packer), workers, colour-coded pipes overhead, crate gaining a part per station, station plaques. Never flat front elevation. Diagram palette/labels kept so it does not read as teardown. Needs WebGL; SwiftShader fallback is slower at 1080p.",
-  "validatedModuleSha256": "ced6f1603ec1f3b26b4d998117b1eb32841c4af1f652b0a08dbe5cfe915b74eb",
+  "validatedModuleSha256": "9a7ffdf06b9975a88ef065853a00d85d83e47925b3a263dfa1df97c405260b9b",
   "validation": {
     "media": "Headless Chromium WebGL frames 1920x1080 and 1080x1920 (watch exploded both orientations, mouse, assembly) visually inspected 2026-12-24 after Heriberto rejected the software-2.5D watch; evidence in previews/true3d/.",
     "authoring": "styleScene.components[] kinds must have a full-3D builder (lemo_contracts.TECH3D_COMPONENT_KINDS, test-synced with true3d.js BUILDERS); unknown/flat kinds and wrong watch layer order bounce with the exact fix.",

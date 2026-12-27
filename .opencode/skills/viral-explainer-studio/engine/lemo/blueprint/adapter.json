@@ -8,7 +8,7 @@
     "#e7f0f9",
     "#94b8df"
   ],
-  "validatedModuleSha256": "001b0f2116924ac6de96013ab6fef41cc157cf014952bc8eb4b852765caefe20",
+  "validatedModuleSha256": "9ef7067c6d08ad9ec2aa523a6288755f6a9318954717d925cae788ba8c079390",
   "validation": {
     "project": "projects/ves-blueprint-validation",
     "media": "Headless Chromium frames 1920x1080 and 1080x1920 at p=0.35/0.85, visually inspected 2026-12-24 (style-fidelity swarm, technical-3D front): clock layers, semantic mouse, legacy elements and blueprint parts scenes; before/after frames in previews/style-fidelity/<slug>/ (before-clock-*, after-clock-*, after-mouse-*, after-parts-*, after-legacy-*).",

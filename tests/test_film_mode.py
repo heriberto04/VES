@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -203,7 +204,7 @@ class FilmModeTest(unittest.TestCase):
         projects = self.root / 'projects'
         queue = dashboard.Queue(projects)
         # Simulate a pre-film-mode queue: drop mode, reopen, it migrates.
-        with sqlite3.connect(queue.db) as db:
+        with closing(sqlite3.connect(queue.db)) as db, db:
             db.execute('ALTER TABLE jobs DROP COLUMN mode')
         queue = dashboard.Queue(projects)
         job_id = queue.add({

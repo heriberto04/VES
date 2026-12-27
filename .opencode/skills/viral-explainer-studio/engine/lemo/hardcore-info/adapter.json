@@ -15,7 +15,7 @@
     "soft": "#8a9099"
   },
   "limitation": "Line-Art Cutaway on warm paper: the same TRUE WebGL 3D solids as teardown (vendored Three.js) rendered as ink line-art over paper materials with edge lines, section A-A line and one accent route. Real 3D anatomy (watch: crystal -> bezel -> hands above dial -> movement -> case), never floating plates on a dark sweep and never software-2.5D. Unknown component kinds throw/bounce. Section hatch caps are faked with overlay linework; Three.js does not cap clipping planes natively.",
-  "validatedModuleSha256": "120b7aac64d6703cc9f84a974b6cf711832f35287eed45a1469f52ff4b0c9456",
+  "validatedModuleSha256": "9e6b5bfbe5ac2685f54cb1baca9e688f228bc2e5974a13edcacef67c4d9eee1e",
   "validation": {
     "media": "Headless Chromium WebGL frames 1920x1080 and 1080x1920 (watch exploded both orientations, mouse, assembly) visually inspected 2026-12-24 after Heriberto rejected the software-2.5D watch; evidence in previews/true3d/.",
     "authoring": "styleScene.components[] kinds must have a full-3D builder (lemo_contracts.TECH3D_COMPONENT_KINDS, test-synced with true3d.js BUILDERS); unknown/flat kinds and wrong watch layer order bounce with the exact fix.",

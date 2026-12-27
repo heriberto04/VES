@@ -116,6 +116,12 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def module_sha(path):
+    # Git stores the renderer and its JS dependencies with LF. An editor
+    # can leave CRLF in a Windows worktree until the next checkout.
+    return hashlib.sha256(path.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
+
+
 def discover(index):
     styles = {}
     category = ''
@@ -167,8 +173,8 @@ def adapter(style):
         raise ValueError(f'Missing installed renderer for {style}')
     dependencies = local_dependencies(source.parent, row.get('dependencies', []))
     files = [*dependencies,source]
-    fingerprint = sha(source) if not dependencies else hashlib.sha256(
-        '\n'.join(f'{name}:{sha(path)}' for name,path in
+    fingerprint = module_sha(source) if not dependencies else hashlib.sha256(
+        '\n'.join(f'{name}:{module_sha(path)}' for name,path in
                   zip([*row.get('dependencies', []),row['module']],files)).encode()
     ).hexdigest()
     if row['status'] in ('Ready', 'Limited') and row.get('validatedModuleSha256') != fingerprint:

@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+from contextlib import closing
 import sys
 import time
 from uuid import uuid4
@@ -1279,7 +1280,7 @@ def connect(projects):
 
 
 def get_job(projects, job_id):
-    with connect(projects) as db:
+    with closing(connect(projects)) as db, db:
         row = db.execute('SELECT * FROM jobs WHERE id=?', (job_id,)).fetchone()
     if row is None:
         raise SystemExit(f'Job not found: {job_id}. Run the list command to see pending jobs.')
@@ -1287,7 +1288,7 @@ def get_job(projects, job_id):
 
 
 def set_status(projects, job_id, status, stage, *, clear_times=False):
-    with connect(projects) as db, db:
+    with closing(connect(projects)) as db, db:
         if clear_times:
             db.execute('UPDATE jobs SET status=?,stage=?,started=NULL,finished=NULL WHERE id=?',
                        (status, stage, job_id))
@@ -1296,7 +1297,7 @@ def set_status(projects, job_id, status, stage, *, clear_times=False):
 
 
 def pending_jobs(projects):
-    with connect(projects) as db:
+    with closing(connect(projects)) as db, db:
         rows = db.execute(
             "SELECT * FROM jobs WHERE status IN ('waiting-agent','authoring','blocked') "
             'ORDER BY created,id').fetchall()
@@ -1358,7 +1359,7 @@ def create_job(projects, topic, fmt, style, captions, caption_font='auto', mode=
            'orientation': orientation, 'durationSeconds': duration_seconds,
            'duration_seconds': duration_seconds, 'language': language,
            'characters': characters or []}
-    with connect(projects) as db, db:
+    with closing(connect(projects)) as db, db:
         columns = {row[1] for row in db.execute('PRAGMA table_info(jobs)')}
         if columns and 'mode' not in columns:
             db.execute("ALTER TABLE jobs ADD COLUMN mode TEXT NOT NULL DEFAULT 'fast'")
@@ -1416,7 +1417,7 @@ def apply_style_correction(projects, job_id, new_style):
                 'correction': False, 'invalidated': [],
                 'quarantine': None,
                 'brief': str(project / 'authoring' / 'AUTHORING.md')}
-    with connect(projects) as db, db:
+    with closing(connect(projects)) as db, db:
         db.execute('UPDATE jobs SET style=?, status=?, stage=?, '
                    'started=NULL, finished=NULL WHERE id=?',
                    (resolved_new, 'waiting-agent',
@@ -1443,7 +1444,7 @@ def apply_style_correction(projects, job_id, new_style):
 
 def claim_job(projects, job_id):
     job = get_job(projects, job_id)
-    with connect(projects) as db, db:
+    with closing(connect(projects)) as db, db:
         claimed = db.execute(
             "UPDATE jobs SET status='authoring',stage=? WHERE id=? "
             "AND status IN ('waiting-agent','queued','blocked')",

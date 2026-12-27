@@ -48,6 +48,7 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+from contextlib import closing
 import sys
 import time
 from uuid import uuid4
@@ -2190,7 +2191,7 @@ def _update_job(projects, job_id, status=None, stage=None,
         sql += ' AND status IN ({})'.format(
             ','.join('?' * len(only_status)))
         values.extend(only_status)
-    with agent_authoring.connect(projects) as db, db:
+    with closing(agent_authoring.connect(projects)) as db, db:
         return db.execute(sql, values).rowcount
 
 
