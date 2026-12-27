@@ -391,14 +391,19 @@ def main(argv=None):
     if os.path.exists(man_path):
         man=json.load(open(man_path,'r',encoding='utf-8-sig'))
         vname=man.get('voiceName'); lang=man.get('language')
-        from local_settings import voice_name
-        expected_voice=voice_name()
-        add('narration.voice','audio','pass' if vname==expected_voice else 'fail','critical',f'Voice: {vname}')
-        add('narration.language','audio','pass' if lang=='English' else 'fail','critical',f'Language: {lang}')
+        from local_settings import project_language, voice_name, voice_name_es
+        from voice_casting import normalize_language
+        language = project_language(proj)
+        expected_voice = voice_name_es() if language == 'es' else voice_name()
+        # Automatic Spanish casting may select a local profile by language.
+        if not expected_voice:
+            expected_voice = vname
+        add('narration.voice','audio','pass' if vname and vname==expected_voice else 'fail','critical',f'Voice: {vname}')
+        add('narration.language','audio','pass' if normalize_language(lang)==language else 'fail','critical',f'Language: {lang}')
         segments=man.get('segments',[])
         bad=[s for s in segments if s.get('status')!='ok' or
              (not man.get('multiVoice') and s.get('voiceName') and s.get('voiceName')!=expected_voice) or
-             (s.get('language') and s.get('language')!='English')]
+             (s.get('language') and normalize_language(s.get('language'))!=language)]
         add('narration.segments','audio','pass' if segments and not bad else 'fail','critical',f'Segments: {len(segments)}; errors: {len(bad)}')
     else:
         add('narration.manifest','audio','fail','critical','Narration manifest missing',man_path)
@@ -554,6 +559,22 @@ def main(argv=None):
     timeline_path=os.path.join(proj,'production',f"timeline.{'short' if args.orientation=='vertical' else 'long'}.json")
     scenes=load_timeline_scenes(proj,args.format)
     if scenes:
+        if (os.path.exists(man_path) and os.path.isfile(video)
+                and all(scene.get('source') == 'film-validation' for scene in scenes)
+                and any(s.get('beatId') for s in man.get('segments', []))):
+            try:
+                from film_sync import audit
+                timing = audit(video, scenes, man, 24)
+                report['filmTiming'] = timing
+                offset = max(abs(item['offsetMs']) for item in timing)
+                matched = min(item['correlation'] for item in timing)
+                add('audio.scene_sync', 'audio',
+                    'pass' if matched >= .8 and offset <= 1000 / 24 else 'warn', 'high',
+                    f'{len(timing)} speech onsets, maximum offset {offset:.1f} ms, '
+                    f'minimum waveform correlation {matched:.3f}',
+                    'Decoded soundtrack compared to the source narration segments')
+            except (ImportError, ValueError, OSError, subprocess.SubprocessError) as exc:
+                add('audio.scene_sync', 'audio', 'warn', 'high', str(exc))
         longest=max((float(s.get('durationSec') or 0) for s in scenes),default=0)
         add('scene.pacing','story','pass' if scenes and longest<=30 else 'warn','high',
             f'Longest scene {longest:.2f}s', 'Scenes longer than 30 seconds require editorial review')

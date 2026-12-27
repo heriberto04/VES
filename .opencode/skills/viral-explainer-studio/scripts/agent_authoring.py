@@ -609,10 +609,14 @@ def film_requirements(style, orientation=None, duration_seconds=None,
             'glass-product': 'product: phone or earbud',
             'lidar-survey': 'points:[[x,height,z]], source',
             'map-explainer': 'heights: rectangular elevation grid, width, depth, route:[[x,z]], source',
-            'lowpoly-island': 'variant: day or night',
+            'lowpoly-island': 'variant: day or night, landmark: island, boat, house or tree, index',
+            'crayon-world': 'elements:[{kind: planet, earth, moon, sun or wave, at:[x,y],size}]',
+            'memphis-diorama': 'elements:[{kind: chair, triangle or circle, at:[x,y],size}]',
+            'paper-popup': 'elements:[{kind: castle, tree or sun, at:[x,y],size}]',
+            'isometric-picture-book': 'elements:[{kind: house, tree, car or person, at:[x,y],size}]',
             'pip-simulation': 'agents:[{at:[x,y],color}], readout',
             'precise-mechanism': 'teeth: integer tooth counts, one entry per wheel',
-            'tilt-shift': 'sign, label',
+            'tilt-shift': 'target:[x,y,z], span, train:{from,to,track}, cars:[{from:[x,z],to:[x,z],color}], sign, label',
             'white-model': 'size:[width,depth], b:[[year,height]], p:[[buildingIndex,height,rings]], decks, source',
         }
         schema = fields.get(style.split(':')[1], 'elements:[{kind,at:[x,y],size,label}]')
@@ -621,7 +625,12 @@ def film_requirements(style, orientation=None, duration_seconds=None,
             'and export const {init, frame} = createFilm(SCENES). Each scene declares '
             "geometry: 'webgl-3d', shot, title and model. Model fields: " + schema +
             '. Use actual sourced data where required. Author a custom native scene when '
-            'the subject needs geometry beyond these primitives.')
+            'the subject needs geometry beyond these primitives. Never substitute an unrelated object.')
+    material_rule.append(
+        'For a specific action on a spoken word, add motionCues:[{word,at,occurrence}] '
+        'to the scene. at is the animation progress at the onset of that word, strictly '
+        'between 0 and 1. Use only with verified production/subtitles/alignment.json '
+        'from align_narration.py. Unmatched words cannot drive motion.')
     model_adapter = (family.get('dimension') != 'full-3d' or style in {
         'lemo:teardown', 'lemo:hardcore-info', 'lemo:assembly-line-diagram',
     })

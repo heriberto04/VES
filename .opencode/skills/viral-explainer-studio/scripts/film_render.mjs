@@ -74,6 +74,12 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const project = resolve(args.project || '.');
 const vendor = resolve(args.vendor || '.');
+// Offline reference captures can substitute a staged set of upstream modules.
+// Keep the actual scene, adapter, asset inventory and render settings fixed.
+const referenceVendor = args['reference-vendor'] ? resolve(args['reference-vendor']) : null;
+if (referenceVendor && (!args.times || args.segment || args.clip)) {
+  throw new Error('Reference modules are available only for frame comparisons.');
+}
 const SHARED = resolve(args.shared || fileURLToPath(new URL('../engine/shared-film', import.meta.url)));
 const engine = fileURLToPath(new URL('../engine', import.meta.url));
 const adapterRoot = dirname(vendor);
@@ -305,6 +311,7 @@ const HARNESS = `<!doctype html><html><head><meta charset="utf-8">
 window.__VES_ORIENTATION = '${ORIENTATION}';
 window.__VES_WIDTH = ${WIDTH};
 window.__VES_HEIGHT = ${HEIGHT};
+window.__VES_BURNED_CAPTIONS = ${args['burned-captions'] === true};
 window.__VES_STYLE = ${JSON.stringify(adapter ? 'lemo:' + adapterRoot.split(/[\\/]/).pop() : null)};
 window.__VES_ADAPTER_FILES = ${adapterFiles.length};
 try {
@@ -434,7 +441,10 @@ const server = createServer(async (req, res) => {
     } catch { res.writeHead(404).end(); return; }
   }
   else if (url.startsWith('/scenes/')) { root = join(project, 'scenes'); rel = url.slice(8); }
-  else if (url.startsWith('/vendor/')) { root = vendor; rel = url.slice(8); }
+  else if (url.startsWith('/vendor/')) {
+    root = referenceVendor || vendor;
+    rel = url.slice(8);
+  }
   else if (url.startsWith('/shared/')) { root = SHARED; rel = url.slice(8); }
   else if (url === '/core/lib.js' || url === '/core/three/post.js') {
     root = SHARED;
@@ -708,7 +718,18 @@ async function runSegment(dur, scenes) {
     const seconds = (startFrame + outStart) / seg.fps;
     while (sceneIndex < clock.length - 1 && seconds >= clock[sceneIndex].audioEnd) sceneIndex++;
     const span = clock[sceneIndex];
-    const progress = (seconds - span.audioStart) / (span.audioEnd - span.audioStart);
+    // Each worker uses the absolute output frame, including across chunk cuts.
+    let left = { audioSec: span.audioStart, at: 0 };
+    let right = { audioSec: span.audioEnd, at: 1 };
+    for (const cue of span.motionCues || []) {
+      if (seconds < cue.audioSec) {
+        right = cue;
+        break;
+      }
+      left = cue;
+    }
+    const fraction = (seconds - left.audioSec) / (right.audioSec - left.audioSec);
+    const progress = left.at + (right.at - left.at) * fraction;
     const t = span.start + (span.end - span.start) * Math.max(0, Math.min(progress, 1 - 1e-10));
     plan.push({ t, copies });
   }

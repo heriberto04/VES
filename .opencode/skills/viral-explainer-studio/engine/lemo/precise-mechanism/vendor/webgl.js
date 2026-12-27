@@ -6,7 +6,8 @@ import { studio, fit, title } from '/shared/webgl-film.js';
 export function build({ w, h, model, shot }) {
   const world = studio(w, h, '#f7f3e7');
   const { scene, camera, renderer } = world;
-  const teeth = model.teeth || [24, 16];
+  const teeth = model.teeth;
+  if (!Array.isArray(teeth)) throw new Error('Specify the tooth count of each gear in model.teeth.');
   if (teeth.length < 2 || !teeth.every(n => Number.isInteger(n) && n >= 8 && n <= 120)) {
     throw new Error('Use at least two gears of 8–120 teeth');
   }

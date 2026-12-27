@@ -1,5 +1,8 @@
 """Regression tests from the 2026-12-22 full audit pass."""
 import json
+import os
+import socket
+from unittest.mock import patch
 import subprocess
 import sys
 import tempfile
@@ -71,9 +74,14 @@ class AuditFixTests(unittest.TestCase):
             self.assertNotIn('Traceback', result.stderr)
 
     def test_generate_narration_missing_voicestudio_is_friendly(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            result = run('generate_narration.py', '--project', tmp,
-                         '--text', 'Hello world.')
+        # Reserve a loopback port without listening, independently of any
+        # real VoiceStudio service running on the developer machine.
+        with tempfile.TemporaryDirectory() as tmp, socket.socket() as unavailable:
+            unavailable.bind(('127.0.0.1', 0))
+            url = f'http://127.0.0.1:{unavailable.getsockname()[1]}'
+            with patch.dict(os.environ, {'VES_VOICESTUDIO_URL': url}):
+                result = run('generate_narration.py', '--project', tmp,
+                             '--text', 'Hello world.')
             self.assertNotEqual(result.returncode, 0)
             self.assertIn('VoiceStudio is not reachable', result.stderr + result.stdout)
             self.assertNotIn('Traceback', result.stderr)

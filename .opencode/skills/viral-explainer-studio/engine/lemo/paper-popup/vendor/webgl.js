@@ -5,6 +5,12 @@ import { cutMesh } from './cutmesh.js';
 import { studio, fit, floor } from '/shared/webgl-film.js';
 import { ss } from '/shared/lib.js';
 
+import { requireElements } from '/shared/webgl-film.js';
+
+export function validateModel(model) {
+  requireElements(model, ['castle', 'tree', 'sun']);
+}
+
 export function build({ w, h, model, scene: beat, shot }) {
   const world = studio(w, h, '#f0e9dc');
   const { scene, renderer, camera } = world;
@@ -24,7 +30,12 @@ export function build({ w, h, model, scene: beat, shot }) {
   const items = (model.elements || []).map((item, i) => {
     const size = .09 + (item.size || 30) * .002;
     const obj = item.kind === 'tree' ? cutMesh(pine(size, '#4a875b', '#215a47', i + 1)) : new THREE.Group();
-    if (item.kind !== 'tree') {
+    if (item.kind === 'sun') {
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(size * .32, 48),
+        new THREE.MeshBasicMaterial({ color: '#efba41', side: THREE.DoubleSide }));
+      disc.position.y = size * .75;
+      obj.add(disc);
+    } else if (item.kind === 'castle') {
       const color = new THREE.MeshStandardMaterial({ color: '#df9959', roughness: .9 });
       const body = new THREE.Mesh(new THREE.BoxGeometry(.115, size * .55, .035), color);
       body.position.y = size * .275;

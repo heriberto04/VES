@@ -58,7 +58,8 @@
     const annP=clamp01((bp-traceEnd)/(annEnd-traceEnd));
     ctx.fillStyle=graphPaper(ctx);ctx.fillRect(0,0,W,H);
     const left=W*(V?.15:.135),right=W*(V?.86:.87);
-    const top=H*(V?.30:.30),bottom=H*(V?.76:.76);
+    const reserveCaption = window.__VES_BURNED_CAPTIONS === true;
+    const top = H * .30, bottom = H * (reserveCaption ? (V ? .57 : .65) : .76);
     const width=right-left,height=bottom-top;
     const minX=m.points[0][0],maxX=m.points.at(-1)[0], [minY,maxY]=m.range;
     const locate=([x,y])=>[left+(x-minX)/(maxX-minX)*width,bottom-(y-minY)/(maxY-minY)*height];
@@ -243,7 +244,7 @@
       } else lead(ctx, tipX, tipY, scale, lift, current >= m.through, bodyAngle);
     }
     ctx.textAlign='left';ctx.fillStyle='#68533d';ctx.font=`italic ${Math.round(22*s)}px Georgia`;
-    const sourceY=H*(V?.905:.945);
+    const sourceY = H * (reserveCaption ? (V ? .655 : .825) : (V ? .905 : .945));
     path(ctx,[[W*.09,sourceY-31*s],[W*.91,sourceY-31*s]],'#bbab96',s);
     wrapLines(ctx,m.source,W*.82,2).forEach((line,i)=>ctx.fillText(line,W*.09,sourceY+i*24*s));
     const labels=[{x:W*.09,y:H*.074,w:W*.82,h:H*.19},

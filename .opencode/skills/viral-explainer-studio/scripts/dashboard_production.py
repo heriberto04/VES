@@ -665,9 +665,12 @@ def voice_preflight(project):
     if (project/'production'/'narration'/'narration-master.wav').is_file():
         return
     import urllib.request
-    from local_settings import voice_name, voice_url
+    from local_settings import project_language, voice_name, voice_name_es, voice_url
+    from voice_casting import normalize_language
     try:
-        base, name = voice_url(), voice_name()
+        language = project_language(project)
+        base = voice_url()
+        name = voice_name_es() if language == 'es' else voice_name()
     except ValueError as exc:
         raise NeedsPreparation(f'Narration settings need fixing: {exc}')
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -683,12 +686,11 @@ def voice_preflight(project):
             f'VoiceStudio is not reachable at {base}. Start VoiceStudio, then retry this job. '
             'Narration runs locally; nothing was uploaded.')
     if not isinstance(profiles, list) or not any(
-            isinstance(p, dict) and p.get('name') == name and p.get('language') == 'English'
-            for p in profiles):
+            isinstance(p, dict) and (not name or p.get('name') == name)
+            and normalize_language(p.get('language')) == language for p in profiles):
         raise NeedsPreparation(
-            f'VoiceStudio has no English profile named "{name}". Install the bundled narrator with '
-            'scripts/install_bundled_voice.py, or set VES_VOICE_NAME to your own English profile, '
-            'then retry this job.')
+            f'VoiceStudio has no matching {language} narrator profile ({name or "automatic"}). '
+            'Check the installed profiles and VES_VOICE_NAME or VES_VOICE_NAME_ES.')
 
 
 def run_job(job, update, project):

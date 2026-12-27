@@ -7,7 +7,7 @@ export function build({ w, h, model, shot }) {
   const { scene, camera, renderer } = world;
   renderer.toneMappingExposure = .68;
   world.sun.intensity = 2.1;
-  const cards = model.cards || model.elements;
+  const cards = model.cards;
   if (!cards?.length) throw new Error('Desktop Flythrough needs cards');
   const windows = cards.map((item, i) => {
     const cv = surface(720, 440);

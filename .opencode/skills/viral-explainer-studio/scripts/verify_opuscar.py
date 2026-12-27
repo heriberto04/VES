@@ -25,6 +25,23 @@ ART = {'manga-panels': 'hero', 'comic-history': 'map', 'text-flash-cuts': 'figur
 
 
 def webgl_fixture(slug):
+    if slug == 'backrooms':
+        return {'path': [[.12, 1.54, 2], [.2, 1.54, -4]]}
+    if slug == 'glass-product':
+        return {'product': 'phone'}
+    if slug == 'lowpoly-island':
+        return {'variant': 'day', 'landmark': 'island'}
+    if slug == 'tilt-shift':
+        return {'train': {'from': -140, 'to': 160}, 'target': [0, 18, -190],
+                'cars': [{'from': [-120, -179], 'to': [140, -179], 'color': '#df3835'}]}
+    if slug == 'precise-mechanism':
+        return {'teeth': [24, 16]}
+    if slug == 'desktop-flythrough':
+        return {'cards': [{'label': 'Ventana', 'at': [34, 44], 'lines': ['Archivo']},
+                          {'label': 'Documento', 'at': [70, 55], 'lines': ['Carpeta']}]}
+    if slug == 'pip-simulation':
+        return {'agents': [{'at': [30, 48]}, {'at': [52, 65]}, {'at': [72, 40]}],
+                'readout': '3 individuos'}
     if slug == 'brick-toy':
         return {'pieces': [
             {'at': [0, 0, 0], 'studs': [4, 4], 'color': 'blue'},
@@ -121,7 +138,9 @@ def fixture(project, slug, artwork):
             'source': 'Serie sintética de prueba', 'xLabel': 'Año', 'yLabel': 'Adopción (%)'}}
     if webgl:
         # Synthetic geometry and data used only for renderer tests.
-        model['model'].update(webgl_fixture(slug))
+        fixture_model = webgl_fixture(slug)
+        if fixture_model:
+            model['model'] = fixture_model
     transition = row['transitions'][0]
     if slug in ART:
         transition = row['transitions'][1]
@@ -221,6 +240,8 @@ def main():
     parser.add_argument('--official', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--artwork', type=Path)
+    parser.add_argument('--compare-projects', type=Path,
+                        help='Compare identical shots in existing style subdirectories using official engine modules')
     parser.add_argument('--styles', nargs='+', choices=[e['slug'] for e in film_mode.FILM_STYLES.values()])
     parser.add_argument('--workers', type=int, choices=range(1, 5), default=3)
     args = parser.parse_args()
@@ -230,6 +251,9 @@ def main():
     if revision != lemo_styles.REVISION:
         parser.error(f'Expected official revision {lemo_styles.REVISION}, got {revision}')
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.compare_projects:
+        from compare_opuscar_engines import compare
+        return compare(official, args.compare_projects, args.out, args.styles)
     path = args.out / 'results.json'
     results = json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
     slugs = args.styles or [entry['slug'] for entry in film_mode.FILM_STYLES.values()]

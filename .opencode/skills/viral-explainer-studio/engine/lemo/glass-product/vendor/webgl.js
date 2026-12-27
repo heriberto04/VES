@@ -9,7 +9,10 @@ export function build({ w, h, model, shot }) {
   const { renderer, scene, camera } = world;
   scene.remove(world.key);
   const light = makeStudio(renderer, scene);
-  const device = model.product || model.elements?.[0]?.kind;
+  const device = model.product;
+  if (!['phone', 'earbud'].includes(device)) {
+    throw new Error('Specify model.product as phone or earbud, or author the actual geometry.');
+  }
   let animate, width, height;
   if (device === 'phone') {
     const shell = new THREE.Group();

@@ -26,7 +26,6 @@ turbo rows do not fail the benchmark), 1 when any run failed or timed out
 (the JSON report is still written).
 """
 import argparse
-import hashlib
 import json
 import math
 import os
@@ -56,14 +55,6 @@ DIMS = {"long-form": (1920, 1080), "short-form": (1080, 1920)}
 # --------------------------------------------------------------------------
 # small helpers
 # --------------------------------------------------------------------------
-
-def sha256_file(path):
-    digest = hashlib.sha256()
-    with open(path, "rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
 
 def kill_tree(proc):
     """Kill a timed-out child and everything it spawned (browser/ffmpeg)."""
@@ -212,28 +203,9 @@ def write_srt(path, seconds):
 
 
 def adapter_fingerprint(slug):
-    """Same fingerprint lemo_styles.adapter() computes, without importing it."""
-    folder = SKILL / "engine" / "lemo" / slug
-    manifest_path = folder / "adapter.json"
-    if not manifest_path.is_file():
-        return None, None
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
-    module = manifest.get("module", "renderer.js")
-    names = [*manifest.get("dependencies", []), module]
-    paths = []
-    for name in names:
-        if name.startswith("shared/"):
-            paths.append(SKILL / "engine" / "lemo" / "shared"
-                         / name.split("/", 1)[1])
-        else:
-            paths.append(folder / name)
-    if not all(p.is_file() for p in paths):
-        return None, manifest
-    if len(paths) == 1:
-        return sha256_file(paths[0]), manifest
-    joined = "\n".join(f"{name}:{sha256_file(path)}"
-                       for name, path in zip(names, paths))
-    return hashlib.sha256(joined.encode()).hexdigest(), manifest
+    from lemo_styles import adapter
+    manifest, _, fingerprint = adapter('lemo:' + slug)
+    return fingerprint, manifest
 
 
 # Fixed 24-point series: same data on every machine and every run.

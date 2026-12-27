@@ -15,9 +15,14 @@ export function build({ w, h, model }) {
   const island = buildWorld(scene);
   const post = makePost(renderer, scene, camera, w, h, { ssaa: 1 });
   const night = model.variant === 'night' ? 1 : 0;
+  const landmark = model.landmark || 'island';
+  const focus = { boat: island.landmarks.boat,
+    house: island.landmarks.houses[model.index ?? 0],
+    tree: island.landmarks.trees[model.index ?? 0] }[landmark];
+  if (landmark !== 'island' && !focus) throw new Error('Unknown island landmark: ' + landmark);
   return { ...world, frame(t, p) {
-    const time = (night ? T.night : T.details) + p * (night ? 4 : 6);
-    const span = Math.max(21, 28 * h / w) * (1 - p * .15);
+    const time = (night ? T.night : landmark === 'boat' ? T.dock : T.details) + p * (night ? 4 : 6);
+    const span = Math.max(21, 28 * h / w) * (focus ? .42 : 1) * (1 - p * .15);
     camera.left = -span * w / h / 2;
     camera.right = -camera.left;
     camera.top = span / 2;
@@ -34,6 +39,10 @@ export function build({ w, h, model }) {
     sea.U.uTime.value = time;
     sea.U.uAmp.value = 1;
     island.update(time, { night, amp: 1, sea, camBack, winAmt: night, px: 20 / Math.min(w, h) });
+    if (focus) {
+      const point = focus.getWorldPosition(new THREE.Vector3());
+      cameraAt(camera, point.toArray(), 90, .6 + p * .45, .63);
+    }
     post.composer.render();
   } };
 }

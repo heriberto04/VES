@@ -435,7 +435,7 @@ def style_frames(project):
 
 def _run_renderer(project, style, out_dir, times=None, clip=None,
                   timeout_ms=60000, runner=subprocess.run,
-                  orientation=None):
+                  orientation=None, reference_vendor=None):
     entry = film_style(style)
     node = shutil.which('node')
     if not node:
@@ -448,6 +448,8 @@ def _run_renderer(project, style, out_dir, times=None, clip=None,
                '--out', str(out_dir), '--timeout-ms', str(timeout_ms),
                '--orientation', resolved,
                '--width', str(width), '--height', str(height)]
+    if reference_vendor:
+        command += ['--reference-vendor', str(reference_vendor)]
     if clip:
         command += ['--clip', '--duration', str(clip['duration']),
                     '--fps', str(clip.get('fps', entry['fps']))]
@@ -1004,17 +1006,65 @@ def validate_scenes(project, script, style, *, render=True,
     return validation
 
 
-def narration_clock(validation, manifest, duration):
+def _apply_motion_cues(scenes, spans, segments, alignment):
+    """Map authored progress to spoken words, never interpolated words."""
+    if not any(scene.get('motionCues') for scene in scenes):
+        return
+    if not alignment or not segments or not all(seg.get('beatId') for seg in segments):
+        raise FilmModeError('Motion cues require a verified word alignment and beat IDs.')
+    words = alignment.get('words') or []
+    if [word.get('text') for word in words] != ' '.join(seg['text'] for seg in segments).split():
+        raise FilmModeError('Word alignment does not match the narration.')
+    by_beat = {}
+    offset = 0
+    for seg in segments:
+        n = len(seg['text'].split())
+        by_beat.setdefault(seg['beatId'], []).extend(words[offset:offset + n])
+        offset += n
+    for scene, span in zip(scenes, spans):
+        cues = scene.get('motionCues') or []
+        if not cues:
+            continue
+        beat = scene['beatId']
+        points = []
+        last_time, last_progress = span['audioStart'], 0
+        for cue in cues:
+            if (not isinstance(cue, dict) or not isinstance(cue.get('word'), str)
+                    or not isinstance(cue.get('at'), (float, int))):
+                raise FilmModeError(f'{beat}: motion cues require a word and progress.')
+            word = cue['word'].strip('.,:;!?¿¡').casefold()
+            matches = [w for w in by_beat[beat]
+                       if w['text'].strip('.,:;!?¿¡').casefold() == word]
+            number = cue.get('occurrence', 1)
+            if not isinstance(number, int) or not 1 <= number <= len(matches):
+                raise FilmModeError(f'{beat}: missing spoken word {word!r}.')
+            match = matches[number - 1]
+            if not match.get('matched'):
+                raise FilmModeError(f'{beat}: {word!r} has only an interpolated timestamp.')
+            when, progress = float(match['startSec']), cue['at']
+            if not (last_time < when < span['audioEnd'] and last_progress < progress < 1):
+                raise FilmModeError(f'{beat}: motion cues must advance in both time and progress.')
+            points.append({'audioSec': when, 'at': progress, 'word': match['text']})
+            last_time, last_progress = when, progress
+        span['motionCues'] = points
+
+
+def narration_clock(validation, manifest, duration, alignment=None):
     """Use measured beat starts when available, including dialogue turn gaps."""
     scenes = validation['scenes']
     segments = manifest.get('segments') or []
     starts = {}
+    if segments and any(seg.get('beatId') for seg in segments) and not all(
+            seg.get('beatId') for seg in segments):
+        raise FilmModeError('Narration has incomplete beat IDs. Regenerate the narration.')
     if segments and all(seg.get('beatId') for seg in segments):
         cursor = 0.0
         for index, seg in enumerate(segments):
             if index:
                 cursor += seg.get('gapBeforeSec', manifest.get('segmentGapSec', 0))
             cursor = seg.get('startSec', cursor)
+            if seg['beatId'] in starts and index and seg['beatId'] != segments[index - 1]['beatId']:
+                raise FilmModeError('Narration returns to an earlier beat. Regenerate the narration.')
             starts.setdefault(seg['beatId'], cursor)
             cursor += seg['durationSec']
         if list(starts) != [scene['beatId'] for scene in scenes]:
@@ -1025,9 +1075,11 @@ def narration_clock(validation, manifest, duration):
     bounds.append(duration)
     if any(not a < b for a, b in zip(bounds, bounds[1:])):
         raise FilmModeError('Narration has invalid scene boundaries.')
-    return [dict(start=scene['start'], end=scene['end'],
-                 audioStart=bounds[i], audioEnd=bounds[i + 1])
-            for i, scene in enumerate(scenes)]
+    spans = [dict(start=scene['start'], end=scene['end'],
+                  audioStart=bounds[i], audioEnd=bounds[i + 1])
+             for i, scene in enumerate(scenes)]
+    _apply_motion_cues(scenes, spans, segments, alignment)
+    return spans
 
 
 def write_film_timeline(project, fmt='long-form', duration=None,
@@ -1075,6 +1127,11 @@ def write_film_timeline(project, fmt='long-form', duration=None,
         row = {'id': beat, 'startSec': round(audio_start, 3),
                'durationSec': round(audio_end - audio_start, 3),
                'source': 'film-validation'}
+        if clock:
+            import math
+            row['startFrame'] = math.ceil(audio_start * FILM_FPS - 1e-8)
+            if clock[index].get('motionCues'):
+                row['motionCues'] = clock[index]['motionCues']
         if pause:
             if clock and isinstance(pause, dict) and pause.get('seconds'):
                 pause = dict(pause, seconds=pause['seconds'] * (audio_end - audio_start) / (end - start))
@@ -1231,17 +1288,48 @@ def produce_film(project, job, script, update):
             f'{MIN_DURATION_SECONDS}-{MAX_DURATION_SECONDS}s in '
             'either orientation. Adjust the script in THIS project '
             'and resume.') from exc
+    validation = json.loads((project / 'authoring' / 'film-validation.json').read_text(encoding='utf-8'))
+    alignment_path = project / 'production' / 'subtitles' / 'alignment.json'
+    alignment = None
+    if not alignment_path.is_file() and any(
+            scene.get('motionCues') for scene in validation['scenes']):
+        model_path = os.getenv('VES_ALIGNMENT_MODEL')
+        if not model_path:
+            cache = Path.home() / '.cache/huggingface/hub/models--Systran--faster-whisper-small/snapshots'
+            models = sorted(cache.glob('*/model.bin'))
+            if models:
+                model_path = str(models[-1].parent)
+        if not model_path:
+            raise NeedsPreparation('Motion cues need a local alignment model. Set VES_ALIGNMENT_MODEL.')
+        command = [sys.executable, str(SCRIPTS / 'align_narration.py'), '--project', str(project),
+                   '--model-path', model_path, '--output', str(alignment_path)]
+        import importlib.util
+        if importlib.util.find_spec('faster_whisper') is None and shutil.which('uv'):
+            command = ['uv', 'run', '--offline', '--no-project', '--python', '3.12',
+                       '--with', 'faster-whisper', 'python', *command[1:]]
+        update('Film mode: aligning narration locally')
+        result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8',
+                                errors='replace')
+        if result.returncode or not alignment_path.is_file():
+            raise NeedsPreparation('Local alignment failed: ' + (result.stderr or result.stdout)[-450:])
+    if alignment_path.is_file():
+        from alignment_validation import verify_alignment_audio
+        alignment = json.loads(alignment_path.read_text(encoding='utf-8-sig'))
+        verify_alignment_audio(alignment, project)
+    clock = narration_clock(validation, manifest, duration, alignment)
     srt = project / 'production' / 'subtitles' / f'subtitles.{fmt}.srt'
-    if job['captions'] != 'none' and (not srt.is_file() or
-            srt.stat().st_mtime_ns < narration.stat().st_mtime_ns):
-        sync = subprocess.run([sys.executable, str(SCRIPTS / 'sync_subtitles.py'),
-                        '--project', str(project), '--format', fmt],
+    sources = [narration, manifest_path] + ([alignment_path] if alignment else [])
+    if job['captions'] != 'none' and (not srt.is_file() or any(
+            p.is_file() and srt.stat().st_mtime_ns < p.stat().st_mtime_ns for p in sources)):
+        command = [sys.executable, str(SCRIPTS / 'sync_subtitles.py'),
+                   '--project', str(project), '--format', fmt, '--overwrite']
+        if alignment:
+            command += ['--method', 'local-alignment', '--alignment-json', str(alignment_path)]
+        sync = subprocess.run(command,
                        capture_output=True, text=True, encoding='utf-8',
                        errors='replace')
         if sync.returncode or not srt.is_file() or not srt.stat().st_size:
             raise NeedsPreparation('Subtitle sync failed: ' + (sync.stderr or sync.stdout)[-500:])
-    validation = json.loads((project / 'authoring' / 'film-validation.json').read_text(encoding='utf-8'))
-    clock = narration_clock(validation, manifest, duration)
     update('Film mode: rendering scene code in parallel chunks (local Chromium)')
     import tempfile, time as _time
     import turbo as _turbo
@@ -1278,6 +1366,8 @@ def produce_film(project, job, script, update):
                    '--encoder', enc,
                    '--ffmpeg-encoder', det['recommended'], '--bitrate', str(target_bitrate),
                    '--timeout-ms', '120000']
+        if job['captions'] == 'burned':
+            command.append('--burned-captions')
         result = subprocess.run(command, capture_output=True, text=True,
                                 encoding='utf-8', errors='replace',
                                 timeout=max(600, chunk['dur_sec'] * 120))
@@ -1318,6 +1408,10 @@ def produce_film(project, job, script, update):
     output.mkdir(parents=True, exist_ok=True)
     final = output / f'final-{fmt}.mp4'
     command = ['ffmpeg', '-y', '-i', str(silent), '-i', str(narration)]
+    # Narration-only jobs skip the sound-design mixer. Normalize their voice
+    # here so the final file follows the same loudness target.
+    if job.get('music_bed') == 'off' and job.get('sfx_volume') == 0:
+        command += ['-af', 'loudnorm=I=-14:TP=-1.5:LRA=7', '-ar', '48000']
     filters = []
     if job['captions'] == 'burned' and srt.is_file():
         # Vertical captions sit in the Shorts/Reels safe band above

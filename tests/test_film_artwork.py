@@ -33,6 +33,25 @@ class FilmClockTests(unittest.TestCase):
         self.assertEqual(clock[1]['audioEnd'], 10.7)
         self.assertEqual(sync_subtitles.from_manifest(manifest)[-1]['startSec'], 3.7)
 
+    def test_action_tracks_recognized_word_but_rejects_interpolation(self):
+        validation = {'dur': 10, 'scenes': [
+            {'beatId': 'a', 'start': 0, 'end': 5,
+             'motionCues': [{'word': 'Luna', 'at': .5, 'occurrence': 2}]},
+            {'beatId': 'b', 'start': 5, 'end': 10},
+        ]}
+        manifest = {'segments': [
+            {'beatId': 'a', 'text': 'Luna y Luna.', 'durationSec': 3},
+            {'beatId': 'b', 'text': 'Fin.', 'durationSec': 7},
+        ]}
+        words = [{'text': word, 'startSec': t, 'matched': True}
+                 for word, t in zip(['Luna', 'y', 'Luna.', 'Fin.'], [0, .8, 1.7, 3.1])]
+        alignment = {'words': words}
+        clock = film_mode.narration_clock(validation, manifest, 10, alignment)
+        self.assertEqual(clock[0]['motionCues'], [{'word': 'Luna.', 'at': .5, 'audioSec': 1.7}])
+        words[2]['matched'] = False
+        with self.assertRaisesRegex(film_mode.FilmModeError, 'interpolated'):
+            film_mode.narration_clock(validation, manifest, 10, alignment)
+
     def test_legacy_narration_keeps_proportional_timing(self):
         validation = {'dur': 12, 'scenes': [
             {'beatId': 'a', 'start': 0, 'end': 4},

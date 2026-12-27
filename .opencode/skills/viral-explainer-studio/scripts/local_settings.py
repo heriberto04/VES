@@ -22,6 +22,19 @@ def workspace_root():
     return SKILL_ROOT
 
 
+def project_language(project):
+    import json
+    from voice_casting import normalize_language
+    path = Path(project) / 'writing' / 'script.json'
+    if not path.is_file():
+        return 'en'
+    script = json.loads(path.read_text(encoding='utf-8-sig'))
+    language = normalize_language(script.get('language') or script.get('idioma') or 'en')
+    if language not in ('en', 'es'):
+        raise ValueError('Unsupported project narration language')
+    return language
+
+
 def voice_name():
     return os.environ.get('VES_VOICE_NAME', DEFAULT_VOICE).strip() or DEFAULT_VOICE
 

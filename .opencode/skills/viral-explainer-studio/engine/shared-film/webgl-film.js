@@ -88,6 +88,20 @@ function release(engine) {
   engine.renderer.forceContextLoss();
 }
 
+// Reject unsupported subjects before rendering instead of silently substituting
+// a sphere, character or stock environment for an authored object.
+export function requireElements(model, kinds) {
+  if (!Array.isArray(model.elements) || model.elements.length === 0) {
+    throw new Error('Supply model.elements with at least one supported object.');
+  }
+  for (const item of model.elements) {
+    if (!kinds.includes(item.kind)) {
+      throw new Error('Unsupported subject ' + item.kind + '. Use ' + kinds.join(', ') +
+        ' or author a custom scene with the native engine.');
+    }
+  }
+}
+
 export function createFilm(scenes) {
   const ctx = document.getElementById('gl').getContext('2d');
   const { width: w, height: h } = ctx.canvas;
@@ -97,7 +111,14 @@ export function createFilm(scenes) {
   let build, lastExit = -1;
 
   async function init() {
-    ({ build } = await import('/vendor/webgl.js'));
+    const native = await import('/vendor/webgl.js');
+    build = native.build;
+    for (const scene of scenes) {
+      if (scene.model?.elements && !native.validateModel) {
+        throw new Error(scene.beatId + ': this engine needs a style-specific model, not generic elements.');
+      }
+      native.validateModel?.(scene.model);
+    }
     if (!scenes.length || !scenes.every(s => s.model && s.end > s.start)) {
       throw new Error('Every WebGL scene needs a model and a positive duration');
     }

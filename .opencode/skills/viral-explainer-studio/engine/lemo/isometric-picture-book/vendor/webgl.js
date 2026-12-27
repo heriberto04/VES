@@ -11,6 +11,12 @@ function block(group, dimensions, xyz, color) {
   group.add(mesh);
 }
 
+import { requireElements } from '/shared/webgl-film.js';
+
+export function validateModel(model) {
+  requireElements(model, ['house', 'tree', 'car', 'person']);
+}
+
 export function build({ w, h, model, scene: beat }) {
   const world = studio(w, h, '#fcf5e7');
   const { scene, renderer } = world;

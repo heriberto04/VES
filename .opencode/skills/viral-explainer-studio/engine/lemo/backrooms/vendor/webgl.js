@@ -24,12 +24,16 @@ export function build({ w, h, model }) {
   camera.aspect = w > h ? 4 / 3 : w / h;
   camera.fov = h > w ? 78 : 65;
   camera.updateProjectionMatrix();
-  const path = model.path || [[.12, 1.54, 2], [.2, 1.54, -4]];
+  const path = model.path;
+  if (!path || path.length !== 2 || !path.every(v => v.length === 3 && v.every(Number.isFinite))) {
+    throw new Error('Specify both endpoints of the camera path in model.path.');
+  }
   return { ...world, frame(t, p) {
     const start = path[0], end = path[1];
     const coord = i => start[i] + (end[i] - start[i]) * p;
     camera.position.set(coord(0) + .032 * Math.sin(t * 2.6), coord(1) + .02 * Math.sin(t * 5.2), coord(2));
-    camera.lookAt(.18 + .2 * Math.sin(t * .6), 1.46, coord(2) - 7);
+    const target = model.lookAt || [.18 + .2 * Math.sin(t * .6), 1.46, coord(2) - 7];
+    camera.lookAt(...target);
     camera.rotateZ(.007 * Math.sin(t * 2.2));
     updateLights(t);
     drawOSD(tape, { rec: true, bat: 4, counter: t.toFixed(2) });

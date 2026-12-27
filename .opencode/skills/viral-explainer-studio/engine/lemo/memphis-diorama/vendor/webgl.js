@@ -2,6 +2,12 @@ import * as THREE from 'three';
 import { Diorama, mesh, box, flat, PAPER } from './memphis.js';
 import { surface, fit, title } from '/shared/webgl-film.js';
 
+import { requireElements } from '/shared/webgl-film.js';
+
+export function validateModel(model) {
+  requireElements(model, ['chair', 'triangle', 'circle']);
+}
+
 export function build({ w, h, model, shot, scene: beat }) {
   const output = surface(w, h);
   const world = new Diorama(surface(w, h), output.getContext('2d'));

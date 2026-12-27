@@ -11,7 +11,18 @@ const LIGHT = new THREE.Vector3(-.45, .8, .55).normalize();
 
 // One drawing recipe per region: col colour, p pressure, ang hatching angle, ow outline width (0 = no outline), grp layer group (bg / ch / fg), shade adds a pass on the dark side
 export const REG = [null];
-export function region(o) { REG.push({ ang: .6, p: .8, ow: 6, grp: 'bg', gap: 10, w: 11, over: 6, ...o, id: REG.length }); return REG.length - 1; }
+export function region(o) {
+  const free = REG.indexOf(null, 1);
+  const id = free < 0 ? REG.length : free;
+  if (id > 255) throw new Error('Too many visible crayon regions for the ID buffer.');
+  REG[id] = { ang: .6, p: .8, ow: 6, grp: 'bg', gap: 10, w: 11, over: 6, ...o, id };
+  return id;
+}
+
+export function releaseRegion(id) {
+  REG[id] = null;
+  delete REGM[id];
+}
 export function mat(reg, side = THREE.FrontSide) { return new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, side, uniforms: { uReg: { value: reg }, uL: { value: LIGHT } } }); }
 export const REGM = {};   // region -> its meshes (the first one anchors the hatching)
 export function mesh(geo, reg, side) { const m = new THREE.Mesh(geo, mat(reg, side)); (REGM[reg] ||= []).push(m); return m; }

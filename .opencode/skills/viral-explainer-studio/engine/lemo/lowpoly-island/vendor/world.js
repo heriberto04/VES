@@ -421,6 +421,8 @@ export function buildWorld(scene) {
     const u = eio(seg(t, T.found + 1.1, T.far)); return { vis: true, x: lerp(far[0], dEnd[0], u), z: lerp(far[1], dEnd[1], u), yaw: back };
   }
 
+  // Expose the actual moving landmarks to the scene camera.
+  W.landmarks = { boat: boat.g, houses: houses.map(h => h.root), trees: trees.map(t => t.g) };
   W.update = (t, ctx) => {
     const night = ctx.night, amp = ctx.amp;
     let di = 0; const blobs = [];

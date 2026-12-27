@@ -6,8 +6,9 @@ import { surface, fit, title } from '/shared/webgl-film.js';
 export function build({ w, h, model, shot }) {
   const world = makeStage({ canvas: surface(w, h), ssaa: 1 });
   const { scene, camera, renderer, post } = world;
-  const items = model.agents || model.elements;
-  if (!items?.length) throw new Error('Simulation needs agents');
+  const items = model.agents;
+  if (!items?.length) throw new Error('Specify model.agents for each simulated individual.');
+
   makeBoard(scene, { w: 14, d: 10 });
   const crowd = new Crowd(scene, makeMats(), items.length);
   const agents = items.map((item, i) => {
