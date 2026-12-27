@@ -24,8 +24,9 @@ the normal creation flow.
 
 ![Viral Explainer Studio styles](docs/images/hero.jpg)
 
-*Real frames rendered locally by VES: Transit Map, Pixel RPG, Risograph, Rubber Hose,
-News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
+*Rendered locally in VES. Top row: Crayon World 3D, Paper Pop-up Book, 80s Cel Anime
+and Glass Product Render. Bottom row: Manga Panels, Low-poly Isometric Island,
+Isometric People Scene and Stained Glass.*
 
 </div>
 
@@ -60,7 +61,7 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
   state, and you can ask **“¿cómo va?”** at any time instead of watching a
   page. There is no silent waiting state: the agent reports each phase and
   any blocker in the conversation.
-- **🎨 99 visual styles** — 96 verified engines and 3 illustrated styles with local ComfyUI support.
+- **🎨 99 visual styles** — 96 engines and 3 illustrated styles with local ComfyUI support. Pick a style from the preview images your agent shares in chat.
 - **🔩 Technical parts shown honestly** — component styles lead for inside-how-it-works topics and Film draws the parts bespoke, labeled, in any style/orientation; illustrations adapt automatically.
 - **🇪🇸 Spanish or English** — script, captions, scene labels, SEO and voices in your language; Spanish casting uses Spanish VoiceStudio voices, and if none exists the agent proposes creating one in VoiceStudio's voice creator, confirmed by you first.
 - **🔤 Caption fonts that match the style** — 10 bundled open-license fonts,
@@ -108,9 +109,9 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
   it, and narration/render/QA run locally while it reports progress. No model
   endpoint to saturate, no 502/503 authoring failures, any model you already
   use works.
-- **✅ Review built in** — media checks sample timing, layout, geometry, motion
-  and scene repetition before export. (An exported preview is not a substitute
-  for editorial review and listening.)
+- **✅ Review built in** — VES checks motion before rendering and decodes the
+finished MP4 to inspect scene changes and burned-in captions. When a renderer
+reports text and subject bounds, VES also checks for clipping and overlaps.
 - **🎞️ Continuous motion, no frozen beats** — every reveal/action is cued
   (`cueAt`, 0-1 of the beat) to the narration word that names it, spread
   across the whole beat with the last reveal near 85%, while idle/camera/flow
@@ -225,9 +226,17 @@ profile, or set `VES_VOICE_NAME` yourself (see
 
 ## 🎨 The 99 styles
 
-All 99 styles render locally. The catalog distinguishes 96 verified engines from 3 illustrated styles. Documentary styles are verified as treatments over labelled material — a real film needs your real footage/photos/documents, requested honestly, never invented.
+All 99 styles render locally in both orientations. The gallery and contact
+sheet show frames from VES scenes. Documentary styles need your own footage,
+photos or documents. The previews use illustrative material.
 
-![Styles gallery](docs/images/styles-gallery.jpg)
+![Twelve VES styles, including Tilt-Shift Miniature, Data Storytelling, Brick Toy and Chinese Ink Wash](docs/images/styles-gallery.jpg)
+
+Six of the 16 WebGL styles now offer more subjects and camera options.
+Build a paper garden with flowers and a boat, open a glass charging case,
+draw a ringed planet, or furnish a miniature street with a shop and a bench.
+On the island, follow the lighthouse, windmill or buoy. In Tilt Shift, animate
+buses, trucks, taxis and a family of ducks.
 
 The catalog spans 15 categories:
 
@@ -258,10 +267,8 @@ python .opencode/skills/viral-explainer-studio/scripts/lemo_styles.py coverage
 <details>
 <summary><strong>🧍 Figures and characters close-up</strong></summary>
 
-Composite figures are drawn as single, correctly proportioned forms — the shared
-kit person is anatomically proportioned, and styles that need real characters
-draw their own (rubber-hose star, pixel sprites, dancing silhouettes, jointed
-stick figure, game-show contestant, HD-2D hero, midcentury stride).
+These frames show how each style handles characters, from an illustrated
+astronomer in Manga Panels to an animated heron in Shadow Puppetry.
 
 ![Figures close-up](docs/images/figures.jpg)
 
@@ -290,7 +297,7 @@ frames + contact sheet in chat before the full render.
 | Language | Spanish or English (script, captions, labels, SEO, voices) |
 | Intake | One question at a time; style picks come with photos + all-styles contact sheet |
 | Agent time | Scales with duration; long films reuse the world between beats |
-| Look | Matches the official style gallery material |
+| Look | Style-specific drawing, animation and camera rules adapted from Lemo-Opuscar |
 
 Engines are the upstream MIT demo engines, ported family by family with
 attribution (e.g. **Crayon World 3D by 2nd1st**, **Memphis Diorama by
@@ -345,6 +352,22 @@ flowchart LR
    the SEO publish title, plus `publish.json`. The agent reports the
    title, description, tags, MP4 path and size in chat — ask “¿cómo va?”
    at any point before that for live queue and phase progress.
+
+### Reviewing the finished video
+
+![Three vertical frames from Las fases de la Luna with Spanish captions](docs/images/vertical-film.jpg)
+
+These frames come from a 31-second vertical example made by joining three
+VES exports in Manga Panels, Crayon World 3D and Data Storytelling. The
+Spanish narration came from VoiceStudio. The astronomer was generated
+locally with ComfyUI.
+
+Each Film export writes `reports/film-visual.json` with the frame count,
+sampled caption positions, visible scene changes and any layout findings.
+The quality report also compares the soundtrack with the original narration
+segments when they are available. In this example, the largest measured
+offset across 12 narration starts was 0.46 ms. This measurement covers the
+starts of segments. Word timing and visual continuity still need review.
 
 ## ⚡ Render performance and file size
 
@@ -418,8 +441,6 @@ the chat queue above is the source of truth. You never need to start a
 server, open a port or keep a terminal window open for normal use — if you
 ever want the legacy view, ask your agent to open it for you.
 
-![Legacy VES dashboard (optional read-only view)](docs/images/dashboard.jpg)
-
 </details>
 
 ## 🔤 Caption fonts
@@ -451,7 +472,7 @@ so captions stay legible inside the caption-safe zone in both orientations;
 word timing and the SRT are unchanged. Selectable subtitle tracks cannot
 carry a font, so the choice affects burned-in captions.
 
-![Caption fonts specimen](docs/images/caption-fonts.jpg)
+![The same caption rendered with all ten bundled fonts](docs/images/caption-fonts.jpg)
 
 Font sources and licenses are documented in
 [`assets/fonts/FONTS.md`](.opencode/skills/viral-explainer-studio/assets/fonts/FONTS.md).
@@ -480,7 +501,8 @@ Narration is synthesized by **VoiceStudio running on your machine**
 
 For everyday use, [download the VES ZIP](https://github.com/heriberto04/VES/archive/refs/heads/main.zip)
 and extract it. The ZIP includes the production engines, style previews and
-installer. Clone the repository for development, tests and benchmarks.
+installer. The ZIP excludes `tests/` and development-only audit tools.
+Clone the repository for development, tests and benchmarks.
 Open the extracted folder or checkout in your agent:
 
 | Client | Install command | Invoke |
@@ -582,6 +604,13 @@ npm test
 
 CI runs the Python and Node suites on every push and pull request.
 The MP4 export tests use Playwright and Chromium.
+
+The latest Opuscar review checked 2,970 frames across all 99 styles and
+both orientations. For 16 styles, the audit also rendered the same scenes
+with official drawing modules inside VES. Ten matched pixel for pixel in
+every sampled pair. Six showed differences. The other 83 comparisons used
+official stills of different scenes, so they support visual review only.
+
 Useful audits while developing styles:
 
 ```sh
