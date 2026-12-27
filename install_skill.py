@@ -9,6 +9,15 @@ NAME = 'viral-explainer-studio'
 SOURCE = Path(__file__).resolve().parent/'.opencode'/'skills'/NAME
 PROJECT_ROOTS = {'opencode':'.opencode', 'claude':'.claude', 'codex':'.agents', 'hermes':'.hermes'}
 
+INSTALL_IGNORE = shutil.ignore_patterns(
+    '__pycache__', '*.pyc', '*.pyo', '.venv', 'node_modules', 'projects',
+    '.ves-dashboard', 'dashboard.log', '.env', '.env.*', '*.sqlite3', '*.sqlite3-*',
+    'tests', 'requirements-benchmark.txt', 'EDITORIAL_COMPOSITION.md',
+    'benchmark_*.py', 'audit_film_engines.py', 'measure_motion.py',
+    'render_dashboard_previews.py', 'render_editorial_showcase.py',
+    'verify_opuscar.py', 'compare_opuscar_engines.py',
+)
+
 
 def destination(client, workspace=None, skills_dir=None):
     if client=='other':
@@ -37,7 +46,7 @@ def main():
             return
         if target.exists() or target.is_symlink():
             raise FileExistsError(f'Skill already exists at {target}; keep or move it before reinstalling.')
-        shutil.copytree(SOURCE,target,ignore=shutil.ignore_patterns('__pycache__','*.pyc','*.pyo','.venv','node_modules','projects','.ves-dashboard','dashboard.log','.env','.env.*','*.sqlite3','*.sqlite3-*'))
+        shutil.copytree(SOURCE, target, ignore=INSTALL_IGNORE)
     except (ValueError,OSError) as exc:
         parser.error(str(exc))
     print(f'Installed: {target}')

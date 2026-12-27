@@ -197,22 +197,21 @@ dependencies and have not been verified end to end.
 
 If you prefer to run setup yourself instead of asking your agent:
 
-```sh
-# 1. Clone the repository
-git clone https://github.com/heriberto04/VES.git
-cd VES
+Download and extract the [VES ZIP](https://github.com/heriberto04/VES/archive/refs/heads/main.zip).
+Open a terminal in the extracted `VES-main` folder.
 
-# 2. Install Python dependencies and Chromium for Playwright
+```sh
+# 1. Install Python dependencies and Chromium for Playwright
 python -m pip install -r .opencode/skills/viral-explainer-studio/requirements.txt
 python -m playwright install chromium
 
-# 3. Install the bundled synthetic narrator into your local VoiceStudio
+# 2. Install the bundled synthetic narrator into your local VoiceStudio
 #    backend (skip only if you already have an English profile and set
 #    VES_VOICE_NAME — see Configuration). Asks for confirmation, no-op if
 #    it already exists. Start VoiceStudio first.
 python .opencode/skills/viral-explainer-studio/scripts/install_bundled_voice.py
 
-# 4. Verify your environment
+# 3. Verify your environment
 python .opencode/skills/viral-explainer-studio/scripts/check_environment.py
 ```
 
@@ -479,9 +478,10 @@ Narration is synthesized by **VoiceStudio running on your machine**
 
 ## 🤖 Install in your agent
 
-Clone or download the entire repository and open the checkout in your agent
-(the install commands below are for your agent to run, or for you if you
-prefer):
+For everyday use, [download the VES ZIP](https://github.com/heriberto04/VES/archive/refs/heads/main.zip)
+and extract it. The ZIP includes the production engines, style previews and
+installer. Clone the repository for development, tests and benchmarks.
+Open the extracted folder or checkout in your agent:
 
 | Client | Install command | Invoke |
 |---|---|---|
@@ -545,7 +545,7 @@ for the long version.
 ```text
 VES/
 ├── install_skill.py                  # Install the skill into your agent client
-├── tests/                            # Offline Python unit tests (345)
+├── tests/                            # Python tests in the development checkout
 ├── docs/                             # Turbo/compact-encode notes + README images
 └── .opencode/skills/viral-explainer-studio/
     ├── SKILL.md                      # Agent skill definition
@@ -568,6 +568,8 @@ under `output/`.
 
 ## 🧪 Development and tests
 
+Use a Git checkout for these commands. The downloadable ZIP omits the test and audit tools.
+
 ```sh
 # Python: compile everything and run the offline unit tests
 python -m compileall -q .opencode/skills/viral-explainer-studio/scripts install_skill.py
@@ -578,8 +580,8 @@ cd .opencode/skills/viral-explainer-studio/engine
 npm test
 ```
 
-Current suite: **434 Python tests** (1 skip where Playwright is absent) and
-**24 engine Node tests**. CI runs both on every push and pull request.
+CI runs the Python and Node suites on every push and pull request.
+The MP4 export tests use Playwright and Chromium.
 Useful audits while developing styles:
 
 ```sh

@@ -9,8 +9,8 @@ and core/lib.js), with the import path in crayon.js adapted to a relative
 path. Crayon World 3D by 2nd1st, in Lemo-Opuscar by Lemomo (LemoLab).
 Copyright (c) 2026 Lemomo (LemoLab) and 2nd1st.
 
-three.js in lemo/crayon-world/vendor/three/ is the unmodified three@0.170.0
-build; its own MIT licence is in vendor/three/LICENSE.
+Crayon World uses the shared three@0.170.0 build.
+Its MIT licence is in shared-film/three/LICENSE.
 
 MIT License
 

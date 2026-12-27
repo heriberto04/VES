@@ -71,9 +71,10 @@ left silently waiting. The agent writes, in the same project (never a
 
    Import the vendored engine by absolute path (`/vendor/gl.js`,
    `/vendor/crayon.js`, `/vendor/npr.js`, `/vendor/lib.js`, and
-   `three` via the harness import map). The canvas is `#gl` at
-   1920×1080. `engine/lemo/crayon-world/film-pilot/tides.js` is a
-   worked example of the form, not content to copy.
+   `three` via the harness import map). Read the dimensions from
+   `#gl` for the selected orientation. For model-based scenes, import
+   `createFilm` from `/shared/webgl-film.js` and export
+   `const { init, frame } = createFilm(SCENES)`.
 
 Each scene shows what the narration says in its beat window, with
 continuous motion across the whole beat: reveals/actions land on the

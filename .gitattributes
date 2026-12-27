@@ -1,2 +1,20 @@
 # Adapter validation fingerprints the LF form of each JavaScript module.
 .opencode/skills/viral-explainer-studio/engine/lemo/**/*.js text eol=lf
+
+# Keep development tools in the checkout, outside the downloadable ZIP.
+/.github export-ignore
+/tests export-ignore
+/docs/continuous-motion-audit.md export-ignore
+/docs/render-engine-alternatives.md export-ignore
+/docs/render-turbo-benchmark.md export-ignore
+/docs/style-family-audit.md export-ignore
+/.opencode/skills/viral-explainer-studio/engine/tests export-ignore
+/.opencode/skills/viral-explainer-studio/requirements-benchmark.txt export-ignore
+/.opencode/skills/viral-explainer-studio/docs/EDITORIAL_COMPOSITION.md export-ignore
+/.opencode/skills/viral-explainer-studio/scripts/benchmark_*.py export-ignore
+/.opencode/skills/viral-explainer-studio/scripts/audit_film_engines.py export-ignore
+/.opencode/skills/viral-explainer-studio/scripts/measure_motion.py export-ignore
+/.opencode/skills/viral-explainer-studio/scripts/render_dashboard_previews.py export-ignore
+/.opencode/skills/viral-explainer-studio/scripts/render_editorial_showcase.py export-ignore
+/.opencode/skills/viral-explainer-studio/scripts/verify_opuscar.py export-ignore
+/.opencode/skills/viral-explainer-studio/scripts/compare_opuscar_engines.py export-ignore
