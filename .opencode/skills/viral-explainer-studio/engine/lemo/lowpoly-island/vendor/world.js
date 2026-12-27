@@ -422,7 +422,8 @@ export function buildWorld(scene) {
   }
 
   // Expose the actual moving landmarks to the scene camera.
-  W.landmarks = { boat: boat.g, houses: houses.map(h => h.root), trees: trees.map(t => t.g) };
+  W.landmarks = { boat: boat.g, lighthouse: lh.g, windmill: mill.g, buoy: buoy.g,
+    houses: houses.map(h => h.root), trees: trees.map(t => t.g) };
   W.update = (t, ctx) => {
     const night = ctx.night, amp = ctx.amp;
     let di = 0; const blobs = [];

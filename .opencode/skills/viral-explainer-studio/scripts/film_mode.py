@@ -1381,7 +1381,7 @@ def produce_film(project, job, script, update):
         segment = json.loads(result.stdout.strip().splitlines()[-1])['segment']
         if segment['outputFrames'] != chunk['frames']:
             raise FilmModeError(f"Chunk {chunk['index']} has the wrong frame count.")
-        return str(out)
+        return segment
     t0 = _time.perf_counter()
     queue = _turbo.ChunkQueue(chunks, max_retries=2, on_progress=lambda pr:
         update(f"Film mode: rendering chunks {pr['done']}/{pr['total']} "
@@ -1394,7 +1394,7 @@ def produce_film(project, job, script, update):
         raise FilmModeError(str(exc)) from exc
     segments = [result_q['results'][c['index']] for c in chunks]
     silent = project / 'production' / 'film-silent.mp4'
-    _turbo.concat_segments(segments, silent)
+    _turbo.concat_segments([segment['file'] for segment in segments], silent)
     probe = subprocess.run(
         ['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
          'stream=nb_frames', '-of', 'default=nw=1:nk=1', str(silent)],
@@ -1481,6 +1481,10 @@ def produce_film(project, job, script, update):
     # dramaticPause holds; film must write that timeline itself.
     write_film_timeline(project, fmt, duration=duration,
                         orientation=orientation, clock=clock)
+    update('Film mode: checking decoded frames and captions')
+    from film_visual import audit
+    audit(project, final, silent, srt, job['captions'], orientation, fps,
+          validation['scenes'], clock, segments)
     update('Film mode: checking export (QA)')
     report = project / 'reports' / f'quality-report.{fmt}.production.film.json'
     report.parent.mkdir(parents=True, exist_ok=True)

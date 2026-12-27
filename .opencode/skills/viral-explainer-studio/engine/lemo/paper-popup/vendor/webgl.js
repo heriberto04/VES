@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { coverCanvases, makeBook, BW, BD, PG } from './book.js';
-import { pine, hill } from './art.js';
+import { pine, hill, boat, flower, mushHouse, moon, cloud, star } from './art.js';
 import { cutMesh } from './cutmesh.js';
 import { studio, fit, floor } from '/shared/webgl-film.js';
 import { ss } from '/shared/lib.js';
@@ -8,7 +8,7 @@ import { ss } from '/shared/lib.js';
 import { requireElements } from '/shared/webgl-film.js';
 
 export function validateModel(model) {
-  requireElements(model, ['castle', 'tree', 'sun']);
+  requireElements(model, ['castle', 'tree', 'sun', 'boat', 'flower', 'house', 'moon', 'cloud', 'star']);
 }
 
 export function build({ w, h, model, scene: beat, shot }) {
@@ -29,7 +29,16 @@ export function build({ w, h, model, scene: beat, shot }) {
   book.stage.add(ridge);
   const items = (model.elements || []).map((item, i) => {
     const size = .09 + (item.size || 30) * .002;
-    const obj = item.kind === 'tree' ? cutMesh(pine(size, '#4a875b', '#215a47', i + 1)) : new THREE.Group();
+    const cuts = {
+      tree: () => pine(size, '#4a875b', '#215a47', i + 1),
+      boat: () => boat(size),
+      flower: () => flower(size, item.color || '#ec7860', i + 1),
+      house: () => mushHouse(size),
+      moon: () => moon(size * .36),
+      cloud: () => cloud(size, i + 1),
+      star: () => star(size * .36, item.color),
+    };
+    const obj = cuts[item.kind] ? cutMesh(cuts[item.kind]()) : new THREE.Group();
     if (item.kind === 'sun') {
       const disc = new THREE.Mesh(new THREE.CircleGeometry(size * .32, 48),
         new THREE.MeshBasicMaterial({ color: '#efba41', side: THREE.DoubleSide }));
@@ -47,6 +56,7 @@ export function build({ w, h, model, scene: beat, shot }) {
       obj.add(body, tower, roof);
     }
     obj.position.set((item.at[0] / 100 - .5) * BW * .75, .001, BD * (.24 + item.at[1] / 240));
+    if (['moon', 'cloud', 'star'].includes(item.kind)) obj.position.y += size * .65;
     book.stage.add(obj);
     return obj;
   });

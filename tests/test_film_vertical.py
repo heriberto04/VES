@@ -22,6 +22,31 @@ import quality_check  # noqa: E402
 import turbo  # noqa: E402
 
 
+class DecodedPictureTests(unittest.TestCase):
+    def test_burned_caption_bounds_and_actual_intersection(self):
+        from PIL import Image, ImageDraw
+        from film_visual import caption_box, inspect_geometry
+        zone = film_mode.caption_safe_zone('vertical')
+        silent = Image.new('L', (360, 640), 240)
+        self.assertIsNone(caption_box(silent, silent, zone))
+        final = silent.copy()
+        ImageDraw.Draw(final).rectangle((50, 470, 250, 492), fill=12)
+        box = caption_box(silent, final, zone)
+        self.assertEqual(box, dict(x=150, y=1410, w=603, h=69))
+        sample = dict(labels=[dict(x=160, y=1400, w=480, h=60)],
+                      subjects=[dict(x=1200, y=890, w=120, h=90)])
+        self.assertEqual(inspect_geometry(sample, box, zone),
+                         ['caption-overlap', 'subject-outside-frame'])
+
+    def test_layout_coverage_distinguishes_missing_and_unreported_subjects(self):
+        from film_visual import inspect_geometry
+        zone = film_mode.caption_safe_zone('horizontal')
+        self.assertEqual(inspect_geometry({}, None, zone), [])
+        self.assertEqual(inspect_geometry({'subjects': []}, None, zone), ['missing-subject'])
+        label = dict(x=1899, y=25, w=60, h=30)
+        self.assertEqual(inspect_geometry({'labels': [label]}, None, zone), ['clipped-label'])
+
+
 class OrientationSpecTests(unittest.TestCase):
     def test_dimensions_and_legacy_mapping(self):
         self.assertEqual(film_mode.orientation_dimensions('vertical'),

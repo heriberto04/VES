@@ -558,6 +558,38 @@ def main(argv=None):
         add('audio.duration_sync','audio','pass' if master and abs(dur-master)<=0.1 else 'fail','critical',f'Video {dur:.3f}s; narration {master:.3f}s', 'Duration comparison does not establish semantic alignment')
     timeline_path=os.path.join(proj,'production',f"timeline.{'short' if args.orientation=='vertical' else 'long'}.json")
     scenes=load_timeline_scenes(proj,args.format)
+    film_visual = None
+    visual_path = Path(proj) / 'reports' / 'film-visual.json'
+    if scenes and all(scene.get('source') == 'film-validation' for scene in scenes):
+        if visual_path.is_file() and os.path.isfile(video):
+            from film_visual import digest
+            candidate = json.loads(visual_path.read_text(encoding='utf8'))
+            if (candidate.get('finalSha256') == digest(video)
+                    and os.path.isfile(timeline_path)
+                    and candidate.get('timelineSha256') == digest(timeline_path)
+                    and candidate.get('orientation') == args.orientation
+                    and candidate.get('subtitleMode') == args.subtitle_mode
+                    and (args.subtitle_mode != 'burned' or
+                         (os.path.isfile(sub) and candidate.get('subtitleSha256') == digest(sub)))):
+                film_visual = candidate
+                report['filmVisual'] = {key: value for key, value in candidate.items()
+                                        if key != 'samples'}
+                issues = candidate['issues']
+                critical = {'frame-count', 'extra-frame', 'wrong-beat', 'clipped-label',
+                            'subject-outside-frame', 'missing-subject', 'caption-overlap', 'invalid-layout'}
+                status = ('fail' if any(row['code'] in critical for row in issues)
+                          else 'warn' if issues else 'pass')
+                add('visual.decoded', 'video', status, 'high',
+                    f"{candidate['decodedFrames']} decoded frames, {len(candidate['samples'])} samples, "
+                    f"{len(issues)} visual findings", str(visual_path))
+                if args.subtitle_mode == 'burned':
+                    captions = [row for row in issues if 'caption' in row['code']]
+                    add('subtitles.burned_pixels', 'story', 'warn' if captions else 'pass', 'high',
+                        f"{candidate['captionCues']} cues, {len(captions)} caption findings",
+                        'Contrast against silent picture at sampled times')
+        if film_visual is None:
+            add('visual.decoded', 'video', 'warn', 'high',
+                'No matching final Film frame evidence', str(visual_path))
     if scenes:
         if (os.path.exists(man_path) and os.path.isfile(video)
                 and all(scene.get('source') == 'film-validation' for scene in scenes)
@@ -602,7 +634,14 @@ def main(argv=None):
         if (candidate.get('finalSha256')==digest.hexdigest() and candidate.get('completeTimeline')
                 and candidate.get('format')==args.format and candidate.get('quality')==args.quality):
             layout_report=candidate
-    if layout_report is None:
+    if film_visual is not None:
+        labeled = len(film_visual['scenesWithLabels'])
+        subjects = len(film_visual['scenesWithSubjects'])
+        complete = labeled == subjects == len(scenes)
+        add('visual.layout', 'video', 'pass' if complete and not film_visual['issues'] else 'warn',
+            'high', f'Label bounds in {labeled}/{len(scenes)} scenes, subject bounds in '
+            f'{subjects}/{len(scenes)} scenes', str(visual_path))
+    elif layout_report is None:
         add('visual.layout','video','warn','high','Matching complete render layout diagnostics unavailable',render_report_path)
     else:
         layouts=layout_report.get('scenes') or []
@@ -687,7 +726,7 @@ def main(argv=None):
                         same=all(recorded[name]==value for name,value in expected.items())
                         add('render.assets','video','pass' if same else 'fail','high',
                             'Local asset inputs match the export' if same else 'Evidence or artwork has changed since export')
-    if args.subtitle_mode:
+    if args.subtitle_mode and (film_visual is None or args.subtitle_mode == 'selectable'):
         if layout_report is None:
             add('subtitles.mode','story','warn','high','Caption mode lacks matching render evidence',render_report_path)
         else:

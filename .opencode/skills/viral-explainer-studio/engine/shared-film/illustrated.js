@@ -172,10 +172,14 @@ export function createIllustrationFilm(style, scenes) {
       ctx.strokeStyle = ink;
       ctx.stroke();
     }
+    const labels = [];
     if (scene.title) {
+      labels.push({ x: margin, y: bottom - side * .135, w: safeWidth, h: side * .135 });
       title(ctx, scene.title, [margin, bottom - side * .135, safeWidth, side * .135],
             flash ? paper : ink, side * (flash ? .12 : .067));
     }
+    window.__VES_LAYOUT_REPORT__ = { illustrationLabels: labels,
+      subjects: [{ x: box[0], y: box[1], w: box[2], h: box[3] }] };
     ctx.restore();
   }
 
@@ -201,7 +205,9 @@ export function createIllustrationFilm(style, scenes) {
       ctx.beginPath();
       ctx.rect(0, 0, w - edge, h);
       ctx.clip();
+      const layout = window.__VES_LAYOUT_REPORT__;
       draw(previous, 1);
+      window.__VES_LAYOUT_REPORT__ = layout;
       ctx.restore();
       ctx.fillStyle = ink;
       ctx.fillRect(w - edge, 0, 6, h);

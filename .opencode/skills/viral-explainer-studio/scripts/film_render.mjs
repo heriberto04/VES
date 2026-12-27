@@ -246,6 +246,15 @@ window.__vesTurbo = (() => {
     enc.addEventListener('dequeue', done);
     setTimeout(done, 5000);
   });
+  const samples = [];
+  function sample(f) {
+    if (!f.inspect) return;
+    const layout = window.__VES_LAYOUT_REPORT__;
+    const webgl = window.__VES_WEBGL_FRAME__;
+    samples.push({ frame: f.frame, scene: f.scene, beatId: webgl?.beatId,
+      labels: layout?.illustrationLabels, valid: layout?.valid,
+      subjects: layout?.subjects ?? webgl?.subjects });
+  }
   async function batch(mode, jpegQuality, frames) {
     for (const f of frames) {
       if (encError) throw new Error('WebCodecs encoder error: ' + String(encError && encError.message || encError));
@@ -259,6 +268,7 @@ window.__vesTurbo = (() => {
       }
       stats.renderMs += performance.now() - r0;
       if (!f.copies.length) continue;
+      sample(f);
       window.__vesFlush();
       const c0 = performance.now();
       if (mode === 'webcodecs') {
@@ -296,9 +306,9 @@ window.__vesTurbo = (() => {
     if (postError) throw new Error('stream transport error: ' + String(postError && postError.message || postError));
     return { renderMs: stats.renderMs, captureMs: stats.captureMs,
       uniqueFrames: stats.uniqueFrames, outputFrames: stats.outputFrames,
-      chunks, postBytes };
+      chunks, postBytes, samples };
   }
-  return { probe, start, startJpeg, batch, finish };
+  return { probe, start, startJpeg, batch, finish, sample, samples };
 })();
 `;
 
@@ -326,6 +336,8 @@ try {
   const fn = M.frame || M.render;
   if (typeof fn !== 'function') throw new Error('scenes/film.js must export frame(t) or render(t)');
   window.render = async t => {
+    window.__VES_LAYOUT_REPORT__ = null;
+    window.__VES_WEBGL_FRAME__ = null;
     await fn(t);
     if (window.__vesLost) throw new Error('WebGL context lost: ' + window.__vesLost);
   };
@@ -372,6 +384,7 @@ try {
 // backpressure. Loopback only; the CDP Fetch guard below still blocks
 // every non-loopback request the scene might try.
 let sink = null; // {stream, bytes, error, nextSeq, duplicates}
+const vendorModules = new Set();
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x').pathname;
   if (url === '/__ves/stream') {
@@ -460,6 +473,7 @@ const server = createServer(async (req, res) => {
   }
   try {
     const data = await readFile(path);
+    if (url.startsWith('/vendor/') && url.endsWith('.js')) vendorModules.add(rel);
     res.writeHead(200, { 'content-type': res.getHeader('Content-Type') || MIME[extname(path)] || 'application/octet-stream' }).end(data);
   } catch { res.writeHead(404).end(); }
 });
@@ -671,7 +685,7 @@ try {
       for (let i = 0; i < times.length; i++)
         await shot(times[i], `frame-${String(i).padStart(3, '0')}.jpg`);
     }
-    console.log(JSON.stringify({ dur, scenes, frames, blocked, gpu, activeAdapter,
+    console.log(JSON.stringify({ dur, scenes, frames, blocked, gpu, activeAdapter, vendorModules: [...vendorModules],
       orientation: ORIENTATION, width: WIDTH, height: HEIGHT }));
     exitCode = blocked.length ? 4 : 0;
   } else {
@@ -731,7 +745,11 @@ async function runSegment(dur, scenes) {
     const fraction = (seconds - left.audioSec) / (right.audioSec - left.audioSec);
     const progress = left.at + (right.at - left.at) * fraction;
     const t = span.start + (span.end - span.start) * Math.max(0, Math.min(progress, 1 - 1e-10));
-    plan.push({ t, copies });
+    const frame = startFrame + outStart;
+    const inspect = frame % Math.max(1, Math.round(seg.fps / 4)) === 0 ||
+      frame === Math.ceil(span.audioStart * seg.fps - 1e-8) ||
+      (span.motionCues || []).some(cue => Math.round(cue.audioSec * seg.fps) === frame);
+    plan.push({ t, copies, frame, scene: sceneIndex, inspect });
   }
 
   // Route selection: probe WebCodecs first (unless forced jpeg).
@@ -806,10 +824,12 @@ async function runSegment(dur, scenes) {
       const started = Date.now();
       for (const frame of plan) {
         const jpeg = await pageShot(frame.t);
+        if (frame.inspect) await evaluate(`window.__vesTurbo.sample(${JSON.stringify(frame)})`);
         await new Promise((resolve, reject) => ff.stdin.write(jpeg, err => err ? reject(err) : resolve()));
       }
       pageStats = { renderMs: Date.now() - started, captureMs: 0, uniqueFrames: plan.length,
-        outputFrames: outputCount, postBytes: ff.stdin.bytesWritten, chunks: plan.length };
+        outputFrames: outputCount, postBytes: ff.stdin.bytesWritten, chunks: plan.length,
+        samples: await evaluate('window.__vesTurbo.samples') };
     } else {
       const batchSize = 12;
       for (let i = 0; i < plan.length; i += batchSize) {
@@ -857,6 +877,7 @@ async function runSegment(dur, scenes) {
       : ffmpegEncoder,
     ffmpegEncoder, webcodecs, fallbackReason,
     jpegQuality: route === 'jpeg' ? seg.jpegQuality : null,
+    samples: pageStats.samples,
     streamBytes: pageStats.postBytes, streamChunks: pageStats.chunks,
     timingsMs: { render: Math.round(pageStats.renderMs),
       captureEncode: Math.round(pageStats.captureMs),

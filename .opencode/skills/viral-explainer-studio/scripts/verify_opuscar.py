@@ -12,7 +12,7 @@ from pathlib import Path
 import shutil
 import subprocess
 
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageOps, ImageStat
 
 import agent_authoring
 import film_mode
@@ -25,15 +25,28 @@ ART = {'manga-panels': 'hero', 'comic-history': 'map', 'text-flash-cuts': 'figur
 
 
 def webgl_fixture(slug):
+    subjects = {
+        'paper-popup': ['house', 'flower', 'boat', 'cloud', 'moon', 'star'],
+        'crayon-world': ['ringed-planet', 'asteroid', 'comet'],
+        'isometric-picture-book': ['bridge', 'shop', 'lamp', 'bench'],
+    }
+    if slug in subjects:
+        kinds = subjects[slug]
+        return {'elements': [
+            {'kind': kind, 'at': [18 + 64 * i / (len(kinds) - 1), 38 + 20 * (i % 2)],
+             'size': 22 if slug == 'crayon-world' else 30}
+            for i, kind in enumerate(kinds)]}
     if slug == 'backrooms':
         return {'path': [[.12, 1.54, 2], [.2, 1.54, -4]]}
     if slug == 'glass-product':
-        return {'product': 'phone'}
+        return {'product': 'earbuds'}
     if slug == 'lowpoly-island':
-        return {'variant': 'day', 'landmark': 'island'}
+        return {'variant': 'day', 'landmark': 'windmill'}
     if slug == 'tilt-shift':
         return {'train': {'from': -140, 'to': 160}, 'target': [0, 18, -190],
-                'cars': [{'from': [-120, -179], 'to': [140, -179], 'color': '#df3835'}]}
+                'cars': [{'from': [-120, -179], 'to': [140, -179], 'type': 'bus', 'color': '#df3835'},
+                         {'from': [120, -185], 'to': [-100, -185], 'type': 'truck'}],
+                'ducks': {'from': [-12, -186], 'to': [8, -186]}}
     if slug == 'precise-mechanism':
         return {'teeth': [24, 16]}
     if slug == 'desktop-flythrough':
@@ -158,6 +171,10 @@ def fixture(project, slug, artwork):
             beat['shot'] = {'type': 'wide' if i == 0 else 'medium',
                             'angle': 'three-quarter', 'movement': 'orbit',
                             'subject': beat['subject']}
+    if slug == 'glass-product':
+        beats[1]['model'] = {'product': 'case'}
+    if slug == 'lowpoly-island':
+        beats[1]['model'] = {'variant': 'night', 'landmark': 'lighthouse'}
     if slug == 'dataviz':
         beats[1]['model'] = {**beats[1]['model'], 'from': 5}
     if slug == 'chalkboard':
@@ -220,7 +237,7 @@ def render(project, slug, orientation):
             **({'webgl': webgl} if webgl[0] else {})}
 
 
-def compare_sheet(reference, project, slug):
+def compare_sheet(reference, project, slug, output=None):
     sheet = Image.new('RGB', (1450, 488), '#17191e')
     draw = ImageDraw.Draw(sheet)
     for title, path, x, width in [
@@ -232,7 +249,79 @@ def compare_sheet(reference, project, slug):
             thumb = ImageOps.contain(frame, (width, 434))
             sheet.paste(thumb, (x, 40))
         draw.text((x, 12), title + '   ' + slug, fill='white')
-    sheet.save(project / 'comparison.jpg', quality=92)
+    sheet.save((output or project) / 'comparison.jpg', quality=92)
+
+
+def audit_catalog(official, folders, output, paired=None):
+    """Recheck existing frames and make a review set with pinned official stills.
+
+    Each run supplies complete style directories. Later runs replace earlier
+    captures of the same style. Unrelated scenes support a visual comparison,
+    while the separate reference-engine report covers identical shots.
+    """
+    catalog = {}
+    for folder in folders:
+        results = json.loads((folder / 'results.json').read_text(encoding='utf8'))
+        for slug, entry in results.items():
+            catalog[slug] = (folder / slug, entry)
+    expected = {row['slug'] for row in film_mode.FILM_STYLES.values()}
+    if set(catalog) != expected:
+        raise ValueError(f'Missing styles: {sorted(expected - catalog.keys())}')
+    comparisons = json.loads(paired.read_text(encoding='utf8')) if paired else {}
+    rows = {}
+    for slug in sorted(expected):
+        project, entry = catalog[slug]
+        name = f'styles/{slug}/demo/stills/styleframe.jpg'
+        reference = official / name
+        official_bytes = subprocess.check_output(
+            ['git', '-C', str(official), 'show', f'{lemo_styles.REVISION}:{name}'])
+        sha = hashlib.sha256(official_bytes).hexdigest()
+        if sha != entry['reference'] or reference.read_bytes() != official_bytes:
+            raise ValueError(f'Unexpected official reference for {slug}')
+        row = dict(reference=name, referenceSha256=sha, shots={}, pairedModules={})
+        with Image.open(reference) as image:
+            row['referenceRGB'] = [round(v, 2) for v in ImageStat.Stat(image.convert('RGB')).mean]
+        for orientation in film_mode.ORIENTATIONS:
+            group = entry[orientation]
+            if (group['frames'] != len(TIMES) or not group['repeat']
+                    or group['motion']['stalled'] or group['secondMotion']['stalled']
+                    or not group['transitionDelta']):
+                raise ValueError(f'Incomplete render checks for {slug} {orientation}')
+            paths = [project / orientation / f'frame-{i:03d}.jpg' for i in range(len(TIMES))]
+            for path in paths:
+                with Image.open(path) as frame:
+                    if frame.size != film_mode.orientation_dimensions(orientation):
+                        raise ValueError(f'Unexpected size in {path}')
+                    frame.load()
+            with Image.open(paths[2]) as frame:
+                color = [round(v, 2) for v in ImageStat.Stat(frame.convert('RGB')).mean]
+            row['shots'][orientation] = dict(rgb=color, frames=len(paths),
+                exampleSha256=hashlib.sha256(paths[2].read_bytes()).hexdigest(),
+                transitionDelta=group['transitionDelta'], repeat=group['repeat'],
+                exactRepeat=group['exactRepeat'], motion=group['motion'], secondMotion=group['secondMotion'])
+            pair = comparisons.get(slug, {}).get(orientation)
+            if pair:
+                if not pair.get('loadedModules') or not set(pair['loadedModules']) <= set(pair['sourceSha256']):
+                    raise ValueError(f'Unverified modules for {slug} {orientation}')
+                for module, expected_sha in pair['sourceSha256'].items():
+                    if not module.startswith(f'styles/{slug}/demo/'):
+                        raise ValueError(f'Unexpected module {module}')
+                    source = subprocess.check_output(
+                        ['git', '-C', str(official), 'show', f'{lemo_styles.REVISION}:{module}'])
+                    if hashlib.sha256(source).hexdigest() != expected_sha:
+                        raise ValueError(f'Unexpected reference hash for {module}')
+                pair['referenceRevision'] = lemo_styles.REVISION
+                row['pairedModules'][orientation] = pair
+        dest = output / slug
+        dest.mkdir(exist_ok=True)
+        compare_sheet(reference, project, slug, dest)
+        rows[slug] = row
+    result = dict(revision=lemo_styles.REVISION, styles=rows, scope={
+        'stills': 'Different subjects. RGB means describe palette, not fidelity.',
+        'pairedModules': 'Same authored shots, original drawing modules in VES, not whole demo films.'})
+    (output / 'catalog.json').write_text(json.dumps(result, indent=2), encoding='utf8')
+    print(f'{len(rows)} styles, {2 * len(rows)} layouts, {2 * len(rows) * len(TIMES)} frames')
+    return 0
 
 
 def main():
@@ -240,6 +329,10 @@ def main():
     parser.add_argument('--official', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--artwork', type=Path)
+    parser.add_argument('--audit-existing', type=Path, nargs='+',
+                        help='Recheck completed render directories, later runs override earlier ones')
+    parser.add_argument('--paired-report', type=Path,
+                        help='Include a same-shot official engine report with --audit-existing')
     parser.add_argument('--compare-projects', type=Path,
                         help='Compare identical shots in existing style subdirectories using official engine modules')
     parser.add_argument('--styles', nargs='+', choices=[e['slug'] for e in film_mode.FILM_STYLES.values()])
@@ -251,6 +344,8 @@ def main():
     if revision != lemo_styles.REVISION:
         parser.error(f'Expected official revision {lemo_styles.REVISION}, got {revision}')
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.audit_existing:
+        return audit_catalog(official, args.audit_existing, args.out, args.paired_report)
     if args.compare_projects:
         from compare_opuscar_engines import compare
         return compare(official, args.compare_projects, args.out, args.styles)

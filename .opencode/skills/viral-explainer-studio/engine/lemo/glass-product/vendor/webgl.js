@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeStudio } from './studio.js';
-import { makeBud, explode, glass } from './product.js';
+import { makeBud, makeCase, explode, glass } from './product.js';
 import { studio, fit } from '/shared/webgl-film.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -10,8 +10,8 @@ export function build({ w, h, model, shot }) {
   scene.remove(world.key);
   const light = makeStudio(renderer, scene);
   const device = model.product;
-  if (!['phone', 'earbud'].includes(device)) {
-    throw new Error('Specify model.product as phone or earbud, or author the actual geometry.');
+  if (!['phone', 'earbud', 'case', 'earbuds'].includes(device)) {
+    throw new Error('Specify model.product as phone, earbud, case or earbuds, or author the actual geometry.');
   }
   let animate, width, height;
   if (device === 'phone') {
@@ -31,6 +31,26 @@ export function build({ w, h, model, shot }) {
       shell.rotation.set(-.22, -.55 + .68 * p, -.12);
       panel.position.z = 1.3 + 2 * Math.sin(p * Math.PI);
       cover.position.z = 1.8 + 5 * Math.sin(p * Math.PI);
+    };
+  } else if (device === 'case' || device === 'earbuds') {
+    const charging = makeCase();
+    scene.add(charging.root);
+    const buds = device === 'earbuds' ? [makeBud(-1), makeBud(1)] : [];
+    buds.forEach((bud, index) => {
+      charging.root.add(bud.root);
+      bud.root.position.copy(charging.cradles[index]);
+    });
+    width = 116;
+    height = 94;
+    animate = p => {
+      const open = Math.sin(Math.PI * p);
+      charging.lidPivot.rotation.y = 1.7 * open;
+      charging.root.rotation.y = -.4 + p * .9;
+      charging.setGlow(.12 + .7 * open);
+      buds.forEach((bud, index) => {
+        bud.root.position.y = charging.cradles[index].y + 24 * open ** 2;
+        bud.root.rotation.y = (index ? 1 : -1) * open;
+      });
     };
   } else {
     const bud = makeBud(1);

@@ -20,6 +20,19 @@ MODULES = {
     'crayon-world': ['engine/crayon.js', 'engine/gl.js', 'engine/npr.js'],
     'manga-panels': ['kit.js'],
     'dataviz': ['engine.js'],
+    'urban-sketch': ['engine.js'],
+    'backrooms': ['world.js', 'tex.js', 'vhs.js', 'osd.js'],
+    'brick-toy': ['bricks.js'],
+    'glass-product': ['product.js', 'studio.js'],
+    'isometric-picture-book': ['engine.js'],
+    'lowpoly-island': ['post.js', 'sea.js'],
+    'memphis-diorama': ['memphis.js'],
+    'paper-popup': ['art.js', 'book.js', 'cutmesh.js', 'paper.js', 'lib.js'],
+    'precise-mechanism': ['gears.js', 'outline.js'],
+    'tilt-shift': ['city.js', 'ducks.js', 'geo.js', 'post.js', 'sky.js', 'traffic.js', 'train.js'],
+    'desktop-flythrough': ['src/cards.js', 'src/world.js'],
+    'white-model': ['studio.js'],
+    'pip-simulation': ['stage.js', 'blob.js', 'palette.js', 'post.js'],
 }
 
 
@@ -46,6 +59,35 @@ def _stage_reference(official, slug, folder, orientation):
             # Rebase the camera as well as the drawing surfaces.
             if name == 'engine/crayon.js':
                 code = code.replace('x: 960, y: 540, s: 1', 'x: W / 2, y: H / 2, s: 1')
+            code = code.replace('export const W = 1920, H = 1080,',
+                                'export const W = 1080, H = 1920,')
+            if slug == 'memphis-diorama':
+                code = code.replace('cx: 960, cy: 468, hw: 760, hh: 372, r: 34',
+                                    'cx: W / 2, cy: H * .433, hw: W * .396, hh: H * .344, r: 34')
+        if slug == 'paper-popup' and name == 'book.js':
+            # Feed the same authored title to both versions. Preserve the
+            # official lettering, even when a font falls back on this host.
+            code = code.replace('coverCanvases(drawPipIcon)', 'coverCanvases(drawPipIcon, title)')
+            for index, label in enumerate(["'The Little'", '"Sprite\'s"', "'Adventure'", "'~ a paper tale ~'"]):
+                code = code.replace('k.fillText(' + label + ',', f'k.fillText(title[{index}],')
+        if slug == 'tilt-shift' and name == 'city.js':
+            code = code.replace('buildCity(scene)', 'buildCity(scene, signLines)')
+            code = code.replace('makeSign(scene)', 'makeSign(scene, signLines)')
+            code = code.replace("const L1 = 'TOY TOWN', L2 = 'RUSH HOUR';", 'const [L1, L2] = signLines;')
+        if slug == 'desktop-flythrough':
+            code = code.replace('document.body.prepend(renderer.domElement);',
+                                'if (!opt.offscreen) document.body.prepend(renderer.domElement);')
+        if slug in ('white-model', 'pip-simulation'):
+            # Give the official engine the same detached canvas and SSAA
+            # as the VES stage. The standalone demo mounts its own DOM.
+            code = code.replace('makeStudio(W, H, M)', 'makeStudio(W, H, M, canvas)')
+            code = code.replace('makeStage({ fov', 'makeStage({ canvas, fov')
+            code = code.replace('new THREE.WebGLRenderer({ antialias:',
+                                'new THREE.WebGLRenderer({ canvas, antialias:')
+            code = code.replace("document.getElementById('stage').appendChild(renderer.domElement);", '')
+            code = code.replace("g = ov.getContext('2d')", "g = ov?.getContext('2d')")
+            code = code.replace('renderer.setPixelRatio(2)', 'renderer.setPixelRatio(1)')
+            code = code.replace('ssaa: 2, ao:', 'ssaa: 1, ao:')
         if name == 'engine/npr.js':
             # The upstream engine keeps its IDs for a whole film. The VES
             # wrapper also supports releasing scenes on arbitrary seeks.
@@ -102,8 +144,15 @@ def compare(official, projects, output, styles):
             raise ValueError(f'No same-shot reference module mapping for {slug}')
         project = projects / slug
         style = 'lemo:' + slug
-        validation = json.loads((project / 'authoring/film-validation.json').read_text(encoding='utf-8'))
-        times = _sample_times(validation['scenes'])
+        validation = project / 'authoring/film-validation.json'
+        if validation.is_file():
+            scenes = json.loads(validation.read_text(encoding='utf-8'))['scenes']
+        else:
+            # Read the exported scene contract, including its actual duration,
+            # through the same browser loader as the full capture.
+            with tempfile.TemporaryDirectory(prefix='ves-scenes-') as folder:
+                scenes = film_mode._run_renderer(project, style, Path(folder), times=[0])['scenes']
+        times = _sample_times(scenes)
         result[slug] = {}
         for orientation in film_mode.ORIENTATIONS:
             base = output / slug / orientation
@@ -121,8 +170,15 @@ def compare(official, projects, output, styles):
             pairs = [(t, upstream / frame['file'], local / other['file'])
                      for t, frame, other in zip(times, a['frames'], b['frames'])]
             measurements = [dict(t=t, **_compare_frame(first, second)) for t, first, second in pairs]
+            used = set(a['vendorModules']) & set(b['vendorModules'])
+            loaded = [name for name in sources if Path(name).name in used]
+            if not loaded:
+                raise ValueError(f'No shared official drawing module executed for {slug}')
             result[slug][orientation] = {
                 'sourceSha256': sources,
+                'loadedModules': loaded,
+                'referenceRevision': lemo_styles.REVISION,
+                'scope': 'same authored shots, official drawing modules inside VES',
                 'viewportAdapted': orientation == 'vertical',
                 'samples': measurements,
             }
