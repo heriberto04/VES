@@ -1,9 +1,9 @@
 # Film — the only production mode
 
 Film is the only mode VES offers: the agent writes bespoke scene code
-for this one movie, following the upstream Lemo-Opuscar guides, over a
+for this one movie, following the local style guide, over a
 ported MIT style engine — how the official gallery films are made.
-**96 verified engines and 3 illustrated styles**, in **vertical 9:16
+**97 verified engines and 3 illustrated styles**, in **vertical 9:16
 (1080×1920) and horizontal 16:9 (1920×1080)**, any duration from
 **10 seconds to 30 minutes** in either orientation, Spanish or
 English. Intake never asks about mode (see `chat-first.md`): topic →
@@ -51,6 +51,8 @@ Engine code is MIT and is vendored with credit (see
 Lemo-Opuscar by Lemomo (LemoLab)).
 
 ## Authoring contract
+
+For Comedia de barrio, use the bundled `engine/lemo/barrio-sitcom/STYLE.md` and the local `/vendor/film.js` cast renderer. The workshop has both landscape and portrait backgrounds.
 
 A film job gets an internal authoring brief pointing at the guide
 paths, and the agent authors it immediately in the chat session — never

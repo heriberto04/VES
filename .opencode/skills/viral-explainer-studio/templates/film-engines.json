@@ -3530,6 +3530,25 @@
    "status": "verified",
    "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
    "note": "Black block, white knife-cut rays, copper plate ridge/pines/sun read as woodcut print vs official stills."
+  },
+  {
+   "slug": "barrio-sitcom",
+   "label": "Comedia de barrio",
+   "category": "Cartoons",
+   "engineDir": false,
+   "modules": [
+    {
+     "file": "film.js",
+     "kb": 27.5
+    }
+   ],
+   "moduleKB": 27.5,
+   "deps": [],
+   "material": null,
+   "status": "verified",
+   "credit": "VES original",
+   "origin": "VES",
+   "note": "2D sitcom with a configurable cast, layered arm poses and a bundled workshop background."
   }
  ]
 }

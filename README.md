@@ -7,7 +7,7 @@
 An [Agent Skills](https://agentskills.io/) skill you use by **talking to your
 AI agent**: describe the video you want, answer only the questions that matter,
 approve a short summary, and ask **“¿cómo va?”** (“how's it going?”) whenever
-you want progress. It has a persistent production queue, **99 visual styles**,
+you want progress. It has a persistent production queue, **100 visual styles**,
 **Film as the only production mode** (bespoke scene code per movie), vertical or horizontal, 10 seconds to 30 minutes, Spanish or English,
 style-matched caption fonts, a turbo local render engine and compact encodes.
 Every final video is **24 fps**. The only external piece is the AI model that
@@ -34,7 +34,7 @@ Isometric People Scene and Stained Glass.*
 
 - [✨ Features](#-features)
 - [🚀 Quickstart: just ask in chat](#-quickstart-just-ask-in-chat)
-- [🎨 The 99 styles](#-the-99-styles)
+- [🎨 The 100 styles](#-the-100-styles)
 - [🎥 Film: the only mode](#-film-the-only-mode)
 - [🧠 How it works](#-how-it-works)
 - [⚡ Render performance and file size](#-render-performance-and-file-size)
@@ -61,7 +61,7 @@ Isometric People Scene and Stained Glass.*
   state, and you can ask **“¿cómo va?”** at any time instead of watching a
   page. There is no silent waiting state: the agent reports each phase and
   any blocker in the conversation.
-- **🎨 99 visual styles** — 96 engines and 3 illustrated styles with local ComfyUI support. Pick a style from the preview images your agent shares in chat.
+- **🎨 100 visual styles** — 97 engines and 3 illustrated styles with local ComfyUI support. Pick a style from the preview images your agent shares in chat.
 - **🔩 Technical parts shown honestly** — component styles lead for inside-how-it-works topics and Film draws the parts bespoke, labeled, in any style/orientation; illustrations adapt automatically.
 - **🇪🇸 Spanish or English** — script, captions, scene labels, SEO and voices in your language; Spanish casting uses Spanish VoiceStudio voices, and if none exists the agent proposes creating one in VoiceStudio's voice creator, confirmed by you first.
 - **🔤 Caption fonts that match the style** — 10 bundled open-license fonts,
@@ -83,7 +83,7 @@ Isometric People Scene and Stained Glass.*
   in testing), H.264 by default for browser-preview compatibility, with
   AV1/HEVC opt-in when re-encoding for upload. A QA size-budget check warns
   if an export grows past budget; it never fails the job for size alone.
-- **🎬 Film, the only mode (99 styles)** — bespoke scene code per movie over the style engines in this repo (ported MIT upstream engines, attributed), directed from upstream guides in your local library, style frames + contact sheet in chat before the full render, vertical 9:16 or horizontal 16:9, 10 s–30 min. Manga Panels, Comic History Cartoon and Text Flash Cuts support local artwork and ComfyUI via MCP.
+- **🎬 Film, the only mode (100 styles)** — bespoke scene code per movie over the style engines in this repo (ported MIT upstream engines, attributed), directed from upstream guides in your local library, style frames + contact sheet in chat before the full render, vertical 9:16 or horizontal 16:9, 10 s–30 min. Manga Panels, Comic History Cartoon and Text Flash Cuts support local artwork and ComfyUI via MCP.
 - **📖 Measured story structure** — the authoring brief carries a beat map
   adapted from measured retention structure: premise in the first seconds,
   central question with an open loop, three causal blocks that close on a
@@ -224,9 +224,9 @@ profile, or set `VES_VOICE_NAME` yourself (see
 
 </details>
 
-## 🎨 The 99 styles
+## 🎨 The 100 styles
 
-All 99 styles render locally in both orientations. The gallery and contact
+All 100 styles render locally in both orientations. The gallery and contact
 sheet show frames from VES scenes. Documentary styles need your own footage,
 photos or documents. The previews use illustrative material.
 
@@ -238,13 +238,23 @@ draw a ringed planet, or furnish a miniature street with a shop and a bench.
 On the island, follow the lighthouse, windmill or buoy. In Tilt Shift, animate
 buses, trucks, taxis and a family of ducks.
 
+**Comedia de barrio** (`lemo:barrio-sitcom`) is a VES original. Choose
+a cast, wardrobe and local backdrop, then use group shots and reaction
+close-ups. The renderer layers the far arm behind the torso and the near arm
+in front. The workshop has separate horizontal and vertical backgrounds.
+The built-in mouth animation follows the speaking beat.
+
+![Comedia de barrio, three original characters at a bicycle workshop](.opencode/skills/viral-explainer-studio/dashboard/previews/barrio-sitcom.jpg)
+
+[Authoring guide and example](.opencode/skills/viral-explainer-studio/engine/lemo/barrio-sitcom/STYLE.md)
+
 The catalog spans 15 categories:
 
 | Category | Styles | Category | Styles |
 |---|---:|---|---:|
 | Edit & Documentary | 8 | Sketch & Board | 7 |
 | Print & Printmaking | 8 | Traditional Crafts | 7 |
-| Graphic & Type | 8 | Cartoons | 6 |
+| Graphic & Type | 8 | Cartoons | 7 |
 | Line Diagrams | 8 | Screens & Interfaces | 6 |
 | 3D & Miniature | 8 | Data & Maps | 6 |
 | Instruments & Evidence | 8 | Painting & Illustration | 5 |
@@ -258,9 +268,9 @@ python .opencode/skills/viral-explainer-studio/scripts/lemo_styles.py coverage
 ```
 
 <details>
-<summary><strong>🖼️ Full contact sheet — all 99 styles, landscape</strong></summary>
+<summary><strong>🖼️ Full contact sheet — all 100 styles, landscape</strong></summary>
 
-![All 99 styles](docs/images/styles-contact-sheet.jpg)
+![All 100 styles](docs/images/styles-contact-sheet.jpg)
 
 </details>
 
@@ -284,22 +294,22 @@ The agent writes `authoring/image-plan.json` and validation invokes `comfy-mcp` 
 
 There is no mode to choose. Every video is Film: bespoke scene code
 written per movie by your AI agent over the style engine that ships in
-this repo, directed from the upstream guides in your own local library
+this repo. For Lemo-Opuscar styles, use the upstream guides in your own local library
 copy (`~/lemo-opuscar`, CC BY-NC, never bundled into VES), validated
 locally for determinism, no network and continuous motion, with style
 frames + contact sheet in chat before the full render.
 
 | | **Film** |
 |---|---|
-| Styles | 96 verified engines and 3 illustrated styles, both orientations |
+| Styles | 97 verified engines and 3 illustrated styles, both orientations |
 | Orientation | Vertical 9:16 (1080×1920) or horizontal 16:9 (1920×1080) |
 | Duration | **10 seconds to 30 minutes**, either orientation |
 | Language | Spanish or English (script, captions, labels, SEO, voices) |
 | Intake | One question at a time; style picks come with photos + all-styles contact sheet |
 | Agent time | Scales with duration; long films reuse the world between beats |
-| Look | Style-specific drawing, animation and camera rules adapted from Lemo-Opuscar |
+| Look | 99 Lemo-Opuscar styles and one original VES sitcom style |
 
-Engines are the upstream MIT demo engines, ported family by family with
+Lemo-Opuscar engines are ported from MIT demos with
 attribution (e.g. **Crayon World 3D by 2nd1st**, **Memphis Diorama by
 EianLu**, in Lemo-Opuscar by Lemomo (LemoLab)); shared core/three/fonts
 ship once in `engine/shared-film/`. Errors bounce back on the same job —
@@ -408,7 +418,7 @@ need controls for is now something you simply ask for:
 - **Idea** — describe your own, or ask the agent to suggest ideas from
   trend-backed and evergreen topics.
 - **Orientation + duration** — vertical 9:16 or horizontal 16:9, 10 s–30 min either way, asked one at a time.
-- **Visual style** — 4+ recommended with a photo of each, plus a link to all 99 styles; pick a number or write a name.
+- **Visual style** — 4+ recommended with a photo of each, plus a link to all 100 styles; pick a number or write a name.
 - **Language** — Spanish or English for script, captions, labels, SEO and voices.
 - **Captions** — burned in, selectable subtitles + SRT, or none; the
   caption font auto-matches the style, and you can ask in chat for a
@@ -463,7 +473,7 @@ rendering never loads a web font and works fully offline.
 | Handwritten marker | Permanent Marker | Chalkboard, sketchnotes |
 | Clean minimal | Inter | Dataviz, transit maps, UI |
 
-Every one of the 99 styles (plus the built-ins) is mapped to a matching font in
+Every one of the 100 styles (plus the built-ins) is mapped to a matching font in
 `templates/caption-fonts.json`, and the skill picks it automatically. Want a
 different one for a video? Ask in chat — “use the typewriter caption font” —
 and the agent applies it (`--caption-font <id>` on the command line;
@@ -573,7 +583,7 @@ VES/
     ├── SKILL.md                      # Agent skill definition
     ├── dashboard/                    # Legacy optional read-only UI + style previews (not required)
     ├── engine/                       # Animation/render engine
-    │   └── lemo/                     # 99 Film styles and engines in lemo/<style>/vendor (MIT, attributed)
+    │   └── lemo/                     # 100 Film styles, including Comedia de barrio by VES
     ├── scripts/                      # Chat queue, agent authoring, turbo render, QA, benchmarks
     ├── templates/                    # Style catalog, caption-font mapping, config
     ├── assets/
@@ -605,7 +615,7 @@ npm test
 CI runs the Python and Node suites on every push and pull request.
 The MP4 export tests use Playwright and Chromium.
 
-The latest Opuscar review checked 2,970 frames across all 99 styles and
+The Opuscar review checked 2,970 frames across its 99 styles and
 both orientations. For 16 styles, the audit also rendered the same scenes
 with official drawing modules inside VES. Ten matched pixel for pixel in
 every sampled pair. Six showed differences. The other 83 comparisons used

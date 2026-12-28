@@ -20,17 +20,16 @@ import style_families  # noqa: E402
 
 
 class FamilyAuditTests(unittest.TestCase):
-    def test_all_99_classified(self):
+    def test_all_styles_classified(self):
         rows = style_families.all_families()
-        self.assertEqual(len(rows), 99)
+        self.assertEqual(len(rows), 100)
         for row in rows:
             self.assertTrue(row['category'], row)
             self.assertTrue(row['ruleFamily'], row)
             self.assertTrue(row['reason'], row)
 
     def test_catalog_and_film_categories_agree(self):
-        catalog = json.loads(
-            (SKILL / 'templates' / 'lemo-catalog.json').read_text('utf-8'))
+        catalog = style_families.catalog()
         film = {row['slug']: row for row in json.loads(
             (SKILL / 'templates' / 'film-engines.json')
             .read_text('utf-8'))['styles']}

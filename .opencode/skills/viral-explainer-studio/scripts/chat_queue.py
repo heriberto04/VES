@@ -57,7 +57,7 @@ import agent_authoring
 import dashboard_production
 import story_structure
 
-# The registry marks 96 verified engines and three illustrated styles.
+# The registry marks 97 verified engines and three illustrated styles.
 # 2026-12-23. Kept as the single gate if a style ever regresses.
 PORTED_FILM_STYLES = ()
 
@@ -600,7 +600,7 @@ def _component_alternatives(orientation, lang):
 
 
 # --- style recommendations --------------------------------------------------
-# Every one of the 99 catalog styles is scored on every call -- there
+# Every catalog style is scored on every call -- there
 # are no fixed pools and no fillers. The score combines:
 #   topic       domain affinity (category + slug) for the words the
 #               topic actually uses, plus slug/label word overlap;
@@ -706,6 +706,10 @@ def _normalize_text(text):
 
 # domain -> (keywords, category weights, slug weights, label es, label en)
 _STYLE_DOMAINS = {
+    'sitcom': (('sitcom', 'comedia familiar', 'comedia animada', 'caricatura para adultos',
+                'adult cartoon', 'animated comedy', 'family guy', 'the cleveland show'),
+               {'Cartoons': 4}, {'barrio-sitcom': 24},
+               'comedia de personajes', 'character comedy'),
     'money': (
         ('dinero', 'money', 'finanza', 'finance', 'negocio', 'business',
          'precio', 'price', 'bolsa', 'stock', 'invers', 'invest',
@@ -1108,9 +1112,8 @@ def _style_registry():
     if _CATALOG_CACHE is None:
         templates = Path(__file__).resolve().parent.parent / 'templates'
         try:
-            catalog = json.loads(
-                (templates / 'lemo-catalog.json').read_text(
-                    encoding='utf-8'))
+            from lemo_styles import catalog_entries
+            catalog = catalog_entries()
             engines = json.loads(
                 (templates / 'film-engines.json').read_text(
                     encoding='utf-8'))['styles']
@@ -1142,7 +1145,7 @@ def recommend_styles(topics, orientation=None, mode='film', lang='es',
                      count=4, needs_components=None,
                      duration_seconds=None, language=None, seed=None,
                      session_seed=None, exclude=None, previous=None):
-    """Score all 99 styles and return at least ``count``, all Film.
+    """Score all styles and return at least ``count``, all Film.
 
     Scoring inputs: topic (domain affinity), orientation, duration
     and language; ``seed``/``session_seed`` rotates near-ties per

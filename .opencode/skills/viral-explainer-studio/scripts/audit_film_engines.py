@@ -124,6 +124,7 @@ def main():
                 if old[slug].get(key):
                     row[key] = old[slug][key]
         rows.append(row)
+    rows.extend(row for row in old.values() if row.get('origin') == 'VES')
     MANIFEST.write_text(json.dumps(
         {'version': 1, 'styles': rows}, indent=1, ensure_ascii=False) + '\n',
         encoding='utf-8')

@@ -12,10 +12,29 @@ ILLUSTRATED = {'manga-panels', 'text-flash-cuts', 'comic-history'}
 
 
 class FilmEnginesRegistryTests(unittest.TestCase):
+    def test_original_sitcom_uses_the_bundled_guide(self):
+        import agent_authoring
+        import chat_queue
+        import lemo_styles
+        import visual_styles
+
+        style = visual_styles.resolve_style('Comedia de barrio')
+        self.assertEqual(style, 'lemo:barrio-sitcom')
+        self.assertNotIn('barrio-sitcom', lemo_styles.read_json(lemo_styles.CATALOG))
+        self.assertEqual(film_mode.film_style(style)['origin'], 'VES')
+        brief = agent_authoring.film_requirements(style, orientation='vertical')
+        self.assertTrue(brief['library']['ready'])
+        self.assertEqual(set(brief['guides']), {'style'})
+        self.assertTrue(Path(brief['guides']['style']).is_file())
+        self.assertIn('createFilm(SCENES, cast)', ' '.join(brief['rules']))
+        self.assertNotIn('DIRECTOR.md', ' '.join(brief['rules']))
+        picks = chat_queue.recommend_styles(['comedia animada'], lang='es', seed='sitcom')
+        self.assertIn('barrio-sitcom', [pick['slug'] for pick in picks])
+
     def test_manifest_covers_all_styles(self):
         rows = json.loads((SKILL / 'templates' / 'film-engines.json')
                           .read_text(encoding='utf-8'))['styles']
-        self.assertEqual(len(rows), 99)
+        self.assertEqual(len(rows), 100)
         self.assertEqual(ILLUSTRATED, {r['slug'] for r in rows if r['status'] == 'illustrated'})
 
     def test_image_generator_styles_available_in_film(self):
@@ -38,7 +57,7 @@ class FilmEnginesRegistryTests(unittest.TestCase):
         rows = json.loads((SKILL / 'templates' / 'film-engines.json')
                           .read_text(encoding='utf-8'))['styles']
         self.assertEqual({r['status'] for r in rows}, {'verified', 'illustrated'})
-        self.assertEqual(len(film_mode.FILM_STYLES), 99)
+        self.assertEqual(len(film_mode.FILM_STYLES), 100)
         for slug in ('halftone-dossier', 'vintage-collage',
                      'colored-pencil'):
             self.assertEqual(

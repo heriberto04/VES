@@ -1,7 +1,7 @@
-# Auditoría de familias de estilo — 99 estilos
+# Auditoría de familias de estilo — 100 estilos
 
 Generado por `scripts/style_families.py` (no editar a mano).
-La categoría de catálogo de los 99 estilos coincide con la
+Comedia de barrio es un estilo original de VES. Los otros 99 coinciden con la
 categoría real de lemo-opuscar (`category_en`): 0 diferencias.
 Lo mal clasificado eran las REGLAS: categorías enteras tratadas
 como planas/sin cámara hacían que estilos dimensionales
@@ -78,15 +78,16 @@ WebGL); escena plana en estilo full-3D rebota en validación.
 - instruction-manual: Printed manual illustration on paper.
 - pen-plotter: One ink line on graph paper.
 
-## Los 99
+## Los 100
 
-| Estilo | Categoría opuscar | Familia de reglas | Dimensión | Cámara | Full 3D | Veredicto |
+| Estilo | Categoría | Familia de reglas | Dimensión | Cámara | Full 3D | Veredicto |
 |---|---|---|---|---|---|---|
 | archive-lighttable | Instruments & Evidence | Instruments & Evidence | 2.5d | no | no | correcta |
 | art-deco | Graphic & Type | Graphic & Type | 2d | no | no | correcta |
 | ascii-crt | Film & Tape | Film & Tape | 2d | sí | no | correcta |
 | assembly-line-diagram | Line Diagrams | technical-3d | full-3d | sí | sí | reclasificado (reglas) |
 | backrooms | Film & Tape | Film & Tape | full-3d | sí | sí | correcta |
+| barrio-sitcom | Cartoons | Cartoons | 2d | sí | no | correcta |
 | bauhaus-shapes | Graphic & Type | Graphic & Type | 2d | no | no | correcta |
 | blueprint | Line Diagrams | Line Diagrams | 2d | no | no | correcta |
 | brick-toy | 3D & Miniature | 3D & Miniature | full-3d | sí | sí | correcta |

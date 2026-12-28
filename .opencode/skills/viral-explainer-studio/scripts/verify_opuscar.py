@@ -264,7 +264,7 @@ def audit_catalog(official, folders, output, paired=None):
         results = json.loads((folder / 'results.json').read_text(encoding='utf8'))
         for slug, entry in results.items():
             catalog[slug] = (folder / slug, entry)
-    expected = {row['slug'] for row in film_mode.FILM_STYLES.values()}
+    expected = set(lemo_styles.read_json(lemo_styles.CATALOG))
     if set(catalog) != expected:
         raise ValueError(f'Missing styles: {sorted(expected - catalog.keys())}')
     comparisons = json.loads(paired.read_text(encoding='utf8')) if paired else {}
@@ -335,7 +335,7 @@ def main():
                         help='Include a same-shot official engine report with --audit-existing')
     parser.add_argument('--compare-projects', type=Path,
                         help='Compare identical shots in existing style subdirectories using official engine modules')
-    parser.add_argument('--styles', nargs='+', choices=[e['slug'] for e in film_mode.FILM_STYLES.values()])
+    parser.add_argument('--styles', nargs='+', choices=sorted(lemo_styles.read_json(lemo_styles.CATALOG)))
     parser.add_argument('--workers', type=int, choices=range(1, 5), default=3)
     args = parser.parse_args()
     official = args.official.resolve()
@@ -351,7 +351,7 @@ def main():
         return compare(official, args.compare_projects, args.out, args.styles)
     path = args.out / 'results.json'
     results = json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
-    slugs = args.styles or [entry['slug'] for entry in film_mode.FILM_STYLES.values()]
+    slugs = args.styles or sorted(lemo_styles.read_json(lemo_styles.CATALOG))
     jobs = {}
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         for slug in slugs:

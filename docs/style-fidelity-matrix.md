@@ -1,4 +1,4 @@
-# Style fidelity matrix — 99 Film styles
+# Style fidelity matrix — 100 Film styles
 
 Original VES guardrail rules, one row per Film style, written from each style's medium and category. No upstream STYLE.md text is reproduced here; those guides stay in the user's local Lemo-Opuscar library and remain the production reference. This matrix is the brief/QA contract enforced by `scripts/style_fidelity.py` (generated from it; do not edit by hand — run `python style_fidelity.py --write-matrix docs/style-fidelity-matrix.md`).
 
@@ -22,6 +22,7 @@ Negated mentions ("no neon tubes") and the brief `assumptions` field do not coun
 | `ascii-crt` CRT ASCII Terminal | Film & Tape | 0.45 | cut, scan, channel-change, glitch |
 | `assembly-line-diagram` Assembly-Line Diagram | Line Diagrams | 0.45 | slide, push, wipe, pan |
 | `backrooms` Liminal Found Footage | Film & Tape | 0.30 | cut, fade, dissolve |
+| `barrio-sitcom` Comedia de barrio | Cartoons | 0.72 | cut, dissolve |
 | `bauhaus-shapes` Bauhaus Shapes | Graphic & Type | 0.70 | slide, pop, wipe, spin |
 | `blueprint` Blueprint | Line Diagrams | 0.40 | draw-on, wipe, fade, slide |
 | `brick-toy` Brick Toy | 3D & Miniature | 0.75 | pop, slide, drop, wipe |
@@ -506,6 +507,100 @@ Negated mentions ("no neon tubes") and the brief `assumptions` field do not coun
 - **Machine checks:** saturation cap 0.50; transitions rise, slide, zoom, fade; signature terms "exploded teardown", "despiece", "exploded view"
 
 
+## Cartoons
+
+### `barrio-sitcom` — Comedia de barrio
+
+- **Material:** Original 2D neighborhood comedy with fine contours and flat color
+- **Composition:** Three-quarter characters in a grounded street or interior setting
+- **Camera:** Group establishing shot and individual reactions with consistent eyelines
+- **Motion:** Blinking, speaking turns, articulated gestures and held props
+- **Typography:** Keep dialogue in the caption track
+- **Colour:** Warm skin tones and distinct clothing colors against a detailed set
+- **Do not:** Avoid copied characters, mascot proportions and disconnected joints
+- **Components:** Original cast, character wardrobe, foreground gestures, local background
+- **Transition:** Cut between speakers or dissolve between locations
+- **Machine checks:** saturation cap 0.72; transitions cut, dissolve; signature terms "neighborhood sitcom", "comedia de barrio"
+
+### `cel-anime-80s` — 80s Cel Anime
+
+- **Material:** Hand-painted cels over painted backgrounds, visible line boil
+- **Composition:** Character foreground against a detailed painted establishing background
+- **Camera:** Slow pan across background painting; held frames with mouth cycles
+- **Motion:** Limited animation: holds, two-frame cycles, speed lines for action
+- **Typography:** Period sans titles; no modern UI type inside the scene
+- **Colour:** Warm cel palette, soft airbrush skies, slightly faded film blacks
+- **Do not:** No smooth 3D camera, no vector-clean lines, no modern colour grading
+- **Components:** Character cel, background painting, speed lines, cel shadow, grain
+- **Transition:** Cut or painted wipe; white flash for impact beats
+- **Machine checks:** saturation cap 0.65; transitions cut, wipe, flash, pan; signature terms "cel anime", "anime ochentero", "speed lines", "líneas de velocidad"
+
+### `comic-history` — Comic History Cartoon
+
+- **Material:** Paper cutouts, engraved maps and warm card stock
+- **Composition:** Layered historical setting with a foreground silhouette and clear edges
+- **Camera:** Track across the printed stage or push into a detail
+- **Motion:** Pivot paper figures around their joints and move the cast shadows
+- **Typography:** Period lettering on paper tags
+- **Colour:** Muted print colours and warm ink
+- **Do not:** Avoid translucent paper, gloss or invented geographic evidence
+- **Components:** Printed backdrop, hinged figure, card edge, cast shadow
+- **Transition:** Slide another panel over the sheet or turn the page
+- **Machine checks:** saturation cap 0.55; transitions cut, page-turn, slide; signature terms "paper puppet", "títere de papel", "mapa impreso"
+
+### `manga-panels` — Manga Panels
+
+- **Material:** Warm paper, black ink, angled panels and screened shadows
+- **Composition:** Right-to-left reading order with clear gutters and a dominant panel
+- **Camera:** Push into the drawing or pull back to reveal the sheet
+- **Motion:** Timed panel reveals, speed lines and restrained camera travel
+- **Typography:** Ink lettering inside the panel or a speech balloon
+- **Colour:** Ivory, black and a single red accent
+- **Do not:** Avoid gradients and full-colour paintings
+- **Components:** Ink panel, gutter, printed dots, spotlight colour
+- **Transition:** Turn the sheet or cut on the subject
+- **Machine checks:** saturation cap 0.42; transitions cut, page-turn, wipe; signature terms "manga panel", "viñeta manga", "screentone"
+
+### `midcentury-toon` — Mid-century Cartoon
+
+- **Material:** Mid-century limited animation: flat shapes, atomic motifs, textured fills
+- **Composition:** Character staged against flat backdrop shapes and starbursts
+- **Camera:** Locked stage; background pans in flat layers
+- **Motion:** Snappy limited cycles, pose-to-pose pops, shape morphs
+- **Typography:** Period display lettering, angled baselines, starburst badges
+- **Colour:** Mustard, teal, coral, cream; flat with print texture
+- **Do not:** No full-animation smoothness, no modern gradients, no photoreal sets
+- **Components:** Flat character, atomic motif, backdrop shape, starburst, texture grain
+- **Transition:** Shape wipe or iris to the next gag setup
+- **Machine checks:** saturation cap 0.60; transitions wipe, pop, slide, iris; signature terms "midcentury cartoon", "caricatura cincuentera", "atomic motif"
+
+### `rubber-hose` — 1930s Rubber Hose Cartoon
+
+- **Material:** 1930s rubber-hose cartoon: noodle limbs, pie eyes, bouncing cycles
+- **Composition:** Character centre-stage on simple backdrop, props with faces
+- **Camera:** Locked stage; background scrolls in loops for walks
+- **Motion:** Bouncy walk cycles, limb stretches, squash-and-stretch gags
+- **Typography:** Period cartoon lettering on signs; intertitle-style captions
+- **Colour:** Warm limited palette, soft film grain, cream highlights
+- **Do not:** No modern rigging stiffness, no photoreal sets, no neon palette
+- **Components:** Hose-limb character, pie eyes, gloved hands, backdrop loop, prop face
+- **Transition:** Iris out/in or backdrop wipe to the next gag
+- **Machine checks:** saturation cap 0.55; transitions iris, wipe, pop, fade; signature terms "rubber hose", "caricatura años 30", "pie eyes", "noodle limbs"
+
+### `scifi-toon` — Sci-Fi Sitcom Toon
+
+- **Material:** Sci-fi sitcom cartoon: flat characters, retro-future sets, gag timing
+- **Composition:** Sitcom stage framing: characters in a retro-future room set
+- **Camera:** Locked multi-cam sitcom angles, cuts on punchlines
+- **Motion:** Pose-to-pose acting, gadget gags, reaction holds
+- **Typography:** Retro-future display lettering on signs and devices
+- **Colour:** Saturated retro palette: teal, orange, cream, chrome accents
+- **Do not:** No photoreal sci-fi, no grimdark grading, no modern UI realism
+- **Components:** Toon character, retro device, set backdrop, gag prop, sign lettering
+- **Transition:** Cut on punchline; device wipe between set areas
+- **Machine checks:** saturation cap 0.70; transitions cut, wipe, pop, flash; signature terms "sci-fi toon", "caricatura sci-fi", "retro-future set"
+
+
 ## 3D & Miniature
 
 ### `brick-toy` — Brick Toy
@@ -718,87 +813,6 @@ Negated mentions ("no neon tubes") and the brief `assumptions` field do not coun
 - **Components:** Evidence document, highlight sweep, annotation circle, timeline, exhibit tag
 - **Transition:** Zoom out and across to the next exhibit
 - **Machine checks:** saturation cap 0.40; transitions zoom, slide, fade, stamp; signature terms "visual investigation", "investigación visual", "evidence board"
-
-
-## Cartoons
-
-### `cel-anime-80s` — 80s Cel Anime
-
-- **Material:** Hand-painted cels over painted backgrounds, visible line boil
-- **Composition:** Character foreground against a detailed painted establishing background
-- **Camera:** Slow pan across background painting; held frames with mouth cycles
-- **Motion:** Limited animation: holds, two-frame cycles, speed lines for action
-- **Typography:** Period sans titles; no modern UI type inside the scene
-- **Colour:** Warm cel palette, soft airbrush skies, slightly faded film blacks
-- **Do not:** No smooth 3D camera, no vector-clean lines, no modern colour grading
-- **Components:** Character cel, background painting, speed lines, cel shadow, grain
-- **Transition:** Cut or painted wipe; white flash for impact beats
-- **Machine checks:** saturation cap 0.65; transitions cut, wipe, flash, pan; signature terms "cel anime", "anime ochentero", "speed lines", "líneas de velocidad"
-
-### `comic-history` — Comic History Cartoon
-
-- **Material:** Paper cutouts, engraved maps and warm card stock
-- **Composition:** Layered historical setting with a foreground silhouette and clear edges
-- **Camera:** Track across the printed stage or push into a detail
-- **Motion:** Pivot paper figures around their joints and move the cast shadows
-- **Typography:** Period lettering on paper tags
-- **Colour:** Muted print colours and warm ink
-- **Do not:** Avoid translucent paper, gloss or invented geographic evidence
-- **Components:** Printed backdrop, hinged figure, card edge, cast shadow
-- **Transition:** Slide another panel over the sheet or turn the page
-- **Machine checks:** saturation cap 0.55; transitions cut, page-turn, slide; signature terms "paper puppet", "títere de papel", "mapa impreso"
-
-### `manga-panels` — Manga Panels
-
-- **Material:** Warm paper, black ink, angled panels and screened shadows
-- **Composition:** Right-to-left reading order with clear gutters and a dominant panel
-- **Camera:** Push into the drawing or pull back to reveal the sheet
-- **Motion:** Timed panel reveals, speed lines and restrained camera travel
-- **Typography:** Ink lettering inside the panel or a speech balloon
-- **Colour:** Ivory, black and a single red accent
-- **Do not:** Avoid gradients and full-colour paintings
-- **Components:** Ink panel, gutter, printed dots, spotlight colour
-- **Transition:** Turn the sheet or cut on the subject
-- **Machine checks:** saturation cap 0.42; transitions cut, page-turn, wipe; signature terms "manga panel", "viñeta manga", "screentone"
-
-### `midcentury-toon` — Mid-century Cartoon
-
-- **Material:** Mid-century limited animation: flat shapes, atomic motifs, textured fills
-- **Composition:** Character staged against flat backdrop shapes and starbursts
-- **Camera:** Locked stage; background pans in flat layers
-- **Motion:** Snappy limited cycles, pose-to-pose pops, shape morphs
-- **Typography:** Period display lettering, angled baselines, starburst badges
-- **Colour:** Mustard, teal, coral, cream; flat with print texture
-- **Do not:** No full-animation smoothness, no modern gradients, no photoreal sets
-- **Components:** Flat character, atomic motif, backdrop shape, starburst, texture grain
-- **Transition:** Shape wipe or iris to the next gag setup
-- **Machine checks:** saturation cap 0.60; transitions wipe, pop, slide, iris; signature terms "midcentury cartoon", "caricatura cincuentera", "atomic motif"
-
-### `rubber-hose` — 1930s Rubber Hose Cartoon
-
-- **Material:** 1930s rubber-hose cartoon: noodle limbs, pie eyes, bouncing cycles
-- **Composition:** Character centre-stage on simple backdrop, props with faces
-- **Camera:** Locked stage; background scrolls in loops for walks
-- **Motion:** Bouncy walk cycles, limb stretches, squash-and-stretch gags
-- **Typography:** Period cartoon lettering on signs; intertitle-style captions
-- **Colour:** Warm limited palette, soft film grain, cream highlights
-- **Do not:** No modern rigging stiffness, no photoreal sets, no neon palette
-- **Components:** Hose-limb character, pie eyes, gloved hands, backdrop loop, prop face
-- **Transition:** Iris out/in or backdrop wipe to the next gag
-- **Machine checks:** saturation cap 0.55; transitions iris, wipe, pop, fade; signature terms "rubber hose", "caricatura años 30", "pie eyes", "noodle limbs"
-
-### `scifi-toon` — Sci-Fi Sitcom Toon
-
-- **Material:** Sci-fi sitcom cartoon: flat characters, retro-future sets, gag timing
-- **Composition:** Sitcom stage framing: characters in a retro-future room set
-- **Camera:** Locked multi-cam sitcom angles, cuts on punchlines
-- **Motion:** Pose-to-pose acting, gadget gags, reaction holds
-- **Typography:** Retro-future display lettering on signs and devices
-- **Colour:** Saturated retro palette: teal, orange, cream, chrome accents
-- **Do not:** No photoreal sci-fi, no grimdark grading, no modern UI realism
-- **Components:** Toon character, retro device, set backdrop, gag prop, sign lettering
-- **Transition:** Cut on punchline; device wipe between set areas
-- **Machine checks:** saturation cap 0.70; transitions cut, wipe, pop, flash; signature terms "sci-fi toon", "caricatura sci-fi", "retro-future set"
 
 
 ## Sketch & Board

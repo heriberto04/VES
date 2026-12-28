@@ -1,4 +1,4 @@
-"""Style-fidelity guardrails for the 96 verified Film styles.
+"""Style-fidelity guardrails for the verified Film styles.
 
 One authored row per style: material, composition, camera, motion,
 typography, colour, what-not-to-do, components and transition, plus the
@@ -850,6 +850,17 @@ ROWS = {
  'Satellite plate, target box, measurement line, readout, date stamp',
  'Zoom/box moves to the next site; comparison wipe for change',
  ('satellite briefing', 'imagen satelital', 'satellite imagery')),
+'barrio-sitcom': (0.72, ('cut', 'dissolve'),
+ 'Original 2D neighborhood comedy with fine contours and flat color',
+ 'Three-quarter characters in a grounded street or interior setting',
+ 'Group establishing shot and individual reactions with consistent eyelines',
+ 'Blinking, speaking turns, articulated gestures and held props',
+ 'Keep dialogue in the caption track',
+ 'Warm skin tones and distinct clothing colors against a detailed set',
+ 'Avoid copied characters, mascot proportions and disconnected joints',
+ 'Original cast, character wardrobe, foreground gestures, local background',
+ 'Cut between speakers or dissolve between locations',
+ ('neighborhood sitcom', 'comedia de barrio')),
 'scifi-toon': (0.70, ('cut', 'wipe', 'pop', 'flash'),
  'Sci-fi sitcom cartoon: flat characters, retro-future sets, gag timing',
  'Sitcom stage framing: characters in a retro-future room set',
@@ -1198,7 +1209,7 @@ def catalog():
 
 
 def has_row(style):
-    """True when style is one of the 96 fidelity-row Film styles."""
+    """True when style is one of the fidelity-row Film styles."""
     return normalize_style(style) in ROWS
 
 
@@ -1703,7 +1714,7 @@ def render_matrix():
         if row['category'] not in categories:
             categories.append(row['category'])
     lines = [
-        '# Style fidelity matrix — 99 Film styles', '',
+        '# Style fidelity matrix — 100 Film styles', '',
         'Original VES guardrail rules, one row per Film style, '
         'written from each style\'s medium and category. No upstream '
         'STYLE.md text is reproduced here; those guides stay in the '

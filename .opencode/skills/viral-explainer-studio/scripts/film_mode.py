@@ -215,6 +215,7 @@ def _enabled_styles():
             'vendor': SKILL / 'engine' / 'lemo' / slug / 'vendor',
             'credit': row.get('credit') or 'Lemo-Opuscar by Lemomo (LemoLab)',
             'material': row.get('material'),
+            'origin': row.get('origin', 'Opuscar'),
             'orientations': ORIENTATIONS,
             'formats': ('short-form', 'long-form'),  # legacy tags
             'fps': FILM_FPS,
@@ -354,6 +355,9 @@ def guide_paths(style):
     root = library_root()
     entry = film_style(style)
     slug = entry['slug'] if entry else style.split(':', 1)[-1]
+    if entry and entry.get('origin') == 'VES':
+        local = entry['vendor'].parent
+        return {'library': local, 'style': local / 'STYLE.md'}
     return {
         'library': root,
         'director': root / 'DIRECTOR.md',
@@ -365,6 +369,10 @@ def guide_paths(style):
 
 def library_status(style):
     paths = guide_paths(style)
+    if 'director' not in paths:
+        return {'root': str(paths['library']), 'ready': paths['style'].is_file(),
+                'missing': [] if paths['style'].is_file() else ['style'],
+                'guides': {'style': str(paths['style'])}, 'license': 'VES original'}
     missing = [name for name in ('director', 'technique', 'style')
                if not paths[name].is_file()]
     return {'root': str(paths['library']), 'ready': not missing,
@@ -660,6 +668,8 @@ def validate_scenes(project, script, style, *, render=True,
         else script.get('durationSeconds'))
     status = library_status(style)
     if not status['ready']:
+        if film_style(style).get('origin') == 'VES':
+            raise FilmModeError('Missing bundled style guide. Reinstall the VES skill.')
         raise FilmModeError(
             'Film mode guides are missing from your local Lemo-Opuscar '
             f"library at {status['root']} (missing: "

@@ -59,6 +59,13 @@ def style_authoring_spec(style, fmt, script=None, project=None):
              if isinstance(unit, dict) and unit.get('id')]
     missing = True  # scenes still need direction when a brief is written
     context={}
+    if style == 'lemo:barrio-sitcom':
+        return {
+            'label': label,
+            'direction': ['Read the bundled STYLE.md and use the original VES cast renderer.'],
+            'example': {'shot': 'wide', 'gesture': 'cup'},
+            'context': {'rigs': ['mechanic', 'neighbor', 'visitor']},
+        }
     if style=='lemo:brick-toy':
         direction=[
                 'The renderer provides a wood desk with softly colored background props. Do not describe other settings as visible.',
@@ -634,7 +641,19 @@ def film_requirements(style, orientation=None, duration_seconds=None,
     model_adapter = (family.get('dimension') != 'full-3d' or style in {
         'lemo:teardown', 'lemo:hardcore-info', 'lemo:assembly-line-diagram',
     })
-    if style not in ART_STYLES and model_adapter:
+    local_style = entry.get('origin') == 'VES'
+    if local_style:
+        material_rule.append(
+            "Read the bundled STYLE.md. Use import {createFilm} from '/vendor/film.js' and "
+            "export const {init, frame} = createFilm(SCENES, cast). Define cast once by "
+            "character ID with rig mechanic, neighbor or visitor and custom wardrobe and skin. "
+            "List charactersPresent in screen order and one speakingCharacter per spoken beat. "
+            "Use shot {type,angle,movement,subject} for the camera and model.shot as wide, medium "
+            "or close. Groups use wide. For a single character use model.facing left or right. "
+            "The neighbor can hold a cup with model.gesture='cup'. Default background is a bike "
+            "shop. For a different place use a local artwork entry in model.background. "
+            "Use only original characters, and cut or dissolve between scenes.")
+    elif style not in ART_STYLES and model_adapter:
         material_rule.append(
             'Use the native engine when its primitives fit the subject. For an authored VES '
             'drawing model, import {createFilm} from "/shared/adapter-film.js", set '
@@ -673,7 +692,7 @@ def film_requirements(style, orientation=None, duration_seconds=None,
             'For multiple visible canvases or DOM layers export const capture = "page". '
             'Export texts(t) with visible label boxes {id, text, x0, y0, x1, y1} in viewport pixels.',
             'Import the vendored engine by absolute path from /vendor/ '
-            '(this style\'s ported MIT modules: ' + vendor_modules + ') and '
+            '(available modules: ' + vendor_modules + ') and '
             'shared pieces from /shared/ (lib.js helpers, three-post.js, '
             'crt.js, fonts/); three.js is the bare specifier \'three\' and '
             'addons are \'three/addons/...\'. Read the vendored module '
@@ -741,6 +760,7 @@ def film_requirements(style, orientation=None, duration_seconds=None,
         ],
         'styleFidelity': fidelity_declaration_rule(style),
         'rules': material_rule + STYLE_LOCK_RULES + [
+            'Read the bundled STYLE.md before writing anything.' if local_style else
             'Read DIRECTOR.md, TECHNIQUE.md and the style STYLE.md from '
             'the local library paths above before writing anything. '
             'Never copy those guides into VES or this project.',
@@ -770,7 +790,7 @@ def instruction_text(job, project):
             f'Use the viral-explainer-studio skill in FILM MODE to author VES job {job["id"]} '
             f'("{job["topic"]}", {fmt}, style {job["style"]}, captions {job["captions"]}). '
             f'Read {project / "authoring" / "AUTHORING.md"} first: it points to the '
-            'DIRECTOR.md, TECHNIQUE.md and STYLE.md guides in the local Lemo-Opuscar '
+            'the VES style guide for original styles, or the DIRECTOR.md, TECHNIQUE.md and STYLE.md guides in the local Lemo-Opuscar '
             'library on this machine (never copy them into VES). Write the treatment, '
             'script and bespoke scene code (scenes/film.js) yourself, render style '
             f'frames by validating with `{cli_command("validate", job["id"])}`, look at '

@@ -260,9 +260,8 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(len(plan['questions']), 1)
         recs = plan['recommendedStyles']
         self.assertGreaterEqual(len(recs), 4)
-        catalog = json.loads((SKILL / 'templates' / 'lemo-catalog.json')
-                             .read_text(encoding='utf-8'))
-        self.assertEqual(len(catalog), 99)
+        catalog, _ = chat_queue._style_registry()
+        self.assertEqual(len(catalog), 100)
         for rec in recs:
             self.assertIn(rec['slug'], catalog)
             self.assertTrue(rec['name'] and rec['reason'])

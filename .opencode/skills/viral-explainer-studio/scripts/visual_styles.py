@@ -205,8 +205,9 @@ def resolve_style(name):
     aliases = {key: key for key in ('auto', *STYLES)}
     aliases.update({record['label'].casefold(): key for key, record in STYLES.items()})
     for row in lemo_styles.records():
-        for label in (row['id'], row['label'], row['chinese'], row['id'].split(':')[1]):
-            aliases.setdefault(label.casefold(), row['id'])
+        for label in (row['id'], row['label'], row.get('chinese'), row['id'].split(':')[1]):
+            if label:
+                aliases.setdefault(label.casefold(), row['id'])
     try:
         return aliases[name.strip().casefold()]
     except KeyError:

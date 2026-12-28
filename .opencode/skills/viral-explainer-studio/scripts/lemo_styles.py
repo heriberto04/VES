@@ -139,12 +139,25 @@ def discover(index):
     return styles
 
 
+def catalog_entries():
+    entries = read_json(CATALOG)
+    for row in read_json(ROOT / 'templates' / 'film-engines.json')['styles']:
+        if row.get('origin') == 'VES':
+            entries[row['slug']] = row
+    return entries
+
+
 def records():
-    for slug, entry in read_json(CATALOG).items():
+    for slug, entry in catalog_entries().items():
         style = f'lemo:{slug}'
         row = dict(entry, id=style, description=MEDIUM[entry['category']],
                    specification=f'{REPO}/blob/{REVISION}/styles/{slug}/STYLE.md',
                    preview=f'https://lemomo-ai.github.io/lemo-opuscar/styles/{slug}/', status='Available')
+        if entry.get('origin') == 'VES':
+            row.update(status='Film', specification=str(INSTALL / slug / 'STYLE.md'),
+                       description=entry['note'], demo='Comedia de barrio',
+                       preview=f'https://github.com/heriberto04/VES/blob/main/.opencode/skills/'
+                               f'viral-explainer-studio/dashboard/previews/{slug}.jpg')
         if style in ART_STYLES:
             row.update(status='Film', limitation='Local artwork or ComfyUI via MCP.')
         manifest = INSTALL/slug/'adapter.json'
@@ -204,7 +217,9 @@ def coverage(priority=False):
             entry['priorityGroup']='two per category' if slug in chosen else 'started extra'
         entry['requirements']=[name for name,styles_for_requirement in SCENE_REQUIREMENTS.items()
                                if slug in styles_for_requirement]
-        if row['id'] in ART_STYLES:
+        if row.get('origin') == 'VES':
+            entry['dashboardAuthoring'] = 'Film scene code with the original VES engine'
+        elif row['id'] in ART_STYLES:
             entry['requirements'].append('project artwork or local ComfyUI via MCP')
             entry['dashboardAuthoring'] = 'Film scene code with project artwork'
         elif row['status'] in ('Ready','Limited','Integrating'):
@@ -272,6 +287,9 @@ def store(target, payload):
 def prepare(project, style, stage, source_files=()):
     """Explicit authoring operation; production never retrieves upstream content."""
     row = get(style)
+    if row.get('origin') == 'VES':
+        return {'style': style, 'specification': row['specification'],
+                'note': 'Original VES style with a bundled guide and renderer.'}
     slug = style.split(':')[1]
     directory = project/'direction'/'lemo-reference'/slug
     directory.mkdir(parents=True, exist_ok=True)

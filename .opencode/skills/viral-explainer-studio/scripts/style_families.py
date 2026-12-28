@@ -17,10 +17,8 @@ below carry the reason. ``docs/style-family-audit.md`` is generated
 from this module; regenerate with
 ``python style_families.py --write-audit docs/style-family-audit.md``.
 """
-import json
 from pathlib import Path
 
-TEMPLATES = Path(__file__).resolve().parent.parent / 'templates'
 
 # Categories whose default grammar includes a film camera.
 CAMERA_CATEGORIES = {
@@ -161,9 +159,8 @@ CONFIRMED_FLAT = {
 
 
 def catalog():
-    data = json.loads(
-        (TEMPLATES / 'lemo-catalog.json').read_text(encoding='utf-8'))
-    return data
+    from lemo_styles import catalog_entries
+    return catalog_entries()
 
 
 def slug_of(style):
@@ -185,7 +182,7 @@ def family(style):
         camera = category in CAMERA_CATEGORIES
         true3d = category == '3D & Miniature'
         reason = CONFIRMED_FLAT.get(
-            slug, 'Categoría opuscar y reglas coinciden.')
+            slug, 'Estilo original de VES.' if entry.get('origin') == 'VES' else 'Categoría opuscar y reglas coinciden.')
         verdict = 'correcta'
     dimension, dimension_reason = dimension_of(slug, category)
     return {
@@ -223,10 +220,10 @@ def render_audit():
     rows = all_families()
     changed = [r for r in rows if r['verdict'] != 'correcta']
     lines = [
-        '# Auditoría de familias de estilo — 99 estilos',
+        '# Auditoría de familias de estilo — 100 estilos',
         '',
         'Generado por `scripts/style_families.py` (no editar a mano).',
-        'La categoría de catálogo de los 99 estilos coincide con la',
+        'Comedia de barrio es un estilo original de VES. Los otros 99 coinciden con la',
         'categoría real de lemo-opuscar (`category_en`): 0 diferencias.',
         'Lo mal clasificado eran las REGLAS: categorías enteras tratadas',
         'como planas/sin cámara hacían que estilos dimensionales',
@@ -271,9 +268,9 @@ def render_audit():
         lines.append(f'- {slug}: {reason}')
     lines += [
         '',
-        '## Los 99',
+        '## Los 100',
         '',
-        '| Estilo | Categoría opuscar | Familia de reglas | Dimensión | '
+        '| Estilo | Categoría | Familia de reglas | Dimensión | '
         'Cámara | Full 3D | Veredicto |',
         '|---|---|---|---|---|---|---|',
     ]
