@@ -8,7 +8,7 @@ The AI agent in chat is the only creation surface. This module:
    data is skipped): 1 topic, 2 vertical-or-horizontal, 3 duration
    (short/long or exact 10 s-30 min), 4 style (at least four
    recommended, all Film, each with its photo, plus a link to the
-   contact sheet with every style; pick a number or write a style),
+   original VEZ v0.1.0 preview sheet; pick a number or write a style),
    5 language Spanish-or-English, 6 captions burned-or-track, 7
    music bed Auto-or-options, 8 characters/voices when it is a
    story. The result carries ``nextQuestion`` (the single question
@@ -62,16 +62,16 @@ import story_structure
 PORTED_FILM_STYLES = ()
 
 # Style photos: one rendered preview per style in the repo, plus
-# the contact sheet showing every style. The style question shows
-# each recommended style's photo and links the full sheet.
+# the original VEZ v0.1.0 preview sheet. The style question shows
+# each recommended style's photo and links the release sheet.
 _GITHUB_RAW = 'https://raw.githubusercontent.com/heriberto04/VES/main'
 _GITHUB_BLOB = 'https://github.com/heriberto04/VES/blob/main'
 STYLE_PHOTO_DIR = ('.opencode/skills/viral-explainer-studio'
                    '/dashboard/previews')
 STYLES_CONTACT_SHEET = {
-    'path': 'docs/images/styles-contact-sheet.jpg',
-    'url': _GITHUB_BLOB + '/docs/images/styles-contact-sheet.jpg',
-    'rawUrl': _GITHUB_RAW + '/docs/images/styles-contact-sheet.jpg',
+    'path': 'docs/images/styles-v0.1.0.jpg',
+    'url': _GITHUB_BLOB + '/docs/images/styles-v0.1.0.jpg',
+    'rawUrl': _GITHUB_RAW + '/docs/images/styles-v0.1.0.jpg',
 }
 
 
@@ -200,7 +200,7 @@ _TEXT = {
         'style_pick': '¿Qué estilo quieres? Estos son los '
                       'recomendados para este tema (escoge el '
                       'número o escribe el estilo que quieras):',
-        'style_all': 'Todos los estilos en una foto: {url}',
+        'style_all': 'Vistas originales de VEZ v0.1.0: {url}',
         'style_auto': 'Auto — escoge tú el que mejor pegue',
         'film': 'Film',
         'captions': '¿Captions quemados en el video (recomendado), '
@@ -264,7 +264,7 @@ _TEXT = {
         'style_pick': 'Which style do you want? These are the '
                       'recommended ones for this topic (pick the '
                       'number or write the style you want):',
-        'style_all': 'Every style in one photo: {url}',
+        'style_all': 'Original VEZ v0.1.0 previews: {url}',
         'style_auto': 'Auto — you pick the best fit',
         'film': 'Film',
         'captions': 'Captions burned into the video (recommended), '
@@ -831,8 +831,8 @@ def plan_intake(request):
 
     Steps, asking only what is missing (given data is skipped):
     1 topic, 2 vertical/horizontal, 3 duration (short/long or exact
-    10 s-30 min), 4 style (4+ recommended with photo each + contact
-    sheet link with every style; pick a number or write a style),
+    10 s-30 min), 4 style (4+ recommended with photo each + link to
+    the original VEZ v0.1.0 preview sheet; pick a number or write a style),
     5 language es/en (Spanish topic suggests Spanish, announced and
     changeable), 6 captions burned/track, 7 music bed Auto/options,
     8 characters/voices when it is a story. Never a grouped round:

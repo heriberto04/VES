@@ -1,10 +1,10 @@
 {
  "version": 1,
- "note": "Local VES style previews, including the three illustration styles. Attach the selected photos and link the full contact sheet.",
+ "note": "Local VES style previews, including the three illustration styles. Attach the selected photos and link the original VEZ v0.1.0 previews.",
  "contactSheet": {
-  "path": "docs/images/styles-contact-sheet.jpg",
-  "url": "https://github.com/heriberto04/VES/blob/main/docs/images/styles-contact-sheet.jpg",
-  "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/docs/images/styles-contact-sheet.jpg"
+  "path": "docs/images/styles-v0.1.0.jpg",
+  "url": "https://github.com/heriberto04/VES/blob/main/docs/images/styles-v0.1.0.jpg",
+  "rawUrl": "https://raw.githubusercontent.com/heriberto04/VES/main/docs/images/styles-v0.1.0.jpg"
  },
  "styles": {
   "archive-lighttable": {

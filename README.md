@@ -55,7 +55,7 @@ News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
 
 - **💬 Chat-first creation** — tell your AI agent the idea in plain language
   (or ask it to suggest ideas from live search trends, evergreen explainers
-  and, when configured, the regional YouTube popular-video chart). It asks **one question at a time** — topic, vertical/horizontal, duration, style (4+ recommended **with photos** plus a link to all 100 styles), language, captions, sound, characters if a story — skipping anything you already gave, then shows a short summary before production starts. Ask for one
+  and, when configured, the regional YouTube popular-video chart). It asks **one question at a time** — topic, vertical/horizontal, duration, style (4+ recommended **with photos** plus a link to the original release previews), language, captions, sound, characters if a story — skipping anything you already gave, then shows a short summary before production starts. Ask for one
   video or a batch of several; the persistent queue keeps their order and
   state, and you can ask **“¿cómo va?”** at any time instead of watching a
   page. There is no silent waiting state: the agent reports each phase and
@@ -140,7 +140,7 @@ narrator voice or use your own). The agent asks **one question at a time**: topi
 > Ask me only the questions you need, propose defaults for the rest,
 > show me a short summary before you start, and keep me posted.
 
-Answer each question as it comes — or give everything up front and it asks nothing. Style recommendations come with a photo of each style plus a link to the contact sheet of all 100. Then a brief summary and it starts authoring. You never copy instructions between tools and
+Answer each question as it comes — or give everything up front and it asks nothing. Style recommendations come with a photo of each style plus a link to the original VEZ v0.1.0 previews. Then a brief summary and it starts authoring. You never copy instructions between tools and
 nothing waits silently: the agent reports authoring, narration, rendering
 and QA as they happen, and tells you immediately if something blocks.
 
@@ -266,7 +266,7 @@ python .opencode/skills/viral-explainer-studio/scripts/lemo_styles.py coverage
 
 </details>
 
-[View all 100 current styles](docs/images/styles-contact-sheet.jpg)
+The three illustrated styles added after the release are [Comic History Cartoon](.opencode/skills/viral-explainer-studio/dashboard/previews/comic-history.jpg), [Manga Panels](.opencode/skills/viral-explainer-studio/dashboard/previews/manga-panels.jpg) and [Text Flash Cuts](.opencode/skills/viral-explainer-studio/dashboard/previews/text-flash-cuts.jpg).
 
 <details>
 <summary><strong>🧍 Figures and characters close-up</strong></summary>
@@ -301,7 +301,7 @@ frames + contact sheet in chat before the full render.
 | Orientation | Vertical 9:16 (1080×1920) or horizontal 16:9 (1920×1080) |
 | Duration | **10 seconds to 30 minutes**, either orientation |
 | Language | Spanish or English (script, captions, labels, SEO, voices) |
-| Intake | One question at a time; style picks come with photos + all-styles contact sheet |
+| Intake | One question at a time; style picks come with photos + original release previews |
 | Agent time | Scales with duration; long films reuse the world between beats |
 | Look | Matches the official style gallery material |
 
@@ -399,7 +399,7 @@ need controls for is now something you simply ask for:
 - **Idea** — describe your own, or ask the agent to suggest ideas from
   trend-backed and evergreen topics.
 - **Orientation + duration** — vertical 9:16 or horizontal 16:9, 10 s–30 min either way, asked one at a time.
-- **Visual style** — 4+ recommended with a photo of each, plus a link to all 100 styles; pick a number or write a name.
+- **Visual style** — 4+ recommended with a photo of each, plus a link to the original release previews; pick a number or write a name.
 - **Language** — Spanish or English for script, captions, labels, SEO and voices.
 - **Captions** — burned in, selectable subtitles + SRT, or none; the
   caption font auto-matches the style, and you can ask in chat for a

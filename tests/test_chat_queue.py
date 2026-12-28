@@ -117,7 +117,7 @@ class IntakeTests(unittest.TestCase):
                     self.assertIn(foto['rawUrl'], next_q['pregunta'])
                 self.assertEqual(
                     next_q['contactSheet']['path'],
-                    'docs/images/styles-contact-sheet.jpg')
+                    'docs/images/styles-v0.1.0.jpg')
                 self.assertIn(next_q['contactSheet']['url'],
                               next_q['pregunta'])
                 self.assertIn('github.com/heriberto04/VES',

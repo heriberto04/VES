@@ -26,7 +26,7 @@ Use this skill when the user asks to create an explainer video, short/reel, vira
 1. **Topic** — what the video is about (no topic? offer searched ideas).
 2. **Orientation** — vertical 9:16 or horizontal 16:9.
 3. **Duration** — short (10-90 s), long (>90 s to 30 min), or exact.
-4. **Style** — at least **4 recommended styles with a photo of each** (numbered, simple name, one line, photo URL) **plus a link to the contact sheet of ALL styles** (https://github.com/heriberto04/VES/blob/main/docs/images/styles-contact-sheet.jpg); user picks a number, writes a style, or Auto (extra option only). `plan_intake()` returns `nextQuestion` with options/photos.
+4. **Style** — at least **4 recommended styles with a photo of each** (numbered, simple name, one line, photo URL) **plus a link to the original VEZ v0.1.0 preview sheet** (https://github.com/heriberto04/VES/blob/main/docs/images/styles-v0.1.0.jpg); user picks a number, writes a style, or Auto (extra option only). `plan_intake()` returns `nextQuestion` with options/photos.
 5. **Language** — Spanish or English (Spanish topic suggests Spanish). Script, captions, scene labels, SEO and voices follow it.
 6. **Captions** — burned-in (recommended), selectable track, or none.
 7. **Sound/music bed** — Auto (recommended), named bed/mood, or off.

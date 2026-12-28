@@ -44,7 +44,7 @@ class StylePreviewsTests(unittest.TestCase):
     def test_contact_sheet_exists_and_covers_named_styles(self):
         sheet = style_previews.contact_sheet()
         self.assertEqual(sheet['path'],
-                         'docs/images/styles-contact-sheet.jpg')
+                         'docs/images/styles-v0.1.0.jpg')
         self.assertTrue((ROOT / sheet['path']).is_file())
         for slug in ('halftone-dossier', 'vintage-collage',
                      'colored-pencil'):

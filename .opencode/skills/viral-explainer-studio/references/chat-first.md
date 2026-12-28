@@ -22,8 +22,8 @@ one question per message, never a grouped round:
 4. **Style** — at least **4 recommended styles with a photo of each**
    (numbered, simple name, one line on how it looks/why it fits, photo
    from `dashboard/previews/<slug>.jpg` / its GitHub raw URL), **plus
-   a link to the contact sheet of ALL styles**:
-   https://github.com/heriberto04/VES/blob/main/docs/images/styles-contact-sheet.jpg
+   a link to the original VEZ v0.1.0 preview sheet**:
+   https://github.com/heriberto04/VES/blob/main/docs/images/styles-v0.1.0.jpg
    The user picks a number, writes a style name, or says Auto (extra
    option, never a substitute for the 4).
 5. **Language** — "¿En español o en inglés?" (topic written in Spanish
@@ -74,8 +74,8 @@ confirmation in chat first — never create a profile silently.
 > 3) Blueprint — plano técnico azul [foto]
 > 4) Data Storytelling — gráficas y números [foto]
 > 5) Auto — escoge tú
-> Y aquí puedes ver **todos los estilos**:
-> https://github.com/heriberto04/VES/blob/main/docs/images/styles-contact-sheet.jpg
+> Y aquí puedes ver **las vistas originales de VEZ v0.1.0**:
+> https://github.com/heriberto04/VES/blob/main/docs/images/styles-v0.1.0.jpg
 > **User:** El 1.
 > **AI:** ¿En español o en inglés?
 > **User:** Español.
