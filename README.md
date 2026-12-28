@@ -260,11 +260,13 @@ python .opencode/skills/viral-explainer-studio/scripts/lemo_styles.py coverage
 ```
 
 <details>
-<summary><strong>🖼️ Full contact sheet — all 100 styles, landscape</strong></summary>
+<summary><strong>🖼️ VEZ v0.1.0 — original style previews</strong></summary>
 
-![All 100 styles](docs/images/styles-contact-sheet.jpg)
+![Original style previews from VEZ v0.1.0](docs/images/styles-v0.1.0.jpg)
 
 </details>
+
+[View all 100 current styles](docs/images/styles-contact-sheet.jpg)
 
 <details>
 <summary><strong>🧍 Figures and characters close-up</strong></summary>
