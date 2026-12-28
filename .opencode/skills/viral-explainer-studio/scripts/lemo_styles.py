@@ -5,7 +5,6 @@ import json
 from pathlib import Path
 import re
 import tempfile
-import time
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,6 +14,8 @@ RAW = f'https://raw.githubusercontent.com/lemomo-ai/lemo-opuscar/{REVISION}'
 INSTALL = ROOT/'engine'/'lemo'
 SHARED = INSTALL/'shared'
 CATALOG = ROOT/'templates'/'lemo-catalog.json'
+# Removed by owner decision: upstream styles that need a separate image
+# generator (manga-panels, text-flash-cuts, comic-history) are not in VES.
 from lemo_media import ART_STYLES
 PRIORITY_STYLES = {
     'Edit & Documentary': ('caption-news','news-package'),
@@ -135,7 +136,7 @@ def discover(index):
                 raise ValueError(f'Invalid or repeated upstream style {slug}')
             styles[slug] = {'label': name.removesuffix(' ✦'), 'chinese': chinese, 'category': category, 'demo': demo}
     if len(styles) != 99:
-        raise ValueError(f'Expected 99 styles, found {len(styles)}')
+        raise ValueError(f'Expected 99 upstream styles, found {len(styles)}')
     return styles
 
 
@@ -241,7 +242,7 @@ def coverage(priority=False):
 def local_dependencies(root, names):
     paths = []
     for name in names:
-        if name in ('shared/webgl-stage.js','shared/local-artwork.js','shared/board-ink.js','shared/style-kit.js','shared/semantic-components.js','shared/three-classic.js','shared/true3d.js'):
+        if name in ('shared/webgl-stage.js','shared/local-artwork.js','shared/board-ink.js','shared/style-kit.js', 'shared/style-kit-3d.js','shared/semantic-components.js','shared/three-classic.js','shared/true3d.js'):
             path = SHARED/name.split('/',1)[1]
             if path.resolve().parent != SHARED.resolve() or not path.is_file():
                 raise ValueError(f'Missing local dependency: {name}')
@@ -270,16 +271,7 @@ def store(target, payload):
         pending = Path(stream.name)
         stream.write(payload)
     try:
-        # Windows may hold script.json briefly while the dashboard or
-        # antivirus reads it. Keep the replacement atomic on every attempt.
-        for attempt in range(5):
-            try:
-                pending.replace(target)
-                break
-            except PermissionError:
-                if attempt == 4:
-                    raise
-                time.sleep(.04 * 2 ** attempt)
+        pending.replace(target)
     finally:
         pending.unlink(missing_ok=True)
 

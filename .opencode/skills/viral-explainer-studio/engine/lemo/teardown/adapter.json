@@ -4,7 +4,7 @@
   "module": "renderer.js",
   "context": "canvas2d",
   "dependencies": [
-    "shared/style-kit.js",
+    "shared/style-kit-3d.js",
     "shared/semantic-components.js",
     "shared/three-classic.js",
     "shared/true3d.js"
@@ -15,7 +15,7 @@
     "soft": "#8fb8c9"
   },
   "limitation": "Dark studio exploded teardown in TRUE WebGL 3D (vendored Three.js r170, shared/three-classic.js + shared/true3d.js): volumetric geometry with real thickness, PBR materials, directional shadows, perspective camera, layers separating along one real axis, leader labels at >=0.036u. Watch anatomy is correct (crystal -> bezel -> hands ABOVE dial -> movement with bridges/toothed gears/balance/escapement/barrel/jewels/screws -> case with crown+strap); mouse, keyboard, phone, computer, motor, engine, heart, eye, bridge, plane, rocket, bulb, battery and gears are full-3D builders. Unknown component kinds throw/bounce at validation; never flat plates, generic symbols or software-2.5D. Needs WebGL; SwiftShader fallback is slower at 1080p.",
-  "validatedModuleSha256": "a835f3ff2ff277a059006a41b5393571925dc173d3d27df1b36de68efd301039",
+  "validatedModuleSha256": "cbf0e5d40c4a8af682013a0f1e36b7a3b06a3707648c63fcdde9d6af479c9d3b",
   "validation": {
     "media": "Headless Chromium WebGL frames 1920x1080 and 1080x1920 (watch exploded both orientations, mouse, assembly) visually inspected 2026-12-24 after Heriberto rejected the software-2.5D watch; evidence in previews/true3d/.",
     "authoring": "styleScene.components[] kinds must have a full-3D builder (lemo_contracts.TECH3D_COMPONENT_KINDS, test-synced with true3d.js BUILDERS); unknown/flat kinds and wrong watch layer order bounce with the exact fix.",

@@ -1,7 +1,7 @@
 # Chat-first workflow — Film only, one question at a time
 
 The chat is the only interface. **Film is the only production mode**:
-bespoke scene code per movie, 97 verified styles and 3 illustrated styles, vertical
+bespoke scene code per movie, 100 styles supported, vertical
 9:16 (1080×1920) or horizontal 16:9 (1920×1080), any duration from
 **10 seconds to 30 minutes** in either orientation, Spanish or
 English. There is no mode question, ever. No dashboard, no form, and
@@ -24,13 +24,8 @@ one question per message, never a grouped round:
    from `dashboard/previews/<slug>.jpg` / its GitHub raw URL), **plus
    a link to the contact sheet of ALL styles**:
    https://github.com/heriberto04/VES/blob/main/docs/images/styles-contact-sheet.jpg
-   The user picks a number, writes a style name, says Auto (extra
-   option, never a substitute for the 4), or says "otras"/"more"
-   for another set excluding the previous one. All 100 styles are
-   scored on topic + orientation + duration + language and rotated
-   by a per-session seed stored in intake state, so different
-   topics/sessions get different sets with topic-specific reasons —
-   no fixed pools or fillers.
+   The user picks a number, writes a style name, or says Auto (extra
+   option, never a substitute for the 4).
 5. **Language** — "¿En español o en inglés?" (topic written in Spanish
    suggests Spanish; announce it, easy to change). Script, captions,
    scene labels, SEO title/description/tags and voices all follow it.
@@ -56,20 +51,6 @@ orientation. Adapt illustrations/components automatically without
 asking; ask only if adapting changes the chosen style/orientation or
 needs real material only the user can supply (photo, footage, data,
 credited evidence — never invent it).
-
-**Style lock — one slug, never a mix.** The picked/Auto-resolved
-style is locked (`styleLock` in intake state, job and brief); every
-scene follows that one style. Combinations ("teardown + blueprint",
-two `--style` flags, a list) are rejected and re-asked as a single
-pick. "Line-Art Cutaway" is the display name of `hardcore-info`:
-assembled subject cut in A-A section on warm paper, layers
-**opening along the A-A axis** registered to the section, hatched
-cut faces. `teardown` is the exploded view: PBR parts
-**physically separated** on floating plates, dark studio. Never stage one as the
-other. If the user corrects the style, the old brief/treatment/
-scenes/style-frames are invalidated and quarantined
-(`authoring/invalidated/`) and re-authored in the new locked style
-in the same project — never blended, never a -v2.
 
 Spanish voices: casting requires a Spanish VoiceStudio voice (never
 assign English silently). If no suitable Spanish voice exists, the

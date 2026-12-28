@@ -1,0 +1,224 @@
+{
+ "family": "3D & Miniature",
+ "branch": "family/3d",
+ "base_commit": "ab3f73d",
+ "port_commit": "90bc516",
+ "date": "2026-12-23",
+ "renderer": "scripts/film_render.mjs --times 1.2,3.4,1.2 (SwiftShader fallback on this VM); verification test scenes at ssaa 1 with GTAO off in brick-toy/lowpoly-island/tilt-shift scenes and DOF gather off (maxCoc .4) in brick-toy/glass-product/paper-popup scenes only (engine modules unchanged; upstream demos used ssaa 2 + GTAO) to fit SwiftShader CPU; output frames 1920x1080",
+ "contactSheet": "previews/family-3d/contact-sheet.jpg",
+ "sharedFilmAdditions": [],
+ "styles": [
+  {
+   "slug": "brick-toy",
+   "label": "Brick Toy",
+   "category": "3D & Miniature",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "material": null,
+   "modules": [
+    "bricks.js",
+    "actors.js"
+   ],
+   "excluded": "rockets.js/set.js (demo story timeline + Poly Haven HDRI/GLTF set), story/main/voices/music",
+   "vendorKB": 20,
+   "evidence": {
+    "frames": [
+     "previews/family-3d/brick-toy/frame-000.jpg",
+     "previews/family-3d/brick-toy/frame-001.jpg"
+    ],
+    "sha256": {
+     "1.2": "0385088cfe909ae34550524603710b8b217a038f53edbe341d6a87a919ea4f04",
+     "3.4": "7979296cecae2889d253e0c769899c0a3138cf391ba3fb8101518cd7f25c4017",
+     "1.2_repeat": "0385088cfe909ae34550524603710b8b217a038f53edbe341d6a87a919ea4f04"
+    },
+    "determinism_repeat_match": true,
+    "blocked": [],
+    "render_secs": 474.4
+   },
+   "note": "Generic interlocking-brick builder + brick-built astronaut robot (cylindrical arms, visor, antenna; no LEGO brand, logos or minifigure silhouette). Test scene: own tower/lighthouse build on baseplate, astronaut walking, shared three-post DOF."
+  },
+  {
+   "slug": "glass-product",
+   "label": "Glass Product Render",
+   "category": "3D & Miniature",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "material": "real product reference",
+   "modules": [
+    "product.js",
+    "studio.js"
+   ],
+   "excluded": "demo story/main/voices; fictional demo brand name scrubbed to generic unbranded",
+   "vendorKB": 32,
+   "evidence": {
+    "frames": [
+     "previews/family-3d/glass-product/frame-000.jpg",
+     "previews/family-3d/glass-product/frame-001.jpg"
+    ],
+    "sha256": {
+     "1.2": "a3a88b8c969a8eaac4844fa8b35e6ca36638be1a524d40608c9a6f42b8d2c611",
+     "3.4": "936c567edd94e9272f1688abbd5feebf602a59b623f01f15bee409ab0343e4c2",
+     "1.2_repeat": "a3a88b8c969a8eaac4844fa8b35e6ca36638be1a524d40608c9a6f42b8d2c611"
+    },
+    "determinism_repeat_match": true,
+    "blocked": [],
+    "render_secs": 734.2
+   },
+   "note": "Procedural glass earbuds+case stand-in (fictional, unbranded), studio strip-light env, caustics, pulse rings. A real product film needs a real product reference to model from."
+  },
+  {
+   "slug": "isometric-picture-book",
+   "label": "Isometric People Scene",
+   "category": "3D & Miniature",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "material": null,
+   "modules": [
+    "engine.js",
+    "kit.js"
+   ],
+   "excluded": "film.js/places.js/plane.js (airport demo story), lines/voices; Jost/NotoSerifSC font names are defaults only, not bundled",
+   "vendorKB": 56,
+   "evidence": {
+    "frames": [
+     "previews/family-3d/isometric-picture-book/frame-000.jpg",
+     "previews/family-3d/isometric-picture-book/frame-001.jpg"
+    ],
+    "sha256": {
+     "1.2": "044be021c100fce32d3d9b487cdcf35cece5ca1267d33218af8206a9f626d0c7",
+     "3.4": "c7796affe93c89f9cbe4fec5b4e8a3625875b241f25b77b56637e9bc2a298b4a",
+     "1.2_repeat": "044be021c100fce32d3d9b487cdcf35cece5ca1267d33218af8206a9f626d0c7"
+    },
+    "determinism_repeat_match": true,
+    "blocked": [],
+    "render_secs": 14.3
+   },
+   "note": "Isometric picture-book kit: iso boxes/flats, little people (standing/walking/seated), floor typography. Test scene: own waiting-area with seat rows, queue, counter, floor phrase."
+  },
+  {
+   "slug": "lowpoly-island",
+   "label": "Lowpoly Island",
+   "category": "3D & Miniature",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "material": null,
+   "modules": [
+    "world.js",
+    "sea.js",
+    "post.js"
+   ],
+   "excluded": "demo story schedule replaced with local default schedule constants in world.js; voices/music",
+   "vendorKB": 60,
+   "evidence": {
+    "frames": [
+     "previews/family-3d/lowpoly-island/frame-000.jpg",
+     "previews/family-3d/lowpoly-island/frame-001.jpg"
+    ],
+    "sha256": {
+     "1.2": "6b26977a579795c003bd8f2fcc6411113811151041caab6fd842e67da7e5fe4d",
+     "3.4": "0776971b92ce694f2263ed6679484cfe3abfdabf94dcc367ab46672214678867",
+     "1.2_repeat": "6b26977a579795c003bd8f2fcc6411113811151041caab6fd842e67da7e5fe4d"
+    },
+    "determinism_repeat_match": true,
+    "blocked": [],
+    "render_secs": 94.7
+   },
+   "note": "Hex-tile island village world (tiles/trees/houses/lighthouse grow-in), sea shader, sky/star/tilt post. Test scene: grown island day->dusk->night with lit windows."
+  },
+  {
+   "slug": "memphis-diorama",
+   "label": "Memphis Diorama",
+   "category": "3D & Miniature",
+   "status": "verified",
+   "credit": "Memphis Diorama by EianLu (Eian), contributed to Lemo-Opuscar by Lemomo (LemoLab)",
+   "material": null,
+   "modules": [
+    "memphis.js",
+    "people.js"
+   ],
+   "excluded": "main.js demo town/seasons story",
+   "vendorKB": 28,
+   "evidence": {
+    "frames": [
+     "previews/family-3d/memphis-diorama/frame-000.jpg",
+     "previews/family-3d/memphis-diorama/frame-001.jpg"
+    ],
+    "sha256": {
+     "1.2": "d521d2c65c81d1abe45869adeb36c569c073ce8879b2d5ab08fe69a40770041b",
+     "3.4": "77f3589f51ad0085bb77bdf83946ae9b3718ba90f08299c517034a13b65244ab",
+     "1.2_repeat": "d521d2c65c81d1abe45869adeb36c569c073ce8879b2d5ab08fe69a40770041b"
+    },
+    "determinism_repeat_match": true,
+    "blocked": [],
+    "render_secs": 130.4
+   },
+   "note": "Flat patterned isometric diorama compositor (GL rendered into 2D frame with caption lines), patterned materials, season wave, little people. Test scene: own river town, striped roofs, big orange tree."
+  },
+  {
+   "slug": "paper-popup",
+   "label": "Paper Popup",
+   "category": "3D & Miniature",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "material": null,
+   "modules": [
+    "paper.js",
+    "cutmesh.js",
+    "book.js",
+    "art.js",
+    "post.js"
+   ],
+   "excluded": "sets.js/actors.js/hud.js demo story, Poly Haven desk assets, demo sprite character (Pip) stripped from art.js, demo book title parameterized, fonts not bundled",
+   "vendorKB": 64,
+   "evidence": {
+    "frames": [
+     "previews/family-3d/paper-popup/frame-000.jpg",
+     "previews/family-3d/paper-popup/frame-001.jpg"
+    ],
+    "sha256": {
+     "1.2": "8910be80cc0424ea4743962710d5f6129d1e402ebeafcc59f3cfdc845bab1424",
+     "3.4": "c3196661583f1df10fde0020e7b636e02f33f487a8ddb52903f4ff1d8db084fa",
+     "1.2_repeat": "8910be80cc0424ea4743962710d5f6129d1e402ebeafcc59f3cfdc845bab1424"
+    },
+    "determinism_repeat_match": true,
+    "blocked": [],
+    "render_secs": 139.8
+   },
+   "note": "Pop-up book: cover/spread, paper cutout meshes with threads/blob shadows, generic cutout art library, DOF post. Test scene: own \"Paper Valley\" spread, hills/mushroom house/waves/clouds on threads."
+  },
+  {
+   "slug": "tilt-shift",
+   "label": "Tilt Shift",
+   "category": "3D & Miniature",
+   "status": "verified",
+   "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+   "material": null,
+   "modules": [
+    "city.js",
+    "geo.js",
+    "sky.js",
+    "traffic.js",
+    "train.js",
+    "ducks.js",
+    "post.js"
+   ],
+   "excluded": "demo story/main/subs/voices; rooftop sign text parameterized (generic MINI CITY / RUSH HOUR)",
+   "vendorKB": 108,
+   "evidence": {
+    "frames": [
+     "previews/family-3d/tilt-shift/frame-000.jpg",
+     "previews/family-3d/tilt-shift/frame-001.jpg"
+    ],
+    "sha256": {
+     "1.2": "8dde630a2fc48303d5a4bdbf995edc3bbeb6974eda365e50277c498972b6c934",
+     "3.4": "052cf59ea4a7af7876f9f9841862c9f1f6c0ad55a5a89d1153791179458879b9",
+     "1.2_repeat": "8dde630a2fc48303d5a4bdbf995edc3bbeb6974eda365e50277c498972b6c934"
+    },
+    "determinism_repeat_match": true,
+    "blocked": [],
+    "render_secs": 370.9
+   },
+   "note": "Miniature city generator, traffic simulation, train, sky clock, band tilt-shift DOF post. Test scene: dawn rush-hour avenue, sign letters lighting, train passing."
+  }
+ ]
+}

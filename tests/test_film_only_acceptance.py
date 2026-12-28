@@ -465,7 +465,7 @@ class FilmOnlyAcceptanceTests(unittest.TestCase):
                     if slug in status:
                         self.assertIn(
                             status[slug],
-                            ('verified', 'film', 'film-verified', 'ready', 'illustrated'),
+                            ('verified', 'film', 'film-verified', 'ready'),
                             f'recommended style {slug} is not Film '
                             f'(engine status: {status[slug]!r})')
 
@@ -561,7 +561,7 @@ class FilmOnlyAcceptanceTests(unittest.TestCase):
                 if slug in catalog and slug in status:
                     self.assertIn(
                         status[slug],
-                        ('verified', 'film', 'film-verified', 'ready', 'illustrated'),
+                        ('verified', 'film', 'film-verified', 'ready'),
                         f'{slug} is still in the catalog but not Film '
                         f'(engine status: {status[slug]!r}); it must be '
                         'Film or out of the catalog')

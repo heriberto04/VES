@@ -28,7 +28,7 @@ class FilmEnginesRegistryTests(unittest.TestCase):
         self.assertTrue(Path(brief['guides']['style']).is_file())
         self.assertIn('createFilm(SCENES, cast)', ' '.join(brief['rules']))
         self.assertNotIn('DIRECTOR.md', ' '.join(brief['rules']))
-        picks = chat_queue.recommend_styles(['comedia animada'], lang='es', seed='sitcom')
+        picks = chat_queue.recommend_styles(['comedia animada'], lang='es')
         self.assertIn('barrio-sitcom', [pick['slug'] for pick in picks])
 
     def test_manifest_covers_all_styles(self):

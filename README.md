@@ -24,9 +24,8 @@ the normal creation flow.
 
 ![Viral Explainer Studio styles](docs/images/hero.jpg)
 
-*Rendered locally in VES. Top row: Crayon World 3D, Paper Pop-up Book, 80s Cel Anime
-and Glass Product Render. Bottom row: Manga Panels, Low-poly Isometric Island,
-Isometric People Scene and Stained Glass.*
+*Real frames rendered locally by VES: Transit Map, Pixel RPG, Risograph, Rubber Hose,
+News Package, Stained Glass, Dark Keynote and Ukiyo-e.*
 
 </div>
 
@@ -56,12 +55,12 @@ Isometric People Scene and Stained Glass.*
 
 - **💬 Chat-first creation** — tell your AI agent the idea in plain language
   (or ask it to suggest ideas from live search trends, evergreen explainers
-  and, when configured, the regional YouTube popular-video chart). It asks **one question at a time** — topic, vertical/horizontal, duration, style (4+ recommended **with photos** plus a link to all 99 styles), language, captions, sound, characters if a story — skipping anything you already gave, then shows a short summary before production starts. Ask for one
+  and, when configured, the regional YouTube popular-video chart). It asks **one question at a time** — topic, vertical/horizontal, duration, style (4+ recommended **with photos** plus a link to all 100 styles), language, captions, sound, characters if a story — skipping anything you already gave, then shows a short summary before production starts. Ask for one
   video or a batch of several; the persistent queue keeps their order and
   state, and you can ask **“¿cómo va?”** at any time instead of watching a
   page. There is no silent waiting state: the agent reports each phase and
   any blocker in the conversation.
-- **🎨 100 visual styles** — 97 engines and 3 illustrated styles with local ComfyUI support. Pick a style from the preview images your agent shares in chat.
+- **🎨 100 visual styles** — 97 verified engines and 3 illustrated styles. All support horizontal and vertical video.
 - **🔩 Technical parts shown honestly** — component styles lead for inside-how-it-works topics and Film draws the parts bespoke, labeled, in any style/orientation; illustrations adapt automatically.
 - **🇪🇸 Spanish or English** — script, captions, scene labels, SEO and voices in your language; Spanish casting uses Spanish VoiceStudio voices, and if none exists the agent proposes creating one in VoiceStudio's voice creator, confirmed by you first.
 - **🔤 Caption fonts that match the style** — 10 bundled open-license fonts,
@@ -83,7 +82,7 @@ Isometric People Scene and Stained Glass.*
   in testing), H.264 by default for browser-preview compatibility, with
   AV1/HEVC opt-in when re-encoding for upload. A QA size-budget check warns
   if an export grows past budget; it never fails the job for size alone.
-- **🎬 Film, the only mode (100 styles)** — bespoke scene code per movie over the style engines in this repo (ported MIT upstream engines, attributed), directed from upstream guides in your local library, style frames + contact sheet in chat before the full render, vertical 9:16 or horizontal 16:9, 10 s–30 min. Manga Panels, Comic History Cartoon and Text Flash Cuts support local artwork and ComfyUI via MCP.
+- **🎬 Film, the only mode (100 styles)** — bespoke scene code per movie over the style engines in this repo, using the upstream guides in your local library or the bundled Comedia de barrio guide, style frames + contact sheet in chat before the full render, vertical 9:16 or horizontal 16:9, 10 s–30 min. The illustrated styles can use local images or ComfyUI.
 - **📖 Measured story structure** — the authoring brief carries a beat map
   adapted from measured retention structure: premise in the first seconds,
   central question with an open loop, three causal blocks that close on a
@@ -109,9 +108,9 @@ Isometric People Scene and Stained Glass.*
   it, and narration/render/QA run locally while it reports progress. No model
   endpoint to saturate, no 502/503 authoring failures, any model you already
   use works.
-- **✅ Review built in** — VES checks motion before rendering and decodes the
-finished MP4 to inspect scene changes and burned-in captions. When a renderer
-reports text and subject bounds, VES also checks for clipping and overlaps.
+- **✅ Review built in** — media checks sample timing, layout, geometry, motion
+  and scene repetition before export. (An exported preview is not a substitute
+  for editorial review and listening.)
 - **🎞️ Continuous motion, no frozen beats** — every reveal/action is cued
   (`cueAt`, 0-1 of the beat) to the narration word that names it, spread
   across the whole beat with the last reveal near 85%, while idle/camera/flow
@@ -141,7 +140,7 @@ narrator voice or use your own). The agent asks **one question at a time**: topi
 > Ask me only the questions you need, propose defaults for the rest,
 > show me a short summary before you start, and keep me posted.
 
-Answer each question as it comes — or give everything up front and it asks nothing. Style recommendations come with a photo of each style plus a link to the contact sheet of all 99. Then a brief summary and it starts authoring. You never copy instructions between tools and
+Answer each question as it comes — or give everything up front and it asks nothing. Style recommendations come with a photo of each style plus a link to the contact sheet of all 100. Then a brief summary and it starts authoring. You never copy instructions between tools and
 nothing waits silently: the agent reports authoring, narration, rendering
 and QA as they happen, and tells you immediately if something blocks.
 
@@ -198,21 +197,22 @@ dependencies and have not been verified end to end.
 
 If you prefer to run setup yourself instead of asking your agent:
 
-Download and extract the [VES ZIP](https://github.com/heriberto04/VES/archive/refs/heads/main.zip).
-Open a terminal in the extracted `VES-main` folder.
-
 ```sh
-# 1. Install Python dependencies and Chromium for Playwright
+# 1. Clone the repository
+git clone https://github.com/heriberto04/VES.git
+cd VES
+
+# 2. Install Python dependencies and Chromium for Playwright
 python -m pip install -r .opencode/skills/viral-explainer-studio/requirements.txt
 python -m playwright install chromium
 
-# 2. Install the bundled synthetic narrator into your local VoiceStudio
+# 3. Install the bundled synthetic narrator into your local VoiceStudio
 #    backend (skip only if you already have an English profile and set
 #    VES_VOICE_NAME — see Configuration). Asks for confirmation, no-op if
 #    it already exists. Start VoiceStudio first.
 python .opencode/skills/viral-explainer-studio/scripts/install_bundled_voice.py
 
-# 3. Verify your environment
+# 4. Verify your environment
 python .opencode/skills/viral-explainer-studio/scripts/check_environment.py
 ```
 
@@ -226,17 +226,9 @@ profile, or set `VES_VOICE_NAME` yourself (see
 
 ## 🎨 The 100 styles
 
-All 100 styles render locally in both orientations. The gallery and contact
-sheet show frames from VES scenes. Documentary styles need your own footage,
-photos or documents. The previews use illustrative material.
+VES includes 99 Lemo-Opuscar styles and one original animated sitcom. The 77 original 2D styles use the VEZ v0.1.0 renderers and previews. The 16 WebGL styles and three technical 3D styles retain their newer renderers. Documentary styles are verified as treatments over labelled material — a real film needs your real footage/photos/documents, requested honestly, never invented.
 
-![Twelve VES styles, including Tilt-Shift Miniature, Data Storytelling, Brick Toy and Chinese Ink Wash](docs/images/styles-gallery.jpg)
-
-Six of the 16 WebGL styles now offer more subjects and camera options.
-Build a paper garden with flowers and a boat, open a glass charging case,
-draw a ringed planet, or furnish a miniature street with a shop and a bench.
-On the island, follow the lighthouse, windmill or buoy. In Tilt Shift, animate
-buses, trucks, taxis and a family of ducks.
+![Styles gallery](docs/images/styles-gallery.jpg)
 
 **Comedia de barrio** (`lemo:barrio-sitcom`) is a VES original. Choose
 a cast, wardrobe and local backdrop, then use group shots and reaction
@@ -254,7 +246,7 @@ The catalog spans 15 categories:
 |---|---:|---|---:|
 | Edit & Documentary | 8 | Sketch & Board | 7 |
 | Print & Printmaking | 8 | Traditional Crafts | 7 |
-| Graphic & Type | 8 | Cartoons | 7 |
+| Graphic & Type | 9 | Cartoons | 7 |
 | Line Diagrams | 8 | Screens & Interfaces | 6 |
 | 3D & Miniature | 8 | Data & Maps | 6 |
 | Instruments & Evidence | 8 | Painting & Illustration | 5 |
@@ -277,8 +269,10 @@ python .opencode/skills/viral-explainer-studio/scripts/lemo_styles.py coverage
 <details>
 <summary><strong>🧍 Figures and characters close-up</strong></summary>
 
-These frames show how each style handles characters, from an illustrated
-astronomer in Manga Panels to an animated heron in Shadow Puppetry.
+Composite figures are drawn as single, correctly proportioned forms — the shared
+kit person is anatomically proportioned, and styles that need real characters
+draw their own (rubber-hose star, pixel sprites, dancing silhouettes, jointed
+stick figure, game-show contestant, HD-2D hero, midcentury stride).
 
 ![Figures close-up](docs/images/figures.jpg)
 
@@ -286,7 +280,7 @@ astronomer in Manga Panels to an animated heron in Shadow Puppetry.
 
 ### Local ComfyUI artwork
 
-The three illustrated styles use existing project images or the saved MOSS-Image `Text to Image.json` workflow. Install the optional dependencies from `.opencode/skills/viral-explainer-studio/requirements-comfy.txt` and run ComfyUI locally. VES discovers the workflow through Comfy Desktop or `~/Documents/ComfyUI`. Set `VES_COMFY_WORKFLOW` to the saved JSON path for a custom installation. Set `VES_COMFY_URL` for a different local port (default `http://127.0.0.1:8188`).
+Comic History Cartoon, Manga Panels and Text Flash Cuts use existing project images or the saved MOSS-Image `Text to Image.json` workflow. Install the optional dependencies from `.opencode/skills/viral-explainer-studio/requirements-comfy.txt` and run ComfyUI locally. VES discovers the workflow through Comfy Desktop or `~/Documents/ComfyUI`. Set `VES_COMFY_WORKFLOW` to the saved JSON path for a custom installation. Set `VES_COMFY_URL` for a different local port (default `http://127.0.0.1:8188`).
 
 The agent writes `authoring/image-plan.json` and validation invokes `comfy-mcp` over stdio, storing the PNGs in `assets/` for offline rendering. The original workflow file stays intact. See [Film authoring](.opencode/skills/viral-explainer-studio/references/film-mode.md) for the image plan and scene contract.
 
@@ -294,7 +288,7 @@ The agent writes `authoring/image-plan.json` and validation invokes `comfy-mcp` 
 
 There is no mode to choose. Every video is Film: bespoke scene code
 written per movie by your AI agent over the style engine that ships in
-this repo. For Lemo-Opuscar styles, use the upstream guides in your own local library
+this repo, directed from the upstream guides in your own local library
 copy (`~/lemo-opuscar`, CC BY-NC, never bundled into VES), validated
 locally for determinism, no network and continuous motion, with style
 frames + contact sheet in chat before the full render.
@@ -307,9 +301,9 @@ frames + contact sheet in chat before the full render.
 | Language | Spanish or English (script, captions, labels, SEO, voices) |
 | Intake | One question at a time; style picks come with photos + all-styles contact sheet |
 | Agent time | Scales with duration; long films reuse the world between beats |
-| Look | 99 Lemo-Opuscar styles and one original VES sitcom style |
+| Look | Matches the official style gallery material |
 
-Lemo-Opuscar engines are ported from MIT demos with
+The Opuscar engines are ported from the upstream MIT demo engines with
 attribution (e.g. **Crayon World 3D by 2nd1st**, **Memphis Diorama by
 EianLu**, in Lemo-Opuscar by Lemomo (LemoLab)); shared core/three/fonts
 ship once in `engine/shared-film/`. Errors bounce back on the same job —
@@ -363,22 +357,6 @@ flowchart LR
    title, description, tags, MP4 path and size in chat — ask “¿cómo va?”
    at any point before that for live queue and phase progress.
 
-### Reviewing the finished video
-
-![Three vertical frames from Las fases de la Luna with Spanish captions](docs/images/vertical-film.jpg)
-
-These frames come from a 31-second vertical example made by joining three
-VES exports in Manga Panels, Crayon World 3D and Data Storytelling. The
-Spanish narration came from VoiceStudio. The astronomer was generated
-locally with ComfyUI.
-
-Each Film export writes `reports/film-visual.json` with the frame count,
-sampled caption positions, visible scene changes and any layout findings.
-The quality report also compares the soundtrack with the original narration
-segments when they are available. In this example, the largest measured
-offset across 12 narration starts was 0.46 ms. This measurement covers the
-starts of segments. Word timing and visual continuity still need review.
-
 ## ⚡ Render performance and file size
 
 Measured, not promised. Ratio is render wall time ÷ video duration;
@@ -391,12 +369,13 @@ below 1.0 means faster than realtime.
 | Creator PC | Film benchmark, 12 s | ratio 1.29 before the film-route fix; re-measurement pending |
 | Creator PC | First real Film long-form, 424.6 s narration | render 717.5 s, **ratio 1.69** — looks great, not yet faster than realtime |
 
-Film now samples the authored scene at every 24 fps output frame. Historical adapter benchmarks were faster than realtime; Film's cost is
+Historical adapter benchmarks were faster than realtime; Film's cost is
 the crayon engine drawing and capturing each unique frame (12 drawings per
-second at 24 fps in that benchmark); closing that gap on GPU hardware is active work, and
+second at 24 fps); closing that gap on GPU hardware is active work, and
 this README will not claim it until it is measured.
 
-Film now targets 8 Mbps video and 128 kbps AAC at 1080p24 to preserve fine lines and textures. Set `VES_FILM_BITRATE` in bits per second to adjust the target. The compact preset targets ~1.49 Mbps video, about 86 MB for 7 minutes. Re-encode an
+File size is capped by design: capped VBR targets ~1.49 Mbps video +
+128 kbps AAC at 1080p24, about **86 MB for 7 minutes**. Re-encode an
 existing MP4 without re-rendering:
 
 ```sh
@@ -451,6 +430,8 @@ the chat queue above is the source of truth. You never need to start a
 server, open a port or keep a terminal window open for normal use — if you
 ever want the legacy view, ask your agent to open it for you.
 
+![Legacy VES dashboard (optional read-only view)](docs/images/dashboard.jpg)
+
 </details>
 
 ## 🔤 Caption fonts
@@ -482,7 +463,7 @@ so captions stay legible inside the caption-safe zone in both orientations;
 word timing and the SRT are unchanged. Selectable subtitle tracks cannot
 carry a font, so the choice affects burned-in captions.
 
-![The same caption rendered with all ten bundled fonts](docs/images/caption-fonts.jpg)
+![Caption fonts specimen](docs/images/caption-fonts.jpg)
 
 Font sources and licenses are documented in
 [`assets/fonts/FONTS.md`](.opencode/skills/viral-explainer-studio/assets/fonts/FONTS.md).
@@ -509,11 +490,9 @@ Narration is synthesized by **VoiceStudio running on your machine**
 
 ## 🤖 Install in your agent
 
-For everyday use, [download the VES ZIP](https://github.com/heriberto04/VES/archive/refs/heads/main.zip)
-and extract it. The ZIP includes the production engines, style previews and
-installer. The ZIP excludes `tests/` and development-only audit tools.
-Clone the repository for development, tests and benchmarks.
-Open the extracted folder or checkout in your agent:
+Clone or download the entire repository and open the checkout in your agent
+(the install commands below are for your agent to run, or for you if you
+prefer):
 
 | Client | Install command | Invoke |
 |---|---|---|
@@ -577,13 +556,13 @@ for the long version.
 ```text
 VES/
 ├── install_skill.py                  # Install the skill into your agent client
-├── tests/                            # Python tests in the development checkout
+├── tests/                            # Offline Python unit tests (360)
 ├── docs/                             # Turbo/compact-encode notes + README images
 └── .opencode/skills/viral-explainer-studio/
     ├── SKILL.md                      # Agent skill definition
     ├── dashboard/                    # Legacy optional read-only UI + style previews (not required)
     ├── engine/                       # Animation/render engine
-    │   └── lemo/                     # 100 Film styles, including Comedia de barrio by VES
+    │   └── lemo/                     # 100 film styles in lemo/<style>/vendor (MIT, attributed)
     ├── scripts/                      # Chat queue, agent authoring, turbo render, QA, benchmarks
     ├── templates/                    # Style catalog, caption-font mapping, config
     ├── assets/
@@ -600,8 +579,6 @@ under `output/`.
 
 ## 🧪 Development and tests
 
-Use a Git checkout for these commands. The downloadable ZIP omits the test and audit tools.
-
 ```sh
 # Python: compile everything and run the offline unit tests
 python -m compileall -q .opencode/skills/viral-explainer-studio/scripts install_skill.py
@@ -612,15 +589,8 @@ cd .opencode/skills/viral-explainer-studio/engine
 npm test
 ```
 
-CI runs the Python and Node suites on every push and pull request.
-The MP4 export tests use Playwright and Chromium.
-
-The Opuscar review checked 2,970 frames across its 99 styles and
-both orientations. For 16 styles, the audit also rendered the same scenes
-with official drawing modules inside VES. Ten matched pixel for pixel in
-every sampled pair. Six showed differences. The other 83 comparisons used
-official stills of different scenes, so they support visual review only.
-
+Current suite: **360 Python tests** (1 skip where Playwright is absent) and
+**24 engine Node tests**. CI runs both on every push and pull request.
 Useful audits while developing styles:
 
 ```sh

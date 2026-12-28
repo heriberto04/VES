@@ -37,7 +37,7 @@
     const cross = continues ? Math.min(.56,scene.durationSec*.23) : 0;
     const pan = cross ? Math.min(1,t / cross) : 1;
     const offset = (1-pan*pan*(3-2*pan)) * w;
-    const palette = {main:ink, process:ink, accent:'#c0392b'}; /* one accent, used once */
+    const palette = {main:ink};
     // The aligned endpoints and the visible connector keep the nib on paper.
     let nib;
     if (continues && pan < 1) {
@@ -54,10 +54,7 @@
       ctx.stroke();
       nib = {x:finish,y:y+tall/2};
     } else {
-      const bp = progress == null ? Math.min(1, t/Math.max(1,scene.durationSec||5)) : Math.max(0,Math.min(1,progress));
-      // Decelerate into the final dot. The endpoint is reached just
-      // before the next sheet enters, rather than freezing at 90%.
-      const reveal = Math.min(1, Math.max(0, bp/.99));
+      const reveal = Math.min(1,Math.max(0,(t-cross)/Math.max(.12,scene.durationSec*.9-cross)));
       if (continues) {
         ctx.strokeStyle = ink;
         ctx.lineWidth = Math.min(boxW,tall)/100*.7;
@@ -71,10 +68,7 @@
     }
     /* board-ink returns no nib once every stroke is complete; park the
        idle pulse on the contract endpoint [96,50] for the final hold */
-    if (!nib) { const st2 = scene.lemo.strokes || [];
-      const last = st2[st2.length-1];
-      if (last?.points?.length) { const [lx,ly] = last.points[last.points.length-1];
-        nib = { x: boxX + lx*boxW/100, y: y + ly*tall/100 }; } }
+    if (!nib && !continues) nib = { x: boxX + boxW * .96, y: y + tall / 2 };
     if (nib) {
       /* soft wedge of pen shadow trailing from the contact point, plus
          the tiny pooled-ink dot where the nib touches the paper */
@@ -95,7 +89,14 @@
       ctx.beginPath();
       ctx.arc(nib.x,nib.y,Math.max(1.6,unit*.0045),0,Math.PI*2);
       ctx.fill();
-      /* a stop leaves a pooled blot, not a pulse ring */
+      /* idle after the line lands (~90%): pooled-ink pulse ring so the
+         final hold breathes instead of freezing */
+      const pulse = (t % 1.6) / 1.6;
+      ctx.strokeStyle = `rgba(33,28,24,${.35 * (1 - pulse)})`;
+      ctx.lineWidth = Math.max(1, unit * .002);
+      ctx.beginPath();
+      ctx.arc(nib.x, nib.y, unit * (.008 + pulse * .03), 0, Math.PI * 2);
+      ctx.stroke();
     }
   }});
 })();

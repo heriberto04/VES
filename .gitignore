@@ -20,7 +20,6 @@ dashboard.log
 *.log
 output/
 /previews/
-/docs/film-status-*.json
 *.mp4
 *.srt
 .DS_Store

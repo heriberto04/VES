@@ -7,17 +7,16 @@
     "shared/style-kit.js"
   ],
   "palette": [
-    "#121417",
-    "#f2cf1d",
-    "#d4b064",
+    "#0d1b2e",
+    "#d7263d",
+    "#f2b705",
     "#f4f1e8"
   ],
   "limitation": "Code-built broadcast package: bug, headline strap, ticker and framed graphic panel with authored evidence elements. Licensed footage, split-flap boards and map graphics are not implemented; elements are procedural pictograms, not photography.",
-  "validatedModuleSha256": "ef94a9025a9e616004b2fa01913f24f8c56e277e8bbb94c50b7a17c7e14e6117",
+  "validatedModuleSha256": "90d867a7585c3eb5f0c66114dafda08194d77ef45280ed1e961e80f5f151e586",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
-    "styleFidelity2026_12_24": "Audited against upstream STYLE.md/demo in the documental/datos/pantallas swarm; fidelity defects fixed in renderer.js; before/after frames in previews/style-fidelity/documental-datos-pantallas/ (landscape p=.15/.5/.9, portrait p=.5), visually inspected."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   }
 }

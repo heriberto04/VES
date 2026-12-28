@@ -1,0 +1,56 @@
+{
+ "halftone-dossier-landscape": {
+  "size": [
+   1920,
+   1080
+  ],
+  "t": 2.6,
+  "motion_diff_0.5s": 0.00479,
+  "jpg_kb": 70
+ },
+ "halftone-dossier-portrait": {
+  "size": [
+   1080,
+   1920
+  ],
+  "t": 3.4,
+  "motion_diff_0.5s": 0.00292,
+  "jpg_kb": 75
+ },
+ "vintage-collage-landscape": {
+  "size": [
+   1920,
+   1080
+  ],
+  "t": 2.6,
+  "motion_diff_0.5s": 0.0017,
+  "jpg_kb": 44
+ },
+ "vintage-collage-portrait": {
+  "size": [
+   1080,
+   1920
+  ],
+  "t": 3.4,
+  "motion_diff_0.5s": 0.00148,
+  "jpg_kb": 47
+ },
+ "colored-pencil-landscape": {
+  "size": [
+   1920,
+   1080
+  ],
+  "t": 2.6,
+  "motion_diff_0.5s": 0.00315,
+  "jpg_kb": 47
+ },
+ "colored-pencil-portrait": {
+  "size": [
+   1080,
+   1920
+  ],
+  "t": 3.4,
+  "motion_diff_0.5s": 0.00567,
+  "jpg_kb": 42
+ }
+}

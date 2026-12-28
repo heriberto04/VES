@@ -1,0 +1,258 @@
+{
+  "family": "toons",
+  "categories": [
+    "Cartoons",
+    "Games"
+  ],
+  "branch": "family/toons",
+  "portCommit": "77aa13d",
+  "date": "2026-12-23",
+  "renderer": "scripts/film_render.mjs --times 1.2,3.4,1.2 (SwiftShader fallback on this VM)",
+  "contactSheet": "previews/family-toons/contact-sheet.jpg",
+  "styles": [
+    {
+      "slug": "cel-anime-80s",
+      "category": "Cartoons",
+      "status": "verified",
+      "vendorKB": 79.9,
+      "modules": [
+        "bg.js",
+        "cel.js",
+        "fx.js",
+        "hands.js",
+        "head80.js",
+        "pal.js",
+        "post.js",
+        "rider.js"
+      ],
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+      "material": "fonts not bundled (fallback sans)",
+      "testScene": ".opencode/skills/viral-explainer-studio/engine/lemo/cel-anime-80s/film-test/scenes/film.js",
+      "evidence": {
+        "frames": [
+          "previews/family-toons/cel-anime-80s/frame-000.jpg",
+          "previews/family-toons/cel-anime-80s/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "9cbf1d6ed05bd053c33529a0df75284c90f25bc276447f0e838a3e5616ab84ec",
+          "3.4": "bc0c0e4e6fe097ac7bc3090adb4a8e3ac320b96b88987c4c58f556fa8498a7b3",
+          "1.2_repeat": "9cbf1d6ed05bd053c33529a0df75284c90f25bc276447f0e838a3e5616ab84ec"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "neon night street/skyline plates, rider cel, rain/speed lines, videotape post; matches poster CITY LIGHTS grammar (generic sign words only)"
+    },
+    {
+      "slug": "midcentury-toon",
+      "category": "Cartoons",
+      "status": "verified",
+      "vendorKB": 46.1,
+      "modules": [
+        "engine/chars.js",
+        "engine/icons.js",
+        "engine/toon.js"
+      ],
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+      "material": "fonts not bundled (Georgia/sans fallback)",
+      "testScene": ".opencode/skills/viral-explainer-studio/engine/lemo/midcentury-toon/film-test/scenes/film.js",
+      "evidence": {
+        "frames": [
+          "previews/family-toons/midcentury-toon/frame-000.jpg",
+          "previews/family-toons/midcentury-toon/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "52f4e4728ec2dbe428bd58b5f1ea851c38b27c6d2f16b7d2765ea57823fb0b01",
+          "3.4": "7dd8d638c340a51e7d4115bc5600fbf01362231f56aabc088a644e45eaab023e",
+          "1.2_repeat": "52f4e4728ec2dbe428bd58b5f1ea851c38b27c6d2f16b7d2765ea57823fb0b01"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "misregistered colour/ink cels, owner + helper-bot rigs, instruction-sheet layout; matches poster 3-step sheet"
+    },
+    {
+      "slug": "rubber-hose",
+      "category": "Cartoons",
+      "status": "verified",
+      "vendorKB": 63.3,
+      "modules": [
+        "bg.js",
+        "cast.js",
+        "chars.js",
+        "film.js",
+        "toon.js",
+        "ui.js"
+      ],
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+      "material": "fonts not bundled; wash() blur replaced with radial gradients (software-canvas timeout fix, see notes)",
+      "testScene": ".opencode/skills/viral-explainer-studio/engine/lemo/rubber-hose/film-test/scenes/film.js",
+      "evidence": {
+        "frames": [
+          "previews/family-toons/rubber-hose/frame-000.jpg",
+          "previews/family-toons/rubber-hose/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "761f1812808491972f1670f7c2067c2c4fa6bd6f05589ab3cb94e42b77ea791a",
+          "3.4": "7c74671b97b0885d4351abbe3fcfbfb3226e1361766b306e9901ba023eac9c27",
+          "1.2_repeat": "761f1812808491972f1670f7c2067c2c4fa6bd6f05589ab3cb94e42b77ea791a"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "greyscale wash kitchen plate, mug/cube hose rigs, 4:3 gate weave/scratch post; matches poster kitchen mug"
+    },
+    {
+      "slug": "scifi-toon",
+      "category": "Cartoons",
+      "status": "verified",
+      "vendorKB": 54.4,
+      "modules": [
+        "chars.js",
+        "toon.js",
+        "worlds.js"
+      ],
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+      "material": "fonts not bundled",
+      "testScene": ".opencode/skills/viral-explainer-studio/engine/lemo/scifi-toon/film-test/scenes/film.js",
+      "evidence": {
+        "frames": [
+          "previews/family-toons/scifi-toon/frame-000.jpg",
+          "previews/family-toons/scifi-toon/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "7bbd21410d8bedae608f527d4e60db686a9b971fce96a2a019dc721eec5d90fe",
+          "3.4": "5e77aa0a993e643d36a9b8b6df0df40b97122d93d560dc398f21fea2de97307c",
+          "1.2_repeat": "7bbd21410d8bedae608f527d4e60db686a9b971fce96a2a019dc721eec5d90fe"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "lab world, green portal, original sitcom rigs, coffee cup; matches poster lab/portal composition, no show likeness"
+    },
+    {
+      "slug": "game-show",
+      "category": "Games",
+      "status": "verified",
+      "vendorKB": 12.1,
+      "modules": [
+        "ves.js"
+      ],
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+      "material": "upstream has no separable engine (monolithic SVG story films); no upstream code ported",
+      "testScene": ".opencode/skills/viral-explainer-studio/engine/lemo/game-show/film-test/scenes/film.js",
+      "evidence": {
+        "frames": [
+          "previews/family-toons/game-show/frame-000.jpg",
+          "previews/family-toons/game-show/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "45c55011689e85fa7dd0021977338b6d0d99da8bb53a7fe6800e0604b263c21c",
+          "3.4": "92e84d8207b2fd9cb019062cfabe4de9442a12fd7a3acaa670ebeb61f19195a5",
+          "1.2_repeat": "45c55011689e85fa7dd0021977338b6d0d99da8bb53a7fe6800e0604b263c21c"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "original VES honest layer: scalloped curtain stage, bean mascots, cue cards, judgement word, confetti, audience; matches poster stage grammar, no real branding/names"
+    },
+    {
+      "slug": "hd-2d",
+      "category": "Games",
+      "status": "verified",
+      "vendorKB": 62.5,
+      "modules": [
+        "chars.js",
+        "forest_art.js",
+        "fx.js",
+        "kit.js",
+        "post_ts.js",
+        "px.js"
+      ],
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+      "material": "SwiftShader fallback on this VM; focus/aper set as distance/aperture per upstream",
+      "testScene": ".opencode/skills/viral-explainer-studio/engine/lemo/hd-2d/film-test/scenes/film.js",
+      "evidence": {
+        "frames": [
+          "previews/family-toons/hd-2d/frame-000.jpg",
+          "previews/family-toons/hd-2d/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "f51f15a67a96835e090f4a625e8521dda8c4fbaa035750814dda6e52bc9cdf1f",
+          "3.4": "a5d9336ad4e8f9aefc49fcc39ffd352d75c5e6196543fa1e67137d436c3028ed",
+          "1.2_repeat": "f51f15a67a96835e090f4a625e8521dda8c4fbaa035750814dda6e52bc9cdf1f"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "pixel-textured 3D dock/houses, billboard chars, lantern/fire glow, DOF+bloom tilt-shift post; matches poster night dock"
+    },
+    {
+      "slug": "microgame",
+      "category": "Games",
+      "status": "verified",
+      "vendorKB": 126.3,
+      "modules": [
+        "chars.js",
+        "g_ascii.js",
+        "g_blue.js",
+        "g_crayon.js",
+        "g_ink.js",
+        "g_pixel.js",
+        "g_riso.js",
+        "g_swiss.js",
+        "glpass.js",
+        "hud.js",
+        "stage.js",
+        "toon.js"
+      ],
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+      "material": "fonts not bundled (fallback); other sub-looks ported but only g_pixel exercised in frames",
+      "testScene": ".opencode/skills/viral-explainer-studio/engine/lemo/microgame/film-test/scenes/film.js",
+      "evidence": {
+        "frames": [
+          "previews/family-toons/microgame/frame-000.jpg",
+          "previews/family-toons/microgame/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "06ff645a2cf2aa89e899b5e4285c7c0b762420e4c894031d24bbab5de1596b40",
+          "3.4": "bb1e6f425a1bd00b31cc44d2c2e36403978bbbc418876b355d59d633d10fa4e1",
+          "1.2_repeat": "06ff645a2cf2aa89e899b5e4285c7c0b762420e4c894031d24bbab5de1596b40"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "sunburst stage, marquee, TV with pixel sub-look inset, host/cadet rigs, fuse + OK stamp; matches poster stage/TV"
+    },
+    {
+      "slug": "pixel-rpg",
+      "category": "Games",
+      "status": "verified",
+      "vendorKB": 57.9,
+      "modules": [
+        "font.js",
+        "props.js",
+        "px.js",
+        "sprites.js",
+        "ui.js"
+      ],
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT (engine/LEMO-OPUSCAR-MIT.txt); STYLE.md CC BY-NC excluded, never in repo",
+      "material": "ENDESGA-32 palette (public colour list)",
+      "testScene": ".opencode/skills/viral-explainer-studio/engine/lemo/pixel-rpg/film-test/scenes/film.js",
+      "evidence": {
+        "frames": [
+          "previews/family-toons/pixel-rpg/frame-000.jpg",
+          "previews/family-toons/pixel-rpg/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "bc148799339d7705c0b57d310609daadb40f1ea726795fbaa9d1b1d678ccdf74",
+          "3.4": "2c3ca025cf6828bd9533b9ff95920f973fc209627284e4d832a26ca29cc7d741",
+          "1.2_repeat": "bc148799339d7705c0b57d310609daadb40f1ea726795fbaa9d1b1d678ccdf74"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "320x180 indexed framebuffer, save crystal/door/halo, char sprites, dialog window + pixel font; matches poster save-point shrine"
+    }
+  ]
+}

@@ -4,7 +4,7 @@
   "module": "renderer.js",
   "context": "canvas2d",
   "dependencies": [
-    "shared/style-kit.js"
+    "shared/style-kit-3d.js"
   ],
   "palette": {
     "main": "#83c495",
@@ -12,7 +12,7 @@
     "soft": "#5c9a7a"
   },
   "limitation": "Point cloud sampled procedurally from authored silhouettes and revealed by a sweep; no real lidar scans or datasets.",
-  "validatedModuleSha256": "96f89e842f83eb9c02e38e551562b409a4c9daf4085c8dcc1c0b7bac8192a33a",
+  "validatedModuleSha256": "32796a79f8f687df732fd3e52baba6f07681caa6426ac9d1f96eda885fa90aa6",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

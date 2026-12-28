@@ -1,0 +1,175 @@
+{
+  "family": "painting",
+  "categories": [
+    "Painting & Illustration"
+  ],
+  "branch": "family/painting",
+  "base": "feat/all-film-engines",
+  "date": "2026-12-23",
+  "renderer": "scripts/film_render.mjs --times 1.2,3.4,1.2 (SwiftShader fallback on this VM)",
+  "contactSheet": "previews/family-painting/contact-sheet.jpg",
+  "styles": [
+    {
+      "slug": "colored-pencil",
+      "category": "Painting & Illustration",
+      "status": "ported",
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+      "vendorKB": 9.4,
+      "modules": [
+        "ves.js (original VES layer, minimal honest)"
+      ],
+      "excluded": [
+        "upstream main.js (monolithic demo: story/world/voice/glyphs/fetch)",
+        "fonts",
+        "music",
+        "stills"
+      ],
+      "material": null,
+      "reason": "Upstream has 0 separable modules; no upstream code ported. Frames read as a pencil-hatch science plate (hatch strata, scribble canopy, root cutaway, labels) but are flatter/sparser than the upstream dense 3D colored-pencil rendering, so not verified.",
+      "evidence": {
+        "frames": [
+          "previews/family-painting/colored-pencil/frame-000.jpg",
+          "previews/family-painting/colored-pencil/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "861d341ced77fab1fb43eccc3be32826ea606981ad38e0e44da553c913107087",
+          "3.4": "f4ac4fd45405cc7a9b307dcee2bf4f453557f0b232a3f95d541fa31a97b3cb9f",
+          "1.2_repeat": "861d341ced77fab1fb43eccc3be32826ea606981ad38e0e44da553c913107087"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "ves.js: paper/hatch/outline/scribbleBlob/branch/label, seeded, progress reveal. Imports mulberry/clamp from /shared/lib.js."
+    },
+    {
+      "slug": "crayon-book",
+      "category": "Painting & Illustration",
+      "status": "verified",
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+      "vendorKB": 29.9,
+      "modules": [
+        "crayon.js",
+        "gl.js",
+        "rig.js",
+        "pal.js"
+      ],
+      "excluded": [
+        "chars.js/world.js/end.js/sheet.js/test.js (demo characters/story)",
+        "subs.mjs",
+        "voices/music",
+        "fonts (fetched upstream, not bundled)"
+      ],
+      "material": null,
+      "evidence": {
+        "frames": [
+          "previews/family-painting/crayon-book/frame-000.jpg",
+          "previews/family-painting/crayon-book/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "5144c2d95413d188c9d872556a98f12b8ef3d15e01a58428d6e65c5db1f29060",
+          "3.4": "1e31f20166ce9adfa8f9858a849a13e4c4479d534b6837c0941556230d57507d",
+          "1.2_repeat": "5144c2d95413d188c9d872556a98f12b8ef3d15e01a58428d6e65c5db1f29060"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "crayon.js /core/lib.js import repointed to /shared/lib.js. BOIL.step=floor(t*12); paper-tooth adhesion + wash resist via makeComp. Test scene prebuilds pressure layers once, boils via goff."
+    },
+    {
+      "slug": "impasto",
+      "category": "Painting & Illustration",
+      "status": "verified",
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+      "vendorKB": 33.9,
+      "modules": [
+        "engine/impasto.js",
+        "engine/plate.js"
+      ],
+      "excluded": [
+        "scenes/* (demo plates)",
+        "timeline.js",
+        "test.js",
+        "fonts",
+        "voices/music"
+      ],
+      "material": null,
+      "evidence": {
+        "frames": [
+          "previews/family-painting/impasto/frame-000.jpg",
+          "previews/family-painting/impasto/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "4aba6347c1ae773e14789e9be1fdb4b64f198114acec04b19c213198e1be73f2",
+          "3.4": "66da76923ce2c5bfc316e635bea39e7864122d798882de56d0042e299a217daa",
+          "1.2_repeat": "4aba6347c1ae773e14789e9be1fdb4b64f198114acec04b19c213198e1be73f2"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "One deterministic patch: Strokes.push default seed no longer Math.random. Test plate Ref scale 0.5, ss=1 on SwiftShader; grey-to-colour reveal rev=x/1920*2.4, reveal=0."
+    },
+    {
+      "slug": "urban-sketch",
+      "category": "Painting & Illustration",
+      "status": "verified",
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+      "vendorKB": 49.6,
+      "modules": [
+        "engine.js"
+      ],
+      "excluded": [
+        "world.js/film.js/sheet.js/look.js/api.js (demo park/story)",
+        "poses.js (demo character looks)",
+        "audio/subs",
+        "fonts (fetched upstream, not bundled)"
+      ],
+      "material": null,
+      "evidence": {
+        "frames": [
+          "previews/family-painting/urban-sketch/frame-000.jpg",
+          "previews/family-painting/urban-sketch/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "6a818dd342b63271b612b64fbec83ab6224dc32f49103a8a9e8add86da7362aa",
+          "3.4": "a5603a4d47c3806fc86219e05d440175c557d5bae5a800833b59a7dfdc2da2da",
+          "1.2_repeat": "6a818dd342b63271b612b64fbec83ab6224dc32f49103a8a9e8add86da7362aa"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "Canvas2D drawPrims path (pen/wash/foliage/figure/handwrite); compositor()/arrivalField also ported in engine.js. Shape outlines need penStroke smooth:false or Catmull-Rom balloons rectangles."
+    },
+    {
+      "slug": "watercolor",
+      "category": "Painting & Illustration",
+      "status": "verified",
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+      "vendorKB": 24.0,
+      "modules": [
+        "engine.js",
+        "plants.js"
+      ],
+      "excluded": [
+        "aus.js (demo coastline data)",
+        "scene.js/main.js (demo story/map)",
+        "extract_aus.mjs/fetch_fonts.mjs (fetch tools)",
+        "voices/music"
+      ],
+      "material": null,
+      "evidence": {
+        "frames": [
+          "previews/family-painting/watercolor/frame-000.jpg",
+          "previews/family-painting/watercolor/frame-001.jpg"
+        ],
+        "sha256": {
+          "1.2": "b9e1272325e8c4aa8f5770e68d9cfb229dd56694a28ee998cd8295a2e2666f0e",
+          "3.4": "301208e9a1a19fc0f2dfc275878c120f2cc1541ba986fc7bc5d19fa3d237656d",
+          "1.2_repeat": "b9e1272325e8c4aa8f5770e68d9cfb229dd56694a28ee998cd8295a2e2666f0e"
+        },
+        "determinism_repeat_match": true,
+        "blocked": []
+      },
+      "notes": "Upstream classic scripts sharing globals; port adds only import/export lines. Wrap plant generation in withSeed() for determinism."
+    }
+  ]
+}

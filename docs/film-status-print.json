@@ -1,0 +1,250 @@
+{
+  "family": "Print & Printmaking",
+  "branch": "family/print",
+  "base": "feat/all-film-engines",
+  "method": "Deterministic test scene per style in /tmp (scenes/film.js, #gl 1920x1080), rendered with scripts/film_render.mjs; 2 frames per style inspected against upstream official stills (comparison only, stills not copied). Determinism: same t rendered twice, sha256 compared.",
+  "contactSheet": "previews/family-print/contact-sheet.jpg",
+  "styles": [
+    {
+      "slug": "engraving",
+      "family": "Print & Printmaking",
+      "status": "verified",
+      "vendor": ".opencode/skills/viral-explainer-studio/engine/lemo/engraving/vendor",
+      "vendorKB": 64.5,
+      "modules": [
+        "engine/burin.js",
+        "engine/copper.js",
+        "engine/index.js",
+        "engine/plate.js",
+        "engine/wash.js"
+      ],
+      "excluded": "subjects/bee.js, subjects/details.js, subjects/scallop.js (demo subject drawings)",
+      "material": null,
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+      "license": "MIT (engine code); STYLE.md CC BY-NC not included",
+      "frames": [
+        {
+          "t": 2.5,
+          "file": "previews/family-print/engraving/frame-000.jpg",
+          "sha256": "a579c29fd26940bc0fd5a9c408077f5add07526447a10cd9f9d2988100344abe"
+        },
+        {
+          "t": 5.0,
+          "file": "previews/family-print/engraving/frame-001.jpg",
+          "sha256": "d08038f2cec63f38707eeb400df9adb2b5068e9dff5088e151de4b8ca2e2a45e"
+        }
+      ],
+      "determinism": "identical sha256 on repeat render at t=5.0 (d08038f2\u2026)",
+      "note": "Plate sheet, contour-hatched shell with hand-colour wash, roundels + leaders read as copperplate plate vs official still."
+    },
+    {
+      "slug": "halftone-dossier",
+      "family": "Print & Printmaking",
+      "status": "ported",
+      "vendor": ".opencode/skills/viral-explainer-studio/engine/lemo/halftone-dossier/vendor",
+      "vendorKB": 7.9,
+      "modules": [
+        "halftone.js (minimal layer adapted from generic helpers in demo/index.html)"
+      ],
+      "excluded": "fetch_fonts.mjs (font downloader), cat character + story scenes in index.html",
+      "material": null,
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+      "license": "MIT (engine code); STYLE.md CC BY-NC not included",
+      "frames": [
+        {
+          "t": 2.5,
+          "file": "previews/family-print/halftone-dossier/frame-000.jpg",
+          "sha256": "e7614f43c31ef1b9f3158741cbce7aaeeaedffe7cc99b796010ad6e6abef123a"
+        },
+        {
+          "t": 5.0,
+          "file": "previews/family-print/halftone-dossier/frame-001.jpg",
+          "sha256": "d734a4ab7b81ae8b974e1c02d4dfd61225411db6dee0aaa9edb2e08b796d1488"
+        }
+      ],
+      "determinism": "identical sha256 on repeat render at t=5.0, also matching the earlier preview run (d734a4ab\u2026)",
+      "note": "No separable upstream engine: minimal honest layer marked in code/CREDITS. Frames read as dossier (halftone fields, giant numeral, burst, caption bar, stamp) but status stays ported."
+    },
+    {
+      "slug": "pop-art",
+      "family": "Print & Printmaking",
+      "status": "verified",
+      "vendor": ".opencode/skills/viral-explainer-studio/engine/lemo/pop-art/vendor",
+      "vendorKB": 21.2,
+      "modules": [
+        "engine/pop.js"
+      ],
+      "excluded": "banana.js (demo subject)",
+      "material": null,
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+      "license": "MIT (engine code); STYLE.md CC BY-NC not included",
+      "frames": [
+        {
+          "t": 2.5,
+          "file": "previews/family-print/pop-art/frame-000.jpg",
+          "sha256": "d5968a41b7673613b823779b0a9b03d92715382aaab08d3a6cb271c75a5a92e8"
+        },
+        {
+          "t": 5.0,
+          "file": "previews/family-print/pop-art/frame-001.jpg",
+          "sha256": "3c71691d94a40a9475db6e6226f74b5d28d7115af89165f717a9a5ef55c8f642"
+        }
+      ],
+      "determinism": "repeat render at t=5.0 matches preview hash (3c71691d\u2026); first frame of a cold run differed (font-load race in test scene init, steady state identical)",
+      "note": "Ben-Day plate grid, misregistration, black key outlines and label box read as pop print vs official still."
+    },
+    {
+      "slug": "printed-long-take",
+      "family": "Print & Printmaking",
+      "status": "verified",
+      "vendor": ".opencode/skills/viral-explainer-studio/engine/lemo/printed-long-take/vendor",
+      "vendorKB": 46.2,
+      "modules": [
+        "look.js",
+        "textures.js"
+      ],
+      "excluded": "world.js, props.js, timeline.js (demo valley/bridge/plates/VO timing); narration voice excluded",
+      "material": null,
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+      "license": "MIT (engine code); STYLE.md CC BY-NC not included",
+      "frames": [
+        {
+          "t": 3.0,
+          "file": "previews/family-print/printed-long-take/frame-000.jpg",
+          "sha256": "7c83e09ac204e05170f0961fe30e34953d6fface627ead722c998df3fd8ccdf4"
+        },
+        {
+          "t": 6.5,
+          "file": "previews/family-print/printed-long-take/frame-001.jpg",
+          "sha256": "d2cfd4ebf47f87c8f35a5669380dac5ea9bc573e4325f0cb667f49187f44b04e"
+        }
+      ],
+      "determinism": "identical sha256 on repeat render at t=6.5 (d2cfd4eb\u2026)",
+      "note": "Carved sky lines, scratchboard mountain faces, cranes/pines atlases and ink river read as scratchboard long take vs official still. three via shared importmap."
+    },
+    {
+      "slug": "risograph",
+      "family": "Print & Printmaking",
+      "status": "verified",
+      "vendor": ".opencode/skills/viral-explainer-studio/engine/lemo/risograph/vendor",
+      "vendorKB": 15.4,
+      "modules": [
+        "draw.js",
+        "riso.js"
+      ],
+      "excluded": "rider.js, scenes.js, scenes2.js, sheet.js (demo rider/scenes)",
+      "material": null,
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+      "license": "MIT (engine code); STYLE.md CC BY-NC not included",
+      "frames": [
+        {
+          "t": 2.5,
+          "file": "previews/family-print/risograph/frame-000.jpg",
+          "sha256": "5ce657fdbf5fe5ea1c3cec50981832ece3f47e5d9efd5d2f1a6dd3f2312fa6b0"
+        },
+        {
+          "t": 5.0,
+          "file": "previews/family-print/risograph/frame-001.jpg",
+          "sha256": "21395f33e0489d15e4fb3b73c98919a323bd04df5c2f714a1872d3df5384c914"
+        }
+      ],
+      "determinism": "repeat render at t=5.0 matches preview hash (21395f33\u2026); first frame of a cold run differed (font-load race in test scene init, steady state identical)",
+      "note": "Three spot inks, overprint sun, misregistration and halftone grain read as risograph vs official still."
+    },
+    {
+      "slug": "silkscreen-poster",
+      "family": "Print & Printmaking",
+      "status": "verified",
+      "vendor": ".opencode/skills/viral-explainer-studio/engine/lemo/silkscreen-poster/vendor",
+      "vendorKB": 21.4,
+      "modules": [
+        "engine/silk.js"
+      ],
+      "excluded": "engine/scenes.js (demo landmarks), engine/poster.js (layout bound to those scenes)",
+      "material": null,
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+      "license": "MIT (engine code); STYLE.md CC BY-NC not included",
+      "frames": [
+        {
+          "t": 2.5,
+          "file": "previews/family-print/silkscreen-poster/frame-000.jpg",
+          "sha256": "278eb6da186483c144cb7cd9737d8f2a78eaa176958152baba592fa16cb81c58"
+        },
+        {
+          "t": 5.0,
+          "file": "previews/family-print/silkscreen-poster/frame-001.jpg",
+          "sha256": "7e2e1fd0b1442263a4c2022b9938e1f17af5402ea817aa94ed0d063ec0c7a4d7"
+        }
+      ],
+      "determinism": "identical sha256 on repeat render at t=5.0 (7e2e1fd0\u2026)",
+      "note": "Flat ink layers, banded sky, sun rings, ridge silhouettes, stub box and ink finish read as silkscreen travel poster vs official still."
+    },
+    {
+      "slug": "vintage-collage",
+      "family": "Print & Printmaking",
+      "status": "ported",
+      "vendor": ".opencode/skills/viral-explainer-studio/engine/lemo/vintage-collage/vendor",
+      "vendorKB": 10.6,
+      "modules": [
+        "collage.js (minimal layer: torn papers, perforated stamp, screened cutout, ransom letters, labels)"
+      ],
+      "excluded": "Python bake pipeline (src/*.py) and all archive images (none bundled)",
+      "material": "archive engravings/photos supplied by the author (required; test used a procedural stand-in plate, no archive asset)",
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+      "license": "MIT (engine code); STYLE.md CC BY-NC not included",
+      "frames": [
+        {
+          "t": 2.5,
+          "file": "previews/family-print/vintage-collage/frame-000.jpg",
+          "sha256": "27460c7f7435f6214728a67a2fd6b2592dc8e96030e47713ae6f80f5b9e07395"
+        },
+        {
+          "t": 5.0,
+          "file": "previews/family-print/vintage-collage/frame-001.jpg",
+          "sha256": "262f01a0ecca98e90dae39f0b621016bca31419bd6eded50ace6a47ba87f40dc"
+        }
+      ],
+      "determinism": "identical sha256 on repeat render at t=5.0 (262f01a0\u2026)",
+      "note": "No separable upstream JS engine (parts baked offline in Python): minimal honest layer marked in code/CREDITS, material note above. Frames read as vintage collage but status stays ported."
+    },
+    {
+      "slug": "woodcut",
+      "family": "Print & Printmaking",
+      "status": "verified",
+      "vendor": ".opencode/skills/viral-explainer-studio/engine/lemo/woodcut/vendor",
+      "vendorKB": 47.6,
+      "modules": [
+        "engine/filter.js",
+        "engine/hatch.js",
+        "engine/index.js",
+        "engine/knife.js",
+        "engine/print.js",
+        "rig.js",
+        "trans.js"
+      ],
+      "excluded": "chars.js, fx.js, hands.js, interior.js, shots.js, shots2.js, sheet.js, stage.js, test.js, views.js, world.js (demo story/shots); CC0 photo/texture assets not copied",
+      "material": null,
+      "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
+      "license": "MIT (engine code); STYLE.md CC BY-NC not included",
+      "frames": [
+        {
+          "t": 2.5,
+          "file": "previews/family-print/woodcut/frame-000.jpg",
+          "sha256": "b89f770bd6025251f87864bf84b1d49896c45f814f09b5665822e2399de13285"
+        },
+        {
+          "t": 5.0,
+          "file": "previews/family-print/woodcut/frame-001.jpg",
+          "sha256": "567ef0cc65fc69aedadc4c8b73a239b6f50ffb26d49036708d09ed63d992ad14"
+        }
+      ],
+      "determinism": "identical sha256 on repeat render at t=5.0 (567ef0cc\u2026)",
+      "note": "Black block, white knife-cut rays, copper plate ridge/pines/sun read as woodcut print vs official stills."
+    }
+  ],
+  "notes": [
+    "SwiftShader fallback in this VM (no GPU); frame ms not representative.",
+    "Font-load race: test scenes that inject /shared/fonts/fonts.css must await the stylesheet load before document.fonts.load, or the first cold frame can render with a fallback font (seen pop-art/risograph first frame; repeat frames identical).",
+    "Shared files untouched except append to engine/LEMO-OPUSCAR-MIT.txt; templates/film-engines.json status not edited (parent merges family status files)."
+  ]
+}

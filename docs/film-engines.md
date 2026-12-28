@@ -1,14 +1,6 @@
 # Film engines — audit and port status
 
-The catalog contains 99 styles. The 96 original engine entries below
-are a historical audit from December 2026. Manga Panels, Text Flash Cuts
-and Comic History are available through the illustrated Film workflow.
-The current module inventory is in
-[film-engines.json](../.opencode/skills/viral-explainer-studio/templates/film-engines.json).
-Engine code is MIT with credit; STYLE.md guides are CC BY-NC and live
-only in the user local library, never in this repo. A style is
-film-enabled only at status `verified` (engine in repo + style frames
-inspected in both orientations).
+The current catalog includes 97 verified engines and three illustrated styles with local artwork or ComfyUI. The original VES style Comedia de barrio has a bundled guide. The table records the original 96-style audit. See [the current registry](../.opencode/skills/viral-explainer-studio/templates/film-engines.json) for the full catalog.
 
 | Style | Category | Upstream modules | KB | Material needed | Status |
 |---|---|---|---|---|---|
@@ -112,9 +104,29 @@ inspected in both orientations).
 Shared: `engine/shared-film/` (core lib, three-post, crt, OFL fonts,
 three@0.170.0 + used addons subset, once for all styles).
 
-## Reproducing the audit
+## Wave 2 result (2026-12-23)
 
-Use the development checkout and run `scripts/verify_opuscar.py` with
-the pinned official checkout, a local output directory and an artwork
-inventory for the illustrated styles. The script saves comparison sheets
-and measurements in the chosen output directory.
+Final count: **96 verified / 0 unverified** of 96 kept styles.
+halftone-dossier, vintage-collage and colored-pencil (no separable
+upstream engine) reached verified on 2026-12-23 with original VES film
+engines; frames in both orientations inspected in
+`previews/film-styles3/` (scene + render script + report there). Documentary/instruments
+family polished to v2 after owner feedback (before/after in
+`previews/family-doc-polish/`); screen family untouched (owner: perfect).
+
+Engine size: 9.1 MB total (`engine/`, shared-film counted once).
+`previews/` is 56 MB of verification frames/contact sheets — source
+frames for README image regeneration, identified per family in
+`previews/family-*/<slug>/frame-*.jpg` plus each `contact-sheet.jpg`.
+Trim candidate before final PR: previews are evidence, not runtime;
+keep contact sheets + status JSON, drop or compress per-style frames
+if repo size matters.
+
+Integration notes: this branch merged main content through PR #16
+(compact encode, story structure, README) — only conflict was
+README.md, resolved to main's version updated to 96 styles /
+96 verified (count updated 2026-12-23; README itself is integration-owned). Expected conflicts with `feat/sound-design`: legacy dashboard
+files, film_mode.py, agent_authoring.py brief text, README counts/images.
+README images (hero, gallery, contact sheet, figures) still show
+pre-engine adapter previews; regenerate from `previews/family-*/`
+frames in the final integration.

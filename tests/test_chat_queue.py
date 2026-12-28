@@ -1,7 +1,6 @@
 """Chat-first queue: intake questions, batches, run events, resume."""
 import json
 import sqlite3
-from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -26,15 +25,14 @@ def fake_create_factory(projects, waiting_topics=(), fail_topics=()):
     def fake_create(projects_arg, topic, fmt, style, captions,
                     caption_font='auto', mode='film', music_bed='auto',
                     music_volume=1, sfx_volume=1, orientation=None,
-                    duration_seconds=None, language=None, characters=None,
-                    style_lock=None):
+                    duration_seconds=None, language=None):
         calls.append(topic)
         if topic in fail_topics:
             raise ValueError(f'cannot create {topic}')
         job_id = f'job-{len(calls)}'
         project_name = f'proj-{len(calls)}'
         waiting = topic in waiting_topics
-        with closing(agent_authoring.connect(projects)) as db, db:
+        with agent_authoring.connect(projects) as db, db:
             db.execute(
                 'INSERT INTO jobs (id,topic,format,style,captions,project,'
                 'status,stage,created,caption_font,mode,music_bed,'
@@ -57,8 +55,7 @@ def fake_create_factory(projects, waiting_topics=(), fail_topics=()):
                'captions': captions, 'project': project_name,
                'caption_font': caption_font, 'mode': mode,
                'music_bed': music_bed, 'orientation': orientation,
-               'durationSeconds': duration_seconds, 'language': language,
-               'styleLock': style_lock}
+               'durationSeconds': duration_seconds, 'language': language}
         return job, waiting
 
     return fake_create, calls
@@ -214,12 +211,7 @@ class IntakeTests(unittest.TestCase):
         self.assertTrue(plan['complete'])
         normalized = plan['normalized']
         self.assertEqual(normalized['quantity'], 3)
-        # Auto resolves at intake to one locked slug (never 'auto'
-        # downstream, never a combination).
-        self.assertNotEqual(normalized['style'], 'auto')
-        self.assertEqual(normalized['styleLock']['slug'],
-                         normalized['style'])
-        self.assertFalse(normalized['styleLock']['allowMixing'])
+        self.assertEqual(normalized['style'], 'auto')
         self.assertEqual(normalized['captions'], 'burned')
         self.assertEqual(normalized['music_bed'], 'auto')
         self.assertEqual(normalized['mode'], 'film')
@@ -288,7 +280,6 @@ class IntakeTests(unittest.TestCase):
 
     def test_vertical_recommendations_are_all_film(self):
         plan = chat_queue.plan_intake({
-            'sessionSeed': 'game-levels',
             'topic': 'Un juego de niveles', 'orientation': 'vertical',
             'duration': '45 segundos', 'language': 'es', 'captions': 'burned',
             'music_bed': 'auto'})
@@ -828,8 +819,8 @@ class BatchTests(unittest.TestCase):
         self.assertTrue(job['brief'].endswith('AUTHORING.md'))
         self.assertIn('Legacy job', chat_queue.format_status_text(data))
         # Read-only status did not migrate the old DB.
-        with closing(sqlite3.connect(db_path)) as db:
-            columns = {row[1] for row in db.execute('PRAGMA table_info(jobs)')}
+        columns = {row[1] for row in sqlite3.connect(db_path).execute(
+            'PRAGMA table_info(jobs)')}
         self.assertNotIn('mode', columns)
 
 

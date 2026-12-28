@@ -4,7 +4,7 @@
   "module": "renderer.js",
   "context": "canvas2d",
   "dependencies": [
-    "shared/style-kit.js"
+    "shared/style-kit-3d.js"
   ],
   "palette": {
     "main": "#2456a6",
@@ -13,7 +13,7 @@
     "deep": "#2e9e5b"
   },
   "limitation": "Narrated subject stands on its own counted stack; unit rule and per-column counts on screen; declared shot reframes mat/columns. Icons on blocks, not PBR data sculpture with sourced statistics.",
-  "validatedModuleSha256": "d430c70fc72a0f270dafce1a75bb0c0401b07781b550f744dc607f54cb531549",
+  "validatedModuleSha256": "5d69d2286f21dcadd8d6b2d08793a91922f4a325d6e083652e08c67ce3c4192e",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

@@ -1,8 +1,8 @@
 /* Telestrator: frozen play on a striped pitch, split wide/zoom views,
    player markers and a thick yellow arrow drawn over the move. */
 (() => {
-  const P = { ink: '#f4f1e8', main: '#f4f1e8', accent: '#ffd400', soft: '#3fd8ff',
-              yellow: '#ffd400', cyan: '#3fd8ff', red: '#ff3b30', chalk: '#f4f1e8' };
+  const P = { ink: '#f4f7f0', main: '#f2f2f2', accent: '#ffd21f', soft: '#20242a',
+              yellow: '#ffd21f' };
   function pitch(ctx, K, x, y, w, h, zoom) {
     ctx.save();
     ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
@@ -45,12 +45,12 @@
       : Math.max(0, Math.min(1, progress));
     const rp = Math.min(1, bp / .85);
     const K = window.VESKit, st = K.stage(w, h), m = scene.lemo || {};
-    ctx.fillStyle = '#0c1411'; ctx.fillRect(0, 0, w, h); /* show board ink */
+    ctx.fillStyle = '#101410'; ctx.fillRect(0, 0, w, h);
     K.title(ctx, st, scene.title, P.ink, { size: .052 });
     /* freeze-frame bug */
     ctx.save();
     ctx.fillStyle = P.yellow;
-    const bug = 'ANALYSIS ❚❚ FREEZE';
+    const bug = '❚❚ FREEZE FRAME';
     ctx.font = `900 ${st.u * .026}px Arial, sans-serif`;
     const bw = ctx.measureText(bug).width + st.u * .04;
     ctx.fillRect(w - st.mx - bw, st.titleY - st.u * .045, bw, st.u * .052);
@@ -83,14 +83,12 @@
     };
     views.forEach((v, vi) => {
       items.forEach((e, i) => {
-        const phase = K.spreadStagger(bp, i, items.length, { end: 1 });
+        const phase = K.easeOut(K.stagger(rp, i));
         if (phase <= 0) return;
         const { x: cx, y: cy, size } = place(v, e);
-        /* ring identity by tone, same in both views: yellow = followed,
-           cyan = opponents, chalk = neutral marks */
-        ctx.save(); ctx.globalAlpha = .95 * phase;
-        ctx.strokeStyle = e.tone === 'accent' ? P.yellow
-          : e.tone === 'soft' ? P.cyan : P.chalk;
+        /* marker ring centred on the player's feet */
+        ctx.save(); ctx.globalAlpha = .9 * phase;
+        ctx.strokeStyle = vi ? P.yellow : 'rgba(244,247,240,.85)';
         ctx.lineWidth = st.u * .007;
         ctx.beginPath();
         ctx.ellipse(cx, cy + size * .5, size * .44, size * .15, 0, 0, Math.PI * 2);
@@ -123,28 +121,7 @@
       ctx.fillText(tag, v.x + st.u * .029, v.y + st.u * .041);
       ctx.restore();
     });
-    /* red patch: the space nobody covered, dashed edge, fill .36 */
-    if (items.length > 1) {
-      const v0 = views[views.length - 1];
-      const pa0 = place(v0, items[0]), pb0 = place(v0, items[items.length - 1]);
-      const patchP = K.easeOut(K.clamp((rp - .5) / .3));
-      if (patchP > 0) {
-        ctx.save(); ctx.globalAlpha = patchP;
-        ctx.fillStyle = 'rgba(255,59,48,.36)';
-        ctx.strokeStyle = P.red; ctx.lineWidth = 2;
-        ctx.setLineDash([st.u * .018, st.u * .012]);
-        const px0 = Math.min(pa0.x, pb0.x), pw0 = Math.abs(pb0.x - pa0.x);
-        ctx.beginPath();
-        ctx.ellipse(px0 + pw0 / 2, Math.max(pa0.y, pb0.y) + st.u * .05,
-          Math.max(st.u * .06, pw0 * .3), st.u * .045, 0, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = P.ink; ctx.font = `800 ${st.u * .02}px Arial, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillText('SPACE', px0 + pw0 / 2, Math.max(pa0.y, pb0.y) + st.u * .057);
-        ctx.restore();
-      }
-    }
-    /* marker arrow: dark outline + yellow core + white highlight */
+    /* the telestrator arrow: first element to last, drawn on in yellow */
     if (items.length > 1) {
       const v = views[views.length - 1];
       const pa = place(v, items[0]), pb = place(v, items[items.length - 1]);
@@ -156,19 +133,9 @@
       if (drawn > 0) {
         const mx = (x1 + x2) / 2, my = Math.max(v.y + st.u * .05, Math.min(y1, y2) - st.u * .15);
         ctx.save();
-        ctx.lineCap = 'round';
-        const drawArrow = (style, width) => {
-          ctx.strokeStyle = style; ctx.lineWidth = width;
-          ctx.beginPath(); ctx.moveTo(x1, y1);
-          for (let s = 1; s <= 30 * drawn; s++) {
-            const u = s / 30, A = (1 - u) * (1 - u), B = 2 * (1 - u) * u, C = u * u;
-            ctx.lineTo(A * x1 + B * mx + C * x2, A * y1 + B * my + C * y2);
-          }
-          ctx.stroke();
-        };
-        drawArrow('rgba(0,0,0,.55)', st.u * .013 + 6);
-        drawArrow(P.yellow, st.u * .013);
-        drawArrow('rgba(255,255,255,.85)', st.u * .013 * .28);
+        ctx.strokeStyle = P.yellow; ctx.lineWidth = st.u * .013;
+        ctx.lineCap = 'round'; ctx.setLineDash([st.u * .035, st.u * .022]);
+        ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 3;
         ctx.beginPath(); ctx.moveTo(x1, y1);
         let lx = x1, ly = y1, px = x1, py = y1;
         for (let s = 1; s <= 30 * drawn; s++) {
@@ -206,20 +173,18 @@
     }
     K.note(ctx, st, m.note, P.ink);
     K.scanlines(ctx, w, h, .04, 4);
-    /* freeze creep: the marker tip re-traces the arrow, slow push feel */
-    if (items.length > 1) {
-      const v = views[views.length - 1];
-      const pa = place(v, items[0]), pb = place(v, items[items.length - 1]);
-      const x1 = pa.x, y1 = pa.y + pa.size * .42;
-      const x2 = pb.x - pb.size * .3, y2 = pb.y + pb.size * .42;
-      const mx = (x1 + x2) / 2, my = Math.max(v.y + st.u * .05, Math.min(y1, y2) - st.u * .15);
-      const u = (t * .14) % 1, A = (1 - u) * (1 - u), Bq = 2 * (1 - u) * u, C = u * u;
-      const tipX = A * x1 + Bq * mx + C * x2, tipY = A * y1 + Bq * my + C * y2;
-      ctx.save();
-      ctx.fillStyle = P.yellow;
-      ctx.beginPath(); ctx.arc(tipX, tipY, st.u * .011, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.restore();
-    }
+    /* continuous motion: telestrator pen glow traveling the stage foot */
+    ctx.save();
+    const penX = st.x + ((t * .11) % 1) * st.width;
+    const penY = st.y + st.height - st.u * .02 + Math.sin(t * 3.2) * st.u * .008;
+    const glow = ctx.createRadialGradient(penX, penY, 0, penX, penY, st.u * .07);
+    glow.addColorStop(0, 'rgba(255,210,31,.55)'); glow.addColorStop(1, 'rgba(255,210,31,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(penX, penY, st.u * .07, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,210,31,.8)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(penX, penY, st.u * .016 * (1 + .25 * Math.sin(t * 5)), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }});
 })();

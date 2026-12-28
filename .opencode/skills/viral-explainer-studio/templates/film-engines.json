@@ -566,7 +566,7 @@
    "material": null,
    "status": "verified",
    "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
-   "note": "Original VES film engine (upstream monolithic, nothing separable): paper, hatch/shade layered colour, outline, scribbleBlob, branch, leaf, plate, scale bar, labels; seeded, progress reveal, continuous sway. Frames inspected 1920x1080 + 1080x1920."
+   "note": "Original VES film engine (upstream monolithic, nothing separable): paper, hatch/shade layered colour, outline, scribbleBlob, branch, leaf, plate, scale bar, labels; seeded, progress reveal, continuous sway. Frames inspected 1920x1080 + 1080x1920 (previews/film-styles3/)."
   },
   {
    "slug": "comic-history",
@@ -1118,7 +1118,7 @@
    "material": null,
    "status": "verified",
    "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
-   "note": "VES film engine (no separable upstream engine): paper, halftone fields, screenImage duotone exhibits, height chart, exhibit cards, evidence string, folder tab, burst, caption bar, stamp; deterministic, continuous drift. Frames inspected 1920x1080 + 1080x1920."
+   "note": "VES film engine (no separable upstream engine): paper, halftone fields, screenImage duotone exhibits, height chart, exhibit cards, evidence string, folder tab, burst, caption bar, stamp; deterministic, continuous drift. Frames inspected 1920x1080 + 1080x1920 (previews/film-styles3/)."
   },
   {
    "slug": "hardcore-info",
@@ -3336,7 +3336,7 @@
    "material": "archive engravings/photos supplied by the author (required; test used a procedural stand-in plate, no archive asset)",
    "status": "verified",
    "credit": "Lemo-Opuscar by Lemomo (LemoLab)",
-   "note": "VES film engine (upstream parts baked offline): torn papers, perforated stamp, screenedCutout of author archive material, engravedPlate procedural stand-in, ransom letters, tape, postmark, wax seal; deterministic, continuous flutter. Frames inspected 1920x1080 + 1080x1920."
+   "note": "VES film engine (upstream parts baked offline): torn papers, perforated stamp, screenedCutout of author archive material, engravedPlate procedural stand-in, ransom letters, tape, postmark, wax seal; deterministic, continuous flutter. Frames inspected 1920x1080 + 1080x1920 (previews/film-styles3/)."
   },
   {
    "slug": "visual-investigation",

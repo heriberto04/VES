@@ -4,7 +4,7 @@
   "module": "renderer.js",
   "context": "canvas2d",
   "dependencies": [
-    "shared/style-kit.js"
+    "shared/style-kit-3d.js"
   ],
   "palette": {
     "main": "#cfe4ff",
@@ -12,7 +12,7 @@
     "soft": "#e3ccff"
   },
   "limitation": "The slab holds the narrated protagonist; other cast demoted to satellite orbs; declared shot reframes the studio. Refraction is faked with offset copies; no ray-traced glass.",
-  "validatedModuleSha256": "be3161009886034ded00933fe705b19d6d0ed0eee757b664433cd07431a734d3",
+  "validatedModuleSha256": "0b74227c8c01364b97d70c01c4e86f1b10fdeef2400bfa2b17607bd3eb147512",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

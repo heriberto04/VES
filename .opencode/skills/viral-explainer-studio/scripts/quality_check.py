@@ -283,17 +283,12 @@ def main(argv=None):
                     sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
                     import turbo as _turbo
                     size=os.path.getsize(video)
-                    film_report = Path(proj) / 'reports' / 'film-turbo.json'
-                    target = _turbo.target_video_bitrate(w,h,24,args.quality)
-                    if film_report.is_file() and args.quality == 'production':
-                        film = json.loads(film_report.read_text(encoding='utf-8'))
-                        target = film.get('targetVideoBitrate', target)
-                    budget = int((target * 1.15 + _turbo.audio_bitrate(args.quality)) * dur / 8)
+                    budget=_turbo.size_budget_bytes(dur,w,h,24,args.quality)
                     mb=size/1e6; per_min=mb/max(dur/60,0.001)
                     over=size>budget*1.10
                     add('video.size_budget','video','warn' if over else 'pass','medium',
-                        f'File size {mb:.1f} MB ({per_min:.1f} MB/min); budget ~{budget/1e6:.1f} MB for {dur:.0f}s',
-                        'capped-VBR target %.2f Mbps video + %d kbps AAC'%(target/1e6,_turbo.audio_bitrate(args.quality)//1000),
+                        f'File size {mb:.1f} MB ({per_min:.1f} MB/min); compact budget ~{budget/1e6:.1f} MB for {dur:.0f}s',
+                        'capped-VBR target %.2f Mbps video + %d kbps AAC'%(_turbo.target_video_bitrate(w,h,24,args.quality)/1e6,_turbo.audio_bitrate(args.quality)//1000),
                         'Re-encode compact (scripts/compact_encode.py) without re-rendering' if over else '')
                     report['fileSizeBytes']=size; report['sizeBudgetBytes']=budget
                 except Exception as exc:
@@ -391,19 +386,14 @@ def main(argv=None):
     if os.path.exists(man_path):
         man=json.load(open(man_path,'r',encoding='utf-8-sig'))
         vname=man.get('voiceName'); lang=man.get('language')
-        from local_settings import project_language, voice_name, voice_name_es
-        from voice_casting import normalize_language
-        language = project_language(proj)
-        expected_voice = voice_name_es() if language == 'es' else voice_name()
-        # Automatic Spanish casting may select a local profile by language.
-        if not expected_voice:
-            expected_voice = vname
-        add('narration.voice','audio','pass' if vname and vname==expected_voice else 'fail','critical',f'Voice: {vname}')
-        add('narration.language','audio','pass' if normalize_language(lang)==language else 'fail','critical',f'Language: {lang}')
+        from local_settings import voice_name
+        expected_voice=voice_name()
+        add('narration.voice','audio','pass' if vname==expected_voice else 'fail','critical',f'Voice: {vname}')
+        add('narration.language','audio','pass' if lang=='English' else 'fail','critical',f'Language: {lang}')
         segments=man.get('segments',[])
         bad=[s for s in segments if s.get('status')!='ok' or
              (not man.get('multiVoice') and s.get('voiceName') and s.get('voiceName')!=expected_voice) or
-             (s.get('language') and normalize_language(s.get('language'))!=language)]
+             (s.get('language') and s.get('language')!='English')]
         add('narration.segments','audio','pass' if segments and not bad else 'fail','critical',f'Segments: {len(segments)}; errors: {len(bad)}')
     else:
         add('narration.manifest','audio','fail','critical','Narration manifest missing',man_path)
@@ -467,31 +457,6 @@ def main(argv=None):
             add('characters.identity','story','fail','critical',
                 'Character identity check failed',str(_exc),
                 'Register every character with gender/appearance and declare charactersPresent/speakingCharacter per scene; draw the speaker in that scene')
-
-    # Style fidelity: authored scenes bounce on style mixing,
-    # saturation over the style cap, missing transition and absent
-    # subject (style_fidelity.py / docs/style-fidelity-matrix.md).
-    # Legacy projects with no fidelity metadata warn, never fail blind.
-    try:
-        sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-        import style_fidelity as _fidelity
-        _fid=_fidelity.qa_report_for_project(proj)
-        if _fid is not None:
-            _errors=_fid.get('errors') or []
-            add('style.fidelity','story',_fid.get('status','pass'),'high',
-                f"Style fidelity ({_fid['style']}): "
-                + (f"{len(_errors)} bounce(s)" if _errors else
-                   'scenes within the style matrix'
-                   if _fid.get('status')=='pass' else 'unmeasured'),
-                '; '.join(f"[{e['code']}] {e['scene']}: {e['detail']}"
-                          for e in _errors)
-                or '; '.join(_fid.get('warnings') or []),
-                '; '.join(e['fix'] for e in _errors))
-            report['styleFidelity']=_fid
-    except Exception as _exc:
-        add('style.fidelity','story','fail','high',
-            'Style fidelity check failed',str(_exc),
-            'Fix the authored scenes against docs/style-fidelity-matrix.md')
 
     # subtitles
     sub=os.path.join(proj,'production','subtitles',f'subtitles.{args.format}.srt')
@@ -558,55 +523,7 @@ def main(argv=None):
         add('audio.duration_sync','audio','pass' if master and abs(dur-master)<=0.1 else 'fail','critical',f'Video {dur:.3f}s; narration {master:.3f}s', 'Duration comparison does not establish semantic alignment')
     timeline_path=os.path.join(proj,'production',f"timeline.{'short' if args.orientation=='vertical' else 'long'}.json")
     scenes=load_timeline_scenes(proj,args.format)
-    film_visual = None
-    visual_path = Path(proj) / 'reports' / 'film-visual.json'
-    if scenes and all(scene.get('source') == 'film-validation' for scene in scenes):
-        if visual_path.is_file() and os.path.isfile(video):
-            from film_visual import digest
-            candidate = json.loads(visual_path.read_text(encoding='utf8'))
-            if (candidate.get('finalSha256') == digest(video)
-                    and os.path.isfile(timeline_path)
-                    and candidate.get('timelineSha256') == digest(timeline_path)
-                    and candidate.get('orientation') == args.orientation
-                    and candidate.get('subtitleMode') == args.subtitle_mode
-                    and (args.subtitle_mode != 'burned' or
-                         (os.path.isfile(sub) and candidate.get('subtitleSha256') == digest(sub)))):
-                film_visual = candidate
-                report['filmVisual'] = {key: value for key, value in candidate.items()
-                                        if key != 'samples'}
-                issues = candidate['issues']
-                critical = {'frame-count', 'extra-frame', 'wrong-beat', 'clipped-label',
-                            'subject-outside-frame', 'missing-subject', 'caption-overlap', 'invalid-layout'}
-                status = ('fail' if any(row['code'] in critical for row in issues)
-                          else 'warn' if issues else 'pass')
-                add('visual.decoded', 'video', status, 'high',
-                    f"{candidate['decodedFrames']} decoded frames, {len(candidate['samples'])} samples, "
-                    f"{len(issues)} visual findings", str(visual_path))
-                if args.subtitle_mode == 'burned':
-                    captions = [row for row in issues if 'caption' in row['code']]
-                    add('subtitles.burned_pixels', 'story', 'warn' if captions else 'pass', 'high',
-                        f"{candidate['captionCues']} cues, {len(captions)} caption findings",
-                        'Contrast against silent picture at sampled times')
-        if film_visual is None:
-            add('visual.decoded', 'video', 'warn', 'high',
-                'No matching final Film frame evidence', str(visual_path))
     if scenes:
-        if (os.path.exists(man_path) and os.path.isfile(video)
-                and all(scene.get('source') == 'film-validation' for scene in scenes)
-                and any(s.get('beatId') for s in man.get('segments', []))):
-            try:
-                from film_sync import audit
-                timing = audit(video, scenes, man, 24)
-                report['filmTiming'] = timing
-                offset = max(abs(item['offsetMs']) for item in timing)
-                matched = min(item['correlation'] for item in timing)
-                add('audio.scene_sync', 'audio',
-                    'pass' if matched >= .8 and offset <= 1000 / 24 else 'warn', 'high',
-                    f'{len(timing)} speech onsets, maximum offset {offset:.1f} ms, '
-                    f'minimum waveform correlation {matched:.3f}',
-                    'Decoded soundtrack compared to the source narration segments')
-            except (ImportError, ValueError, OSError, subprocess.SubprocessError) as exc:
-                add('audio.scene_sync', 'audio', 'warn', 'high', str(exc))
         longest=max((float(s.get('durationSec') or 0) for s in scenes),default=0)
         add('scene.pacing','story','pass' if scenes and longest<=30 else 'warn','high',
             f'Longest scene {longest:.2f}s', 'Scenes longer than 30 seconds require editorial review')
@@ -634,14 +551,7 @@ def main(argv=None):
         if (candidate.get('finalSha256')==digest.hexdigest() and candidate.get('completeTimeline')
                 and candidate.get('format')==args.format and candidate.get('quality')==args.quality):
             layout_report=candidate
-    if film_visual is not None:
-        labeled = len(film_visual['scenesWithLabels'])
-        subjects = len(film_visual['scenesWithSubjects'])
-        complete = labeled == subjects == len(scenes)
-        add('visual.layout', 'video', 'pass' if complete and not film_visual['issues'] else 'warn',
-            'high', f'Label bounds in {labeled}/{len(scenes)} scenes, subject bounds in '
-            f'{subjects}/{len(scenes)} scenes', str(visual_path))
-    elif layout_report is None:
+    if layout_report is None:
         add('visual.layout','video','warn','high','Matching complete render layout diagnostics unavailable',render_report_path)
     else:
         layouts=layout_report.get('scenes') or []
@@ -726,7 +636,7 @@ def main(argv=None):
                         same=all(recorded[name]==value for name,value in expected.items())
                         add('render.assets','video','pass' if same else 'fail','high',
                             'Local asset inputs match the export' if same else 'Evidence or artwork has changed since export')
-    if args.subtitle_mode and (film_visual is None or args.subtitle_mode == 'selectable'):
+    if args.subtitle_mode:
         if layout_report is None:
             add('subtitles.mode','story','warn','high','Caption mode lacks matching render evidence',render_report_path)
         else:

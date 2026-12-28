@@ -148,7 +148,7 @@ class CueContractTests(unittest.TestCase):
         storyboard = {'scenes': [{
             'id': 'scene-001',
             'narration': 'Three shapes appear on a plate together.',
-            'lemo': {'style': 'lemo:blueprint', 'elements': [
+            'lemo': {'style': 'lemo:teardown', 'elements': [
                 {'kind': 'document', 'label': 'Plate', 'cueAt': 0.05},
                 {'kind': 'gear', 'label': 'Wheel', 'cueAt': 0.1},
                 {'kind': 'bolt', 'label': 'Power', 'cueAt': 0.15},
@@ -231,7 +231,7 @@ class FilmMotionTests(unittest.TestCase):
         (self.project / 'authoring/TREATMENT.md').write_text(
             '# Treatment', encoding='utf-8')
         (self.project / 'scenes/film.js').write_text(
-            "import * as THREE from 'three';\nexport const DUR = 12;", encoding='utf-8')
+            'export const DUR = 12;', encoding='utf-8')
         self.script = {'sections': [
             {'id': 'beat-1', 'heading': 'One',
              'narration': 'The sea climbs.'},
@@ -241,9 +241,9 @@ class FilmMotionTests(unittest.TestCase):
              'narration': 'The harbour fills.'},
         ]}
         self.scenes = [
-            {'beatId': 'beat-1', 'start': 0, 'end': 4, 'shot': {'type':'wide','angle':'eye-level','movement':'pan','subject':'sea'}, 'geometry':'three-3d'},
-            {'beatId': 'beat-2', 'start': 4, 'end': 8, 'shot': {'type':'medium','angle':'three-quarter','movement':'zoom-in','subject':'moon'}, 'geometry':'three-3d'},
-            {'beatId': 'beat-3', 'start': 8, 'end': 12, 'shot': {'type':'close-up','angle':'low','movement':'static','subject':'harbour'}, 'geometry':'three-3d'},
+            {'beatId': 'beat-1', 'start': 0, 'end': 4, 'shot': {'type':'wide','angle':'eye-level','movement':'pan','subject':'sea'}},
+            {'beatId': 'beat-2', 'start': 4, 'end': 8, 'shot': {'type':'medium','angle':'three-quarter','movement':'zoom-in','subject':'moon'}},
+            {'beatId': 'beat-3', 'start': 8, 'end': 12, 'shot': {'type':'close-up','angle':'low','movement':'static','subject':'harbour'}},
         ]
 
     def tearDown(self):
@@ -470,7 +470,7 @@ class QaFreezeTests(unittest.TestCase):
                 json.dumps({
                     'dur': 12,
                     'scenes': [
-                        {'beatId': 'beat-1', 'start': 0, 'end': 4, 'shot': {'type':'wide','angle':'eye-level','movement':'pan','subject':'sea'}, 'geometry':'three-3d'},
+                        {'beatId': 'beat-1', 'start': 0, 'end': 4, 'shot': {'type':'wide','angle':'eye-level','movement':'pan','subject':'sea'}},
                         {'beatId': 'beat-2', 'start': 4, 'end': 8,
                          'dramaticPause': True}],
                     'motion': {'beat-2': {'dramaticPause': {

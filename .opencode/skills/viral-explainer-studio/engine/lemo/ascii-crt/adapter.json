@@ -3,11 +3,10 @@
   "status": "Limited",
   "module": "renderer.js",
   "context": "canvas2d",
-  "validatedModuleSha256": "63aaddc520498673e87891610c3e878a90a0ca0ec0b247d1d4073ce20332afe4",
+  "validatedModuleSha256": "985498add8c52cd12cd6b8283c3b2943935efe926784014f32ab5f1f827b6984",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
-    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged.",
-    "styleFidelity2026_12_24": "Audited against upstream STYLE.md/demo in the documental/datos/pantallas swarm; fidelity defects fixed in renderer.js; before/after frames in previews/style-fidelity/documental-datos-pantallas/ (landscape p=.15/.5/.9, portrait p=.5), visually inspected."
+    "continuousMotion": "Revalidated 2026-12-23 after the continuous-motion migration (seconds-vs-progress fix, cue-aware reveals to 85% of beat, idle motion): renderer + shared kit exercised in headless-Chromium family QA contact sheets at p=.15/.4/.65/.9/.98 and frame-diff motion measurement (previews/continuous-motion-qa-*/, previews/continuous-motion-measure/); status/coverage label unchanged."
   },
   "palette": [
     "#160e07",
@@ -15,8 +14,5 @@
     "#ffc17b",
     "#ffe7bd"
   ],
-  "limitation": "Authored ASCII artwork and typed logs on a monochrome CRT. No three-dimensional optical post pass, calibrated phosphor decay or score-synchronized sound.",
-  "dependencies": [
-    "shared/style-kit.js"
-  ]
+  "limitation": "Authored ASCII artwork and typed logs on a monochrome CRT. No three-dimensional optical post pass, calibrated phosphor decay or score-synchronized sound."
 }

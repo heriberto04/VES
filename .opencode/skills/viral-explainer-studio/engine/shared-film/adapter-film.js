@@ -121,7 +121,7 @@ export function createFilm(scenes) {
     window.__VES_ACTIVE_ADAPTER__ = style;
     if (style === 'lemo:blueprint') {
       const { loadFonts } = await import('/vendor/draw.js');
-      await loadFonts();
+      if (typeof loadFonts === 'function') await loadFonts();
     }
     if (style === 'lemo:urban-sketch' || style === 'lemo:dataviz') {
       const native = await import('/vendor/engine.js');

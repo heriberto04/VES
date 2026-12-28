@@ -53,30 +53,19 @@
     const cueAt=m.cueAt!=null?clamp01(m.cueAt)
       :(scene.cueAt!=null?clamp01(scene.cueAt):null);
     const traceStart=cueAt==null?.02:Math.min(cueAt,.55);
-    const traceEnd=.93, annEnd=1;
+    const traceEnd=.70, annEnd=.85;
     const traceP=clamp01((bp-traceStart)/(traceEnd-traceStart));
     const annP=clamp01((bp-traceEnd)/(annEnd-traceEnd));
     ctx.fillStyle=graphPaper(ctx);ctx.fillRect(0,0,W,H);
     const left=W*(V?.15:.135),right=W*(V?.86:.87);
-    const reserveCaption = window.__VES_BURNED_CAPTIONS === true;
-    const top = H * .30, bottom = H * (reserveCaption ? (V ? .57 : .65) : .76);
+    const top=H*(V?.30:.30),bottom=H*(V?.76:.76);
     const width=right-left,height=bottom-top;
-    const detail = V && m.chartType === 'line' && (m.through-m.from)/(m.points.length-1) < .25;
     const minX=m.points[0][0],maxX=m.points.at(-1)[0], [minY,maxY]=m.range;
     const locate=([x,y])=>[left+(x-minX)/(maxX-minX)*width,bottom-(y-minY)/(maxY-minY)*height];
     ctx.fillStyle=red;ctx.font=`600 ${Math.round(23*s)}px Consolas`;
     ctx.fillText('DATA NOTES  /  FIG. '+String(scene.id).split('-').at(-1),W*.09,H*.095);
     ctx.fillStyle=ink;ctx.font=`bold ${Math.round((V?57:58)*s)}px Georgia`;
     wrapLines(ctx,scene.title,W*.82,2).forEach((line,i)=>ctx.fillText(line,W*.09,H*.159+i*59*s));
-    ctx.save();
-    // Follow a short run of values with an optical push into the plot.
-    // The heading and source stay fixed outside the moving chart.
-    if (detail) {
-      const zoom = 1 + Math.min(.12, .065 * W / (left + width * m.from / (m.points.length-1))) * bp;
-      const anchor = left + width * m.from / (m.points.length-1);
-      ctx.translate((1-zoom)*anchor, (1-zoom)*bottom);
-      ctx.scale(zoom, zoom);
-    }
     ctx.font=`${Math.round(23*s)}px Consolas`;
     /* nice-number ticks: gridlines land on readable values, and bar
        categories are labelled under their own bars */
@@ -110,7 +99,7 @@
     ctx.fillText(m.yLabel,left,top-20*s,W*.74);
     ctx.textAlign='center';
     ctx.fillText(m.xLabel,(left+right)/2,bottom+62*s,width);
-    const position=m.from+(m.through-m.from)*traceP;
+    const position=m.from+(m.through-m.from)*smooth(traceP);
     const current=Math.floor(position+1e-8);
     const points=m.points.slice(0,current+1).map(locate);
     if(current<m.through){
@@ -132,17 +121,16 @@
         ctx.strokeRect(x-slot*.32,Math.min(topY,zeroY),slot*.64,Math.abs(zeroY-topY));
       }
     } else {
-      const width = (V ? 9 : 3.15) * s;
-      if (scene.native) scene.native.pencilStroke(ctx, points, { color: blue, width, taper: false });
-      else path(ctx, points, blue, width);
+      path(ctx,points,blue,3.15*s);
     }
     const slotW=width/Math.max(1,m.points.length);
     const ptX=i=>m.chartType==='bars'?left+slotW*(i+.5):points[i][0];
     for(let i=0;i<=current;i++){
       const y=points[i][1],x=ptX(i);
       const emphasis=i===m.through&&traceP>=1;
-      /* data marks hold their size: colour encodes value, size must not */
-      const radius=(emphasis?8:5.4)*s;
+      /* idle: revealed markers breathe in sequence, endpoint rings out */
+      const pulse=1+.16*Math.sin(t*3.1-i*.85);
+      const radius=(emphasis?8:5.4)*s*pulse;
       if(emphasis){
         const ring=((t*.55)%1);
         ctx.save();ctx.globalAlpha=.55*(1-ring);ctx.strokeStyle=red;
@@ -155,33 +143,9 @@
     }
     const [pxEnd,y]=points.at(-1);
     const x=m.chartType==='bars'?left+slotW*(current+.5):pxEnd;
-    // A moving wash keeps the pencil tip legible on narrow screens.
-    if (V && m.chartType !== 'bars') {
-      ctx.save();
-      const begin = locate(m.points[m.from])[0];
-      ctx.fillStyle = detail ? 'rgba(48,94,139,.23)' : 'rgba(48,94,139,.07)';
-      ctx.fillRect(begin, top, x - begin, height);
-      ctx.fillStyle = 'rgba(179,64,51,.16)';
-      ctx.fillRect(x - 9*s, top, 18*s, height);
-      ctx.strokeStyle = red;
-      ctx.lineWidth = 2*s;
-      ctx.setLineDash([5*s, 6*s]);
-      ctx.beginPath();
-      ctx.moveTo(x, top);
-      ctx.lineTo(x, bottom);
-      ctx.stroke();
-      ctx.restore();
-      const radius = 35 * s;
-      const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
-      glow.addColorStop(0, 'rgba(196,69,65,.38)');
-      glow.addColorStop(1, 'rgba(196,69,65,0)');
-      ctx.save();
-      ctx.fillStyle = glow;
-      ctx.fillRect(x-radius, y-radius, radius*2, radius*2);
-      ctx.restore();
-    }
-    /* no reader dot: the pencil is the only traveller on the sheet */
-    if(false){
+    /* highlight travel: a glowing reader dot runs the revealed series
+       back and forth for the whole beat (deterministic in t) */
+    if(current>m.from||traceP>0){
       const travelPts=[];
       for(let i=0;i<=current;i++) travelPts.push([ptX(i),points[i][1]]);
       if(current<m.through) travelPts.push([x,y]);
@@ -209,7 +173,7 @@
       }
     }
     /* endpoint annotation is the last reveal: leader + note land
-       at the end of the trace, then its underline keeps a travelling shimmer */
+       across .70–.85, then its underline keeps a travelling shimmer */
     let noteGeo=null;
     if(current===m.through&&annP>0){
       const align=x>left+width*.53?-1:1;
@@ -270,23 +234,12 @@
         lift=.35+.25*Math.sin(t*2.3);
       }
       const lean=hover?1.05:.65;
-      // Keep the native pencil inside the plot gutter, away from the heading,
-      // the source and the burned subtitles. Account for lift and the shadow.
-      const direction = tipX > (left+right)/2 ? -1 : 1;
-      const tilt = (tipY > (top+bottom)/2 ? -1 : 1) * lean + .07*Math.sin(t*1.7);
-      const bodyAngle = Math.atan2(Math.sin(tilt), direction * Math.cos(tilt));
-      const room = Math.min(W*.24,
-        (direction > 0 ? W*.94-tipX : tipX-W*.06) / Math.abs(Math.cos(bodyAngle)),
-        (tilt > 0 ? bottom+12*s-tipY : tipY-top+12*s) / Math.abs(Math.sin(bodyAngle)));
-      const scale = Math.max(.01, Math.min(s*.5, (room-24*s)/(1472*(1+lift*.35))));
-      if (scene.native) {
-        scene.native.drawPencil(ctx, { tip: [tipX, tipY], s: scale, lift, ang: bodyAngle,
-          flip: current >= m.through ? 1 : 0 });
-      } else lead(ctx, tipX, tipY, scale, lift, current >= m.through, bodyAngle);
+      const bodyAngle=tipX>(left+right)/2?Math.PI+lean+.07*Math.sin(t*1.7)
+        :-lean+.07*Math.sin(t*1.7);
+      lead(ctx,tipX,tipY,s*(V?.5:.62),lift,current>=m.through,bodyAngle);
     }
-    ctx.restore();
     ctx.textAlign='left';ctx.fillStyle='#68533d';ctx.font=`italic ${Math.round(22*s)}px Georgia`;
-    const sourceY = H * (reserveCaption ? (V ? .655 : .825) : (V ? .905 : .945));
+    const sourceY=H*(V?.905:.945);
     path(ctx,[[W*.09,sourceY-31*s],[W*.91,sourceY-31*s]],'#bbab96',s);
     wrapLines(ctx,m.source,W*.82,2).forEach((line,i)=>ctx.fillText(line,W*.09,sourceY+i*24*s));
     const labels=[{x:W*.09,y:H*.074,w:W*.82,h:H*.19},
@@ -294,6 +247,6 @@
       {x:W*.09,y:sourceY-18*s,w:W*.82,h:42*s}];
     const valid=labels.every(r=>r.x>=0&&r.y>=0&&r.x+r.w<=W&&r.y+r.h<=H);
     window.__VES_LAYOUT_REPORT__={engine:'lemo:dataviz',valid,coverage:'adapter text bounds',issues:[],
-      illustrationLabels:labels,subjects:[{x:left,y:top,w:width,h:height}]};
+      illustrationLabels:labels};
   }});
 })();

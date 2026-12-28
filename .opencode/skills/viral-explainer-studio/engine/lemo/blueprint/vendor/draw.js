@@ -1,20 +1,8 @@
 // Ported from Lemo-Opuscar by Lemomo (LemoLab) — MIT; see engine/LEMO-OPUSCAR-MIT.txt.
-// Changes for VES film mode: output follows the Film viewport; load original locally bundled fonts
+// Changes for VES film mode: import paths only
 // Drafting engine: paper coordinates → cabinet oblique projection → camera → screen; all geometry is polylines so it can be "drawn on by length".
 // ink canvas: white = exposed line, black = paper (black fill = hidden-line removal). fx canvas: R cast shadow / G water stain / B stamp (lighter blending).
-export async function loadFonts() {
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = new URL('./fonts/fonts.css', import.meta.url).href;
-  await new Promise((resolve, reject) => {
-    link.onload = resolve;
-    link.onerror = reject;
-    document.head.append(link);
-  });
-  await Promise.all(['400 40px Architects', '400 40px B612', '700 40px B612',
-    '400 40px B612Mono', '400 40px Allura'].map(font => document.fonts.load(font)));
-}
-export const W = globalThis.__VES_WIDTH || 1920, H = globalThis.__VES_HEIGHT || 1080;
+export const W = 1920, H = 1080;
 export const inkC = document.createElement('canvas'); inkC.width = W; inkC.height = H;
 export const fxC = document.createElement('canvas'); fxC.width = W; fxC.height = H;
 export const ovC = document.createElement('canvas'); ovC.width = W; ovC.height = H;

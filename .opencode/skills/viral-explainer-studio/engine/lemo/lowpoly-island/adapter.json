@@ -4,7 +4,7 @@
   "module": "renderer.js",
   "context": "canvas2d",
   "dependencies": [
-    "shared/style-kit.js"
+    "shared/style-kit-3d.js"
   ],
   "palette": [
     "#a8dadc",
@@ -14,7 +14,7 @@
     "#264653"
   ],
   "limitation": "Narrated subject cast as protagonist (sky subjects in the sky, tide in foreground water, night-coast setting, tide rises over the beat); declared shot reframes the island. True 3D geometry and piece sprouting are not implemented.",
-  "validatedModuleSha256": "ec151d74628c94d140ddc14bf943fdc45fe9ec938416249e1ef56c29d06299b6",
+  "validatedModuleSha256": "05882fd812eed3ce4c49188f3aa2377858f37e66522410f3a1e1087f2aaf94c3",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

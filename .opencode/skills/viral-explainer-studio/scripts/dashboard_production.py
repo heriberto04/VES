@@ -215,8 +215,7 @@ def authored_style_storyboard(script, project, fmt, selection, prepared=False):
             components,warnings=validate_semantic_components(
                 plan.get('components'),narration=narration_by_id[beat_id],
                 model=model,required=not prepared
-                and style not in SEMANTIC_COMPONENT_EXEMPT_STYLES,
-                style=style)
+                and style not in SEMANTIC_COMPONENT_EXEMPT_STYLES)
         except ValueError as exc:
             raise NeedsPreparation(f'Beat {beat_id}: {exc}') from exc
         if components is not None:
@@ -272,10 +271,7 @@ def authored_style_storyboard(script, project, fmt, selection, prepared=False):
         except ValueError as exc:
             raise NeedsPreparation(str(exc)) from exc
     storyboard=build(script,project.name,fmt,max(len(unit['narration'].split()) for unit in units),selection)
-    # Style-fidelity bounce for agent-authored scenes (prepared
-    # packages exempt, same as semantic components above).
-    validate_documents(script,storyboard,fmt,
-                       style=None if prepared else selection.get('primary'))
+    validate_documents(script,storyboard,fmt)
     if character_identity is not None:
         storyboard['characterIdentity']=character_identity
         presence={row['beatId']:row for row in character_identity['scenes']}
@@ -327,8 +323,7 @@ def validate_storyboard_components(storyboard, prepared=False, script=None):
                 components,narration=scene.get('narration') or '',
                 model=scene.get('lemo'),required=not prepared
                 and (scene.get('lemo') or {}).get('style')
-                not in SEMANTIC_COMPONENT_EXEMPT_STYLES,
-                style=(scene.get('lemo') or {}).get('style'))
+                not in SEMANTIC_COMPONENT_EXEMPT_STYLES)
         except ValueError as exc:
             raise NeedsPreparation(
                 f"Scene {scene.get('id')}: {exc}") from exc
@@ -585,8 +580,7 @@ def validate_authored_job(project, job):
         from produce import validate_documents
         try:
             storyboard=lemo_styles.read_json(storyboard_path)
-            validate_documents(script,storyboard,fmt,
-                               style=None if prepared is not None else style)
+            validate_documents(script,storyboard,fmt)
             validate_storyboard_components(
                 storyboard,prepared=prepared is not None,script=script)
             scene_media(project,storyboard['scenes'])
@@ -611,8 +605,7 @@ def validate_authored_job(project, job):
         from storyboard_from_script import build
         try:
             storyboard=build(script,project.name,fmt,45,{'primary':style,'styles':[style]})
-            validate_documents(script,storyboard,fmt,
-                               style=None if prepared is not None else style)
+            validate_documents(script,storyboard,fmt)
         except (ValueError,TypeError,KeyError) as exc:
             raise NeedsPreparation(f'Authored vector scenes are invalid: {exc}') from exc
         # Built-in vector scenes get the same presence gate as the
@@ -665,12 +658,9 @@ def voice_preflight(project):
     if (project/'production'/'narration'/'narration-master.wav').is_file():
         return
     import urllib.request
-    from local_settings import project_language, voice_name, voice_name_es, voice_url
-    from voice_casting import normalize_language
+    from local_settings import voice_name, voice_url
     try:
-        language = project_language(project)
-        base = voice_url()
-        name = voice_name_es() if language == 'es' else voice_name()
+        base, name = voice_url(), voice_name()
     except ValueError as exc:
         raise NeedsPreparation(f'Narration settings need fixing: {exc}')
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -686,11 +676,12 @@ def voice_preflight(project):
             f'VoiceStudio is not reachable at {base}. Start VoiceStudio, then retry this job. '
             'Narration runs locally; nothing was uploaded.')
     if not isinstance(profiles, list) or not any(
-            isinstance(p, dict) and (not name or p.get('name') == name)
-            and normalize_language(p.get('language')) == language for p in profiles):
+            isinstance(p, dict) and p.get('name') == name and p.get('language') == 'English'
+            for p in profiles):
         raise NeedsPreparation(
-            f'VoiceStudio has no matching {language} narrator profile ({name or "automatic"}). '
-            'Check the installed profiles and VES_VOICE_NAME or VES_VOICE_NAME_ES.')
+            f'VoiceStudio has no English profile named "{name}". Install the bundled narrator with '
+            'scripts/install_bundled_voice.py, or set VES_VOICE_NAME to your own English profile, '
+            'then retry this job.')
 
 
 def run_job(job, update, project):
@@ -706,7 +697,8 @@ def run_job(job, update, project):
         write(selection_path,{'visualStyle':{'primary':style,'styles':[style]}})
     log_path=project/'dashboard.log'
     from lemo_media import ART_STYLES
-    if style.startswith('lemo:') and style not in ART_STYLES:
+    if (style.startswith('lemo:') and style not in ART_STYLES
+            and lemo_styles.get(style).get('origin') != 'VES'):
         try:
             lemo_styles.adapter(style)
         except ValueError as exc:

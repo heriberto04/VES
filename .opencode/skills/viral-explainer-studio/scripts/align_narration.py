@@ -9,7 +9,6 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
 from alignment_validation import audio_digest
 
 
@@ -71,20 +70,7 @@ def main():
     audio = Path(manifest['master']['file'])
     fingerprint = audio_digest(audio)
     model = WhisperModel(str(model_path), device=args.device, compute_type=args.compute_type, local_files_only=True)
-    from voice_casting import normalize_language
-    language = normalize_language(manifest.get('languageCode') or manifest.get('language') or 'en')
-    if language not in ('es', 'en'):
-        raise ValueError('Unsupported narration language for alignment')
-    # Decode the exact master with the same local FFmpeg used by Film.
-    # Passing samples avoids coupling the alignment to a PyAV version.
-    import numpy as np
-    pcm = subprocess.run(
-        ['ffmpeg', '-v', 'error', '-i', str(audio), '-ac', '1',
-         '-ar', '16000', '-f', 'f32le', 'pipe:1'],
-        check=True, capture_output=True).stdout
-    samples = np.frombuffer(pcm, dtype='<f4')
-    transcript, info = model.transcribe(samples, language=language,
-                                        word_timestamps=True, vad_filter=False)
+    transcript, info = model.transcribe(str(audio), language='en', word_timestamps=True, vad_filter=False)
     recognized = [{'word': w.word, 'start': float(w.start), 'end': float(w.end)}
                    for segment in transcript for w in (segment.words or []) if key(w.word)]
     if audio_digest(audio)!=fingerprint:

@@ -1,6 +1,5 @@
 // px.js — indexed-colour pixel engine: a 320×180 framebuffer stores palette indices; colour depth / fading / collapse / colour return are all lookup-table swaps (like the SNES CGRAM)
-const portrait = globalThis.__VES_ORIENTATION === 'vertical';
-export const W = portrait ? 180 : 320, H = portrait ? 320 : 180, SCALE = 6;
+export const W = 320, H = 180, SCALE = 6;
 export const T = 255;                      // transparent
 
 // —— Main palette: ENDESGA-32 (0–31) + protected colours (32+, the fade tables leave them alone) ——

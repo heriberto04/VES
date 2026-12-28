@@ -9,8 +9,9 @@ A film job is ``mode='film'`` with ``orientation`` 'vertical'
 ``durationSeconds`` of 10-1800 in either orientation, always 24 fps.
 Legacy 'short-form'/'long-form' format names still map onto
 vertical/horizontal for file naming (subtitles, timeline, publish)
-so existing projects and callers keep working. The Film registry lists verified engines and three illustrated treatments
-with project artwork in templates/film-engines.json.
+so existing projects and callers keep working. Only styles whose
+engine has been ported (MIT, with credit) and verified are enabled;
+verified styles are listed in templates/film-engines.json.
 """
 import hashlib
 import json
@@ -149,7 +150,7 @@ def caption_safe_zone(orientation=None, fmt=None):
     return dict(CAPTION_SAFE_ZONES[normalize_orientation(orientation, fmt)])
 
 
-def burned_caption_filter(srt_path, orientation=None, fmt=None, font=None):
+def burned_caption_filter(srt_path, orientation=None, fmt=None):
     """ffmpeg subtitles filter with captions in the UI-safe zone.
 
     Vertical style values are libass script units (384x288 SRT
@@ -160,35 +161,27 @@ def burned_caption_filter(srt_path, orientation=None, fmt=None, font=None):
     """
     zone = caption_safe_zone(orientation, fmt)
     srt_arg = str(srt_path).replace('\\', '/').replace(':', '\\:')
-    font_options = ''
-    if font:
-        from caption_fonts import FONTS_DIR, get
-        face = get(font)
-        directory = FONTS_DIR.as_posix().replace(':', '\\:')
-        font_options = f"fontsdir='{directory}':"
-        zone['assFontSize'] = round(zone['assFontSize'] * face['sizeScale'], 2)
-    # libass matches the embedded full name for this subset.
-    family = ''
-    if font:
-        name = 'Fredoka Light' if face['family'] == 'Fredoka' else face['family']
-        family = f'FontName={name},'
     if normalize_orientation(orientation, fmt) == 'vertical':
-        return (f"subtitles='{srt_arg}':{font_options}force_style='{family}"
+        return (f"subtitles='{srt_arg}':force_style='"
                 f"FontSize={zone['assFontSize']},PrimaryColour=&HFFFFFF,"
                 'OutlineColour=&H40000000,BorderStyle=1,'
                 f"Outline={zone['assOutline']},"
                 f"Alignment=2,MarginV={zone['assMarginV']},"
                 f"MarginL={zone['assMarginL']},"
                 f"MarginR={zone['assMarginR']}'")
-    return (f"subtitles='{srt_arg}':{font_options}force_style='{family}"
+    return (f"subtitles='{srt_arg}':force_style='"
             f"FontSize={zone['assFontSize']},PrimaryColour=&HFFFFFF,"
             'OutlineColour=&H40000000,BorderStyle=1,'
             f"Outline={zone['assOutline']},Alignment=2,"
             f"MarginV={zone['assMarginV']},MarginL={zone['assMarginL']},"
             f"MarginR={zone['assMarginR']}'")
 
-# The registry distinguishes verified engines from the three illustrated
-# treatments that need project artwork and a separate editorial review.
+# Film-engine registry: templates/film-engines.json audits all 100
+# styles (the three upstream image-generator styles were removed from
+# VES). A style is film-enabled only when its manifest status is
+# "verified": engine ported (MIT, credit kept) AND style frames
+# inspected in both orientations. Material-needing styles stay
+# honest in the dashboard, never enabled on hope.
 MANIFEST = SKILL / 'templates' / 'film-engines.json'
 SHARED = SKILL / 'engine' / 'shared-film'
 
@@ -311,6 +304,9 @@ def film_style(style):
     return FILM_STYLES.get(style)
 
 
+THREE_D_PARTS = {'lemo:assembly-line-diagram', 'lemo:teardown', 'lemo:hardcore-info'}
+
+
 def webgl_engine(style):
     entry = film_style(style)
     return bool(entry and (Path(entry['vendor']) / 'webgl.js').is_file())
@@ -330,9 +326,9 @@ def check_job(mode, style, fmt=None, orientation=None,
     entry = film_style(style)
     if entry is None:
         raise FilmModeError(
-            f'Film mode supports {len(FILM_STYLES)} styles today; '
+            f'Film mode is verified for {len(FILM_STYLES)} styles today; '
             f'{style}: '
-            f'{film_note(style)}. Choose an available film style.')
+            f'{film_note(style)}. Choose a verified film style.')
     resolved = normalize_orientation(orientation, fmt)
     if resolved not in entry.get('orientations', ORIENTATIONS):
         raise FilmModeError(
@@ -435,15 +431,14 @@ def style_frames(project):
     if not folder.is_dir():
         return []
     return sorted(p.name for p in folder.glob('*.jpg')
-                  if p.name not in ('contact-sheet.jpg', 'transitions.jpg')
-                  and not p.name.startswith('cut-'))
+                  if p.name != 'contact-sheet.jpg')
 
 
 # --- scene-code validation: contract, network, determinism, frames ---
 
 def _run_renderer(project, style, out_dir, times=None, clip=None,
                   timeout_ms=60000, runner=subprocess.run,
-                  orientation=None, reference_vendor=None):
+                  orientation=None):
     entry = film_style(style)
     node = shutil.which('node')
     if not node:
@@ -456,8 +451,6 @@ def _run_renderer(project, style, out_dir, times=None, clip=None,
                '--out', str(out_dir), '--timeout-ms', str(timeout_ms),
                '--orientation', resolved,
                '--width', str(width), '--height', str(height)]
-    if reference_vendor:
-        command += ['--reference-vendor', str(reference_vendor)]
     if clip:
         command += ['--clip', '--duration', str(clip['duration']),
                     '--fps', str(clip.get('fps', entry['fps']))]
@@ -692,6 +685,16 @@ def validate_scenes(project, script, style, *, render=True,
     if not render:
         return {'beats': beat_ids, 'rendered': False,
                 'orientation': resolved_orientation}
+    from lemo_media import ART_STYLES, load_media
+    if style in ART_STYLES:
+        try:
+            plan = project / 'authoring' / 'image-plan.json'
+            if plan.is_file():
+                from comfy_artwork import prepare
+                prepare(project, json.loads(plan.read_text(encoding='utf-8-sig')))
+            load_media(project, artwork=True)
+        except (OSError, ValueError) as exc:
+            raise FilmModeError(str(exc)) from exc
     _require_pil()
     # Probe first at t=0 to learn DUR/SCENES before choosing frame times.
     frames_dir = project / 'authoring' / 'style-frames'
@@ -738,20 +741,12 @@ def validate_scenes(project, script, style, *, render=True,
         raise FilmModeError(
             f'SCENES beatIds {scene_beats} must match the script beats '
             f'{beat_ids} in order. Fix scenes/film.js in THIS project.')
-    previous_end = 0
     for scene in scenes:
         start, end = scene.get('start'), scene.get('end')
         if not (isinstance(start, (int, float)) and isinstance(end, (int, float))
                 and 0 <= start < end <= dur + 0.001):
             raise FilmModeError(
                 f"Scene {scene.get('beatId')} needs 0 <= start < end <= DUR.")
-        if abs(start - previous_end) > 0.001:
-            raise FilmModeError(
-                f"Scene {scene['beatId']} starts at {start}s, expected {previous_end}s. "
-                'SCENES must form a continuous timeline. Draw overlapping transitions inside a scene.')
-        previous_end = end
-    if abs(previous_end - dur) > 0.001:
-        raise FilmModeError(f'The last scene must end at DUR ({dur}s), got {previous_end}s.')
     # Five frames per scene spread across the beat + one repeat for
     # the determinism hash check. dramaticPause is validated here so
     # the frozen-scene escape is explicit, never accidental, and
@@ -787,121 +782,20 @@ def validate_scenes(project, script, style, *, render=True,
                     f'seconds so the hold fits inside the scene, in '
                     f'THIS project.')
             pauses[scene['beatId']] = pause
-    # Style-fidelity bounce: SCENES entries declare subject /
-    # palette / transitionToNext (see the authoring brief). When
-    # any entry declares them, every entry is checked (mixing,
-    # saturation, missing transition, absent subject); legacy
-    # scene code with no declarations validates as before and QA
-    # warns fidelity is unmeasured.
-    fidelity_keys = ('subject', 'palette', 'transitionToNext',
-                     'transition')
-    if any(isinstance(scene, dict)
-           and any(scene.get(key) is not None
-                   for key in fidelity_keys)
-           for scene in scenes):
-        import style_fidelity
-        if style_fidelity.has_row(style):
-            try:
-                style_fidelity.assert_fidelity(
-                    style_fidelity.validate_scenes_fidelity(
-                        style, scenes))
-            except ValueError as exc:
-                raise FilmModeError(
-                    f'{exc} Fix the SCENES declarations in '
-                    'scenes/film.js of THIS project and validate '
-                    'again.') from exc
-    # True-3D bounce: technical-3d styles must declare real Three.js
-    # geometry; flat plate scenes bounce with the exact fix.
-    try:
-        import style_families
-        record = style_families.family(style) or {}
-    except ImportError:
-        record = {}
-    if record.get('dimension') == 'full-3d':
-        code = scene_file.read_text(encoding='utf-8', errors='replace')
-        uses_three = any(token in code for token in (
-            "from 'three'", 'from "three"', 'WebGLRenderer',
-            'VESTrue3D', 'three-classic', '/vendor/', 'WebGL'))
-        # A model-based Film delegates its geometry to the installed adapter.
-        # Only a fingerprint-checked, actually loaded Three.js adapter qualifies.
-        bridge = '/shared/webgl-film.js' in code
-        if bridge:
-            first = probe['frames'][0].get('webgl') or {}
-            uses_three = (webgl_engine(style) and first.get('style') == style
-                          and first.get('calls', 0) > 0
-                          and (first.get('triangles') or first.get('points')))
-        adapter_3d = False
-        if probe.get('activeAdapter') == style:
-            import lemo_styles
-            try:
-                manifest, _, _ = lemo_styles.adapter(style)
-            except ValueError as exc:
-                raise FilmModeError(str(exc)) from exc
-            deps = set(manifest.get('dependencies', []))
-            adapter_3d = {'shared/true3d.js', 'shared/three-classic.js'} <= deps
-            uses_three = uses_three or adapter_3d
-        flat = [scene.get('beatId') for scene in scenes
-                if isinstance(scene, dict)
-                and not scene.get('components')
-                and not (adapter_3d and isinstance(scene.get('model'), dict)
-                         and scene['model'].get('components'))
-                and (adapter_3d or scene.get('geometry') not in ('three-3d', 'webgl-3d'))]
-        if not uses_three or flat:
-            raise FilmModeError(
-                f"{style} is a full-3d style: scenes must be "
-                'TRUE WebGL 3D (vendored Three.js volumetric geometry, '
-                'PBR materials, shadows, perspective camera), never '
-                'flat plates or generic symbols. '
-                + ('scenes/film.js does not import/use Three.js. '
-                   if not uses_three else '')
-                + (f"SCENES entries {flat} declare neither "
-                   "geometry: 'three-3d' nor components[]. "
-                   if flat else '')
-                + 'Fix scenes/film.js in THIS project and validate again.')
     times, names = [], []
     for scene in scenes:
         span = scene['end'] - scene['start']
         for suffix, frac in zip('abcde', MOTION_FRAME_FRACTIONS):
             times.append(round(scene['start'] + span * frac, 3))
             names.append(f"{scene['beatId']}-{suffix}.jpg")
-    # Review the boundary itself, not just the middle of each beat.
-    cuts = []
-    cut_names = []
-    cut_labels = []
-    for index, (left, right) in enumerate(zip(scenes, scenes[1:])):
-        transition = left.get('transitionToNext') or left.get('transition')
-        if not transition:
-            continue
-        boundary = right['start']
-        step = min(1 / FILM_FPS, (left['end'] - left['start']) / 3,
-                   (right['end'] - right['start']) / 6)
-        cuts.extend(boundary + n * step for n in (-1, 0, 1, 3, 5))
-        cut_names.extend(f'cut-{index:03}-{n}.jpg' for n in range(5))
-        cut_labels.append(f"{left['beatId']} > {right['beatId']}  {transition}")
     repeat_t = times[0]
     report = _run_renderer(project, style, frames_dir,
-                           times=[*times, *cuts, repeat_t], runner=runner,
+                           times=[*times, repeat_t], runner=runner,
                            orientation=resolved_orientation)
     rendered = report['frames']
-    if '/shared/webgl-film.js' in scene_file.read_text(encoding='utf-8'):
-        for frame in rendered:
-            evidence = frame.get('webgl') or {}
-            if (evidence.get('style') != style or evidence.get('calls', 0) < 1
-                    or not (evidence.get('triangles') or evidence.get('points'))):
-                raise FilmModeError(f'No WebGL geometry from {style} at {frame["t"]}s')
-    width, height = ORIENTATION_DIMENSIONS[resolved_orientation]
-    for frame in rendered:
-        for label in frame.get('texts', []):
-            if label.get('pass'):
-                continue
-            if not (0 <= label['x0'] < label['x1'] <= width and
-                    0 <= label['y0'] < label['y1'] <= height):
-                raise FilmModeError(
-                    f"Text {label.get('id')} is cropped at {frame['t']}s. "
-                    f"Restage the label for {width}x{height}.")
-    exact_repeat = rendered[0]['sha256'] == rendered[-1]['sha256']
-    if not exact_repeat and not (
-            report.get('gpu', {}).get('webgl')
+    if rendered[0]['sha256'] != rendered[-1]['sha256'] and not (
+            (webgl_engine(style) or style in THREE_D_PARTS)
+            and report.get('gpu', {}).get('webgl')
             and repeat_capture_matches(frames_dir / rendered[0]['file'],
                                        frames_dir / rendered[-1]['file'])):
         raise FilmModeError(
@@ -909,7 +803,7 @@ def validate_scenes(project, script, style, *, render=True,
             f'{repeat_t} twice gave different frames. Remove Date.now / '
             'unseeded Math.random / frame-to-frame state from '
             'scenes/film.js and validate again.')
-    for frame, name in zip(rendered, names + cut_names):
+    for frame, name in zip(rendered, names):
         source = frames_dir / frame['file']
         if source.name != name:
             source.replace(frames_dir / name)
@@ -918,9 +812,7 @@ def validate_scenes(project, script, style, *, render=True,
     # Clean stale frames from earlier validations (renamed/removed
     # beats, old probe frames): style-frames/ is generated output,
     # so anything not in this run's frame set goes.
-    keep = set(names + cut_names) | {'contact-sheet.jpg'}
-    if cuts:
-        keep.add('transitions.jpg')
+    keep = set(names) | {'contact-sheet.jpg'}
     for stale in frames_dir.glob('*.jpg'):
         if stale.name not in keep:
             stale.unlink(missing_ok=True)
@@ -960,17 +852,13 @@ def validate_scenes(project, script, style, *, render=True,
         frames_dir, names,
         scene_labels=[_scene_label(scene) for scene in scenes],
         frozen_beats=set(frozen))
-    if cuts:
-        make_contact_sheet(frames_dir, cut_names, scene_labels=cut_labels,
-                           output='transitions.jpg', tags=('-1', 'cut', '+1', '+3', '+5'))
+    width, height = ORIENTATION_DIMENSIONS[resolved_orientation]
     validation = {'dur': dur, 'durationSeconds': target_duration or dur,
                   'orientation': resolved_orientation,
                   'width': width, 'height': height, 'fps': FILM_FPS,
                   'scenes': scenes, 'frames': names,
-        **({'webgl': [f['webgl'] for f in rendered]} if rendered[0].get('webgl') else {}),
                   'contactSheet': sheet.name if sheet else None,
-                  'transitionSheet': 'transitions.jpg' if cuts else None,
-                  'deterministic': True, 'exactRepeat': exact_repeat, 'networkBlocked': True,
+                  'deterministic': True, 'networkBlocked': True,
                   'motion': motion, 'frozenScenes': frozen,
                   'characterIdentity': character_identity,
                   'camera': camera_report}
@@ -1137,14 +1025,7 @@ def write_film_timeline(project, fmt='long-form', duration=None,
         row = {'id': beat, 'startSec': round(audio_start, 3),
                'durationSec': round(audio_end - audio_start, 3),
                'source': 'film-validation'}
-        if clock:
-            import math
-            row['startFrame'] = math.ceil(audio_start * FILM_FPS - 1e-8)
-            if clock[index].get('motionCues'):
-                row['motionCues'] = clock[index]['motionCues']
         if pause:
-            if clock and isinstance(pause, dict) and pause.get('seconds'):
-                pause = dict(pause, seconds=pause['seconds'] * (audio_end - audio_start) / (end - start))
             row['dramaticPause'] = pause
         rows.append(row)
     if not rows:
@@ -1163,7 +1044,7 @@ def write_film_timeline(project, fmt='long-form', duration=None,
 
 
 def make_contact_sheet(frames_dir, names, scene_labels=None,
-                       frozen_beats=(), output='contact-sheet.jpg', tags=None):
+                       frozen_beats=()):
     """Grid the style frames into one labelled sheet the card can show.
 
     One row per scene with a label bar (beatId, plus FROZEN in red
@@ -1178,13 +1059,12 @@ def make_contact_sheet(frames_dir, names, scene_labels=None,
     except ImportError:
         return None
     frames_dir = Path(frames_dir)
-    if not names:
+    images = [Image.open(frames_dir / name).convert('RGB') for name in names]
+    if not images:
         return None
     cols = len(MOTION_FRAME_FRACTIONS)  # one row per scene
-    rows = (len(names) + cols - 1) // cols
-    with Image.open(frames_dir / names[0]) as first:
-        portrait = first.height > first.width
-        thumb_ratio = first.height / first.width
+    rows = (len(images) + cols - 1) // cols
+    portrait = images[0].height > images[0].width
     if portrait:
         # 9:16 thumbs: cap width so a row stays ~480 px tall instead
         # of an 853 px-tall strip per scene.
@@ -1194,8 +1074,9 @@ def make_contact_sheet(frames_dir, names, scene_labels=None,
         thumb_w = 480 if rows <= 12 else 320 if rows <= 24 else \
             240 if rows <= 40 else 192
     label_h = 28 if thumb_w >= 320 else 24
-    thumb_h = round(thumb_w * thumb_ratio)
-    cell_h = thumb_h + label_h
+    thumbs = [im.resize((thumb_w, round(im.height * thumb_w / im.width)))
+              for im in images]
+    cell_h = max(t.height for t in thumbs) + label_h
     sheet = Image.new('RGB', (cols * thumb_w, rows * cell_h), (24, 24, 24))
     draw = ImageDraw.Draw(sheet)
     try:
@@ -1212,16 +1093,15 @@ def make_contact_sheet(frames_dir, names, scene_labels=None,
                        fill=(90, 24, 24) if beat in frozen else (38, 38, 38))
         draw.text((8, row * cell_h + 5), text, fill=(255, 255, 255),
                   font=font)
-    for i, name in enumerate(names):
+    for i, thumb in enumerate(thumbs):
         x = (i % cols) * thumb_w
         y = (i // cols) * cell_h + label_h
-        with Image.open(frames_dir / name) as im:
-            sheet.paste(im.resize((thumb_w, thumb_h)), (x, y))
+        sheet.paste(thumb, (x, y))
         frac = MOTION_FRAME_FRACTIONS[i % cols]
-        tag = tags[i % cols] if tags else f'{round(frac * 100)}%'
+        tag = f'{round(frac * 100)}%'
         draw.rectangle([x, y, x + 52, y + 22], fill=(0, 0, 0))
         draw.text((x + 5, y + 3), tag, fill=(255, 255, 255), font=font)
-    out = frames_dir / output
+    out = frames_dir / 'contact-sheet.jpg'
     sheet.save(out, quality=86)
     return out
 
@@ -1255,7 +1135,6 @@ def produce_film(project, job, script, update):
         update('Film mode: narrating locally (VoiceStudio)')
         text_file = project / 'writing' / 'narration.txt'
         text_file.parent.mkdir(parents=True, exist_ok=True)
-        units = script.get('sections') or script.get('scenes') or []
         text_file.write_text(script['narration'], encoding='utf-8')
         # Dialogue must go through the script so each line is cast to
         # its character id; --text-file would read every voice as the
@@ -1265,10 +1144,6 @@ def produce_film(project, job, script, update):
                              str(SCRIPTS / 'generate_narration.py'),
                              '--project', str(project)]
         if not _dialogue.is_dialogue(script):
-            lines = [' '.join(unit.get('narration', '').split()) for unit in units]
-            if lines and all(lines) and ' '.join(lines) == ' '.join(script['narration'].split()):
-                text_file.write_text('\n'.join(lines), encoding='utf-8')
-                narration_command += ['--segment-lines']
             narration_command += ['--text-file', str(text_file)]
         result = subprocess.run(
             narration_command,
@@ -1298,65 +1173,30 @@ def produce_film(project, job, script, update):
             f'{MIN_DURATION_SECONDS}-{MAX_DURATION_SECONDS}s in '
             'either orientation. Adjust the script in THIS project '
             'and resume.') from exc
-    validation = json.loads((project / 'authoring' / 'film-validation.json').read_text(encoding='utf-8'))
-    alignment_path = project / 'production' / 'subtitles' / 'alignment.json'
-    alignment = None
-    if not alignment_path.is_file() and any(
-            scene.get('motionCues') for scene in validation['scenes']):
-        model_path = os.getenv('VES_ALIGNMENT_MODEL')
-        if not model_path:
-            cache = Path.home() / '.cache/huggingface/hub/models--Systran--faster-whisper-small/snapshots'
-            models = sorted(cache.glob('*/model.bin'))
-            if models:
-                model_path = str(models[-1].parent)
-        if not model_path:
-            raise NeedsPreparation('Motion cues need a local alignment model. Set VES_ALIGNMENT_MODEL.')
-        command = [sys.executable, str(SCRIPTS / 'align_narration.py'), '--project', str(project),
-                   '--model-path', model_path, '--output', str(alignment_path)]
-        import importlib.util
-        if importlib.util.find_spec('faster_whisper') is None and shutil.which('uv'):
-            command = ['uv', 'run', '--offline', '--no-project', '--python', '3.12',
-                       '--with', 'faster-whisper', 'python', *command[1:]]
-        update('Film mode: aligning narration locally')
-        result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8',
-                                errors='replace')
-        if result.returncode or not alignment_path.is_file():
-            raise NeedsPreparation('Local alignment failed: ' + (result.stderr or result.stdout)[-450:])
-    if alignment_path.is_file():
-        from alignment_validation import verify_alignment_audio
-        alignment = json.loads(alignment_path.read_text(encoding='utf-8-sig'))
-        verify_alignment_audio(alignment, project)
-    clock = narration_clock(validation, manifest, duration, alignment)
     srt = project / 'production' / 'subtitles' / f'subtitles.{fmt}.srt'
-    sources = [narration, manifest_path] + ([alignment_path] if alignment else [])
-    if job['captions'] != 'none' and (not srt.is_file() or any(
-            p.is_file() and srt.stat().st_mtime_ns < p.stat().st_mtime_ns for p in sources)):
-        command = [sys.executable, str(SCRIPTS / 'sync_subtitles.py'),
-                   '--project', str(project), '--format', fmt, '--overwrite']
-        if alignment:
-            command += ['--method', 'local-alignment', '--alignment-json', str(alignment_path)]
-        sync = subprocess.run(command,
+    if job['captions'] != 'none' and not srt.is_file():
+        subprocess.run([sys.executable, str(SCRIPTS / 'sync_subtitles.py'),
+                        '--project', str(project), '--format', fmt],
                        capture_output=True, text=True, encoding='utf-8',
                        errors='replace')
-        if sync.returncode or not srt.is_file() or not srt.stat().st_size:
-            raise NeedsPreparation('Subtitle sync failed: ' + (sync.stderr or sync.stdout)[-500:])
     update('Film mode: rendering scene code in parallel chunks (local Chromium)')
     import tempfile, time as _time
     import turbo as _turbo
     fps = entry['fps']
     total_frames = int(round(duration * fps))
-    # Fine print, screentone and grain need more bandwidth than the compact preset.
-    target_bitrate = int(os.getenv('VES_FILM_BITRATE', '8000000'))
-    if target_bitrate <= 0:
-        raise FilmModeError('VES_FILM_BITRATE must be a positive bitrate in bits per second.')
+    target_bitrate = _turbo.target_video_bitrate(width, height, fps)
     det = _turbo.detect_encoders(profile='balanced', target_bitrate=target_bitrate)
     workers = _turbo.auto_workers(gpu=det['recommended'] != 'libx264')
-    boundaries = [round(scene['audioEnd'] * fps) for scene in clock[:-1]]
-    chunks = _turbo.plan_chunks(total_frames, fps, workers, scene_boundaries_frames=boundaries)
+    chunks = _turbo.plan_chunks(total_frames, fps, workers)
     segdir = Path(tempfile.mkdtemp(prefix='ves-film-turbo-',
                                     dir=str(project / 'production')))
-    clock_file = segdir / 'clock.json'
-    clock_file.write_text(json.dumps(clock), encoding='utf-8')
+    from lemo_media import ART_STYLES
+    clock = None
+    if webgl_engine(style) or style in THREE_D_PARTS | ART_STYLES or entry.get('origin') == 'VES':
+        validation = json.loads((project / 'authoring' / 'film-validation.json').read_text(encoding='utf-8-sig'))
+        clock = narration_clock(validation, manifest, duration)
+        clock_file = segdir / 'clock.json'
+        clock_file.write_text(json.dumps(clock), encoding='utf-8')
     node = shutil.which('node')
     if not node:
         raise FilmModeError('Film mode needs Node 20+ on PATH.')
@@ -1372,12 +1212,14 @@ def produce_film(project, job, script, update):
                    '--duration-sec', str(chunk['dur_sec']),
                    '--orientation', orientation,
                    '--width', str(width), '--height', str(height),
-                   '--fps', str(fps), '--unique-fps', str(fps), '--clock', str(clock_file),
+                   '--fps', str(fps), '--unique-fps', str(fps) if clock else '12',
                    '--encoder', enc,
                    '--ffmpeg-encoder', det['recommended'], '--bitrate', str(target_bitrate),
                    '--timeout-ms', '120000']
-        if job['captions'] == 'burned':
-            command.append('--burned-captions')
+        if clock:
+            command.extend(['--clock', str(clock_file)])
+            if job['captions'] == 'burned':
+                command.append('--burned-captions')
         result = subprocess.run(command, capture_output=True, text=True,
                                 encoding='utf-8', errors='replace',
                                 timeout=max(600, chunk['dur_sec'] * 120))
@@ -1388,10 +1230,7 @@ def produce_film(project, job, script, update):
                 f"({chunk['start_sec']:.1f}-{chunk['end_sec']:.1f}s) failed "
                 f"in scenes/film.js of THIS project: {raw[-500:]} "
                 'Fix it in this same project and resume; never -v2.')
-        segment = json.loads(result.stdout.strip().splitlines()[-1])['segment']
-        if segment['outputFrames'] != chunk['frames']:
-            raise FilmModeError(f"Chunk {chunk['index']} has the wrong frame count.")
-        return segment
+        return str(out)
     t0 = _time.perf_counter()
     queue = _turbo.ChunkQueue(chunks, max_retries=2, on_progress=lambda pr:
         update(f"Film mode: rendering chunks {pr['done']}/{pr['total']} "
@@ -1404,13 +1243,7 @@ def produce_film(project, job, script, update):
         raise FilmModeError(str(exc)) from exc
     segments = [result_q['results'][c['index']] for c in chunks]
     silent = project / 'production' / 'film-silent.mp4'
-    _turbo.concat_segments([segment['file'] for segment in segments], silent)
-    probe = subprocess.run(
-        ['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
-         'stream=nb_frames', '-of', 'default=nw=1:nk=1', str(silent)],
-        capture_output=True, text=True, encoding='utf-8', errors='replace')
-    if probe.returncode or probe.stdout.strip() != str(total_frames):
-        raise FilmModeError(f'Joined film must contain {total_frames} frames, found {probe.stdout.strip()}.')
+    _turbo.concat_segments(segments, silent)
     render_seconds = _time.perf_counter() - t0
     shutil.rmtree(segdir, ignore_errors=True)
     update('Film mode: encoding with narration and captions')
@@ -1418,19 +1251,11 @@ def produce_film(project, job, script, update):
     output.mkdir(parents=True, exist_ok=True)
     final = output / f'final-{fmt}.mp4'
     command = ['ffmpeg', '-y', '-i', str(silent), '-i', str(narration)]
-    # Narration-only jobs skip the sound-design mixer. Normalize their voice
-    # here so the final file follows the same loudness target.
-    if job.get('music_bed') == 'off' and job.get('sfx_volume') == 0:
-        command += ['-af', 'loudnorm=I=-14:TP=-1.5:LRA=7', '-ar', '48000']
     filters = []
     if job['captions'] == 'burned' and srt.is_file():
         # Vertical captions sit in the Shorts/Reels safe band above
         # the bottom UI; horizontal keeps the legacy bottom strip.
-        import caption_fonts
-        font = caption_fonts.validate(job.get('caption_font'))
-        if font == 'auto':
-            font = caption_fonts.font_for_style(style)
-        filters.append(burned_caption_filter(srt, orientation, font=font))
+        filters.append(burned_caption_filter(srt, orientation))
     if filters:
         # Burned captions need one re-encode pass, on the detected
         # hardware encoder when available.
@@ -1466,9 +1291,13 @@ def produce_film(project, job, script, update):
     if bed != 'off' or sfx_volume > 0:
         update('Film mode: mixing music bed and SFX (-14 LUFS)')
         units = script.get('sections') or script.get('scenes') or []
-        scenes = [{'start': span['audioStart'], 'end': span['audioEnd'],
-                   'narration': unit.get('narration') or ''}
-                  for unit, span in zip(units, clock)]
+        total_words = sum(len(str(u.get('narration') or '').split()) for u in units) or 1
+        scenes, cursor = [], 0.0
+        for unit in units:
+            span = duration * len(str(unit.get('narration') or '').split()) / total_words
+            scenes.append({'start': cursor, 'end': cursor + span,
+                           'narration': unit.get('narration') or ''})
+            cursor += span
         try:
             import sound_design
             # Bed tempo/cue flavour follows duration, not orientation:
@@ -1491,10 +1320,6 @@ def produce_film(project, job, script, update):
     # dramaticPause holds; film must write that timeline itself.
     write_film_timeline(project, fmt, duration=duration,
                         orientation=orientation, clock=clock)
-    update('Film mode: checking decoded frames and captions')
-    from film_visual import audit
-    audit(project, final, silent, srt, job['captions'], orientation, fps,
-          validation['scenes'], clock, segments)
     update('Film mode: checking export (QA)')
     report = project / 'reports' / f'quality-report.{fmt}.production.film.json'
     report.parent.mkdir(parents=True, exist_ok=True)

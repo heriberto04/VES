@@ -1,9 +1,9 @@
 # Film — the only production mode
 
 Film is the only mode VES offers: the agent writes bespoke scene code
-for this one movie, following the local style guide, over a
+for this one movie, following the upstream Lemo-Opuscar guides, over a
 ported MIT style engine — how the official gallery films are made.
-**97 verified engines and 3 illustrated styles**, in **vertical 9:16
+**All 100 catalog styles support Film**, in **vertical 9:16
 (1080×1920) and horizontal 16:9 (1920×1080)**, any duration from
 **10 seconds to 30 minutes** in either orientation, Spanish or
 English. Intake never asks about mode (see `chat-first.md`): topic →
@@ -11,27 +11,10 @@ orientation → duration → style with photos → language → captions →
 sound → characters if a story, one question at a time. Some styles
 need user-supplied material (footage, data, imagery): ask in chat,
 never invent it; keep producing other batch videos meanwhile.
-**Style lock:** one slug per film, never a combination/blend;
-"Line-Art Cutaway" is `hardcore-info` (assembled subject cut in A-A section on warm paper, layers opening along the A-A axis registered to the section, hatched cut faces),
-while `teardown` is the exploded view (PBR parts physically separated on floating plates, dark studio) — never stage one
-as the other. Correcting the style invalidates the old brief/
-treatment/scenes (quarantined, re-authored in the new lock).
 Portrait composition: subject large and centered upper-middle, stack
 on the vertical axis, keep text inside the safe zone clear of Shorts/
 Reels UI (top ~230px, bottom ~345px, right rail), captions in the
 calibrated safe band, motion continuous with `cueAt` timing.
-
-## Illustrated styles with local ComfyUI
-
-For Manga Panels, Comic History Cartoon and Text Flash Cuts, check for supplied character art and tell the user which images the story needs. Write `authoring/image-plan.json` for missing art before validating. Use one entry per shot or cutout, with size matching the panel and subject. Example
-
-```json
-{"hero":{"prompt":"Ink portrait of a young astronomer with a red scarf, with no lettering","size":[768,1024],"seed":13}}
-```
-
-Validation runs the local `Text to Image.json` MOSS-Image workflow through `comfy-mcp` and caches PNGs in `assets/artwork.json`. Use `chromaKey: true` for isolated figures on solid green. Keep real historical maps and documentary evidence sourced. Use the same asset ID for the same character. Review every image before resuming. An existing supplied asset takes priority. Changing the prompt or seed regenerates that image only.
-
-In `scenes/film.js`, import `createFilm` from `/vendor/film.js`, declare `DUR` and `SCENES` with the usual shot, subject, palette, timing and transition fields, and give each scene an `asset` ID. Finish with `export const {init, frame} = createFilm(SCENES)`. Use `layers` for paper figures, `title` for short typography and `focus` to set the focal point. The engine accepts `fit: "cover"` when deliberate cropping is required. Keep the original artwork inside the composition. Check the frames on both sides of each transition.
 
 ## Guides live in the user's local library, never in VES
 
@@ -50,9 +33,19 @@ Engine code is MIT and is vendored with credit (see
 `engine/LEMO-OPUSCAR-MIT.txt`; Crayon World 3D by 2nd1st, in
 Lemo-Opuscar by Lemomo (LemoLab)).
 
-## Authoring contract
+## Comedia de barrio and illustrated styles
 
-For Comedia de barrio, use the bundled `engine/lemo/barrio-sitcom/STYLE.md` and the local `/vendor/film.js` cast renderer. The workshop has both landscape and portrait backgrounds.
+For Comedia de barrio, use the [bundled guide](../engine/lemo/barrio-sitcom/STYLE.md) and its cast renderer. The style works independently of the upstream library.
+
+For Comic History Cartoon, Manga Panels and Text Flash Cuts, use artwork from `assets/artwork.json` first. For missing images, install the optional dependencies in [requirements-comfy.txt](../requirements-comfy.txt) and set `VES_COMFY_WORKFLOW` to the local MOSS-Image Text to Image workflow. Write `authoring/image-plan.json` keyed by asset ID, for example
+
+```json
+{"street": {"prompt": "A quiet street at sunrise", "size": [1024, 576], "seed": 42}}
+```
+
+Validation uses local ComfyUI via MCP to prepare missing images. Use `import {createFilm} from '/vendor/film.js'` and reference the image ID in each scene's `asset`. Export `const {init, frame} = createFilm(SCENES)`.
+
+## Authoring contract
 
 A film job gets an internal authoring brief pointing at the guide
 paths, and the agent authors it immediately in the chat session — never
@@ -73,10 +66,9 @@ left silently waiting. The agent writes, in the same project (never a
 
    Import the vendored engine by absolute path (`/vendor/gl.js`,
    `/vendor/crayon.js`, `/vendor/npr.js`, `/vendor/lib.js`, and
-   `three` via the harness import map). Read the dimensions from
-   `#gl` for the selected orientation. For model-based scenes, import
-   `createFilm` from `/shared/webgl-film.js` and export
-   `const { init, frame } = createFilm(SCENES)`.
+   `three` via the harness import map). The canvas is `#gl` at
+   1920×1080. `engine/lemo/crayon-world/film-pilot/tides.js` is a
+   worked example of the form, not content to copy.
 
 Each scene shows what the narration says in its beat window, with
 continuous motion across the whole beat: reveals/actions land on the

@@ -4,7 +4,7 @@
   "module": "renderer.js",
   "context": "canvas2d",
   "dependencies": [
-    "shared/style-kit.js"
+    "shared/style-kit-3d.js"
   ],
   "palette": {
     "main": "#39d0ff",
@@ -12,7 +12,7 @@
     "soft": "#7cfc9a"
   },
   "limitation": "Blob simulation: 44 flocked Pips run a deterministic seeded run on a warm paper lab board, seeking authored props as zones and lining up in printed distribution bars; camera drops to a hero Pip and rises. The crowd is illustrative agent motion (seek/wander/line-up), not a computed evolution/epidemic model with energy or offspring; counts are the Pips on the board.",
-  "validatedModuleSha256": "5d2d62874bbfe9f8d165cc3813ec0f5ca40bac48101d6c7fddf1fdab6aae40ed",
+  "validatedModuleSha256": "b88a6924b872109589f6fbbc277c1f50a543df3aa13d79e364bb30146781d746",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

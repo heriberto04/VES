@@ -4,7 +4,7 @@
   "module": "renderer.js",
   "context": "canvas2d",
   "dependencies": [
-    "shared/style-kit.js"
+    "shared/style-kit-3d.js"
   ],
   "palette": {
     "main": "#2f6fed",
@@ -12,7 +12,7 @@
     "soft": "#7c5cff"
   },
   "limitation": "Narrated subject becomes the lead printed card; declared shot is the one-take flythrough over the desk (wide=whole desk, close-up=flown to hero card). 2.5D cards, no voxel cast rig or real shadows.",
-  "validatedModuleSha256": "56cf8a7df629837667e1ba41d70ff0946326ba4bf9e45c2ed2b7e5b189b146fe",
+  "validatedModuleSha256": "f76c4055b465d032978665f5d5bfb0a7c958d12d4837a7fff127ace786d78bac",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

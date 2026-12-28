@@ -22,31 +22,6 @@ import quality_check  # noqa: E402
 import turbo  # noqa: E402
 
 
-class DecodedPictureTests(unittest.TestCase):
-    def test_burned_caption_bounds_and_actual_intersection(self):
-        from PIL import Image, ImageDraw
-        from film_visual import caption_box, inspect_geometry
-        zone = film_mode.caption_safe_zone('vertical')
-        silent = Image.new('L', (360, 640), 240)
-        self.assertIsNone(caption_box(silent, silent, zone))
-        final = silent.copy()
-        ImageDraw.Draw(final).rectangle((50, 470, 250, 492), fill=12)
-        box = caption_box(silent, final, zone)
-        self.assertEqual(box, dict(x=150, y=1410, w=603, h=69))
-        sample = dict(labels=[dict(x=160, y=1400, w=480, h=60)],
-                      subjects=[dict(x=1200, y=890, w=120, h=90)])
-        self.assertEqual(inspect_geometry(sample, box, zone),
-                         ['caption-overlap', 'subject-outside-frame'])
-
-    def test_layout_coverage_distinguishes_missing_and_unreported_subjects(self):
-        from film_visual import inspect_geometry
-        zone = film_mode.caption_safe_zone('horizontal')
-        self.assertEqual(inspect_geometry({}, None, zone), [])
-        self.assertEqual(inspect_geometry({'subjects': []}, None, zone), ['missing-subject'])
-        label = dict(x=1899, y=25, w=60, h=30)
-        self.assertEqual(inspect_geometry({'labels': [label]}, None, zone), ['clipped-label'])
-
-
 class OrientationSpecTests(unittest.TestCase):
     def test_dimensions_and_legacy_mapping(self):
         self.assertEqual(film_mode.orientation_dimensions('vertical'),
@@ -134,8 +109,8 @@ class FakePortraitRenderer:
         self.dur = dur
         self.commands = []
         self.scenes = [
-            {'beatId': 'beat-1', 'start': 0, 'end': dur / 2, 'shot': {'type':'wide','angle':'eye-level','movement':'pan','subject':'subject'}, 'geometry':'three-3d'},
-            {'beatId': 'beat-2', 'start': dur / 2, 'end': dur, 'shot': {'type':'close-up','angle':'low','movement':'zoom-in','subject':'subject'}, 'geometry':'three-3d'},
+            {'beatId': 'beat-1', 'start': 0, 'end': dur / 2, 'shot': {'type':'wide','angle':'eye-level','movement':'pan','subject':'subject'}},
+            {'beatId': 'beat-2', 'start': dur / 2, 'end': dur, 'shot': {'type':'close-up','angle':'low','movement':'zoom-in','subject':'subject'}},
         ]
 
     def __call__(self, command, **kwargs):
@@ -179,7 +154,7 @@ class VerticalValidateTests(unittest.TestCase):
         (self.project / 'authoring/TREATMENT.md').write_text(
             '# Treatment', encoding='utf-8')
         (self.project / 'scenes/film.js').write_text(
-            "import * as THREE from 'three';\nexport const DUR = 12;", encoding='utf-8')
+            'export const DUR = 12;', encoding='utf-8')
         self.script = {'sections': [
             {'id': 'beat-1', 'narration': 'One.'},
             {'id': 'beat-2', 'narration': 'Two.'}]}

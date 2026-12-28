@@ -2,7 +2,6 @@ import json
 import os
 from pathlib import Path
 import sqlite3
-from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -29,9 +28,9 @@ class FakeRenderer:
 
     def __init__(self, scenes=None, blocked=None, nondeterministic=False):
         self.scenes = scenes or [
-            {'beatId': 'beat-1', 'start': 0, 'end': 4, 'shot': {'type':'wide','angle':'eye-level','movement':'pan','subject':'sea'}, 'geometry':'three-3d'},
-            {'beatId': 'beat-2', 'start': 4, 'end': 8, 'shot': {'type':'medium','angle':'three-quarter','movement':'zoom-in','subject':'moon'}, 'geometry':'three-3d'},
-            {'beatId': 'beat-3', 'start': 8, 'end': 12, 'shot': {'type':'close-up','angle':'low','movement':'static','subject':'harbour'}, 'geometry':'three-3d'},
+            {'beatId': 'beat-1', 'start': 0, 'end': 4, 'shot': {'type':'wide','angle':'eye-level','movement':'pan','subject':'sea'}},
+            {'beatId': 'beat-2', 'start': 4, 'end': 8, 'shot': {'type':'medium','angle':'three-quarter','movement':'zoom-in','subject':'moon'}},
+            {'beatId': 'beat-3', 'start': 8, 'end': 12, 'shot': {'type':'close-up','angle':'low','movement':'static','subject':'harbour'}},
         ]
         self.blocked = blocked or []
         self.nondeterministic = nondeterministic
@@ -80,7 +79,7 @@ class FilmModeTest(unittest.TestCase):
         (self.project / 'authoring/TREATMENT.md').write_text(
             '# Treatment', encoding='utf-8')
         (self.project / 'scenes/film.js').write_text(
-            "import * as THREE from 'three';\nexport const DUR = 12;", encoding='utf-8')
+            'export const DUR = 12;', encoding='utf-8')
 
     def tearDown(self):
         self.env.stop()
@@ -165,7 +164,7 @@ class FilmModeTest(unittest.TestCase):
                 runner=FakeRenderer(blocked=['https://example.com/x.js']))
 
     def test_validate_scenes_beat_mismatch_and_missing_treatment(self):
-        bad = FakeRenderer(scenes=[{'beatId': 'beat-9', 'start': 0, 'end': 4, 'shot': {'type':'wide','angle':'eye-level','movement':'pan','subject':'sea'}, 'geometry':'three-3d'}])
+        bad = FakeRenderer(scenes=[{'beatId': 'beat-9', 'start': 0, 'end': 4, 'shot': {'type':'wide','angle':'eye-level','movement':'pan','subject':'sea'}}])
         with self.assertRaisesRegex(film_mode.FilmModeError, 'must match'):
             film_mode.validate_scenes(
                 self.project, script_fixture(), 'lemo:crayon-world',
@@ -204,7 +203,7 @@ class FilmModeTest(unittest.TestCase):
         projects = self.root / 'projects'
         queue = dashboard.Queue(projects)
         # Simulate a pre-film-mode queue: drop mode, reopen, it migrates.
-        with closing(sqlite3.connect(queue.db)) as db, db:
+        with sqlite3.connect(queue.db) as db:
             db.execute('ALTER TABLE jobs DROP COLUMN mode')
         queue = dashboard.Queue(projects)
         job_id = queue.add({

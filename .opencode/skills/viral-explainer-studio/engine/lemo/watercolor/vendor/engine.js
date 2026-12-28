@@ -1,5 +1,5 @@
 // ---------- basic utilities ----------
-const W = globalThis.__VES_WIDTH || 1920, H = globalThis.__VES_HEIGHT || 1080;
+const W = 1920, H = 1080;
 function mulberry(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let RNG = mulberry(20260924);
 const rnd = (a = 0, b = 1) => a + (b - a) * RNG();

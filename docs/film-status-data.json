@@ -1,0 +1,435 @@
+{
+  "family": "Data & Maps + Line Diagrams",
+  "branch": "family/data",
+  "generated": "2026-12-23",
+  "contactSheet": "previews/family-data/contact-sheet.jpg",
+  "notes": [
+    "Test scenes were deterministic /tmp film.js with labelled synthetic data; frames rendered with film_render.mjs at t=1.2 and t=3.2 and visually compared with the official stills (stills not copied).",
+    "previews/ is gitignored in this repo; frames and contact sheet exist on disk at the paths listed, force-add if they must be committed.",
+    "No shared registry/docs/code edited; only append to engine/LEMO-OPUSCAR-MIT.txt. Registry status integration is left to the parent."
+  ],
+  "styles": [
+    {
+      "slug": "data-physical",
+      "category": "Data & Maps",
+      "status": "verified",
+      "material": "sourced data series required for a real film",
+      "vendor": {
+        "path": ".opencode/skills/viral-explainer-studio/engine/lemo/data-physical/vendor/",
+        "files": [
+          "README.md",
+          "stacks.js"
+        ],
+        "bytes": 9929,
+        "kb": 9.7
+      },
+      "ported": "stacks.js adapted from demo set.js (data/timeline/HDR/textures removed, series injected); data.js + timeline.js excluded (third-party dataset + demo story)",
+      "evidence": "walnut disc, aluminium/acrylic sheet stacks with brass tick sheets, orange readout; one sheet = 5 units stated on screen",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-data/data-physical/frame-000.jpg",
+          "sha256": "e9988d8a7c19bc52f13632043d9e3f8cd17bed5112f6ecf44656ef96095282fb"
+        },
+        {
+          "t": 3.2,
+          "file": "previews/family-data/data-physical/frame-001.jpg",
+          "sha256": "a3249c15bbd496996906c597d8d2e38a0dc68de2628b16e7e1f4305133d343ae"
+        }
+      ]
+    },
+    {
+      "slug": "dataviz",
+      "category": "Data & Maps",
+      "status": "verified",
+      "material": "sourced data series required for a real film",
+      "vendor": {
+        "path": ".opencode/skills/viral-explainer-studio/engine/lemo/dataviz/vendor/",
+        "files": [
+          "README.md",
+          "engine.js"
+        ],
+        "bytes": 25929,
+        "kb": 25.3
+      },
+      "ported": "engine.js ported; timeline.js excluded (demo story + measured dataset)",
+      "evidence": "cream paper, warming stripes morphing to annotated line, red/blue pencil; invented values labelled",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-data/dataviz/frame-000.jpg",
+          "sha256": "3d9efd157c8c04aee6f3e918894d52956e62e6bc522f3937033400a8072717ef"
+        },
+        {
+          "t": 3.2,
+          "file": "previews/family-data/dataviz/frame-001.jpg",
+          "sha256": "d59ad5745e37bda83be1b07d1fdf411cc2517bcdf42c208b4620a8fc66ee2f45"
+        }
+      ]
+    },
+    {
+      "slug": "map-explainer",
+      "category": "Data & Maps",
+      "status": "verified",
+      "material": "real geographic data (DEM/coastline/imagery) with credit required; synthetic terrain must never be presented as a real place",
+      "vendor": {
+        "path": ".opencode/skills/viral-explainer-studio/engine/lemo/map-explainer/vendor/",
+        "files": [
+          "README.md",
+          "terrain.js"
+        ],
+        "bytes": 5189,
+        "kb": 5.1
+      },
+      "ported": "terrain.js is an original minimal layer: upstream had no separable engine beyond post.js (identical to shared three-post.js); demo terrain/imagery not ported",
+      "evidence": "dark terrain, water channel, glowing route growth, narrows callout; synthetic labelled",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-data/map-explainer/frame-000.jpg",
+          "sha256": "0f7c5e69d0e3ab3fe227ced7b3bb5ed996c1defbdd92ad188ce6200ef25ccdef"
+        },
+        {
+          "t": 3.2,
+          "file": "previews/family-data/map-explainer/frame-001.jpg",
+          "sha256": "33eef4bde27bbe30721ae3d74da471b039a8f07842150c88ede5aa922d785a9c"
+        }
+      ]
+    },
+    {
+      "slug": "pip-simulation",
+      "category": "Data & Maps",
+      "status": "verified",
+      "material": "none beyond stating simulation parameters",
+      "vendor": {
+        "path": ".opencode/skills/viral-explainer-studio/engine/lemo/pip-simulation/vendor/",
+        "files": [
+          "README.md",
+          "blob.js",
+          "filmsim.js",
+          "palette.js",
+          "stage.js"
+        ],
+        "bytes": 30898,
+        "kb": 30.2
+      },
+      "ported": "blob.js, palette.js, filmsim.js, stage.js ported (post via /shared); subs.mjs tool and duplicate post.js excluded",
+      "evidence": "histogram of instanced Pips on lab board, counts + mean readout; synthetic counts labelled",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-data/pip-simulation/frame-000.jpg",
+          "sha256": "6ef3dc41baf128d7d433da59cf38d10cd00953db3ad81696358c6503bf954baa"
+        },
+        {
+          "t": 3.2,
+          "file": "previews/family-data/pip-simulation/frame-001.jpg",
+          "sha256": "684a9fefb11502dfb2266d64b78ccb921bab23caa4f24d938d4708f6b2bf1663"
+        }
+      ]
+    },
+    {
+      "slug": "transit-map",
+      "category": "Data & Maps",
+      "status": "verified",
+      "material": "real transit network data with credit required; never trace an operator official map",
+      "vendor": {
+        "path": ".opencode/skills/viral-explainer-studio/engine/lemo/transit-map/vendor/",
+        "files": [
+          "README.md",
+          "gl.js",
+          "schematic.js"
+        ],
+        "bytes": 13085,
+        "kb": 12.8
+      },
+      "ported": "gl.js ported (paper plane + DOF); schematic.js is an original minimal layer; net.js excluded (it is a real network dataset), timeline.js excluded",
+      "evidence": "printed schematic on paper in perspective, coloured lines, interchange capsules, readout panel; invented network labelled",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-data/transit-map/frame-000.jpg",
+          "sha256": "bd8d65a3e9cc86fd083bd8768472f1190df286d11e33d80e5b499239c595f511"
+        },
+        {
+          "t": 3.2,
+          "file": "previews/family-data/transit-map/frame-001.jpg",
+          "sha256": "10eb724564b20862be26fb1db6a250a5f8bf48d9d276f140e7f3ad25c2edd743"
+        }
+      ]
+    },
+    {
+      "slug": "white-model",
+      "category": "Data & Maps",
+      "status": "verified",
+      "material": "real model/scan/building data with credit required",
+      "vendor": {
+        "path": ".opencode/skills/viral-explainer-studio/engine/lemo/white-model/vendor/",
+        "files": [
+          "README.md",
+          "overlay.js",
+          "studio.js"
+        ],
+        "bytes": 22724,
+        "kb": 22.2
+      },
+      "ported": "studio.js + overlay.js ported (ssaa option, end-card text parameterized); timeline.js and demo city data excluded",
+      "evidence": "dark showroom, white massing model, projected year bands, readout + legend; synthetic city labelled",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-data/white-model/frame-000.jpg",
+          "sha256": "5ec245a5ac2b51c3876296f417795688c0762ab8498512a59e372b85a5951a39"
+        },
+        {
+          "t": 3.2,
+          "file": "previews/family-data/white-model/frame-001.jpg",
+          "sha256": "dfeaa967bda3d82e21fa2eaf83c104aacf0ad6db97de29ccf04a63baf2e2715d"
+        }
+      ]
+    },
+    {
+      "slug": "assembly-line-diagram",
+      "category": "Line Diagrams",
+      "status": "verified",
+      "material": "none",
+      "vendor": {
+        "path": ".opencode/skills/viral-explainer-studio/engine/lemo/assembly-line-diagram/vendor/",
+        "files": [
+          "README.md",
+          "lib.js"
+        ],
+        "bytes": 20962,
+        "kb": 20.5
+      },
+      "ported": "lib.js ported as ESM with begin/drawSVG; body.js, paper.js, overlays.js, runner.js excluded (demo story world)",
+      "evidence": "printed factory cutaway: rooms, conveyor, gear/gauge/pipes, tags, workers, unit counts; synthetic labelled",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-data/assembly-line-diagram/frame-000.jpg",
+          "sha256": "bd3a432ccca7f2a9d00bc0f5eefcab31d6c9b423b1c69f64bf5e8c7f9a6abbd6"
+        },
+        {
+          "t": 3.2,
+          "file": "previews/family-data/assembly-line-diagram/frame-001.jpg",
+          "sha256": "384e5cec143bc863a9119797bfda3ec7616248121ae15bcae54d609df6249c0c"
+        }
+      ]
+    },
+    {
+      "slug": "blueprint",
+      "category": "Line Diagrams",
+      "status": "verified",
+      "material": "none",
+      "vendor": {
+        "path": ".opencode/skills/viral-explainer-studio/engine/lemo/blueprint/vendor/",
+        "files": [
+          "README.md",
+          "draw.js",
+          "paper.js",
+          "sheet.js"
+        ],
+        "bytes": 44700,
+        "kb": 43.7
+      },
+      "ported": "draw.js, paper.js ported; sheet.js parameterized (header/titleBlock/partsList); machine.js excluded (demo story)",
+      "evidence": "deep-blue sheet, white line pump, dimensions, balloons, parts list, title block; synthetic dimensions stated",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-data/blueprint/frame-000.jpg",
+          "sha256": "dbbff7f90c618c4562f85457e07f8c7497eebd1b37eb456fcf1492db7c09fb1a"
+        },
+        {
+          "t": 3.2,
+          "file": "previews/family-data/blueprint/frame-001.jpg",
+          "sha256": "acdc5359837731a7ade17745441add8e275760d45deecc3dda349711d8fd36b1"
+        }
+      ]
+    },
+    {
+      "slug": "hardcore-info",
+      "category": "Line Diagrams",
+      "status": "verified",
+      "material": "real product reference required for real objects",
+      "vendor": {
+        "path": ".opencode/skills/viral-explainer-studio/engine/lemo/hardcore-info/vendor/",
+        "files": [
+          "README.md",
+          "cutaway.js"
+        ],
+        "bytes": 4880,
+        "kb": 4.8
+      },
+      "ported": "cutaway.js is an original minimal layer: upstream is a single demo film with no separable module; not the upstream normal/depth edge tracer",
+      "evidence": "pale background, exploded device layers with ink edges and leader labels, red accent; synthetic device labelled",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-data/hardcore-info/frame-000.jpg",
+          "sha256": "29c8cfdf020eb6a81535dc191ada1cf6a1869cf34a2e07bd72a30d9ca2d15acb"
+        },
+        {
+          "t": 3.2,
+          "file": "previews/family-data/hardcore-info/frame-001.jpg",
+          "sha256": "b686e93dd15aa0135dd3e3d4ca16b0408203a7f3da28ddb0cb947c9f9531a8b1"
+        }
+      ]
+    },
+    {
+      "slug": "instruction-manual",
+      "category": "Line Diagrams",
+      "status": "verified",
+      "material": "none",
+      "vendor": {
+        "path": ".opencode/skills/viral-explainer-studio/engine/lemo/instruction-manual/vendor/",
+        "files": [
+          "README.md",
+          "iso.js",
+          "page.js",
+          "poses.js",
+          "rig.js"
+        ],
+        "bytes": 37358,
+        "kb": 36.5
+      },
+      "ported": "iso.js, rig.js, poses.js, page.js ported; crib.js, figs.js, hand.js, shot.mjs excluded (demo objects/tools)",
+      "evidence": "off-white page, huge step number, isometric shelf, faceless people, parts box, magnifier, do/dont; synthetic labelled",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-data/instruction-manual/frame-000.jpg",
+          "sha256": "c03364773ac00cc16d3be7e1715f99db767733667df8e47627a7fb3c54222a70"
+        },
+        {
+          "t": 3.2,
+          "file": "previews/family-data/instruction-manual/frame-001.jpg",
+          "sha256": "1352b7edb39c22799bd1443965b53de4d32d5cb366f92cfbe00c345ad140ae20"
+        }
+      ]
+    },
+    {
+      "slug": "iso-infographic",
+      "category": "Line Diagrams",
+      "status": "verified",
+      "material": "pin numbers must be sourced or labelled synthetic",
+      "vendor": {
+        "path": ".opencode/skills/viral-explainer-studio/engine/lemo/iso-infographic/vendor/",
+        "files": [
+          "README.md",
+          "engine.js"
+        ],
+        "bytes": 33659,
+        "kb": 32.9
+      },
+      "ported": "engine.js ported; hero.js, world.js, timeline.js, tests.js excluded (demo story)",
+      "evidence": "isometric diorama board, flat 3-tone faces, river/town/fields, pins with numbers/units; synthetic labelled",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-data/iso-infographic/frame-000.jpg",
+          "sha256": "aa088cd6d198ea5e6b0fc92e315dd5361c6f695f1de410553c0806afbd1bd686"
+        },
+        {
+          "t": 3.2,
+          "file": "previews/family-data/iso-infographic/frame-001.jpg",
+          "sha256": "4ad61c7b3ca413b64a0cb1d2c69afe0b740afb0d55c54d0cc824b81896d88ca6"
+        }
+      ]
+    },
+    {
+      "slug": "pen-plotter",
+      "category": "Line Diagrams",
+      "status": "verified",
+      "material": "real elevation data with credit required for real places",
+      "vendor": {
+        "path": ".opencode/skills/viral-explainer-studio/engine/lemo/pen-plotter/vendor/",
+        "files": [
+          "README.md",
+          "contours.js",
+          "plot.js",
+          "rand.js"
+        ],
+        "bytes": 12275,
+        "kb": 12.0
+      },
+      "ported": "plot.js + rand.js ported; contours.js is an original marching-squares stroke builder",
+      "evidence": "paper sheet, brown/grey contour lines, red route + summit, gantry/pen state, coordinates; synthetic hill labelled",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-data/pen-plotter/frame-000.jpg",
+          "sha256": "c2d1b9f48928b52e31a1167787efd6730f5b9a63e59f4f5529c7f4661c48b714"
+        },
+        {
+          "t": 3.2,
+          "file": "previews/family-data/pen-plotter/frame-001.jpg",
+          "sha256": "75f0347a21311e944af164b31dd5dd4ddbe22370da6e3ef47bd023495479e708"
+        }
+      ]
+    },
+    {
+      "slug": "precise-mechanism",
+      "category": "Line Diagrams",
+      "status": "verified",
+      "material": "none (teaching movement; state tooth counts)",
+      "vendor": {
+        "path": ".opencode/skills/viral-explainer-studio/engine/lemo/precise-mechanism/vendor/",
+        "files": [
+          "README.md",
+          "gears.js",
+          "outline.js",
+          "physics.js"
+        ],
+        "bytes": 13449,
+        "kb": 13.1
+      },
+      "ported": "gears.js, outline.js, physics.js ported; film-outline/overlay/timeline/render tool excluded (demo story/duplicates)",
+      "evidence": "pale plate, colour-coded power/train/regulator, computed 4,800x ratio + amplitude/rate readout",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-data/precise-mechanism/frame-000.jpg",
+          "sha256": "3979a51b6533c108bfbfe246f9b42679ca20f7b51faed0ee81c6dbd8d6d1225a"
+        },
+        {
+          "t": 3.2,
+          "file": "previews/family-data/precise-mechanism/frame-001.jpg",
+          "sha256": "036492268f12314f6413e951bd186b9e6928ee6b655f745e9d1fc5219ec18cb5"
+        }
+      ]
+    },
+    {
+      "slug": "teardown",
+      "category": "Line Diagrams",
+      "status": "verified",
+      "material": "real product/CAD reference with credit required for a real teardown",
+      "vendor": {
+        "path": ".opencode/skills/viral-explainer-studio/engine/lemo/teardown/vendor/",
+        "files": [
+          "README.md",
+          "comps.js",
+          "parts.js",
+          "pcbtex.js"
+        ],
+        "bytes": 19219,
+        "kb": 18.8
+      },
+      "ported": "parts.js, comps.js, pcbtex.js ported (src/ flattened); overlay.js + timeline.js excluded (demo story); demo CAD data not ported",
+      "evidence": "black studio, exploded keycaps/switches/plate/PCB/case, leader labels; synthetic keypad labelled",
+      "frames": [
+        {
+          "t": 1.2,
+          "file": "previews/family-data/teardown/frame-000.jpg",
+          "sha256": "c572532e5de1c2c630ea12fa8c6a95fed1a4651982ab2b8ce5aae8fc0fe90b2e"
+        },
+        {
+          "t": 3.2,
+          "file": "previews/family-data/teardown/frame-001.jpg",
+          "sha256": "e098e2ed5c716c83cc08dba21902f972f7c37f5e43e18ee0ea5ba99ca57b8c12"
+        }
+      ]
+    }
+  ]
+}

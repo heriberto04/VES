@@ -4,7 +4,7 @@
   "module": "renderer.js",
   "context": "canvas2d",
   "dependencies": [
-    "shared/style-kit.js"
+    "shared/style-kit-3d.js"
   ],
   "palette": {
     "main": "#e4572e",
@@ -13,7 +13,7 @@
     "deep": "#5b4a3f"
   },
   "limitation": "Narrated subject is stop 1 on the route with moon/wave tones; declared shot dives from region to place. Illustrative landmass, not real elevation/imagery data.",
-  "validatedModuleSha256": "9d31973b79834e4242206892552d00509d51c255786753f578ea210d51f047ce",
+  "validatedModuleSha256": "fc178683494dcb72bf10e195c778dbbd17245334134728c1effaac090db9b330",
   "validation": {
     "media": "Headless Chromium frames at 540x960 and 960x540 (t=0.2/0.5/0.85), visually inspected 2026-12-22 after deep polish pass #2 (proportions, background contrast, overlaps, animation, composite figures); previews in VES-styles/previews/ (contact-portrait-v3.png, contact-landscape-v3.png).",
     "authoring": "Dashboard scene-authoring contract + validator exercised on the example model.",

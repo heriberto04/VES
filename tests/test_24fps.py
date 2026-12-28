@@ -5,7 +5,6 @@ Fast used to render 30 fps while film rendered 24; Heriberto ordered
 every production source of fps and probe real rendered MP4s.
 """
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -111,7 +110,7 @@ class RenderedMp4FpsTest(unittest.TestCase):
                  '--subtitle-mode', 'burned'],
                 capture_output=True, text=True, encoding='utf-8',
                 errors='replace', timeout=300)
-            if not os.environ.get('VES_REQUIRE_BROWSER_TESTS') and result.returncode != 0 and 'Chromium' in (
+            if result.returncode != 0 and 'Chromium' in (
                     result.stderr + result.stdout):
                 self.skipTest('no local Chromium')
             self.assertEqual(result.returncode, 0,
@@ -145,7 +144,7 @@ class RenderedMp4FpsTest(unittest.TestCase):
                  '--encoder', 'auto', '--timeout-ms', '120000'],
                 capture_output=True, text=True, encoding='utf-8',
                 errors='replace', timeout=300)
-            if not os.environ.get('VES_REQUIRE_BROWSER_TESTS') and result.returncode != 0 and 'Chromium' in (
+            if result.returncode != 0 and 'Chromium' in (
                     result.stderr + result.stdout):
                 self.skipTest('no local Chromium')
             self.assertEqual(result.returncode, 0,

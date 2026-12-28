@@ -1,0 +1,492 @@
+{
+ "family": "Edit & Documentary + Instruments & Evidence",
+ "branch": "family/doc",
+ "base": "feat/all-film-engines",
+ "credit": "Lemo-Opuscar by Lemomo (LemoLab), MIT for ported engine code; STYLE.md (CC BY-NC) never copied",
+ "contactSheet": "previews/family-doc/contact-sheet.jpg",
+ "caveats": [
+  "All 16 need real user material for a real film; verified here means the treatment/instrument layer reads as the style over clearly labelled synthetic test material.",
+  "briefing-board board.js renders ~21-26 s/frame under SwiftShader in this VM (canvas blur filters); expect GPU raster on user hardware. Test scene uses texScale .08.",
+  "thermal-camera false-colour of a photo is labelled not-a-measurement; security-xray test solids are modelled shapes, not a scan."
+ ],
+ "styles": [
+  {
+   "slug": "caption-news",
+   "status": "verified",
+   "material": "real footage/photos/documents with sources",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [],
+   "vendorFiles": [
+    "treatment.js"
+   ],
+   "vendorKB": 6.6,
+   "note": "none separable (demo main.js is story/edit); minimal treatment layer",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/caption-news/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "8486fe8f84ae936f5c1ebff8a47b4b266dcf2cdfcb1ddd394088fa500c2c54d5"
+     },
+     {
+      "file": "previews/family-doc/caption-news/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "82fd728e41640e55f05e291be4262dff03ff533202f0d02675b74bfeb566ee42"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  },
+  {
+   "slug": "city-symphony",
+   "status": "verified",
+   "material": "real city footage/photos",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [],
+   "vendorFiles": [
+    "treatment.js"
+   ],
+   "vendorKB": 6.8,
+   "note": "none separable (demo is edit/tools); minimal treatment layer",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/city-symphony/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "261f42e2210b90c8ef0a201ae2b7dbdcbd53091292f47a0584c824db9642082e"
+     },
+     {
+      "file": "previews/family-doc/city-symphony/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "b8dedc33e64d935162859e94a67e38e5774ab20c3ee50e8f49aec8ca9e8b8b4f"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  },
+  {
+   "slug": "countdown",
+   "status": "verified",
+   "material": "real event/footage material",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [],
+   "vendorFiles": [
+    "treatment.js"
+   ],
+   "vendorKB": 6.9,
+   "note": "none separable (demo index.html is story); minimal treatment layer",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/countdown/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "0575f91186c7b377b6a6baaeb554c6c2d45d192c5ecea00685986a3163720b69"
+     },
+     {
+      "file": "previews/family-doc/countdown/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "b5b749b6ded17b631c7daa19b11658f06e01345e54845333cf7754b49d53e216"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  },
+  {
+   "slug": "kino-montage",
+   "status": "verified",
+   "material": "archive footage/photos",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [],
+   "vendorFiles": [
+    "treatment.js"
+   ],
+   "vendorKB": 6.5,
+   "note": "none separable (demo index.html is story); minimal treatment layer",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/kino-montage/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "809991b5b4dfe123ec1501fc30ba6f8d48ca55cd9c95f1e4546527c9330b3dd9"
+     },
+     {
+      "file": "previews/family-doc/kino-montage/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "68325d9733d3f2295457688a8592cf67ecc5730425489bde199d8aa332fabaa4"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  },
+  {
+   "slug": "news-package",
+   "status": "verified",
+   "material": "real news footage/graphics + sourced data",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [],
+   "vendorFiles": [
+    "treatment.js"
+   ],
+   "vendorKB": 7.7,
+   "note": "none separable (demo main.js is story, plates excluded); minimal treatment layer",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/news-package/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "a5ea196b29a8483032fe8d9c38ff701b9f308fc87e05f932956dd1643c5fc857"
+     },
+     {
+      "file": "previews/family-doc/news-package/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "82d90474f8e63f336821c70e94dd66e2bf0a5b9934fc81dd25f543cdb1da8ef3"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  },
+  {
+   "slug": "newsreel",
+   "status": "verified",
+   "material": "archive footage/photos",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [],
+   "vendorFiles": [
+    "treatment.js"
+   ],
+   "vendorKB": 7.2,
+   "note": "none separable (demo index.html is story); minimal treatment layer",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/newsreel/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "f79002e31410d7028e23552451f985651266abe883293af7266be35a7ec50030"
+     },
+     {
+      "file": "previews/family-doc/newsreel/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "17ee2712760731646d648163b8a3fc831661f4c5c489294f5cb78c3afbf3283a"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  },
+  {
+   "slug": "telestrator",
+   "status": "verified",
+   "material": "real match footage",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [],
+   "vendorFiles": [
+    "treatment.js"
+   ],
+   "vendorKB": 7.8,
+   "note": "none separable (demo index.html is story); minimal treatment layer",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/telestrator/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "23d860ebac9940426ad75fdb8a281e611ff376abbba102851b0563386ff53899"
+     },
+     {
+      "file": "previews/family-doc/telestrator/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "3a6d5d62214edeafaf48bb12aeceda3bbfc8b28832bb16da80b54109fadafa60"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  },
+  {
+   "slug": "visual-investigation",
+   "status": "verified",
+   "material": "real documents/evidence material",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [],
+   "vendorFiles": [
+    "treatment.js"
+   ],
+   "vendorKB": 8.3,
+   "note": "none separable (demo index.html is story); minimal treatment layer",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/visual-investigation/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "99093a92e571d37b06a3089f52e4f2569c048c4a33633df99bd336e183a7d545"
+     },
+     {
+      "file": "previews/family-doc/visual-investigation/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "fe4ed585fe78eadc3817456f0e9b6919c98cf48e79ad2cf881fe8bf53bbbb851"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  },
+  {
+   "slug": "archive-lighttable",
+   "status": "verified",
+   "material": "archive photos/documents",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [],
+   "vendorFiles": [
+    "treatment.js"
+   ],
+   "vendorKB": 7.4,
+   "note": "timeline.js excluded (demo voice/subs timeline); minimal treatment layer",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/archive-lighttable/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "3590433a22031fff065c9d53a1df8812a761c979c62022855ea86556bddbddea"
+     },
+     {
+      "file": "previews/family-doc/archive-lighttable/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "bfa719eed7266c55b8c8f94147a34079a7392289880eeecfcfe9b04d7e241cbb"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  },
+  {
+   "slug": "briefing-board",
+   "status": "verified",
+   "material": "real engineering documents/data",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [
+    "board.js"
+   ],
+   "vendorFiles": [
+    "board.js",
+    "treatment.js"
+   ],
+   "vendorKB": 55.3,
+   "note": "kit/board.js ported (generic board engine); kit/batch.mjs excluded (needs upstream core/render)",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/briefing-board/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "9bb4b5d896752a76c9debf9120566840064386b0edb30b8e68bb019d257af8d0"
+     },
+     {
+      "file": "previews/family-doc/briefing-board/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "69b8844608b89af9d987d491cc6ad9fd9edfb6a5c3f95c9a0a4aa0dc8f8d62b5"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  },
+  {
+   "slug": "dark-documentary",
+   "status": "verified",
+   "material": "real documentary material",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [],
+   "vendorFiles": [
+    "treatment.js"
+   ],
+   "vendorKB": 8.1,
+   "note": "scenes2.js/tvart.js excluded (demo moon/stations scenes); minimal radar-sweep treatment layer",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/dark-documentary/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "56f35cdade04370b3c157d127d8102e0edd2d92b7e8c5b30a39218f0cd4dabc3"
+     },
+     {
+      "file": "previews/family-doc/dark-documentary/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "c40f3d16a1009608fa56720dc0f76d47b7728d755a7c7407260a13916706870b"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  },
+  {
+   "slug": "lidar-survey",
+   "status": "verified",
+   "material": "real LiDAR/scan data (points array or scan image)",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [],
+   "vendorFiles": [
+    "treatment.js"
+   ],
+   "vendorKB": 7.6,
+   "note": "timeline.js excluded (demo timeline); minimal point-cloud treatment layer",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/lidar-survey/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "9499fd6cd44ee54b12898c5518a27b6f1bc789368228b766f7a9a9d87bc3ae56"
+     },
+     {
+      "file": "previews/family-doc/lidar-survey/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "595487214e413d809a92f693251ed70dbd44edd195e84949657ec012f9a9349b"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  },
+  {
+   "slug": "microscope",
+   "status": "verified",
+   "material": "real microscopy imagery + scale/readings",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [],
+   "vendorFiles": [
+    "treatment.js"
+   ],
+   "vendorKB": 7.8,
+   "note": "timeline.js excluded (demo timeline); minimal treatment layer",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/microscope/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "ecdac5e0137c1cd85603380a63073c368bc1be5cfb362f6c69a10bee645a39c3"
+     },
+     {
+      "file": "previews/family-doc/microscope/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "ed244b5df71c65f40217550f040032230ade279a685361b7e03ce14300cc5c9a"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  },
+  {
+   "slug": "satellite-briefing",
+   "status": "verified",
+   "material": "real satellite imagery/data + measured values",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [
+    "engine.js",
+    "overlay.js"
+   ],
+   "vendorFiles": [
+    "engine.js",
+    "overlay.js",
+    "treatment.js"
+   ],
+   "vendorKB": 32.5,
+   "note": "engine.js+overlay.js ported (camera/analyst overlay); timeline.js excluded (demo timeline)",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/satellite-briefing/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "11584934c7d3f98976ad1e96b7e749f929b8ee0db138a15c3245de4477f7a09f"
+     },
+     {
+      "file": "previews/family-doc/satellite-briefing/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "e0f1bf0a9cf86f62bc5b0f72f08cb3d717891722800e96fbcdbe4cad6cc7bd6e"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  },
+  {
+   "slug": "security-xray",
+   "status": "verified",
+   "material": "real X-ray/scan imagery, or objects to model as solids",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [
+    "xr.js"
+   ],
+   "vendorFiles": [
+    "treatment.js",
+    "xr.js"
+   ],
+   "vendorKB": 23.8,
+   "note": "xr.js ported (thickness+dual-energy engine); crab.js/props.js excluded (demo props)",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/security-xray/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "5bf4225507d0b22cb0421b9956493cd8441fc16660f00ee815ce8e5b0cb5ea35"
+     },
+     {
+      "file": "previews/family-doc/security-xray/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "02bc1cb371093fcbee3c684a611da7fc7ada1c38f6cb6d5b2f71cac79b6d19a1"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  },
+  {
+   "slug": "thermal-camera",
+   "status": "verified",
+   "material": "real thermal imagery + measured temperatures",
+   "materialRequest": "See MATERIAL.request in vendor/treatment.js; test frames use labelled synthetic placeholders, no invented footage/data.",
+   "portedModules": [
+    "util.js"
+   ],
+   "vendorFiles": [
+    "treatment.js",
+    "util.js"
+   ],
+   "vendorKB": 12.0,
+   "note": "src/util.js ported; building/cat/street/hud/post/glsl/layout/photo/thermal excluded (demo building/cat scene, coupled)",
+   "evidence": {
+    "testScene": "/tmp film.js deterministic, DUR=8, frame(t) via vendor/treatment.js",
+    "frames": [
+     {
+      "file": "previews/family-doc/thermal-camera/frame-000.jpg",
+      "t": 2.0,
+      "sha256": "f9ffd97fe5449fecb03037fb71a82f63246a417857a40bc4e1db77a1e856b782"
+     },
+     {
+      "file": "previews/family-doc/thermal-camera/frame-001.jpg",
+      "t": 5.0,
+      "sha256": "8ba9249916d3501f82ebb7ef225a1b07a3f323df463f4c63f02ef9390708c743"
+     }
+    ],
+    "comparedAgainst": "upstream demo/stills/styleframe.jpg (comparison only, not copied)",
+    "verdict": "treatment reads as the style over labelled test material"
+   }
+  }
+ ]
+}
